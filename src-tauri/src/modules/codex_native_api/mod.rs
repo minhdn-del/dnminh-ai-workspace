@@ -87,7 +87,7 @@ mod deepseek_responses;
 mod responses_tool_history;
 mod retry;
 mod stream_recovery;
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(test)]
 mod stream_recovery_cli_tests;
 #[cfg(test)]
 mod stream_recovery_http_tests;

@@ -12,35 +12,8 @@ use crate::models::claude::{
 };
 use crate::modules::{claude_account, logger};
 
-#[cfg(not(target_os = "windows"))]
-pub(crate) fn posix_shell_quote(value: &str) -> String {
-    if value.is_empty() {
-        return "''".to_string();
-    }
-    let needs_quote = value.chars().any(|ch| {
-        ch.is_whitespace()
-            || matches!(
-                ch,
-                '\'' | '"' | '$' | '`' | '\\' | '&' | '|' | ';' | '<' | '>' | '(' | ')'
-            )
-    });
-    if !needs_quote {
-        return value.to_string();
-    }
-    format!("'{}'", value.replace('\'', "'\"'\"'"))
-}
-
-#[cfg(target_os = "windows")]
 pub(crate) fn powershell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
-}
-
-#[cfg(target_os = "macos")]
-fn escape_applescript(value: &str) -> String {
-    value
-        .replace('\\', "\\\\")
-        .replace('"', "\\\"")
-        .replace('\n', "\\n")
 }
 
 fn normalize_cli_working_dir(working_dir: &str) -> Result<String, String> {
@@ -64,68 +37,30 @@ pub(crate) fn build_claude_cli_command_for_context(
 ) -> String {
     let parsed_args = crate::modules::process::parse_extra_args(extra_args);
 
-    #[cfg(target_os = "windows")]
-    {
-        let mut command_parts = Vec::new();
-        if let Some(dir) = working_dir.map(str::trim).filter(|value| !value.is_empty()) {
-            command_parts.push(format!(
-                "Set-Location -LiteralPath {}",
-                powershell_quote(dir)
-            ));
-        }
-        if let Some(dir) = config_dir.map(str::trim).filter(|value| !value.is_empty()) {
-            command_parts.push(format!("$env:CLAUDE_CONFIG_DIR={}", powershell_quote(dir)));
-        }
-        for (key, value) in env {
-            command_parts.push(format!("$env:{}={}", key, powershell_quote(value)));
-        }
-
-        let mut command = format!("& {}", powershell_quote(&binary.to_string_lossy()));
-        for arg in parsed_args {
-            let trimmed = arg.trim();
-            if !trimmed.is_empty() {
-                command.push(' ');
-                command.push_str(&powershell_quote(trimmed));
-            }
-        }
-        command_parts.push(command);
-        return command_parts.join("; ");
+    let mut command_parts = Vec::new();
+    if let Some(dir) = working_dir.map(str::trim).filter(|value| !value.is_empty()) {
+        command_parts.push(format!(
+            "Set-Location -LiteralPath {}",
+            powershell_quote(dir)
+        ));
+    }
+    if let Some(dir) = config_dir.map(str::trim).filter(|value| !value.is_empty()) {
+        command_parts.push(format!("$env:CLAUDE_CONFIG_DIR={}", powershell_quote(dir)));
+    }
+    for (key, value) in env {
+        command_parts.push(format!("$env:{}={}", key, powershell_quote(value)));
     }
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let mut command_parts = Vec::new();
-        if let Some(dir) = working_dir.map(str::trim).filter(|value| !value.is_empty()) {
-            command_parts.push(format!("cd {}", posix_shell_quote(dir)));
-        }
-
-        let mut env_parts = Vec::new();
-        if let Some(dir) = config_dir.map(str::trim).filter(|value| !value.is_empty()) {
-            env_parts.push(format!("CLAUDE_CONFIG_DIR={}", posix_shell_quote(dir)));
-        }
-        for (key, value) in env {
-            env_parts.push(format!("{}={}", key, posix_shell_quote(value)));
-        }
-
-        let mut command = String::new();
-        if !env_parts.is_empty() {
-            command.push_str(&env_parts.join(" "));
+    let mut command = format!("& {}", powershell_quote(&binary.to_string_lossy()));
+    for arg in parsed_args {
+        let trimmed = arg.trim();
+        if !trimmed.is_empty() {
             command.push(' ');
+            command.push_str(&powershell_quote(trimmed));
         }
-        command.push_str(&posix_shell_quote(&binary.to_string_lossy()));
-        for arg in parsed_args {
-            let trimmed = arg.trim();
-            if !trimmed.is_empty() {
-                command.push(' ');
-                command.push_str(&posix_shell_quote(trimmed));
-            }
-        }
-        command_parts.push(command);
-        return command_parts.join(" && ");
     }
-
-    #[allow(unreachable_code)]
-    "claude".to_string()
+    command_parts.push(command);
+    command_parts.join("; ")
 }
 
 fn build_claude_cli_command(
@@ -152,147 +87,31 @@ pub(crate) fn execute_claude_cli_command(
         .trim()
         .to_string();
 
-    #[cfg(target_os = "macos")]
-    {
-        let is_iterm = terminal.to_lowercase().contains("iterm");
-        let is_ghostty = terminal.eq_ignore_ascii_case("Ghostty");
-        let is_terminal_app = terminal == "system" || terminal.is_empty() || terminal == "Terminal";
-        let app_name = if is_terminal_app {
-            "Terminal"
-        } else {
-            &terminal
-        };
+    let terminal_key = terminal.to_ascii_lowercase();
+    let shell = if terminal_key == "pwsh" {
+        super::codex_instance::terminal::windows_pwsh_executable()
+            .map(|path| path.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "pwsh".to_string())
+    } else {
+        "powershell".to_string()
+    };
+    let mut cmd = if terminal_key == "wt" {
+        let mut command_process = Command::new("wt");
+        command_process
+            .arg(&shell)
+            .args(["-NoExit", "-ExecutionPolicy", "Bypass", "-Command", command]);
+        command_process
+    } else {
+        let mut command_process = Command::new("cmd");
+        command_process
+            .args(["/C", "start", ""])
+            .arg(&shell)
+            .args(["-NoExit", "-ExecutionPolicy", "Bypass", "-Command", command]);
+        command_process
+    };
 
-        let script = if is_iterm {
-            format!(
-                "tell application \"iTerm\"
-                    activate
-                    if not (exists window 1) then
-                        create window with default profile
-                        tell current session of current window
-                            write text \"{}\"
-                        end tell
-                    else
-                        tell current window
-                            create tab with default profile
-                            tell current session
-                                write text \"{}\"
-                            end tell
-                        end tell
-                    end if
-                end tell",
-                escape_applescript(command),
-                escape_applescript(command)
-            )
-        } else if is_terminal_app {
-            format!(
-                "tell application \"Terminal\"
-                    activate
-                    do script \"{}\"
-                end tell",
-                escape_applescript(command)
-            )
-        } else if is_ghostty {
-            format!(
-                "tell application \"Ghostty\"
-                    activate
-                    set cfg to new surface configuration
-                    set command of cfg to \"{}\"
-                    new window with configuration cfg
-                end tell",
-                escape_applescript(command)
-            )
-        } else {
-            return Err(format!(
-                "当前终端暂不支持直接执行：{}。请改用 Terminal、iTerm2 或 Ghostty。",
-                terminal
-            ));
-        };
-
-        let output = Command::new("osascript")
-            .arg("-e")
-            .arg(&script)
-            .output()
-            .map_err(|e| format!("打开终端失败 ({}): {}", app_name, e))?;
-
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(format!("终端执行失败: {}", stderr.trim()));
-        }
-        return Ok(format!("已在 {} 执行 Claude CLI 命令", app_name));
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let terminal_key = terminal.to_ascii_lowercase();
-        let shell = if terminal_key == "pwsh" {
-            super::codex_instance::terminal::windows_pwsh_executable()
-                .map(|path| path.to_string_lossy().into_owned())
-                .unwrap_or_else(|| "pwsh".to_string())
-        } else {
-            "powershell".to_string()
-        };
-        let mut cmd = if terminal_key == "wt" {
-            let mut command_process = Command::new("wt");
-            command_process
-                .arg(&shell)
-                .args(["-NoExit", "-ExecutionPolicy", "Bypass", "-Command", command]);
-            command_process
-        } else {
-            let mut command_process = Command::new("cmd");
-            command_process
-                .args(["/C", "start", ""])
-                .arg(&shell)
-                .args(["-NoExit", "-ExecutionPolicy", "Bypass", "-Command", command]);
-            command_process
-        };
-
-        cmd.spawn().map_err(|e| format!("打开终端失败: {}", e))?;
-        return Ok("已打开 Claude CLI 终端窗口".to_string());
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let shell_command = format!("{}; exec bash", command);
-        let mut cmd = if terminal == "system" || terminal.is_empty() {
-            Command::new("x-terminal-emulator")
-        } else {
-            Command::new(&terminal)
-        };
-
-        cmd.args(["-e", "bash", "-lc", &shell_command])
-            .spawn()
-            .or_else(|_| {
-                if terminal == "system" || terminal.is_empty() {
-                    Command::new("gnome-terminal")
-                        .args(["--", "bash", "-lc", &shell_command])
-                        .spawn()
-                } else {
-                    Err(std::io::Error::new(
-                        std::io::ErrorKind::NotFound,
-                        "指定终端未找到",
-                    ))
-                }
-            })
-            .or_else(|_| {
-                if terminal == "system" || terminal.is_empty() {
-                    Command::new("konsole")
-                        .args(["-e", "bash", "-lc", &shell_command])
-                        .spawn()
-                } else {
-                    Err(std::io::Error::new(
-                        std::io::ErrorKind::NotFound,
-                        "指定终端未找到",
-                    ))
-                }
-            })
-            .or_else(|_| Command::new("sh").args(["-lc", command]).spawn())
-            .map_err(|e| format!("执行 Claude CLI 命令失败: {}", e))?;
-        return Ok("已执行 Claude CLI 命令".to_string());
-    }
-
-    #[allow(unreachable_code)]
-    Err("Claude CLI 终端执行仅支持 macOS、Windows 和 Linux".to_string())
+    cmd.spawn().map_err(|e| format!("打开终端失败: {}", e))?;
+    Ok("已打开 Claude CLI 终端窗口".to_string())
 }
 
 #[derive(Debug, Serialize)]
@@ -779,18 +598,6 @@ fn switch_claude_account_impl(account_id: String) -> Result<String, String> {
 
     let account = claude_account::load_account(&account_id)
         .ok_or_else(|| format!("Claude account not found: {}", account_id))?;
-    #[cfg(target_os = "macos")]
-    let _desktop_switch = if matches!(
-        account.auth_mode,
-        ClaudeAuthMode::DesktopOAuth | ClaudeAuthMode::DesktopGateway
-    ) {
-        // Keep the live profile, verified write-back and recorded active
-        // account in the same switch while ownership is checked over HTTP.
-        static DESKTOP_SWITCH: std::sync::Mutex<()> = std::sync::Mutex::new(());
-        Some(DESKTOP_SWITCH.lock().map_err(|_| "无法获取 Claude Desktop 切换锁")?)
-    } else {
-        None
-    };
     let sync_warning = claude_account::inject_to_claude(&account_id)?;
     claude_account::touch_last_used(&account_id)?;
     let current_platform = if matches!(

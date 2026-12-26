@@ -68,33 +68,13 @@ fn verify_launch_injection(proxy: CodexLaunchProxy) -> u16 {
     ] {
         let value = command
             .get_envs()
-            // Command merges differently cased keys on Windows. Unix keeps
-            // each spelling separate, so retain the exact comparison there.
+            // Command merges differently cased keys on Windows.
             .find(|(name, _)| {
-                if cfg!(windows) {
-                    name.to_string_lossy().eq_ignore_ascii_case(key)
-                } else {
-                    *name == key
-                }
+                name.to_string_lossy().eq_ignore_ascii_case(key)
             })
             .and_then(|(_, value)| value);
         let expected = if key.eq_ignore_ascii_case("https_proxy") { &http_url } else { &socks_url };
         assert_eq!(value.and_then(|value| value.to_str()), Some(expected.as_str()));
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let mut open = std::process::Command::new("/usr/bin/open");
-        crate::modules::process::append_effective_proxy_env_to_open_args(&mut open, &proxy);
-        let args: Vec<_> = open
-            .get_args()
-            .map(|value| value.to_string_lossy().into_owned())
-            .collect();
-        for key in ["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY"] {
-            let expected = if key == "HTTPS_PROXY" { &http_url } else { &socks_url };
-            assert!(args
-                .windows(2)
-                .any(|pair| pair[0] == "--env" && pair[1] == format!("{key}={expected}")));
-        }
     }
     port
 }

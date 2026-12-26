@@ -37,7 +37,6 @@ fn capture_live_geometry(request: &reqwest::Request) -> Result<(), ServiceError>
     }
     let mut options = std::fs::OpenOptions::new();
     options.create(true).append(true);
-    #[cfg(unix)] { use std::os::unix::fs::OpenOptionsExt; options.mode(0o600); }
     let mut file = options.open(path).map_err(|error|bad(format!("Live geometry evidence: {error}")))?;
     writeln!(file,"{geometry}").map_err(|error|bad(format!("Live geometry evidence: {error}")))?;
     Ok(())

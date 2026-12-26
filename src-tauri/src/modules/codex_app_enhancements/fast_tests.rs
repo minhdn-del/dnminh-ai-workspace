@@ -474,7 +474,6 @@ fn assert_safe_protocol(calls: &[Value]) {
         .all(|call| call["params"]["contextId"] != 99));
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
 #[tokio::test]
 async fn api_service_without_credentials_adapts_data_without_automatic_reload() {
     let mut runtime = start(Options {
@@ -503,7 +502,6 @@ async fn api_service_without_credentials_adapts_data_without_automatic_reload() 
     assert_safe_protocol(&calls);
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
 #[tokio::test]
 async fn managed_oauth_api_quota_adapts_the_current_page_without_automatic_reload() {
     let mut runtime = start(Options {
@@ -523,7 +521,6 @@ async fn managed_oauth_api_quota_adapts_the_current_page_without_automatic_reloa
     assert_safe_protocol(&calls);
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
 #[tokio::test]
 async fn api_service_public_entry_uses_current_page_on_supported_platforms() {
     let mut runtime = start(Options {
@@ -548,7 +545,6 @@ async fn api_service_public_entry_uses_current_page_on_supported_platforms() {
     );
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
 #[tokio::test]
 async fn api_service_quota_data_does_not_require_oauth_compatibility_or_composer_modules() {
     let mut runtime = start(Options {
@@ -575,35 +571,6 @@ async fn quota_data_failure_is_reported_without_reload_or_false_activation() {
     let calls = runtime.finish(false).await;
     assert_safe_protocol(&calls);
     assert_eq!(expressions(&calls, "window.__cockpitNativeFast.reloadPreparedDocument()"), 0);
-}
-
-#[cfg(target_os = "macos")]
-#[tokio::test]
-async fn fresh_bound_oauth_predictions_preflight_without_fast_and_respect_the_draft_guard() {
-    let mut runtime = start(Options {
-        api_service: true,
-        api_key_auth_verified: false,
-        native_fast: false,
-        native_predictions: true,
-        quota_compat: false,
-        public_entry: true,
-        live_rspack: true,
-        reload_rejections: vec!["draft-present"],
-        ..Options::default()
-    })
-    .await;
-    runtime.notice("document", Some("draft-present")).await;
-    assert_eq!(runtime.navigations.load(Ordering::Acquire), 0);
-    assert_eq!(
-        runtime.notice("activation", Some("module-evaluated")).await["state"],
-        "active"
-    );
-    assert_eq!(runtime.navigations.load(Ordering::Acquire), 1);
-    let calls = runtime.finish(false).await;
-    assert_eq!(expressions(&calls, "window.__cockpitServiceRspack.verifyRequestedDocument()"), 1);
-    assert_eq!(methods(&calls, "Page.addScriptToEvaluateOnNewDocument"), 1);
-    assert_eq!(expressions(&calls, "window.__cockpitStartupGuard.reload()"), 2);
-    assert_safe_protocol(&calls);
 }
 
 #[tokio::test]
@@ -1636,32 +1603,6 @@ async fn disabled_and_stopped_sessions_do_not_connect() {
     .is_ok());
 }
 
-#[cfg(not(target_os = "windows"))]
-#[tokio::test]
-async fn verified_api_fast_reuses_fresh_startup_and_reports_partial_activation() {
-    let mut runtime = start(Options {
-        api_service: true,
-        quota_compat: false,
-        public_entry: true,
-        fast_only: true,
-        ..Options::default()
-    })
-    .await;
-    let notice = runtime
-        .notice("activation", Some("fast-only-quota-unsupported"))
-        .await;
-    assert_eq!(notice["quotaState"], "unsupported");
-    assert_eq!(notice["quotaReason"], "quota-imports-missing");
-    assert_eq!(runtime.navigations.load(Ordering::Acquire), 1);
-    let calls = runtime.finish(false).await;
-    assert_eq!(
-        expressions(&calls, "window.__cockpitNativeFast.inspectStartupReload()"),
-        1
-    );
-    assert_eq!(methods(&calls, "Debugger.enable"), 0);
-}
-
-#[cfg(any(target_os = "windows", target_os = "macos"))]
 #[tokio::test]
 async fn verified_api_fast_running_document_never_reloads() {
     let mut runtime = start(Options {
@@ -1725,7 +1666,6 @@ async fn quota_data_worker_preserves_an_already_active_fast_module() {
     );
 }
 
-#[cfg(target_os = "windows")]
 #[tokio::test]
 async fn windows_verified_api_fresh_startup_enforces_preload_without_caller_flag() {
     let mut runtime = start(Options {
@@ -1748,7 +1688,6 @@ async fn windows_verified_api_fresh_startup_enforces_preload_without_caller_flag
         .is_some_and(|source| source.contains("__cockpitStartupPreloadStarted"))));
 }
 
-#[cfg(any(target_os = "windows", target_os = "macos"))]
 #[tokio::test]
 async fn api_service_mixed_setting_uses_quota_data_without_reload() {
     let mut runtime = start(Options {

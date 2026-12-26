@@ -211,27 +211,6 @@ mod tests {
         fs::remove_dir_all(directory).unwrap();
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn refresh_lock_release_does_not_wait_for_inherited_descriptors() {
-        let directory = tempfile::tempdir().unwrap();
-        let path = directory.path().join("refresh.lock");
-        let first = try_file_lock(&path).unwrap().unwrap();
-        // dup and fork share the open file description. CLOEXEC only closes an
-        // inherited descriptor at exec, after the parent may have released it.
-        let inherited = first.0.try_clone().unwrap();
-        assert!(try_file_lock(&path).unwrap().is_none());
-        drop(first);
-        let second = try_file_lock(&path)
-            .unwrap()
-            .expect("owner must release its lock");
-        assert!(try_file_lock(&path).unwrap().is_none());
-        drop(inherited);
-        assert!(try_file_lock(&path).unwrap().is_none());
-        drop(second);
-        assert!(try_file_lock(&path).unwrap().is_some());
-    }
-
     #[test]
     fn registration_lock_coordinates_independent_processes() {
         const CHILD_PATH: &str = "COCKPIT_TEST_REGISTRATION_LOCK_PATH";
@@ -256,7 +235,6 @@ mod tests {
                 ])
                 .env(CHILD_PATH, &path)
                 .env(CHILD_EXPECT_AVAILABLE, if available { "1" } else { "0" });
-            #[cfg(windows)]
             {
                 use std::os::windows::process::CommandExt;
                 child.creation_flags(0x08000000);

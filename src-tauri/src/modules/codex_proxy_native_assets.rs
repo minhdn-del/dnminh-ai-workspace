@@ -174,11 +174,6 @@ pub(super) async fn restore(
             let path = directory.path().join(name);
             fs::create_dir_all(path.parent().ok_or(ERROR)?).map_err(|_| ERROR)?;
             atomic_write::write_bytes_atomic(&path, &bytes).map_err(|_| ERROR)?;
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).map_err(|_| ERROR)?;
-            }
             std::thread::yield_now();
         }
         Ok(())

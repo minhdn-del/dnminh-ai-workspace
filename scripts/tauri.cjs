@@ -41,24 +41,12 @@ function run(command, args, options = {}) {
 }
 
 function runFinal(command, args, options = {}) {
-  const isMacBuild = process.platform === 'darwin' && ['build', 'bundle'].includes(process.argv[2]);
-  const mounts = isMacBuild ? require('./release/dmg-mounts.cjs').createDmgMounts() : null;
-  if (mounts) {
-    mounts.watchBuildImages(path.resolve(repoRoot, process.env.CARGO_TARGET_DIR || 'target'));
-    mounts.installExitHandlers();
-  }
-  let result;
-  try {
-    result = spawnSync(command, args, {
-      cwd: repoRoot,
-      stdio: 'inherit',
-      shell: false,
-      ...withToolchainPaths(options),
-    });
-  } finally {
-    // Also clean Tauri's writable scratch image when the bundler fails.
-    mounts?.cleanup();
-  }
+  const result = spawnSync(command, args, {
+    cwd: repoRoot,
+    stdio: 'inherit',
+    shell: false,
+    ...withToolchainPaths(options),
+  });
 
   if (result.error) {
     throw result.error;
@@ -68,13 +56,8 @@ function runFinal(command, args, options = {}) {
 }
 
 function runTauriDirect() {
-  run('npm.cmd', ['run', 'sync-version'], { shell: process.platform === 'win32' });
-  runFinal('npx.cmd', ['tauri', ...process.argv.slice(2)], { shell: process.platform === 'win32' });
-}
-
-if (process.platform !== 'win32') {
-  run('npm', ['run', 'sync-version']);
-  runFinal('npx', ['tauri', ...process.argv.slice(2)]);
+  run('npm.cmd', ['run', 'sync-version'], { shell: true });
+  runFinal('npx.cmd', ['tauri', ...process.argv.slice(2)], { shell: true });
 }
 
 const vcvarsCandidates = [

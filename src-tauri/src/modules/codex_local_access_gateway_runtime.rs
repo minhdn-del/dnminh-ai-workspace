@@ -90,36 +90,6 @@ async fn monitor_gateway_sidecar_process(expected_pid: u32, expected_generation:
 }
 
 async fn stop_gateway_sidecar_child(child: &mut Child) -> Result<(), String> {
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    if let Some(pid) = child.id() {
-        // The Go sidecar handles SIGTERM and closes listeners before exiting.
-        let signal_result = unsafe { libc::kill(pid as libc::pid_t, libc::SIGTERM) };
-        if signal_result == 0 {
-            match timeout(GATEWAY_SHUTDOWN_TIMEOUT, child.wait()).await {
-                Ok(Ok(_)) => return Ok(()),
-                Ok(Err(error)) => {
-                    logger::log_codex_api_warn(&format!(
-                        "[CodexLocalAccess] 等待 API 服务 sidecar 优雅退出失败，将强制停止: {}",
-                        error
-                    ));
-                }
-                Err(_) => logger::log_codex_api_warn(
-                    "[CodexLocalAccess] API 服务 sidecar 优雅退出超时，将强制停止",
-                ),
-            }
-        } else {
-            let error = std::io::Error::last_os_error();
-            if error.raw_os_error() == Some(libc::ESRCH) {
-                let _ = child.wait().await;
-                return Ok(());
-            }
-            logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] 发送 SIGTERM 失败，将强制停止 API 服务 sidecar: {}",
-                error
-            ));
-        }
-    }
-
     match timeout(GATEWAY_SHUTDOWN_TIMEOUT, child.kill()).await {
         Ok(Ok(())) => Ok(()),
         Ok(Err(error)) => Err(error.to_string()),

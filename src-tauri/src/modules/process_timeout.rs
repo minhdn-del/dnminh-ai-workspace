@@ -15,16 +15,6 @@ pub fn output_with_timeout(command: &mut Command, timeout: Duration) -> io::Resu
     output_with_optional_input_timeout(command, None, timeout)
 }
 
-/// Like `output_with_timeout`, but send input to stdin and close it on completion.
-/// The input writer shares the same deadline and cannot block process monitoring.
-pub fn output_with_input_timeout(
-    command: &mut Command,
-    input: &[u8],
-    timeout: Duration,
-) -> io::Result<Output> {
-    output_with_optional_input_timeout(command, Some(input.to_vec()), timeout)
-}
-
 fn output_with_optional_input_timeout(
     command: &mut Command,
     input: Option<Vec<u8>>,
@@ -41,7 +31,6 @@ fn output_with_optional_input_timeout(
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
@@ -143,29 +132,20 @@ mod tests {
 
     #[test]
     fn completes_fast_command() {
-        let mut command = if cfg!(windows) {
+        let mut command = {
             let mut c = Command::new("cmd");
             c.args(["/C", "echo ok"]);
-            c
-        } else {
-            let mut c = Command::new("echo");
-            c.arg("ok");
             c
         };
         let output = output_with_timeout(&mut command, Duration::from_secs(2)).expect("output");
         assert!(output.status.success());
-        assert!(!output.stdout.is_empty() || cfg!(windows));
     }
 
     #[test]
     fn times_out_long_command() {
-        let mut command = if cfg!(windows) {
+        let mut command = {
             let mut c = Command::new("cmd");
             c.args(["/C", "ping -n 5 127.0.0.1 >nul"]);
-            c
-        } else {
-            let mut c = Command::new("sleep");
-            c.arg("5");
             c
         };
         let err = output_with_timeout(&mut command, Duration::from_millis(200)).unwrap_err();
@@ -174,13 +154,9 @@ mod tests {
 
     #[test]
     fn drains_large_output_without_false_timeout() {
-        let mut command = if cfg!(windows) {
+        let mut command = {
             let mut c = Command::new("cmd");
             c.args(["/C", "for /L %i in (1,1,20000) do @echo 1234567890"]);
-            c
-        } else {
-            let mut c = Command::new("sh");
-            c.args(["-c", "yes 1234567890 | head -c 200000"]);
             c
         };
         let output = output_with_timeout(&mut command, Duration::from_secs(5))
@@ -189,27 +165,4 @@ mod tests {
         assert!(output.stdout.len() >= 100_000);
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn sends_stdin_and_closes_pipe() {
-        let mut command = Command::new("cat");
-        let input = b"credential payload\n";
-        let output = output_with_input_timeout(&mut command, input, Duration::from_secs(2))
-            .expect("stdin command");
-        assert!(output.status.success());
-        assert_eq!(output.stdout, input);
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn blocked_stdin_writer_does_not_prevent_timeout() {
-        let mut command = Command::new("sleep");
-        command.arg("5");
-        let input = vec![b'x'; 1_000_000];
-        let start = Instant::now();
-        let error = output_with_input_timeout(&mut command, &input, Duration::from_millis(200))
-            .unwrap_err();
-        assert_eq!(error.kind(), io::ErrorKind::TimedOut);
-        assert!(start.elapsed() < Duration::from_secs(2));
-    }
 }

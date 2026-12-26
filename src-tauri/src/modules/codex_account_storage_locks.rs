@@ -434,7 +434,6 @@ fn codex_profile_mutation_lock_root() -> PathBuf {
     }
 }
 
-#[cfg(any(target_os = "windows", test))]
 fn direct_codex_profile_lock_path(
     path: &Path,
     configured_home: &Path,
@@ -460,7 +459,6 @@ fn prepare_codex_profile_lock_directory(path: PathBuf) -> Result<PathBuf, String
     match fs::create_dir_all(parent) {
         Ok(()) => Ok(path),
         Err(error) => {
-            #[cfg(target_os = "windows")]
             {
                 let configured_home = get_codex_home();
                 if let Some(direct_path) =

@@ -30,15 +30,8 @@ const CODEX_SHARED_SKILLS_DIR_NAME: &str = "skills";
 const CODEX_SHARED_RULES_DIR_NAME: &str = "rules";
 const CODEX_SHARED_AGENTS_FILE_NAME: &str = "AGENTS.md";
 const CODEX_SHARED_VENDOR_IMPORTS_SKILLS_DIR: &str = "vendor_imports/skills";
-#[cfg(target_os = "windows")]
 const CODEX_SHARED_COPY_MARKER_FILE_NAME: &str = ".cockpit-tools-shared-copy";
-#[cfg(target_os = "windows")]
 const CODEX_WINDOWS_APP_DATA_DIR_NAME: &str = "codex-app-data";
-#[cfg(target_os = "macos")]
-const CODEX_MACOS_APP_DATA_DIR_NAME: &str = "codex-app-data";
-#[cfg(target_os = "linux")]
-const CODEX_LINUX_APP_DATA_DIR_NAME: &str = "codex-app-data";
-#[cfg(target_os = "windows")]
 const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0000_0400;
 
 pub fn is_api_service_bind_account_id(account_id: &str) -> bool {
@@ -285,15 +278,10 @@ pub fn get_default_instances_root_dir() -> Result<PathBuf, String> {
         .join("codex"))
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn managed_home_comparison_path(path: &Path) -> PathBuf {
-    #[cfg(target_os = "windows")]
     return PathBuf::from(path.to_string_lossy().to_lowercase());
-    #[cfg(target_os = "macos")]
-    return path.to_path_buf();
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn is_inherited_managed_codex_home(home: &Path) -> bool {
     let comparison_home = managed_home_comparison_path(home);
     let canonical_home = fs::canonicalize(home)
@@ -320,16 +308,13 @@ pub(crate) fn is_inherited_managed_codex_home(home: &Path) -> bool {
         return false;
     };
     // Managed profiles can also be created outside the default instances root.
-    #[cfg(target_os = "windows")]
     let managed_app_data = get_windows_app_user_data_dir(home);
-    #[cfg(target_os = "macos")]
-    let managed_app_data = get_macos_app_user_data_dir(home);
     managed_app_data.is_ok_and(|expected| {
         managed_home_comparison_path(Path::new(&app_data)) == managed_home_comparison_path(&expected)
     })
 }
 
-#[cfg(all(test, any(target_os = "macos", target_os = "windows")))]
+#[cfg(test)]
 #[test]
 fn inherited_managed_codex_home_matches_managed_profiles_only() {
     let root = get_default_instances_root_dir().unwrap();
@@ -341,25 +326,12 @@ fn inherited_managed_codex_home_matches_managed_profiles_only() {
 }
 
 fn legacy_hardcoded_instances_root_dir() -> Result<Option<PathBuf>, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取用户主目录")?;
-        return Ok(Some(home.join(".antigravity_cockpit/instances/codex")));
-    }
+    let appdata =
+        std::env::var("APPDATA").map_err(|_| "无法获取 APPDATA 环境变量".to_string())?;
+    return Ok(Some(
+        PathBuf::from(appdata).join(".antigravity_cockpit\\instances\\codex"),
+    ));
 
-    #[cfg(target_os = "windows")]
-    {
-        let appdata =
-            std::env::var("APPDATA").map_err(|_| "无法获取 APPDATA 环境变量".to_string())?;
-        return Ok(Some(
-            PathBuf::from(appdata).join(".antigravity_cockpit\\instances\\codex"),
-        ));
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        Ok(None)
-    }
 }
 
 fn migrate_managed_instance_dir(
@@ -412,13 +384,11 @@ pub fn get_instance_defaults() -> Result<InstanceDefaults, String> {
     })
 }
 
-#[cfg(target_os = "windows")]
 fn normalize_windows_codex_home_for_hash(path: &Path) -> String {
     let resolved = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     resolved.to_string_lossy().replace('/', "\\").to_lowercase()
 }
 
-#[cfg(target_os = "windows")]
 pub fn get_windows_app_user_data_dir(codex_home: &Path) -> Result<PathBuf, String> {
     let root = get_default_instances_root_dir()?
         .parent()
@@ -429,58 +399,11 @@ pub fn get_windows_app_user_data_dir(codex_home: &Path) -> Result<PathBuf, Strin
     Ok(root.join(digest))
 }
 
-#[cfg(target_os = "windows")]
 pub fn delete_windows_app_user_data_dir(codex_home: &Path) -> Result<(), String> {
     let app_user_data_dir = get_windows_app_user_data_dir(codex_home)?;
     modules::instance::delete_instance_directory(&app_user_data_dir)
 }
 
-#[cfg(target_os = "macos")]
-fn normalize_macos_codex_home_for_hash(path: &Path) -> String {
-    let resolved = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    resolved.to_string_lossy().to_string()
-}
-
-#[cfg(target_os = "macos")]
-pub fn get_macos_app_user_data_dir(codex_home: &Path) -> Result<PathBuf, String> {
-    let root = get_default_instances_root_dir()?
-        .parent()
-        .ok_or("无法获取 Codex 实例根目录")?
-        .join(CODEX_MACOS_APP_DATA_DIR_NAME);
-    let normalized = normalize_macos_codex_home_for_hash(codex_home);
-    let digest = format!("{:x}", md5::compute(normalized.as_bytes()));
-    Ok(root.join(digest))
-}
-
-#[cfg(target_os = "linux")]
-fn normalize_linux_codex_home_for_hash(path: &Path) -> String {
-    let resolved = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    resolved.to_string_lossy().to_string()
-}
-
-#[cfg(target_os = "linux")]
-pub fn get_linux_app_user_data_dir(codex_home: &Path) -> Result<PathBuf, String> {
-    let root = get_default_instances_root_dir()?
-        .parent()
-        .ok_or("无法获取 Codex 实例根目录")?
-        .join(CODEX_LINUX_APP_DATA_DIR_NAME);
-    let normalized = normalize_linux_codex_home_for_hash(codex_home);
-    let digest = format!("{:x}", md5::compute(normalized.as_bytes()));
-    Ok(root.join(digest))
-}
-
-#[cfg(target_os = "linux")]
-pub fn delete_linux_app_user_data_dir(codex_home: &Path) -> Result<(), String> {
-    let app_user_data_dir = get_linux_app_user_data_dir(codex_home)?;
-    modules::instance::delete_instance_directory(&app_user_data_dir)
-}
-
-#[cfg(unix)]
-fn create_directory_symlink(source: &Path, target: &Path) -> Result<(), String> {
-    std::os::unix::fs::symlink(source, target).map_err(|e| format!("创建目录共享链接失败: {}", e))
-}
-
-#[cfg(windows)]
 fn create_directory_symlink(source: &Path, target: &Path) -> Result<(), String> {
     create_directory_shared_link_or_copy(
         source,
@@ -490,7 +413,6 @@ fn create_directory_symlink(source: &Path, target: &Path) -> Result<(), String> 
     )
 }
 
-#[cfg(windows)]
 fn create_directory_shared_link_or_copy<J, C>(
     source: &Path,
     target: &Path,
@@ -532,7 +454,6 @@ where
     Ok(())
 }
 
-#[cfg(windows)]
 fn prepare_directory_copy_fallback_target(target: &Path) -> Result<(), String> {
     let Ok(metadata) = fs::symlink_metadata(target) else {
         return Ok(());
@@ -555,7 +476,6 @@ fn prepare_directory_copy_fallback_target(target: &Path) -> Result<(), String> {
     ))
 }
 
-#[cfg(target_os = "windows")]
 fn mark_directory_copy_fallback(target: &Path) -> Result<(), String> {
     fs::write(
         target.join(CODEX_SHARED_COPY_MARKER_FILE_NAME),
@@ -564,31 +484,14 @@ fn mark_directory_copy_fallback(target: &Path) -> Result<(), String> {
     .map_err(|e| format!("写入目录复制 fallback 标记失败: {}", e))
 }
 
-#[cfg(target_os = "windows")]
 fn is_directory_copy_fallback(target: &Path) -> bool {
     target.join(CODEX_SHARED_COPY_MARKER_FILE_NAME).is_file()
 }
 
-#[cfg(not(any(unix, windows)))]
-fn create_directory_symlink(_source: &Path, _target: &Path) -> Result<(), String> {
-    Err("当前系统不支持创建目录符号链接".to_string())
-}
-
-#[cfg(unix)]
-fn create_file_symlink(source: &Path, target: &Path) -> Result<(), String> {
-    std::os::unix::fs::symlink(source, target).map_err(|e| format!("创建文件共享链接失败: {}", e))
-}
-
-#[cfg(windows)]
 fn create_file_symlink(source: &Path, target: &Path) -> Result<(), String> {
     fs::copy(source, target)
         .map(|_| ())
         .map_err(|e| format!("复制共享文件失败: {}", e))
-}
-
-#[cfg(not(any(unix, windows)))]
-fn create_file_symlink(_source: &Path, _target: &Path) -> Result<(), String> {
-    Err("当前系统不支持创建文件符号链接".to_string())
 }
 
 fn remove_symlink(path: &Path) -> Result<(), String> {
@@ -597,21 +500,14 @@ fn remove_symlink(path: &Path) -> Result<(), String> {
         .map_err(|e| format!("移除已有共享链接失败: {}", e))
 }
 
-#[cfg(target_os = "windows")]
 fn is_windows_reparse_point(metadata: &fs::Metadata) -> bool {
     use std::os::windows::fs::MetadataExt;
 
     metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0
 }
 
-#[cfg(target_os = "windows")]
 fn is_shared_directory_link(metadata: &fs::Metadata) -> bool {
     metadata.file_type().is_symlink() || is_windows_reparse_point(metadata)
-}
-
-#[cfg(not(target_os = "windows"))]
-fn is_shared_directory_link(metadata: &fs::Metadata) -> bool {
-    metadata.file_type().is_symlink()
 }
 
 fn is_directory_empty(path: &Path) -> Result<bool, String> {
@@ -814,7 +710,6 @@ fn sync_shared_directory(
         return create_directory_symlink(&global_dir, &instance_dir);
     }
 
-    #[cfg(target_os = "windows")]
     if is_directory_copy_fallback(&instance_dir) {
         modules::logger::log_warn(&format!(
             "Windows shared directory is using a generated copy fallback; keeping it without destructive resync: path={}",
@@ -1192,14 +1087,8 @@ fn delete_instance_with(
         let dir_path = PathBuf::from(&user_data_dir);
         // Resolve the canonical home before moving it to the trash: desktop data
         // is keyed by the original resolved path, including symlinked homes.
-        #[cfg(target_os = "windows")]
         let app_user_data_dir = get_windows_app_user_data_dir(&dir_path)?;
-        #[cfg(target_os = "macos")]
-        let app_user_data_dir = get_macos_app_user_data_dir(&dir_path)?;
-        #[cfg(target_os = "linux")]
-        let app_user_data_dir = get_linux_app_user_data_dir(&dir_path)?;
         delete_directory(&dir_path)?;
-        #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
         delete_directory(&app_user_data_dir)?;
     }
 
@@ -1526,7 +1415,7 @@ pub async fn project_preflighted_account_to_profile_for_launch(
         .map(|_| ())
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 mod windows_shared_directory_tests {
     use super::*;
 

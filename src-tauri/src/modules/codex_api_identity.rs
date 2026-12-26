@@ -108,11 +108,6 @@ pub(crate) fn resolve_at(
     std::fs::create_dir_all(parent).map_err(|_| "Account identity store is unavailable")?;
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
     match options.open(path) {
         Ok(_) => (),
         Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => (),
@@ -122,14 +117,6 @@ pub(crate) fn resolve_at(
         std::fs::symlink_metadata(path).map_err(|_| "Account identity store is unavailable")?;
     if !metadata.is_file() || metadata.file_type().is_symlink() {
         return Err("Account identity store must be a regular file".into());
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if metadata.permissions().mode() & 0o777 != 0o600 {
-            std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
-                .map_err(|_| "Account identity store permissions could not be secured")?;
-        }
     }
     let failure = |_| "Account identity store is unavailable or invalid".to_string();
     let mut connection = Connection::open(path).map_err(failure)?;

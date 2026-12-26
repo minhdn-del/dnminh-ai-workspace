@@ -1190,10 +1190,6 @@ fn upstream_env_proxy_url() -> Option<String> {
     None
 }
 
-#[cfg_attr(
-    not(any(test, target_os = "macos", target_os = "windows")),
-    allow(dead_code)
-)]
 fn system_proxy_target_scheme(target_url: &str) -> String {
     Url::parse(target_url)
         .ok()
@@ -1202,10 +1198,6 @@ fn system_proxy_target_scheme(target_url: &str) -> String {
         .unwrap_or_else(|| "https".to_string())
 }
 
-#[cfg_attr(
-    not(any(test, target_os = "macos", target_os = "windows")),
-    allow(dead_code)
-)]
 fn system_proxy_url_with_scheme(scheme: &str, host: &str, port: u16) -> Option<String> {
     let host = host.trim();
     if host.is_empty() || port == 0 {
@@ -1226,10 +1218,6 @@ fn system_proxy_url_with_scheme(scheme: &str, host: &str, port: u16) -> Option<S
     Some(format!("{}://{}:{}", scheme, host, port))
 }
 
-#[cfg_attr(
-    not(any(test, target_os = "macos", target_os = "windows")),
-    allow(dead_code)
-)]
 fn system_proxy_host_port_url(entry_kind: &str, host: &str, port: u16) -> Option<String> {
     let scheme = match entry_kind.to_ascii_lowercase().as_str() {
         "socks" | "socks5" | "socks5h" => "socks5",
@@ -1238,7 +1226,6 @@ fn system_proxy_host_port_url(entry_kind: &str, host: &str, port: u16) -> Option
     system_proxy_url_with_scheme(scheme, host, port)
 }
 
-#[cfg_attr(not(any(test, target_os = "windows")), allow(dead_code))]
 fn system_proxy_value_url(entry_kind: &str, value: &str) -> Option<String> {
     let value = value.trim();
     if value.is_empty() {
@@ -1267,78 +1254,6 @@ fn system_proxy_value_url(entry_kind: &str, value: &str) -> Option<String> {
     system_proxy_host_port_url(entry_kind, host, port)
 }
 
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
-fn scutil_proxy_map(output: &str) -> HashMap<String, String> {
-    output
-        .lines()
-        .filter_map(|line| {
-            let (key, value) = line.split_once(':')?;
-            let key = key.trim().trim_matches('"');
-            let value = value.trim().trim_matches('"');
-            if key.is_empty() || value.is_empty() {
-                return None;
-            }
-            Some((key.to_string(), value.to_string()))
-        })
-        .collect()
-}
-
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
-fn system_proxy_flag_enabled(value: Option<&String>) -> bool {
-    matches!(
-        value.map(|value| value.trim().to_ascii_lowercase()),
-        Some(value) if value == "1" || value == "true"
-    )
-}
-
-#[cfg_attr(not(any(test, target_os = "macos")), allow(dead_code))]
-fn macos_proxy_url_from_scutil_map(
-    values: &HashMap<String, String>,
-    target_scheme: &str,
-) -> Option<String> {
-    let https_entries = [
-        ("HTTPSEnable", "HTTPSProxy", "HTTPSPort", "http"),
-        ("HTTPEnable", "HTTPProxy", "HTTPPort", "http"),
-        ("SOCKSEnable", "SOCKSProxy", "SOCKSPort", "socks"),
-    ];
-    let http_entries = [
-        ("HTTPEnable", "HTTPProxy", "HTTPPort", "http"),
-        ("SOCKSEnable", "SOCKSProxy", "SOCKSPort", "socks"),
-    ];
-    let entries: &[(&str, &str, &str, &str)] = if target_scheme.eq_ignore_ascii_case("https") {
-        &https_entries
-    } else {
-        &http_entries
-    };
-
-    for (enable_key, host_key, port_key, entry_kind) in entries {
-        if !system_proxy_flag_enabled(values.get(*enable_key)) {
-            continue;
-        }
-        let host = values.get(*host_key)?;
-        let port = values.get(*port_key)?.trim().parse::<u16>().ok()?;
-        if let Some(proxy_url) = system_proxy_host_port_url(entry_kind, host, port) {
-            return Some(proxy_url);
-        }
-    }
-
-    None
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn system_proxy_url_for_target(target_url: &str) -> Option<String> {
-    let output = StdCommand::new("scutil").arg("--proxy").output().ok()?;
-    if !output.status.success() {
-        return None;
-    }
-
-    let target_scheme = system_proxy_target_scheme(target_url);
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    let values = scutil_proxy_map(&stdout);
-    macos_proxy_url_from_scutil_map(&values, &target_scheme)
-}
-
-#[cfg_attr(not(any(test, target_os = "windows")), allow(dead_code))]
 fn windows_reg_query_map(output: &str) -> HashMap<String, String> {
     output
         .lines()
@@ -1352,14 +1267,12 @@ fn windows_reg_query_map(output: &str) -> HashMap<String, String> {
         .collect()
 }
 
-#[cfg_attr(not(any(test, target_os = "windows")), allow(dead_code))]
 fn windows_reg_dword_enabled(value: Option<&String>) -> bool {
     value
         .map(|value| value.trim().eq_ignore_ascii_case("0x1") || value.trim() == "1")
         .unwrap_or(false)
 }
 
-#[cfg_attr(not(any(test, target_os = "windows")), allow(dead_code))]
 fn windows_proxy_url_from_server(proxy_server: &str, target_scheme: &str) -> Option<String> {
     let proxy_server = proxy_server.trim();
     if proxy_server.is_empty() {
@@ -1403,7 +1316,6 @@ fn windows_proxy_url_from_server(proxy_server: &str, target_scheme: &str) -> Opt
     None
 }
 
-#[cfg(target_os = "windows")]
 fn windows_internet_settings_proxy_from_registry(
     target_scheme: &str,
     bypass_target: Option<&Url>,
@@ -1491,7 +1403,6 @@ fn windows_internet_settings_proxy_from_registry(
     Ok(windows_proxy_url_from_server(&proxy_server, target_scheme))
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn windows_proxy_url_for_request(proxy_server: &str, bypass: &str, target: &Url) -> Option<String> {
     let host = target.host_str()?;
     let host_with_port = target
@@ -1532,7 +1443,6 @@ fn windows_proxy_url_for_request(proxy_server: &str, bypass: &str, target: &Url)
     windows_proxy_url_from_server(proxy_server, target.scheme())
 }
 
-#[cfg(target_os = "windows")]
 fn windows_proxy_registry_string(
     hkey: windows::Win32::System::Registry::HKEY,
     name: &str,
@@ -1595,18 +1505,15 @@ fn windows_proxy_registry_string(
     Ok(Some(String::from_utf16_lossy(&wide_chars)))
 }
 
-#[cfg(target_os = "windows")]
 pub(crate) fn system_proxy_url_for_target(target_url: &str) -> Option<String> {
     windows_system_proxy_url_for_target(target_url, None)
 }
 
-#[cfg(target_os = "windows")]
 pub(crate) fn windows_system_proxy_url_for_target_with_bypass(target_url: &str) -> Option<String> {
     let target = Url::parse(target_url).ok()?;
     windows_system_proxy_url_for_target(target_url, Some(&target))
 }
 
-#[cfg(target_os = "windows")]
 fn windows_system_proxy_url_for_target(
     target_url: &str,
     bypass_target: Option<&Url>,
@@ -1648,11 +1555,6 @@ fn windows_system_proxy_url_for_target(
         return windows_proxy_url_for_request(proxy_server, bypass, target);
     }
     windows_proxy_url_from_server(proxy_server, &target_scheme)
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-pub(crate) fn system_proxy_url_for_target(_target_url: &str) -> Option<String> {
-    None
 }
 
 fn current_upstream_http_client_signature(

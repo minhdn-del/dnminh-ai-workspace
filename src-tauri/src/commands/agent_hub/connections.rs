@@ -74,7 +74,6 @@ fn read_json(path: PathBuf) -> Answer {
 // the CLI. Never execute a command or access an UNC target during inventory.
 fn missing_local(path:&str)->bool {
     let p=Path::new(path);
-    #[cfg(windows)]
     if !matches!(p.components().next(),Some(std::path::Component::Prefix(prefix)) if matches!(prefix.kind(),std::path::Prefix::Disk(_))){return false}
     p.is_absolute() && matches!(p.try_exists(),Ok(false))
 }

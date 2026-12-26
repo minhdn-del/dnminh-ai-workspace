@@ -405,32 +405,11 @@ fn system_time_to_unix_ms(value: SystemTime) -> Option<i64> {
 }
 
 fn open_path_in_system(path: &Path) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg(path)
-            .spawn()
-            .map(crate::modules::process::background_child_pid)
-            .map_err(|e| format!("打开目录失败: {}", e))?;
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        std::process::Command::new("explorer")
-            .arg(path)
-            .spawn()
-            .map(crate::modules::process::background_child_pid)
-            .map_err(|e| format!("打开目录失败: {}", e))?;
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        std::process::Command::new("xdg-open")
-            .arg(path)
-            .spawn()
-            .map(crate::modules::process::background_child_pid)
-            .map_err(|e| format!("打开目录失败: {}", e))?;
-    }
+    std::process::Command::new("explorer")
+        .arg(path)
+        .spawn()
+        .map(crate::modules::process::background_child_pid)
+        .map_err(|e| format!("打开目录失败: {}", e))?;
 
     Ok(())
 }

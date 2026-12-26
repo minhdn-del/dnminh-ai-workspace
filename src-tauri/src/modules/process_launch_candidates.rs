@@ -7,34 +7,12 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::thread;
 use std::time::{Duration, Instant};
-#[cfg(not(target_os = "macos"))]
 use sysinfo::{Pid, ProcessRefreshKind, System, UpdateKind};
 
-#[cfg(target_os = "macos")]
-const CODEX_APP_PATH: &str = "/Applications/Codex.app/Contents/MacOS/Codex";
-#[cfg(target_os = "macos")]
-const CODEX_CHATGPT_APP_PATH: &str = "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT";
-#[cfg(target_os = "macos")]
-const ANTIGRAVITY_APP_PATH: &str = "/Applications/Antigravity IDE.app/Contents/MacOS/Electron";
-#[cfg(target_os = "macos")]
-const ANTIGRAVITY_LEGACY_APP_PATH: &str =
-    "/Applications/Antigravity.app/Contents/MacOS/Antigravity";
-#[cfg(target_os = "macos")]
-const ANTIGRAVITY_APP_CONTENTS_MARKER: &str = "antigravity ide.app/contents/";
-#[cfg(target_os = "macos")]
-const ANTIGRAVITY_LEGACY_APP_CONTENTS_MARKER: &str = "antigravity.app/contents/";
-#[cfg(target_os = "macos")]
-const ANTIGRAVITY_APP_EXEC_MARKER: &str = "antigravity ide.app/contents/macos/electron";
-#[cfg(target_os = "macos")]
-const VSCODE_APP_PATH: &str = "/Applications/Visual Studio Code.app";
 
-#[cfg(target_os = "windows")]
 const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
-#[cfg(target_os = "windows")]
 const DETACHED_PROCESS: u32 = 0x0000_0008;
-#[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-#[cfg(target_os = "windows")]
 const WINDOWS_PROCESS_PROBE_TIMEOUT: Duration = Duration::from_secs(5);
 
 #[derive(Debug, Clone, Serialize)]
@@ -44,45 +22,6 @@ pub struct AppLaunchCandidate {
     pub target: String,
     pub source: String,
     pub supports_multi_instance: bool,
-}
-
-/// On macOS, extract the executable path from a `ps` command line output.
-/// Handles paths with spaces in .app bundles (e.g., "Visual Studio Code.app").
-#[cfg(target_os = "macos")]
-fn extract_macos_exe_from_cmdline(cmdline: &str) -> Option<String> {
-    let lower = cmdline.to_ascii_lowercase();
-    // For .app bundles: find the binary after Contents/MacOS/
-    if let Some(contents_pos) = lower.find(".app/contents/macos/") {
-        let after_macos = contents_pos + ".app/contents/macos/".len();
-        // Binary name goes until next whitespace or end
-        let rest = &cmdline[after_macos..];
-        let end = rest.find(|c: char| c.is_whitespace()).unwrap_or(rest.len());
-        return Some(cmdline[..after_macos + end].to_string());
-    }
-    // For non-.app executables: first whitespace-delimited token
-    cmdline.split_whitespace().next().map(|s| s.to_string())
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn macos_profiles_from_argv(args: &[std::ffi::OsString]) -> impl Iterator<Item = &str> {
-    args.iter()
-        .enumerate()
-        .skip(1)
-        .take_while(|(_, arg)| *arg != "--")
-        .filter_map(|(index, arg)| {
-            let arg = arg.to_str()?;
-            if arg == "--user-data-dir" {
-                return args.get(index + 1)?.to_str().filter(|path| !path.starts_with("--"));
-            }
-            arg.strip_prefix("--user-data-dir=")
-        })
-        .filter(|path| !path.trim().is_empty())
-}
-
-#[cfg(target_os = "macos")]
-fn owned_macos_process_command(line: &str, owner: u32) -> Option<&str> {
-    let (uid, tail) = line.trim().split_once(char::is_whitespace)?;
-    (uid.parse::<u32>().ok()? == owner).then(|| tail.trim_start())
 }
 
 fn strict_process_detect_enabled() -> bool {
@@ -231,12 +170,10 @@ fn format_command_preview(command: &Command) -> String {
     summarize_text_for_process_log(&preview, 600)
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn escape_powershell_single_quoted(value: &str) -> String {
     value.replace('\'', "''")
 }
 
-#[cfg(target_os = "windows")]
 fn build_windows_path_filtered_process_probe_script(
     process_name: &str,
     expected_exe_path: &str,
@@ -289,7 +226,6 @@ Get-CimInstance Win32_Process -Filter ("Name='" + $processName + "'") |
     )
 }
 
-#[cfg(target_os = "windows")]
 fn truncate_for_trace(text: &str, max_chars: usize) -> String {
     let mut iter = text.chars();
     let mut current = String::new();
@@ -306,7 +242,6 @@ fn truncate_for_trace(text: &str, max_chars: usize) -> String {
     }
 }
 
-#[cfg(target_os = "windows")]
 fn output_bytes_for_trace(bytes: &[u8]) -> String {
     let value = String::from_utf8_lossy(bytes);
     let trimmed = value.trim();
@@ -324,7 +259,6 @@ fn log_command_trace_exec(command_preview: &str) {
     crate::modules::logger::log_info(&format!("[CmdTrace] EXEC {}", command_preview));
 }
 
-#[cfg(target_os = "windows")]
 fn log_command_trace_result(
     command_preview: &str,
     result: &std::io::Result<std::process::Output>,
@@ -399,7 +333,6 @@ fn spawn_command_with_trace(cmd: &mut Command) -> std::io::Result<Child> {
     result
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn windows_powershell_executable_candidates(system_root: Option<&str>) -> Vec<PathBuf> {
     // Appx/StartApps 探测依赖 Windows PowerShell 模块，因此绝对路径优先于 pwsh。
     let mut candidates = vec![PathBuf::from("powershell.exe")];
@@ -416,7 +349,6 @@ fn windows_powershell_executable_candidates(system_root: Option<&str>) -> Vec<Pa
     candidates
 }
 
-#[cfg(target_os = "windows")]
 fn windows_powershell_executable_candidates_for_host() -> Vec<PathBuf> {
     let system_root = std::env::var("SystemRoot")
         .ok()
@@ -424,7 +356,6 @@ fn windows_powershell_executable_candidates_for_host() -> Vec<PathBuf> {
     windows_powershell_executable_candidates(system_root.as_deref())
 }
 
-#[cfg(target_os = "windows")]
 fn build_powershell_command(executable: &Path, args: &[&str]) -> Command {
     use std::os::windows::process::CommandExt;
 
@@ -465,7 +396,6 @@ fn build_powershell_command(executable: &Path, args: &[&str]) -> Command {
     command
 }
 
-#[cfg(target_os = "windows")]
 fn powershell_output(args: &[&str]) -> std::io::Result<std::process::Output> {
     let mut last_error = None;
     for executable in windows_powershell_executable_candidates_for_host() {
@@ -501,7 +431,6 @@ fn powershell_output(args: &[&str]) -> std::io::Result<std::process::Output> {
     }))
 }
 
-#[cfg(target_os = "windows")]
 fn powershell_output_with_timeout(
     args: &[&str],
     timeout: Duration,
@@ -533,12 +462,10 @@ fn powershell_output_with_timeout(
     }))
 }
 
-#[cfg(target_os = "windows")]
 fn powershell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
 }
 
-#[cfg(target_os = "windows")]
 fn powershell_array_literal(values: &[&str]) -> String {
     values
         .iter()
@@ -547,7 +474,6 @@ fn powershell_array_literal(values: &[&str]) -> String {
         .join(",")
 }
 
-#[cfg(target_os = "windows")]
 fn normalize_windows_candidate_path(raw: &str) -> Option<std::path::PathBuf> {
     let text = raw.trim();
     if text.is_empty() {
@@ -578,7 +504,6 @@ fn normalize_windows_candidate_path(raw: &str) -> Option<std::path::PathBuf> {
     }
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn score_windows_candidate(
     path: &std::path::Path,
     exe_names_lower: &HashSet<String>,
@@ -625,7 +550,6 @@ fn score_windows_candidate(
     None
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn is_codex_embedded_backend_executable(path: &std::path::Path) -> bool {
     let normalized = path
         .to_string_lossy()
@@ -634,7 +558,6 @@ fn is_codex_embedded_backend_executable(path: &std::path::Path) -> bool {
     normalized.contains("\\windowsapps\\") && normalized.ends_with("\\app\\resources\\codex.exe")
 }
 
-#[cfg(target_os = "windows")]
 fn parse_windows_exec_candidates(
     app_label: &str,
     exe_names: &[&str],
@@ -704,7 +627,6 @@ fn parse_windows_exec_candidates(
     None
 }
 
-#[cfg(target_os = "windows")]
 #[derive(Clone, Copy)]
 struct WindowsAppLaunchSignature {
     label: &'static str,
@@ -716,10 +638,8 @@ struct WindowsAppLaunchSignature {
     supports_multi_instance: bool,
 }
 
-#[cfg(target_os = "windows")]
 const WINDOWS_RUNNING_APP_CANDIDATE_LIMIT: usize = 20;
 
-#[cfg(target_os = "windows")]
 fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> {
     match app {
         "antigravity" | "antigravity_ide" => Some(WindowsAppLaunchSignature {
@@ -765,7 +685,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
     }
 }
 
-#[cfg(target_os = "windows")]
 fn push_app_launch_candidate(
     candidates: &mut Vec<AppLaunchCandidate>,
     seen: &mut HashSet<String>,
@@ -821,7 +740,6 @@ fn push_app_launch_candidate(
     });
 }
 
-#[cfg(target_os = "windows")]
 fn running_app_candidate_matches(
     app: &str,
     path: &std::path::Path,
@@ -845,7 +763,6 @@ fn running_app_candidate_matches(
     score_windows_candidate(path, &exe_names_lower, &keywords_lower).is_some()
 }
 
-#[cfg(target_os = "windows")]
 fn scan_windows_app_launch_targets(
     app: &str,
     _scan_roots: Option<&str>,
@@ -937,19 +854,10 @@ pub fn scan_app_launch_targets(
     app: &str,
     scan_roots: Option<&str>,
 ) -> Result<Vec<AppLaunchCandidate>, String> {
-    #[cfg(target_os = "windows")]
-    {
-        return scan_windows_app_launch_targets(app, scan_roots);
-    }
+    return scan_windows_app_launch_targets(app, scan_roots);
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (app, scan_roots);
-        Ok(Vec::new())
-    }
 }
 
-#[cfg(target_os = "windows")]
 const WINDOWS_EXEC_CANDIDATE_FUNCTIONS: &str = r#"
 function Normalize-Candidate([string]$raw) {
   if ([string]::IsNullOrWhiteSpace($raw)) { return $null }
@@ -1035,7 +943,6 @@ function Emit-Candidate([string]$raw) {
 }
 "#;
 
-#[cfg(target_os = "windows")]
 pub fn detect_windows_exec_path_by_signatures(
     app_label: &str,
     exe_names: &[&str],
@@ -1082,7 +989,6 @@ pub fn detect_windows_exec_path_by_signatures(
     parse_windows_exec_candidates(app_label, exe_names, display_keywords, output)
 }
 
-#[cfg(target_os = "windows")]
 fn build_windows_exec_path_scan_script(
     exe_names: &[&str],
     command_names: &[&str],
@@ -1213,47 +1119,6 @@ fn should_detach_child() -> bool {
         }
     }
     true
-}
-
-#[cfg(target_os = "macos")]
-fn sanitize_macos_gui_launch_env(cmd: &mut Command) {
-    // Avoid inheriting Cockpit bundle identity into child GUI apps.
-    cmd.env_remove("__CFBundleIdentifier");
-    cmd.env_remove("XPC_SERVICE_NAME");
-    // Electron / Chromium rejects several Node flags. Cockpit dev shells often
-    // set NODE_OPTIONS=--openssl-legacy-provider; if that leaks into `open -a`
-    // or a direct Electron spawn, VS Code-based apps flash and exit with:
-    //   electron: --openssl-legacy-provider is not allowed in NODE_OPTIONS
-    cmd.env_remove("NODE_OPTIONS");
-    cmd.env_remove("NODE_PATH");
-    cmd.env_remove("NODE_ENV");
-    cmd.env_remove("npm_config_prefix");
-    cmd.env_remove("npm_config_devdir");
-    cmd.env_remove("ELECTRON_RUN_AS_NODE");
-    cmd.env_remove("ELECTRON_NO_ASAR");
-    cmd.env_remove("ELECTRON_FORCE_WINDOW_MENU_BAR");
-    cmd.env_remove("ELECTRON_NO_ATTACH_CONSOLE");
-    // Default Codex instances must resolve their own ~/.codex and Electron data directory.
-    // Managed instances pass both values explicitly through `open --env` after this cleanup.
-    cmd.env_remove("CODEX_HOME");
-    cmd.env_remove("CODEX_ELECTRON_USER_DATA_PATH");
-}
-
-#[cfg(target_os = "linux")]
-fn sanitize_linux_gui_launch_env(cmd: &mut Command) {
-    for key in [
-        "NODE_OPTIONS",
-        "NODE_PATH",
-        "NODE_ENV",
-        "npm_config_prefix",
-        "npm_config_devdir",
-        "ELECTRON_RUN_AS_NODE",
-        "ELECTRON_NO_ASAR",
-        "CODEX_HOME",
-        "CODEX_ELECTRON_USER_DATA_PATH",
-    ] {
-        cmd.env_remove(key);
-    }
 }
 
 fn managed_proxy_env_pairs() -> Vec<(&'static str, String)> {
@@ -1402,19 +1267,6 @@ pub fn apply_antigravity_proxy_env_to_command(cmd: &mut Command, egress_proxy_ur
     log_managed_proxy_injection("antigravity-env", cmd, &pairs);
     for (key, value) in pairs {
         cmd.env(key, value);
-    }
-}
-
-/// macOS `open --env` 注入：跟随 Antigravity 出口（账号代理优先，回落全局）。
-#[cfg(target_os = "macos")]
-pub fn append_antigravity_proxy_env_to_open_args(cmd: &mut Command, egress_proxy_url: Option<&str>) {
-    let pairs = antigravity_launch_proxy_pairs(egress_proxy_url);
-    if pairs.is_empty() {
-        return;
-    }
-    log_managed_proxy_injection("antigravity-open-arg", cmd, &pairs);
-    for (key, value) in pairs {
-        cmd.arg("--env").arg(format!("{}={}", key, value));
     }
 }
 
@@ -1645,83 +1497,8 @@ fn clear_electron_proxy_args(args: &mut Vec<String>) {
     *args = cleaned;
 }
 
-#[cfg(target_os = "macos")]
-pub fn append_managed_proxy_env_to_open_args(cmd: &mut Command) {
-    let pairs = managed_proxy_env_pairs();
-    if pairs.is_empty() {
-        return;
-    }
-    log_managed_proxy_injection("open-arg", cmd, &pairs);
-    for (key, value) in pairs {
-        cmd.arg("--env").arg(format!("{}={}", key, value));
-    }
-}
-
-#[cfg(target_os = "macos")]
-pub fn append_effective_proxy_env_to_open_args(cmd: &mut Command, launch_proxy: &CodexLaunchProxy) {
-    let pairs = match launch_proxy {
-        CodexLaunchProxy::Inherit => proxy_env_with_direct_hosts(
-            managed_proxy_env_pairs_for_launch(true),
-            &config::get_codex_proxy_direct_hosts(),
-        ),
-        _ => launch_proxy.env_overrides(),
-    };
-    log_managed_proxy_injection("account-open-arg", cmd, &pairs);
-    for (key, value) in pairs {
-        cmd.arg("--env").arg(format!("{}={}", key, value));
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-pub fn append_managed_proxy_env_to_open_args(_cmd: &mut Command) {}
-
-#[cfg(not(target_os = "macos"))]
-pub fn append_effective_proxy_env_to_open_args(
-    _cmd: &mut Command,
-    _launch_proxy: &CodexLaunchProxy,
-) {
-}
-
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-fn spawn_detached_unix(cmd: &mut Command) -> Result<u32, String> {
-    use std::os::unix::process::CommandExt;
-    if should_detach_child() {
-        cmd.stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        unsafe {
-            cmd.pre_exec(|| {
-                if libc::setsid() == -1 {
-                    return Err(std::io::Error::last_os_error());
-                }
-                Ok(())
-            });
-        }
-    }
-    spawn_command_with_trace(cmd)
-        .map(background_child_pid)
-        .map_err(|e| format!("启动失败: {}", e))
-}
-
 pub(crate) fn background_child_pid(child: Child) -> u32 {
     let pid = child.id();
-    // Unix keeps an exited child in the process table until its parent waits.
-    #[cfg(unix)]
-    if let Err(error) = std::thread::Builder::new()
-        .name("cockpit-child-wait".into())
-        .spawn(move || {
-            let mut child = child;
-            if let Err(error) = child.wait() {
-                crate::modules::logger::log_warn(&format!(
-                    "[Process] 回收已启动的子进程失败 pid={pid}: {error}"
-                ));
-            }
-        })
-    {
-        crate::modules::logger::log_warn(&format!(
-            "[Process] 无法启动子进程回收线程 pid={pid}: {error}"
-        ));
-    }
     pid
 }
 
@@ -1761,58 +1538,13 @@ fn app_path_missing_error(app: &str) -> String {
     format!("{}{}", APP_PATH_NOT_FOUND_PREFIX, app)
 }
 
-#[cfg(target_os = "macos")]
-fn normalize_macos_app_root(path: &Path) -> Option<String> {
-    let path_str = path.to_string_lossy();
-    if let Some(app_idx) = path_str.find(".app") {
-        return Some(path_str[..app_idx + 4].to_string());
-    }
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn resolve_macos_exec_path(path_str: &str, binary_name: &str) -> Option<std::path::PathBuf> {
-    let path = std::path::PathBuf::from(path_str);
-    if let Some(app_root) = normalize_macos_app_root(&path) {
-        let exec_path = std::path::PathBuf::from(&app_root)
-            .join("Contents")
-            .join("MacOS")
-            .join(binary_name);
-        if exec_path.exists() {
-            return Some(exec_path);
-        }
-    }
-    if path.exists() {
-        return Some(path);
-    }
-    None
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_macos_exec_path(path_str: &str, _binary_name: &str) -> Option<std::path::PathBuf> {
-    let path = std::path::PathBuf::from(path_str);
-    if path.exists() {
-        Some(path)
-    } else {
-        None
-    }
-}
-
 fn app_path_matches_snapshot(current: &str, expected: &str) -> bool {
     current.trim() == expected.trim()
 }
 
 fn update_app_path_in_config(app: &str, path: &Path, expected_current: &str) {
     let normalized = {
-        #[cfg(target_os = "macos")]
-        {
-            normalize_macos_app_root(path)
-                .unwrap_or_else(|| normalize_windows_user_facing_path(&path.to_string_lossy()))
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            normalize_windows_user_facing_path(&path.to_string_lossy())
-        }
+        normalize_windows_user_facing_path(&path.to_string_lossy())
     };
     let _ = config::patch_user_config(|current| {
         let configured_path = match app {

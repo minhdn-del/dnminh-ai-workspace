@@ -171,13 +171,6 @@ async fn live_native_process_driver() -> Result<(), Box<dyn std::error::Error>> 
     if !metadata.is_file() || metadata.file_type().is_symlink() || metadata.len() > 1 << 20 {
         return Err("Invalid live configuration file".into());
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if metadata.permissions().mode() & 0o077 != 0 {
-            return Err("Live configuration must be private".into());
-        }
-    }
     let config: LiveConfig =
         serde_json::from_slice(&std::fs::read(path)?).map_err(|_| "Invalid live configuration")?;
     if config.accounts.len() != 2 || config.key.len() < 32 {

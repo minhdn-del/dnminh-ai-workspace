@@ -18,20 +18,13 @@ fn instance_creation_directory_key(directory: &str) -> PathBuf {
             .and_then(|parent| path.file_name().map(|name| parent.join(name)))
             .unwrap_or_else(|| path.clone())
     });
-    #[cfg(windows)]
-    {
-        let text = resolved.to_string_lossy().replace('/', "\\").to_lowercase();
-        let text = if let Some(tail) = text.strip_prefix(r"\\?\unc\") {
-            format!(r"\\{tail}")
-        } else {
-            text.strip_prefix(r"\\?\").unwrap_or(&text).to_string()
-        };
-        PathBuf::from(text)
-    }
-    #[cfg(not(windows))]
-    {
-        resolved
-    }
+    let text = resolved.to_string_lossy().replace('/', "\\").to_lowercase();
+    let text = if let Some(tail) = text.strip_prefix(r"\\?\unc\") {
+        format!(r"\\{tail}")
+    } else {
+        text.strip_prefix(r"\\?\").unwrap_or(&text).to_string()
+    };
+    PathBuf::from(text)
 }
 
 impl CodexInstanceCreationReservation {

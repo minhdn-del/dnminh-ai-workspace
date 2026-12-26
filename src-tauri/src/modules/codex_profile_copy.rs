@@ -63,9 +63,7 @@ pub(crate) fn copy_profile_with_timeout(
         cancelled,
     };
     budget.check()?;
-    #[cfg(windows)]
     let normalized_target = PathBuf::from(target.to_string_lossy().replace('/', "\\"));
-    #[cfg(windows)]
     let target = normalized_target.as_path();
     let source_alias = source.to_path_buf();
     let source = source
@@ -115,12 +113,6 @@ pub(crate) fn copy_profile_with_timeout(
     let staging = target.with_file_name(format!(".codex-profile-copy-{}", uuid::Uuid::new_v4()));
     // The sibling staging directory is not protected by the target's permissions.
     // Restrict it at creation, before any profile data can be copied into it.
-    #[cfg(unix)]
-    let created = {
-        use std::os::unix::fs::DirBuilderExt;
-        fs::DirBuilder::new().mode(0o700).create(&staging)
-    };
-    #[cfg(not(unix))]
     let created = fs::create_dir(&staging);
     // Do not clean up a path we did not successfully create.
     created.map_err(|e| format!("创建实例临时目录失败: {e}"))?;
@@ -158,13 +150,6 @@ pub(crate) fn copy_profile_with_timeout(
         super::logger::log_warn(&format!(
             "[Codex Instance Copy] failed phase={phase} elapsed_ms={elapsed_ms}"
         ));
-        // A target such as 0500 may have made staging non-writable before a
-        // failed publish. Restore owner access so its contents can be removed.
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            let _ = fs::set_permissions(&staging, fs::Permissions::from_mode(0o700));
-        }
         // Only clean the private directory created by this copy, within the checked parent.
         if staging
             .canonicalize()
@@ -195,10 +180,7 @@ pub(crate) fn copy_profile_with_timeout(
 fn validate_target_parent_before_creation(source: &Path, parent: &Path) -> Result<(), String> {
     // Windows can resolve missing/.. without reporting the missing component.
     // Check the lexical traversal before any mkdir can create that component.
-    #[cfg(windows)]
     let lexical_parent = PathBuf::from(normalize_windows_profile_path(parent));
-    #[cfg(not(windows))]
-    let lexical_parent = parent.to_path_buf();
     let mut prefix = PathBuf::new();
     let mut missing_component = false;
     for component in lexical_parent.components() {
@@ -420,7 +402,6 @@ fn relocate_metadata(
     Ok(())
 }
 
-#[cfg(windows)]
 fn normalize_windows_profile_path(path: &Path) -> String {
     let text = path.to_string_lossy().replace('/', "\\");
     if text
@@ -439,7 +420,6 @@ fn relative_profile_path(path: &Path, root: &Path) -> Option<PathBuf> {
     if let Ok(relative) = path.strip_prefix(root) {
         return Some(relative.to_path_buf());
     }
-    #[cfg(windows)]
     {
         let path = normalize_windows_profile_path(path);
         let root = normalize_windows_profile_path(root);
@@ -502,16 +482,9 @@ fn relocate_threads(
                 let Component::Normal(name) = component else {
                     return false;
                 };
-                #[cfg(windows)]
-                {
-                    let name = name.to_string_lossy();
-                    name.eq_ignore_ascii_case("sessions")
-                        || name.eq_ignore_ascii_case("archived_sessions")
-                }
-                #[cfg(not(windows))]
-                {
-                    name == "sessions" || name == "archived_sessions"
-                }
+                let name = name.to_string_lossy();
+                name.eq_ignore_ascii_case("sessions")
+                    || name.eq_ignore_ascii_case("archived_sessions")
             });
             if !history_directory
                 || relative

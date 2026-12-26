@@ -133,7 +133,6 @@ impl LaunchRequest {
     }
 }
 
-#[cfg(target_os = "windows")]
 fn current_package_string(family: bool) -> Result<String, String> {
     use windows::core::PWSTR;
     use windows::Win32::Foundation::{ERROR_INSUFFICIENT_BUFFER, ERROR_SUCCESS};
@@ -178,7 +177,6 @@ pub(super) fn matches_package_entry(
             == Some(request.app_id.as_str())
 }
 
-#[cfg(target_os = "windows")]
 fn launch(request: &LaunchRequest) -> LaunchReply {
     let started = Instant::now();
     let context = current_package_string(true)
@@ -227,7 +225,6 @@ fn launch(request: &LaunchRequest) -> LaunchReply {
 
 /// Called before normal app initialization. Payload parsing failures never fall
 /// through to opening a second manager window; no scripts or secrets go to disk.
-#[cfg(target_os = "windows")]
 pub(crate) fn try_run() -> Option<i32> {
     let args = std::env::args_os().skip(1).collect::<Vec<_>>();
     if !args.iter().any(|arg| arg == HELPER_ARG) {

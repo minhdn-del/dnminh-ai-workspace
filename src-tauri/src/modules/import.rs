@@ -103,41 +103,9 @@ fn normalize_extension_credentials(
 }
 
 fn resolve_antigravity_user_data_dir() -> Option<String> {
-    #[cfg(target_os = "windows")]
-    {
-        return crate::modules::antigravity_paths::default_user_data_dir()
-            .ok()
-            .map(|path| path.to_string_lossy().to_string());
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let home = dirs::home_dir()?;
-        return Some(
-            home.join("Library")
-                .join("Application Support")
-                .join("Antigravity IDE")
-                .to_string_lossy()
-                .to_string(),
-        );
-    }
-    #[cfg(target_os = "linux")]
-    {
-        if let Ok(xdg_config_home) = std::env::var("XDG_CONFIG_HOME") {
-            let trimmed = xdg_config_home.trim();
-            if !trimmed.is_empty() {
-                return Some(format!("{}/Antigravity IDE", trimmed));
-            }
-        }
-        let home = dirs::home_dir()?;
-        return Some(
-            home.join(".config")
-                .join("Antigravity IDE")
-                .to_string_lossy()
-                .to_string(),
-        );
-    }
-    #[allow(unreachable_code)]
-    None
+    crate::modules::antigravity_paths::default_user_data_dir()
+        .ok()
+        .map(|path| path.to_string_lossy().to_string())
 }
 
 fn extension_secret_storage_sources() -> Vec<(Option<String>, &'static str)> {
@@ -351,16 +319,9 @@ pub async fn import_from_desktop_logic() -> Result<models::Account, String> {
 /// 从本地 Antigravity IDE 客户端导入当前账号
 pub async fn import_from_local_logic() -> Result<models::Account, String> {
     let credential = tokio::task::spawn_blocking(|| {
-        if cfg!(target_os = "windows")
-            || (cfg!(target_os = "macos")
-                && crate::commands::system::antigravity_ide_uses_shared_credentials())
-        {
-            modules::antigravity_credential::read_antigravity_system_credential()?
-                .map(Some)
-                .ok_or_else(|| "未找到系统凭据，请确保 Antigravity IDE 客户端已登录".to_string())
-        } else {
-            Ok(None)
-        }
+        modules::antigravity_credential::read_antigravity_system_credential()?
+            .map(Some)
+            .ok_or_else(|| "未找到系统凭据，请确保 Antigravity IDE 客户端已登录".to_string())
     })
     .await
     .map_err(|error| format!("读取 Antigravity IDE 登录状态失败: {error}"))??;

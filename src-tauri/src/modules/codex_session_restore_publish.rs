@@ -33,11 +33,6 @@ fn copy_if_absent_with(
     let result = (|| {
         let mut options = fs::OpenOptions::new();
         options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
         let mut output = options.open(&temp).map_err(|e| e.to_string())?;
         let mut input = fs::File::open(source).map_err(|e| e.to_string())?;
         let copied = io::copy(&mut input, &mut output).map_err(|e| e.to_string())?;

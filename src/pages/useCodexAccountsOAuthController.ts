@@ -17,7 +17,6 @@ import { emitAccountsChanged } from "../utils/accountSyncEvents";
 import { resolveCodexModelProviderAccountName } from "../utils/codexModelProviderAccountName";
 import { CODEX_CUSTOM_SORT_RESTORED_EVENT, readCodexCustomSortActive, readCodexCustomSortOrder } from "../utils/codexAccountOverview";
 import { shouldDefaultReauthProxy, oauthProxyUseAfterStart, oauthStartProxyArgs } from "../utils/codexOAuthReauthProxy";
-import { usePlatformRuntimeSupport } from "../hooks/usePlatformRuntimeSupport";
 import { CODEX_API_PROVIDER_CUSTOM_ID, DEEPSEEK_API_PROVIDER_ID, codexApiProviderPresetVisionSupport, findCodexApiProviderPresetById } from "../utils/codexProviderPresets";
 import { resolveCodexProviderCapabilityProfile } from "../utils/codexProviderGateway";
 import { contextWindowDraftsFromRecord } from "../utils/codexModelContextWindows";
@@ -122,7 +121,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
   const [oauthProxyExitLabel, setOauthProxyExitLabel] = useState<string | null>(null);
   /** 已经套用默认出口的重新授权账号，避免用户关闭开关后被重新打开。 */
   const [oauthProxyDefaultAccountId, setOauthProxyDefaultAccountId] = useState<string | null>(null);
-  const isMacOS = usePlatformRuntimeSupport("macos-only");
   const reauthProxyAccount = useMemo(
     () => accounts.find((entry) => entry.id === reauthTargetAccountId) ?? null,
     [accounts, reauthTargetAccountId],
@@ -132,10 +130,9 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     () =>
       shouldDefaultReauthProxy({
         active: showAddModal && addTab === "oauth",
-        isMacOS,
         account: reauthProxyAccount,
       }),
-    [showAddModal, addTab, isMacOS, reauthProxyAccount],
+    [showAddModal, addTab, reauthProxyAccount],
   );
     const [oauthUrlCopied, setOauthUrlCopied] = useState(false);
     const [oauthPrepareError, setOauthPrepareError] = useState<string | null>(

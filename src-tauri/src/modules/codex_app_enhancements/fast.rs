@@ -1,4 +1,4 @@
-//! Adapt incoming quota data for managed API routes on Windows and macOS.
+//! Adapt incoming quota data for managed API routes on Windows.
 //! Other native enhancements use document preload or the guarded startup path.
 
 use futures_util::{SinkExt, StreamExt};
@@ -1311,11 +1311,8 @@ pub(super) async fn run(
     };
     // Fresh launches install the complete validated module graph. Reattaching
     // to an existing page never creates permission to reload user work.
-    let live_quota = cfg!(any(target_os = "windows", target_os = "macos"))
-        && (api_service || managed_api_quota)
-        && startup.is_none();
-    let preload_first =
-        preload_first || (cfg!(target_os = "windows") && verified_api_route && startup.is_some());
+    let live_quota = (api_service || managed_api_quota) && startup.is_none();
+    let preload_first = preload_first || (verified_api_route && startup.is_some());
     run_with_live_quota(
         websocket_url,
         profile_dir,

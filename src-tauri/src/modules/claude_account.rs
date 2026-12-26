@@ -18,10 +18,6 @@ pub(crate) fn workspace_display_accounts() -> Vec<serde_json::Value> {
     index.accounts.iter().map(|a|serde_json::json!({"email":a.email,"current":Some(&a.id)==current.as_ref()})).collect()
 }
 
-#[cfg(any(test, target_os = "macos"))]
-#[path = "claude_desktop_code_sessions.rs"]
-mod desktop_code_sessions;
-
 #[cfg(test)]
 mod tests {
     include!("claude_account_tests.rs");

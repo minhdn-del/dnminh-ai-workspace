@@ -233,23 +233,6 @@ mod codex_direct_launch_tests {
         );
     }
 
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn launchservices_receives_explicit_empty_proxy_overrides_and_full_bypass() {
-        let mut command = Command::new("open");
-        append_effective_proxy_env_to_open_args(&mut command, &CodexLaunchProxy::Direct);
-        let args: Vec<_> = command
-            .get_args()
-            .map(|arg| arg.to_string_lossy().into_owned())
-            .collect();
-        for (name, expected) in CodexLaunchProxy::Direct.env_overrides() {
-            assert!(args
-                .windows(2)
-                .any(|pair| pair[0] == "--env" && pair[1] == format!("{name}={expected}")));
-        }
-        assert!(!args.iter().any(|arg| arg.contains("127.0.0.1:")));
-    }
-
     #[test]
     fn windows_package_payload_keeps_direct_overrides_for_default_and_managed_profiles() {
         use base64::Engine as _;

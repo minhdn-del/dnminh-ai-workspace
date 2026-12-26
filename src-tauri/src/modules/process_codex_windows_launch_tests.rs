@@ -180,7 +180,6 @@ fn default_registration_probe_uses_selected_path_and_exact_package_identity() {
     assert!(quoted.contains(r"D:\O''Brien\ChatGPT.exe"));
 }
 
-#[cfg(target_os = "windows")]
 #[test]
 fn default_registration_resolves_selected_gui_and_rejects_runner() {
     // Real PowerShell parsing with fake registration; no desktop is launched.
@@ -256,7 +255,6 @@ fn missing_or_other_profile_and_old_pids_cannot_confirm_launch() {
     );
 }
 
-#[cfg(target_os = "windows")]
 #[test]
 fn registration_probe_refreshes_old_package_and_selects_gui_not_first_application() {
     // Execute the generated PowerShell with fake Appx registration. No app is launched.
@@ -293,7 +291,6 @@ function Test-Path { return $true }
     );
 }
 
-#[cfg(target_os = "windows")]
 #[test]
 fn package_identity_probe_rejects_unpackaged_process() {
     // cargo's test process is unpackaged. This exercises the real Windows API.
@@ -393,7 +390,6 @@ fn manifest_selects_default_over_skydive_for_discovery_and_native_launch() {
     }
 }
 
-#[cfg(target_os = "windows")]
 #[test]
 fn registration_probe_resolves_skydive_sibling_after_store_update() {
     // Exercise the generated PowerShell against actual XML nodes, without launching a GUI.
@@ -776,7 +772,6 @@ fn receipts_are_isolated_authenticated_and_removed_after_attempt() {
     assert!(!path.parent().unwrap().exists());
 }
 
-#[cfg(target_os = "windows")]
 #[test]
 fn default_child_receives_proxy_and_selected_home_without_console() {
     use std::os::windows::process::CommandExt;
@@ -832,7 +827,6 @@ $bytes = [System.Text.Encoding]::UTF8.GetBytes($json)
     }
 }
 
-#[cfg(target_os = "windows")]
 #[test]
 #[ignore = "Command-only local package validation; never starts Codex or a UI"]
 fn local_manifest_preparation_matches_real_registration() {

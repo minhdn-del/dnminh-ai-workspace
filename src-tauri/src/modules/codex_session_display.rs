@@ -315,11 +315,7 @@ pub(super) fn normalize_path_for_compare(value: &str) -> Option<String> {
     if normalized.trim_matches('/').is_empty() {
         return None;
     }
-    if cfg!(windows) {
-        Some(normalized.to_ascii_lowercase())
-    } else {
-        Some(normalized)
-    }
+    Some(normalized.to_ascii_lowercase())
 }
 
 fn path_matches_project_root(normalized_cwd: &str, normalized_root: &str) -> bool {

@@ -57,12 +57,9 @@ fn validate_output(path: &Path) -> Result<(), String> {
         if meta.file_type().is_symlink() {
             return Err("Smoke directory cannot contain links".into());
         }
-        #[cfg(target_os = "windows")]
-        {
-            use std::os::windows::fs::MetadataExt;
-            if meta.file_attributes() & 0x400 != 0 {
-                return Err("Smoke directory cannot contain reparse points".into());
-            }
+        use std::os::windows::fs::MetadataExt;
+        if meta.file_attributes() & 0x400 != 0 {
+            return Err("Smoke directory cannot contain reparse points".into());
         }
     }
     let entries = fs::read_dir(path)

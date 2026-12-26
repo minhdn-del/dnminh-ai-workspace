@@ -121,13 +121,9 @@ impl InstallControl {
 }
 
 fn platform_target() -> Option<&'static str> {
-    match (std::env::consts::OS, std::env::consts::ARCH) {
-        ("macos", "aarch64") => Some("aarch64-apple-darwin"),
-        ("macos", "x86_64") => Some("x86_64-apple-darwin"),
-        ("windows", "aarch64") => Some("aarch64-pc-windows-msvc"),
-        ("windows", "x86_64") => Some("x86_64-pc-windows-msvc"),
-        ("linux", "aarch64") => Some("aarch64-unknown-linux-gnu"),
-        ("linux", "x86_64") => Some("x86_64-unknown-linux-gnu"),
+    match std::env::consts::ARCH {
+        "aarch64" => Some("aarch64-pc-windows-msvc"),
+        "x86_64" => Some("x86_64-pc-windows-msvc"),
         _ => None,
     }
 }
@@ -144,11 +140,7 @@ fn root() -> Result<PathBuf, String> {
         .map_err(|_| "ENGINE_INSTALL_IO".into())
 }
 fn binary_name() -> &'static str {
-    if cfg!(windows) {
-        "mihomo.exe"
-    } else {
-        "mihomo"
-    }
+    "mihomo.exe"
 }
 fn idle() -> EngineInstallStatus {
     let asset = asset();
@@ -471,14 +463,7 @@ fn transient_publish_error(error: &std::io::Error) -> bool {
     if error.kind() == std::io::ErrorKind::PermissionDenied {
         return true;
     }
-    #[cfg(windows)]
-    {
-        return matches!(error.raw_os_error(), Some(5) | Some(32));
-    }
-    #[cfg(not(windows))]
-    {
-        false
-    }
+    return matches!(error.raw_os_error(), Some(5) | Some(32));
 }
 
 /// Retry only transient handle/permission races. Every other error fails fast so the
@@ -515,12 +500,6 @@ fn private_dir(path: &Path) -> Result<(), String> {
         .is_symlink()
     {
         return Err("ENGINE_INSTALL_IO".into());
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o700))
-            .map_err(|_| "ENGINE_INSTALL_IO")?;
     }
     Ok(())
 }

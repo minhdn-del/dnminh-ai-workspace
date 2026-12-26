@@ -1,13 +1,9 @@
 //! 系统托盘模块
 //! 管理系统托盘图标和菜单
 
-#[cfg(not(target_os = "macos"))]
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-#[cfg(target_os = "macos")]
-use tauri::image::Image;
-#[cfg(not(target_os = "macos"))]
 use tauri::menu::{IsMenuItem, Menu, MenuItem, PredefinedMenuItem, Submenu};
 use tauri::{
     tray::{TrayIcon, TrayIconBuilder},
@@ -15,8 +11,6 @@ use tauri::{
 };
 use tracing::info;
 
-#[cfg(target_os = "macos")]
-use crate::modules::config::TrayIconStyle;
 use crate::modules::logger;
 
 #[path = "tray_click.rs"]
@@ -25,12 +19,6 @@ use tray_click::handle_tray_event;
 
 /// 托盘菜单 ID
 pub const TRAY_ID: &str = "main-tray";
-
-#[cfg(target_os = "macos")]
-const MACOS_STATUS_ITEM_AUTOSAVE_NAME: &str = "com.jlcodes.cockpit-tools.main-tray";
-
-#[cfg(target_os = "macos")]
-static MACOS_TRAY_SKIP_LOGGED: AtomicBool = AtomicBool::new(false);
 
 /// How long a rebuild request waits for its neighbours before the menu is built.
 ///
@@ -44,24 +32,19 @@ static TRAY_MENU_REQUESTS: AtomicUsize = AtomicUsize::new(0);
 static TRAY_MENU_REBUILD_SCHEDULED: AtomicBool = AtomicBool::new(false);
 /// Newest tray snapshot waiting to be applied on the UI thread.
 /// Older queued applies compare against this and drop themselves.
-#[cfg(not(target_os = "macos"))]
 static TRAY_MENU_APPLY_GENERATION: AtomicUsize = AtomicUsize::new(0);
 
 /// 单层最多直出的平台数量（超出进入“更多平台”子菜单）
-#[cfg(any(test, not(target_os = "macos")))]
 const TRAY_PLATFORM_MAX_VISIBLE: usize = 6;
 
-#[cfg(any(test, not(target_os = "macos")))]
 fn next_tray_menu_apply_generation(slot: &AtomicUsize) -> usize {
     slot.fetch_add(1, Ordering::AcqRel).wrapping_add(1)
 }
 
-#[cfg(any(test, not(target_os = "macos")))]
 fn is_stale_tray_menu_apply(slot: &AtomicUsize, generation: usize) -> bool {
     slot.load(Ordering::Acquire) != generation
 }
 
-#[cfg(any(test, not(target_os = "macos")))]
 fn split_tray_menu_visible_overflow<T>(
     mut entries: Vec<T>,
     max_visible: usize,
@@ -71,147 +54,12 @@ fn split_tray_menu_visible_overflow<T>(
     (entries, overflow)
 }
 
-#[cfg(target_os = "macos")]
-const MACOS_TRAY_TEMPLATE_ICON_SIZE: u32 = 36;
-
-#[cfg(target_os = "macos")]
-const MACOS_TRAY_TEMPLATE_FALLBACK_RGB: u8 = 225;
-
-#[cfg(target_os = "macos")]
-fn build_macos_template_tray_icon() -> Result<Image<'static>, tauri::Error> {
-    let source = Image::from_bytes(include_bytes!("../../icons/tray/status-template.png"))?;
-    let source_width = source.width();
-    let source_height = source.height();
-    let source_rgba = source.rgba();
-    let target_size = MACOS_TRAY_TEMPLATE_ICON_SIZE;
-    let mut target_rgba = Vec::with_capacity((target_size * target_size * 4) as usize);
-
-    for target_y in 0..target_size {
-        let src_y_start = target_y * source_height / target_size;
-        let src_y_end = ((target_y + 1) * source_height / target_size)
-            .max(src_y_start + 1)
-            .min(source_height);
-
-        for target_x in 0..target_size {
-            let src_x_start = target_x * source_width / target_size;
-            let src_x_end = ((target_x + 1) * source_width / target_size)
-                .max(src_x_start + 1)
-                .min(source_width);
-
-            let mut alpha_sum: u32 = 0;
-            let mut sample_count: u32 = 0;
-            for src_y in src_y_start..src_y_end {
-                for src_x in src_x_start..src_x_end {
-                    let index = ((src_y * source_width + src_x) * 4 + 3) as usize;
-                    alpha_sum += source_rgba[index] as u32;
-                    sample_count += 1;
-                }
-            }
-
-            let alpha = if sample_count == 0 {
-                0
-            } else {
-                (alpha_sum / sample_count) as u8
-            };
-            target_rgba.extend_from_slice(&[
-                MACOS_TRAY_TEMPLATE_FALLBACK_RGB,
-                MACOS_TRAY_TEMPLATE_FALLBACK_RGB,
-                MACOS_TRAY_TEMPLATE_FALLBACK_RGB,
-                alpha,
-            ]);
-        }
-    }
-
-    Ok(Image::new_owned(target_rgba, target_size, target_size))
-}
-
-#[cfg(target_os = "macos")]
-fn macos_tray_icon_for_style<'a, R: Runtime>(
-    app: &'a tauri::AppHandle<R>,
-    style: TrayIconStyle,
-) -> Result<(Image<'a>, bool), tauri::Error> {
-    match style {
-        TrayIconStyle::Template => Ok((build_macos_template_tray_icon()?, true)),
-        TrayIconStyle::Color => Ok((
-            app.default_window_icon()
-                .expect("default window icon should exist")
-                .clone(),
-            false,
-        )),
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn configure_macos_status_item_identity<R: Runtime>(tray: &TrayIcon<R>) {
-    let result = tray.with_inner_tray_icon(|tray_icon| {
-        let Some(status_item) = tray_icon.ns_status_item() else {
-            return "status_item=none".to_string();
-        };
-
-        let autosave_name = objc2_foundation::NSString::from_str(MACOS_STATUS_ITEM_AUTOSAVE_NAME);
-        status_item.setAutosaveName(Some(&autosave_name));
-        status_item.setVisible(true);
-        status_item.setLength(objc2_app_kit::NSVariableStatusItemLength);
-
-        let current_autosave_name = status_item.autosaveName().to_string();
-        format!(
-            "autosave_name={}, visible={}, length={}",
-            current_autosave_name,
-            status_item.isVisible(),
-            status_item.length()
-        )
-    });
-
-    match result {
-        Ok(detail) => logger::log_info(&format!("[Tray] macOS 状态栏项目身份已设置: {}", detail)),
-        Err(err) => logger::log_warn(&format!("[Tray] macOS 状态栏项目身份设置失败: {}", err)),
-    }
-}
-
-#[cfg(target_os = "macos")]
-pub fn apply_tray_icon_style<R: Runtime>(app: &tauri::AppHandle<R>) -> Result<(), String> {
-    let config = crate::modules::config::get_user_config();
-    if !config.show_tray_icon {
-        return Ok(());
-    }
-    let style = config.tray_icon_style;
-    if let Some(tray) = app.tray_by_id(TRAY_ID) {
-        let (icon, icon_as_template) =
-            macos_tray_icon_for_style(app, style).map_err(|err| err.to_string())?;
-        let icon_width = icon.width();
-        let icon_height = icon.height();
-        tray.set_icon(Some(icon)).map_err(|err| err.to_string())?;
-        tray.set_icon_as_template(icon_as_template)
-            .map_err(|err| err.to_string())?;
-        let rect_log = match tray.rect() {
-            Ok(Some(rect)) => format!("rect={:?}", rect),
-            Ok(None) => "rect=none".to_string(),
-            Err(err) => format!("rect_error={}", err),
-        };
-        logger::log_info(&format!(
-            "[Tray] macOS 菜单栏图标样式已应用: style={}, icon={}x{}, template={}, {}",
-            style.as_str(),
-            icon_width,
-            icon_height,
-            icon_as_template,
-            rect_log
-        ));
-    }
-    Ok(())
-}
-
 pub(crate) fn set_tray_visibility<R: Runtime>(
     app: &tauri::AppHandle<R>,
     visible: bool,
 ) -> Result<(), String> {
     if let Some(tray) = app.tray_by_id(TRAY_ID) {
         tray.set_visible(visible).map_err(|err| err.to_string())?;
-        #[cfg(target_os = "macos")]
-        if visible {
-            // Showing the icon again creates a new native status item.
-            configure_macos_status_item_identity(&tray);
-            apply_tray_icon_style(app)?;
-        }
     } else if visible {
         create_tray_skeleton(app).map_err(|err| err.to_string())?;
     }
@@ -280,14 +128,12 @@ pub mod menu_ids {
 }
 
 /// 账号显示信息
-#[cfg(any(test, not(target_os = "macos")))]
 struct AccountDisplayInfo {
     account: String,
     quota_lines: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
-#[cfg(any(test, not(target_os = "macos")))]
 enum TrayMenuEntry {
     Platform(PlatformId),
     Group {
@@ -298,7 +144,6 @@ enum TrayMenuEntry {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg(any(test, not(target_os = "macos")))]
 struct TrayMenuSnapshotPlatform {
     submenu_id: String,
     title: String,
@@ -308,7 +153,6 @@ struct TrayMenuSnapshotPlatform {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg(any(test, not(target_os = "macos")))]
 enum TrayMenuSnapshotEntry {
     Platform(TrayMenuSnapshotPlatform),
     Group {
@@ -319,7 +163,6 @@ enum TrayMenuSnapshotEntry {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
-#[cfg(any(test, not(target_os = "macos")))]
 struct TrayMenuSnapshot {
     lang: String,
     show_window: String,
@@ -339,17 +182,12 @@ pub fn create_tray_skeleton<R: Runtime>(
 ) -> Result<TrayIcon<R>, tauri::Error> {
     info!("[Tray] 创建骨架托盘...");
 
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
-    {
-        *APPLIED_TRAY_MENU_SNAPSHOT
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = None;
-    }
+    *APPLIED_TRAY_MENU_SNAPSHOT
+        .lock()
+        .unwrap_or_else(|error| error.into_inner()) = None;
 
-    #[cfg(not(target_os = "macos"))]
     let lang = "vi".to_string();
 
-    #[cfg(not(target_os = "macos"))]
     let show_window = MenuItem::with_id(
         app,
         menu_ids::SHOW_WINDOW,
@@ -357,7 +195,6 @@ pub fn create_tray_skeleton<R: Runtime>(
         true,
         None::<&str>,
     )?;
-    #[cfg(not(target_os = "macos"))]
     let refresh_quota = MenuItem::with_id(
         app,
         menu_ids::REFRESH_QUOTA,
@@ -365,7 +202,6 @@ pub fn create_tray_skeleton<R: Runtime>(
         true,
         None::<&str>,
     )?;
-    #[cfg(not(target_os = "macos"))]
     let settings = MenuItem::with_id(
         app,
         menu_ids::SETTINGS,
@@ -373,7 +209,6 @@ pub fn create_tray_skeleton<R: Runtime>(
         true,
         None::<&str>,
     )?;
-    #[cfg(not(target_os = "macos"))]
     let quit = MenuItem::with_id(
         app,
         menu_ids::QUIT,
@@ -381,7 +216,6 @@ pub fn create_tray_skeleton<R: Runtime>(
         true,
         None::<&str>,
     )?;
-    #[cfg(not(target_os = "macos"))]
     let loading = MenuItem::with_id(
         app,
         "tray_loading",
@@ -390,7 +224,6 @@ pub fn create_tray_skeleton<R: Runtime>(
         None::<&str>,
     )?;
 
-    #[cfg(not(target_os = "macos"))]
     let menu = {
         let menu = Menu::new(app)?;
         menu.append(&show_window)?;
@@ -404,19 +237,6 @@ pub fn create_tray_skeleton<R: Runtime>(
         menu
     };
 
-    #[cfg(target_os = "macos")]
-    let (tray_icon, tray_icon_as_template) = macos_tray_icon_for_style(
-        app,
-        crate::modules::config::get_user_config().tray_icon_style,
-    )?;
-    #[cfg(target_os = "macos")]
-    let tray_icon_log = format!(
-        "icon={}x{}, template={}",
-        tray_icon.width(),
-        tray_icon.height(),
-        tray_icon_as_template
-    );
-    #[cfg(not(target_os = "macos"))]
     let tray_icon = app.default_window_icon().unwrap().clone();
 
     let builder = TrayIconBuilder::with_id(TRAY_ID)
@@ -426,40 +246,16 @@ pub fn create_tray_skeleton<R: Runtime>(
         .on_menu_event(handle_menu_event)
         .on_tray_icon_event(handle_tray_event);
 
-    #[cfg(target_os = "macos")]
-    let builder = builder.icon_as_template(tray_icon_as_template);
-
-    #[cfg(not(target_os = "macos"))]
     let builder = builder.menu(&menu);
 
     let tray = builder.build(app)?;
 
-    #[cfg(target_os = "macos")]
-    let _ = tray.set_show_menu_on_left_click(false);
-    #[cfg(target_os = "macos")]
-    let _ = tray.set_icon_as_template(tray_icon_as_template);
-    #[cfg(target_os = "macos")]
-    configure_macos_status_item_identity(&tray);
-
-    #[cfg(target_os = "macos")]
-    {
-        let rect_log = match tray.rect() {
-            Ok(Some(rect)) => format!("rect={:?}", rect),
-            Ok(None) => "rect=none".to_string(),
-            Err(err) => format!("rect_error={}", err),
-        };
-        logger::log_info(&format!(
-            "[Tray] macOS 骨架托盘状态: {}, {}",
-            tray_icon_log, rect_log
-        ));
-    }
 
     info!("[Tray] 骨架托盘创建完成，等待后台加载完整菜单");
     Ok(tray)
 }
 
 /// Collect tray labels and current-account quota text without touching native menus.
-#[cfg(not(target_os = "macos"))]
 fn collect_tray_menu_snapshot() -> TrayMenuSnapshot {
     let lang = "vi".to_string();
     let ordered_entries = resolve_tray_entries();
@@ -483,12 +279,10 @@ fn collect_tray_menu_snapshot() -> TrayMenuSnapshot {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn snapshot_tray_entry(entry: &TrayMenuEntry, lang: &str) -> TrayMenuSnapshotEntry {
     map_tray_entry_to_snapshot(entry, |platform| get_account_display_info(platform, lang))
 }
 
-#[cfg(any(test, not(target_os = "macos")))]
 fn map_tray_entry_to_snapshot<F>(entry: &TrayMenuEntry, mut lookup: F) -> TrayMenuSnapshotEntry
 where
     F: FnMut(PlatformId) -> AccountDisplayInfo,
@@ -533,7 +327,6 @@ where
     }
 }
 
-#[cfg(any(test, not(target_os = "macos")))]
 fn snapshot_platform(
     platform: PlatformId,
     submenu_id: String,
@@ -550,7 +343,6 @@ fn snapshot_platform(
 }
 
 /// 构建托盘菜单
-#[cfg(not(target_os = "macos"))]
 fn build_tray_menu_from_snapshot<R: Runtime>(
     app: &tauri::AppHandle<R>,
     snapshot: &TrayMenuSnapshot,
@@ -639,7 +431,6 @@ fn build_tray_menu_from_snapshot<R: Runtime>(
     Ok(menu)
 }
 
-#[cfg(not(target_os = "macos"))]
 fn build_tray_entry_submenu_from_snapshot<R: Runtime>(
     app: &tauri::AppHandle<R>,
     entry: &TrayMenuSnapshotEntry,
@@ -666,7 +457,6 @@ fn build_tray_entry_submenu_from_snapshot<R: Runtime>(
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn build_platform_details_submenu_from_snapshot<R: Runtime>(
     app: &tauri::AppHandle<R>,
     platform: &TrayMenuSnapshotPlatform,
@@ -695,7 +485,6 @@ fn build_platform_details_submenu_from_snapshot<R: Runtime>(
     Submenu::with_id_and_items(app, &platform.submenu_id, &platform.title, true, &refs)
 }
 
-#[cfg(not(target_os = "macos"))]
 fn resolve_tray_entries() -> Vec<TrayMenuEntry> {
     let layout = crate::modules::tray_layout::load_tray_layout();
     let visible = sanitize_platform_list(&layout.tray_platform_ids);
@@ -779,7 +568,6 @@ fn resolve_tray_entries() -> Vec<TrayMenuEntry> {
     entries
 }
 
-#[cfg(not(target_os = "macos"))]
 fn sanitize_platform_list(ids: &[String]) -> Vec<PlatformId> {
     let mut result = Vec::new();
     let mut seen = HashSet::new();
@@ -796,7 +584,6 @@ fn sanitize_platform_list(ids: &[String]) -> Vec<PlatformId> {
     result
 }
 
-#[cfg(not(target_os = "macos"))]
 fn normalize_platform_order(ids: &[String]) -> Vec<PlatformId> {
     let mut result = sanitize_platform_list(ids);
     let mut seen: HashSet<PlatformId> = result.iter().copied().collect();
@@ -810,13 +597,11 @@ fn normalize_platform_order(ids: &[String]) -> Vec<PlatformId> {
     result
 }
 
-#[cfg(not(target_os = "macos"))]
 fn parse_platform_entry_id(raw: &str) -> Option<PlatformId> {
     let value = raw.strip_prefix("platform:")?;
     PlatformId::from_str(value.trim())
 }
 
-#[cfg(not(target_os = "macos"))]
 fn parse_group_entry_id(raw: &str) -> Option<String> {
     let value = raw.strip_prefix("group:")?.trim();
     if value.is_empty() {
@@ -825,7 +610,6 @@ fn parse_group_entry_id(raw: &str) -> Option<String> {
     Some(value.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
 fn get_account_display_info(platform: PlatformId, lang: &str) -> AccountDisplayInfo {
     match platform {
         PlatformId::Antigravity => build_antigravity_display_info(lang),
@@ -834,7 +618,6 @@ fn get_account_display_info(platform: PlatformId, lang: &str) -> AccountDisplayI
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn build_antigravity_summary_window_lines(
     lang: &str,
     quota: &crate::models::quota::QuotaData,
@@ -854,7 +637,6 @@ fn build_antigravity_summary_window_lines(
         .collect()
 }
 
-#[cfg(not(target_os = "macos"))]
 fn build_antigravity_display_info(lang: &str) -> AccountDisplayInfo {
     match crate::modules::account::get_current_account() {
         Ok(Some(account)) => {
@@ -885,7 +667,6 @@ fn build_antigravity_display_info(lang: &str) -> AccountDisplayInfo {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn normalize_antigravity_model_for_match(value: &str) -> String {
     let normalized = value.trim().to_lowercase();
     if normalized.starts_with("gemini-4-carbon")
@@ -945,7 +726,6 @@ fn normalize_antigravity_model_for_match(value: &str) -> String {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn antigravity_model_matches(model_name: &str, target: &str) -> bool {
     let left = normalize_antigravity_model_for_match(model_name);
     let right = normalize_antigravity_model_for_match(target);
@@ -955,14 +735,12 @@ fn antigravity_model_matches(model_name: &str, target: &str) -> bool {
     left == right || left.starts_with(&(right.clone() + "-")) || right.starts_with(&(left + "-"))
 }
 
-#[cfg(not(target_os = "macos"))]
 fn parse_model_reset_ts(reset_time: &str) -> Option<i64> {
     chrono::DateTime::parse_from_rfc3339(reset_time)
         .ok()
         .map(|value| value.timestamp())
 }
 
-#[cfg(not(target_os = "macos"))]
 fn build_antigravity_group_quota_lines(
     lang: &str,
     models: &[crate::models::quota::ModelQuota],
@@ -1022,7 +800,6 @@ fn build_antigravity_group_quota_lines(
     lines
 }
 
-#[cfg(not(target_os = "macos"))]
 fn format_codex_window_label(window_minutes: Option<i64>, fallback: &str) -> String {
     const HOUR_MINUTES: i64 = 60;
     const DAY_MINUTES: i64 = 24 * HOUR_MINUTES;
@@ -1054,7 +831,6 @@ fn format_codex_window_label(window_minutes: Option<i64>, fallback: &str) -> Str
     format!("{}m", minutes)
 }
 
-#[cfg(not(target_os = "macos"))]
 fn build_codex_display_info(lang: &str) -> AccountDisplayInfo {
     if let Some(account) = crate::modules::codex_account::get_current_account() {
         let mut quota_lines = if let Some(quota) = &account.quota {
@@ -1117,7 +893,6 @@ fn build_codex_display_info(lang: &str) -> AccountDisplayInfo {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn is_claude_desktop_account(account: &crate::models::claude::ClaudeAccount) -> bool {
     matches!(
         account.auth_mode,
@@ -1126,7 +901,6 @@ fn is_claude_desktop_account(account: &crate::models::claude::ClaudeAccount) -> 
     )
 }
 
-#[cfg(not(target_os = "macos"))]
 fn build_claude_display_info(lang: &str, desktop: bool) -> AccountDisplayInfo {
     let accounts = crate::modules::claude_account::list_accounts()
         .into_iter()
@@ -1197,7 +971,6 @@ fn build_claude_display_info(lang: &str, desktop: bool) -> AccountDisplayInfo {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn first_non_empty<'a>(values: &[Option<&'a str>]) -> Option<&'a str> {
     values
         .iter()
@@ -1206,12 +979,10 @@ fn first_non_empty<'a>(values: &[Option<&'a str>]) -> Option<&'a str> {
         .find(|value| !value.is_empty())
 }
 
-#[cfg(not(target_os = "macos"))]
 fn format_percent_text(percentage: i32) -> String {
     format!("{}%", percentage.clamp(0, 100))
 }
 
-#[cfg(not(target_os = "macos"))]
 fn format_quota_line(
     lang: &str,
     label: &str,
@@ -1235,7 +1006,6 @@ fn format_quota_line(
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn build_model_quota_lines(lang: &str, models: &[crate::models::quota::ModelQuota]) -> Vec<String> {
     let mut lines = Vec::new();
     for model in models.iter().take(4) {
@@ -1253,7 +1023,6 @@ fn build_model_quota_lines(lang: &str, models: &[crate::models::quota::ModelQuot
     lines
 }
 
-#[cfg(not(target_os = "macos"))]
 fn format_reset_time_from_ts(lang: &str, reset_ts: Option<i64>) -> String {
     let Some(reset_ts) = reset_ts else {
         return "—".to_string();
@@ -1266,7 +1035,6 @@ fn format_reset_time_from_ts(lang: &str, reset_ts: Option<i64>) -> String {
     format_remaining_duration(remaining_secs)
 }
 
-#[cfg(not(target_os = "macos"))]
 fn format_remaining_duration(remaining_secs: i64) -> String {
     let mut secs = remaining_secs.max(0);
     let days = secs / 86_400;
@@ -1285,7 +1053,6 @@ fn format_remaining_duration(remaining_secs: i64) -> String {
 }
 
 /// 格式化重置时间
-#[cfg(not(target_os = "macos"))]
 fn format_reset_time(lang: &str, reset_time: &str) -> String {
     if let Ok(reset) = chrono::DateTime::parse_from_rfc3339(reset_time) {
         let now = chrono::Utc::now();

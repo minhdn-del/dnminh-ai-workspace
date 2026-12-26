@@ -40,7 +40,6 @@ where
 {
     match copy_fn(source, destination) {
         Ok(_) => Ok(()),
-        #[cfg(any(windows, test))]
         Err(error) if matches!(error.raw_os_error(), Some(32 | 33 | 6000)) => {
             if source == destination
                 || fs::canonicalize(source)
@@ -50,7 +49,6 @@ where
             {
                 return Err("snapshot copy source equals destination".to_string());
             }
-            #[cfg(windows)]
             let mut input = {
                 use std::os::windows::fs::OpenOptionsExt;
                 // FILE_SHARE_READ (1) | FILE_SHARE_WRITE (2) | FILE_SHARE_DELETE (4)
@@ -60,8 +58,6 @@ where
                     .open(source)
                     .map_err(|open_err| open_err.to_string())?
             };
-            #[cfg(not(windows))]
-            let mut input = File::open(source).map_err(|open_err| open_err.to_string())?;
             let mut output =
                 File::create(destination).map_err(|create_err| create_err.to_string())?;
             std::io::copy(&mut input, &mut output).map_err(|copy_err| copy_err.to_string())?;
@@ -110,12 +106,6 @@ fn copy_desktop_cookie_files(cookies_path: &Path, destination_path: &Path) -> Re
             let mut permissions = fs::metadata(&destination)
                 .map_err(|error| error.to_string())?
                 .permissions();
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                permissions.set_mode(0o600);
-            }
-            #[cfg(windows)]
             permissions.set_readonly(false);
             fs::set_permissions(&destination, permissions).map_err(|error| error.to_string())?;
         }

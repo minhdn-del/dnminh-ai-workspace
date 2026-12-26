@@ -115,40 +115,5 @@ fn desktop_path_validation_rejects_cli_and_nonexistent_selections() {
         validate_codex_app_path(&dir.path().join("missing").to_string_lossy()),
         Err("CODEX_APP_PATH_INVALID".into())
     );
-    assert!(is_codex_macos_gui_candidate(Path::new(
-        "/Applications/ChatGPT.app"
-    )));
-    assert!(is_codex_macos_gui_candidate(Path::new(
-        "/Custom/My Client.app/Contents/MacOS/ChatGPT"
-    )));
-    assert!(is_codex_macos_gui_candidate(Path::new(
-        "/Applications/Codex.app/Contents/MacOS/Codex"
-    )));
-    assert!(!is_codex_macos_gui_candidate(Path::new(
-        "/Applications/ChatGPT.app/Contents/Resources/codex"
-    )));
-    assert!(!is_codex_macos_gui_candidate(Path::new(
-        "/usr/local/bin/codex"
-    )));
 }
 
-#[cfg(target_os = "macos")]
-#[test]
-fn macos_desktop_validation_requires_executable_gui_file_in_the_selected_bundle() {
-    use std::os::unix::fs::PermissionsExt;
-    let dir = tempfile::tempdir().unwrap();
-    let bundle = dir.path().join("ChatGPT.app");
-    let executable = bundle.join("Contents/MacOS/ChatGPT");
-    std::fs::create_dir_all(executable.parent().unwrap()).unwrap();
-    std::fs::write(&executable, b"fixture").unwrap();
-    std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o600)).unwrap();
-    assert!(validate_codex_app_path(&bundle.to_string_lossy()).is_err());
-    std::fs::set_permissions(&executable, std::fs::Permissions::from_mode(0o700)).unwrap();
-    assert!(validate_codex_app_path(&bundle.to_string_lossy()).is_ok());
-    assert!(validate_codex_app_path(&executable.to_string_lossy()).is_ok());
-    let cli = bundle.join("Contents/Resources/codex");
-    std::fs::create_dir_all(cli.parent().unwrap()).unwrap();
-    std::fs::write(&cli, b"cli").unwrap();
-    std::fs::set_permissions(&cli, std::fs::Permissions::from_mode(0o700)).unwrap();
-    assert!(validate_codex_app_path(&cli.to_string_lossy()).is_err());
-}

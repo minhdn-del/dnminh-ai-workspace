@@ -322,13 +322,6 @@ fn provider_gateway_lifecycle_lock() -> &'static TokioMutex<()> {
 }
 
 fn sanitize_sidecar_command_env(command: &mut TokioCommand) {
-    #[cfg(target_os = "macos")]
-    {
-        // 避免把 Cockpit 的应用身份和 XPC 上下文传给 sidecar，导致局域网访问异常。
-        command.env_remove("__CFBundleIdentifier");
-        command.env_remove("XPC_SERVICE_NAME");
-    }
-    #[cfg(not(target_os = "macos"))]
     let _ = command;
 }
 
@@ -362,19 +355,6 @@ fn write_string_atomic_if_changed(path: &Path, content: &str) -> Result<bool, St
 }
 
 fn harden_sidecar_auth_file_permissions(path: &Path) -> Result<(), String> {
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).map_err(
-            |error| {
-                format!(
-                    "设置 API 服务 sidecar 认证文件权限失败: path={}, error={}",
-                    path.display(),
-                    error
-                )
-            },
-        )?;
-    }
     Ok(())
 }
 
@@ -917,92 +897,6 @@ fn conversation_sidecar_account_ids(collection: &CodexLocalAccessCollection) -> 
         }
     }
     account_ids
-}
-
-/// 池内某一类额度窗口的汇总（按真实窗口时长归类，避免把周窗误标成 5h）。
-#[cfg(any(target_os = "macos", test))]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ApiServicePoolWindowSum {
-    /// 稳定 key：如 "5h" / "weekly" / "2d"
-    pub key: String,
-    /// 展示用英文标签，上层再做本地化（Weekly → 周）。
-    pub label: String,
-    pub percentage: i32,
-    pub window_minutes: i64,
-}
-
-#[cfg(any(target_os = "macos", test))]
-fn api_service_window_bucket(window_minutes: Option<i64>, fallback: &str) -> (String, String, i64) {
-    const HOUR_MINUTES: i64 = 60;
-    const DAY_MINUTES: i64 = 24 * HOUR_MINUTES;
-    const WEEK_MINUTES: i64 = 7 * DAY_MINUTES;
-
-    let minutes = window_minutes
-        .filter(|value| *value > 0)
-        .unwrap_or_else(|| {
-            if fallback.eq_ignore_ascii_case("weekly") {
-                WEEK_MINUTES
-            } else {
-                5 * HOUR_MINUTES
-            }
-        });
-
-    let (key, label) = if minutes >= WEEK_MINUTES - 1 {
-        let weeks = (minutes + WEEK_MINUTES - 1) / WEEK_MINUTES;
-        if weeks <= 1 {
-            ("weekly".to_string(), "Weekly".to_string())
-        } else {
-            (format!("{weeks}week"), format!("{weeks} Week"))
-        }
-    } else if minutes >= DAY_MINUTES - 1 {
-        let days = (minutes + DAY_MINUTES - 1) / DAY_MINUTES;
-        (format!("{days}d"), format!("{days}d"))
-    } else if minutes >= HOUR_MINUTES {
-        let hours = (minutes + HOUR_MINUTES - 1) / HOUR_MINUTES;
-        (format!("{hours}h"), format!("{hours}h"))
-    } else {
-        (format!("{minutes}m"), format!("{minutes}m"))
-    };
-
-    (key, label, minutes)
-}
-
-/// 周窗剩余为 0 时，5h 剩余按 0 计入池合计：周窗耗尽的账号实际已不可用，
-/// 其 5h 剩余属于虚假可用容量。与前端 getCodexEffectiveQuotaPercentages
-/// 的 weeklyBlocksHourly 折算保持同一口径，菜单栏/托盘此前漏了这一步。
-#[cfg(any(target_os = "macos", test))]
-pub(crate) fn effective_pool_hourly_percentage(
-    weekly_present: bool,
-    weekly_percentage: i32,
-    hourly_percentage: i32,
-) -> i32 {
-    if weekly_present && weekly_percentage <= 0 {
-        0
-    } else {
-        hourly_percentage
-    }
-}
-
-#[cfg(any(target_os = "macos", test))]
-fn add_api_service_window_sum(
-    windows: &mut Vec<ApiServicePoolWindowSum>,
-    window_minutes: Option<i64>,
-    fallback: &str,
-    percentage: i32,
-) {
-    let (key, label, minutes) = api_service_window_bucket(window_minutes, fallback);
-    let value = percentage.clamp(0, 100);
-    if let Some(existing) = windows.iter_mut().find(|item| item.key == key) {
-        existing.percentage = existing.percentage.saturating_add(value);
-        existing.window_minutes = existing.window_minutes.min(minutes);
-        return;
-    }
-    windows.push(ApiServicePoolWindowSum {
-        key,
-        label,
-        percentage: value,
-        window_minutes: minutes,
-    });
 }
 
 fn remove_account_refs_from_collection(

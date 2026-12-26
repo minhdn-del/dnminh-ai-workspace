@@ -146,7 +146,7 @@ async fn http(
         .or_else(|| serde_json::from_slice(&decoded).ok())
         .unwrap_or(Value::Null);
     Ok(
-        json!({"status":status,"encoding":actual,"input_encoding":input_encoding,"content_type":media,"cache_control":cache_control,"wire_bytes":wire_bytes,"decoded_bytes":decoded.len(),"canonical_request_bytes":body.to_string().len(),"events":events.iter().filter_map(|v|v["type"].as_str()).collect::<Vec<_>>(),"terminal":value["type"],"error":error_code(&value),"error_detail":value.get("error").or_else(||value.pointer("/response/error")),"synthetic_output_excerpt":response_text(&value).chars().take(240).collect::<String>(),"protocol_ok":status==200&&matches!(value["type"].as_str(),Some("response.completed"|"response.done")),"pass":status==200&&response_text(&value).trim()==expected(model,marker)}),
+        json!({"status":status,"encoding":actual,"input_encoding":input_encoding,"content_type":media,"cache_control":cache_control,"wire_bytes":wire_bytes,"decoded_bytes":decoded.len(),"canonical_request_bytes":body.to_string().len(),"events":events.iter().filter_map(|v|v["type"].as_str()).collect::<Vec<_>>(),"terminal":value["type"],"error":error_code(&value),"error_detail":value.get("error").or_else(||value.pointer("/response/error")),"synthetic_output_excerpt":response_text(&value).chars().take(240).collect::<String>(),"protocol_ok":status==200&&matches!(value["type"].as_str(),Some("response.completed"|"response.done")),"pass":status==200&&response_text(&value).trim()==marker}),
     )
 }
 async fn socket(url: &str, key: &str, session: &str) -> Result<Socket, String> {

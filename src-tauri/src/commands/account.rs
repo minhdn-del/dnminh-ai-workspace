@@ -147,27 +147,9 @@ fn resolve_antigravity_desktop_auth_mode() -> Result<AntigravityDesktopAuthMode,
 }
 
 fn legacy_antigravity_user_data_dir() -> Result<PathBuf, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取用户主目录")?;
-        return Ok(home.join("Library/Application Support/Antigravity"));
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let appdata =
-            std::env::var("APPDATA").map_err(|_| "无法获取 APPDATA 环境变量".to_string())?;
-        return Ok(PathBuf::from(appdata).join("Antigravity"));
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取用户主目录")?;
-        return Ok(home.join(".config/Antigravity"));
-    }
-
-    #[allow(unreachable_code)]
-    Err("无法确定 Antigravity 默认目录".to_string())
+    let appdata =
+        std::env::var("APPDATA").map_err(|_| "无法获取 APPDATA 环境变量".to_string())?;
+    Ok(PathBuf::from(appdata).join("Antigravity"))
 }
 
 fn legacy_antigravity_state_db_path() -> Result<PathBuf, String> {
@@ -649,17 +631,9 @@ pub async fn antigravity_launch_current(runtime_target: Option<String>) -> Resul
 
 #[tauri::command]
 pub async fn sync_antigravity_standalone_acp(account_id: String) -> Result<(), String> {
-    #[cfg(windows)]
-    {
-        tokio::task::spawn_blocking(move || modules::antigravity_standalone_acp::sync(&account_id))
-            .await
-            .map_err(|error| error.to_string())?
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = account_id;
-        Err("ANTIGRAVITY_ACP_UNSUPPORTED".into())
-    }
+    tokio::task::spawn_blocking(move || modules::antigravity_standalone_acp::sync(&account_id))
+        .await
+        .map_err(|error| error.to_string())?
 }
 
 /// 切换账号（完整流程：Token刷新 + 关闭程序 + 注入 + 重启）

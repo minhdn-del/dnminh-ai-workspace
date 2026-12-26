@@ -25,100 +25,6 @@ impl Drop for Temp {
     }
 }
 
-#[cfg(unix)]
-fn version_fixture(temp: &Temp, body: &str) -> PathBuf {
-    use std::os::unix::fs::PermissionsExt;
-    let path = temp.0.join("version-fixture");
-    fs::write(&path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
-    path
-}
-
-#[cfg(unix)]
-#[tokio::test]
-async fn cold_start_budget_and_failure_codes_are_distinct_from_archive_verification() {
-    let temp = Temp::new();
-    let control = InstallControl::for_test();
-    let binary = version_fixture(&temp, "sleep 0.15\nprintf 'Mihomo Meta v1.19.33\\n'");
-    assert_eq!(
-        check_first_launch(&binary, &control, Duration::from_millis(20))
-            .await
-            .unwrap_err(),
-        "ENGINE_INSTALL_START_TIMEOUT"
-    );
-    check_first_launch(&binary, &control, Duration::from_secs(2))
-        .await
-        .unwrap();
-    let binary = version_fixture(&temp, "printf '0.0.0\\n'");
-    assert_eq!(
-        check_first_launch(&binary, &control, Duration::from_secs(2))
-            .await
-            .unwrap_err(),
-        "ENGINE_INSTALL_VERSION"
-    );
-    let binary = version_fixture(&temp, "exit 7");
-    assert_eq!(
-        check_first_launch(&binary, &control, Duration::from_secs(2))
-            .await
-            .unwrap_err(),
-        "ENGINE_INSTALL_START_FAILED"
-    );
-    assert_eq!(
-        check_first_launch(&temp.0.join("missing"), &control, Duration::from_secs(2))
-            .await
-            .unwrap_err(),
-        "ENGINE_INSTALL_START_FAILED"
-    );
-}
-
-#[cfg(unix)]
-#[tokio::test]
-async fn cancelling_cold_start_kills_child_before_activation() {
-    let temp = Temp::new();
-    let pid_file = temp.0.join("pid");
-    let binary = version_fixture(
-        &temp,
-        &format!("echo $$ > '{}'\nexec /bin/sleep 10", pid_file.display()),
-    );
-    let control = InstallControl::for_test();
-    let worker_control = control.clone();
-    let worker = tokio::spawn(async move {
-        check_first_launch(&binary, &worker_control, FIRST_LAUNCH_TIMEOUT).await
-    });
-    let pid: i32 = tokio::time::timeout(Duration::from_secs(2), async {
-        loop {
-            // Shell redirection creates the file before echo writes the PID.
-            if let Some(pid) = fs::read_to_string(&pid_file)
-                .ok()
-                .and_then(|text| text.trim().parse::<i32>().ok())
-                .filter(|pid| *pid > 0)
-            {
-                break pid;
-            }
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .unwrap();
-    control.state.store(1, Ordering::Release);
-    assert_eq!(
-        tokio::time::timeout(Duration::from_secs(1), worker)
-            .await
-            .unwrap()
-            .unwrap()
-            .unwrap_err(),
-        "ENGINE_INSTALL_CANCELLED"
-    );
-    tokio::time::timeout(Duration::from_secs(2), async {
-        while unsafe { libc::kill(pid, 0) } == 0 {
-            tokio::time::sleep(Duration::from_millis(10)).await;
-        }
-    })
-    .await
-    .unwrap();
-    assert!(!temp.0.join("active.json").exists());
-}
-
 #[test]
 fn pinned_assets_cover_supported_platforms_and_current_version() {
     let manifest: Manifest = serde_json::from_str(MANIFEST).unwrap();
@@ -243,11 +149,7 @@ fn release(root: &Path) -> Installed {
     let path = root.join(&directory);
     fs::create_dir(&path).unwrap();
     let mut files = BTreeMap::new();
-    for name in if cfg!(windows) {
-        vec!["mihomo.exe"]
-    } else {
-        vec!["mihomo"]
-    } {
+    for name in vec!["mihomo.exe"] {
         fs::write(path.join(name), b"fixture-binary").unwrap();
         files.insert(
             name.into(),

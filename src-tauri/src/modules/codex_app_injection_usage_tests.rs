@@ -168,23 +168,6 @@ fn usage_resumed_filename_rejects_malformed_suffixes_and_wrong_thread() {
         .is_empty());
 }
 
-#[cfg(unix)]
-#[test]
-fn usage_resumed_symlinks_cannot_alias_another_thread() {
-    use std::os::unix::fs::symlink;
-    let profile = tempfile::tempdir().unwrap();
-    let other = rollout(profile.path(), THREAD_B, &line(token(1, 100, 1000, 800)));
-    let alias = other.with_file_name(format!(
-        "rollout-2026-10-20T00-00-00-{THREAD_A}_{THREAD_B}.jsonl"
-    ));
-    symlink(&other, &alias).unwrap();
-    let _db = index_path(profile.path(), THREAD_A, &alias);
-    assert!(read_usage_snapshot(profile.path(), THREAD_A)
-        .unwrap()
-        .events
-        .is_empty());
-}
-
 #[test]
 fn usage_missing_counters_remain_unknown_and_differ_from_explicit_zero() {
     let mut missing = token(1, 0, 1000, 0);
@@ -300,30 +283,6 @@ fn usage_rejects_cross_profile_paths_parent_escape_and_wrong_thread() {
     ] {
         assert!(read_usage_snapshot(first.path(), id).is_err());
     }
-}
-
-#[cfg(unix)]
-#[test]
-fn usage_never_follows_session_or_database_symlinks_outside_profile() {
-    use std::os::unix::fs::symlink;
-    let first = tempfile::tempdir().unwrap();
-    let second = tempfile::tempdir().unwrap();
-    let path = rollout(second.path(), THREAD_A, &line(token(1, 100, 1000, 800)));
-    let _db = index_path(second.path(), THREAD_A, &path);
-    symlink(
-        second.path().join("sessions"),
-        first.path().join("sessions"),
-    )
-    .unwrap();
-    symlink(
-        second.path().join("state_5.sqlite"),
-        first.path().join("state_5.sqlite"),
-    )
-    .unwrap();
-    assert!(read_usage_snapshot(first.path(), THREAD_A)
-        .unwrap()
-        .events
-        .is_empty());
 }
 
 #[test]

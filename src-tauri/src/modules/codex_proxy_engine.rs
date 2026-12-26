@@ -46,11 +46,6 @@ impl RuntimeDirectory {
                 let path =
                     std::env::temp_dir().join(format!("cockpit-mihomo-{}", uuid::Uuid::new_v4()));
                 let mut builder = std::fs::DirBuilder::new();
-                #[cfg(unix)]
-                {
-                    use std::os::unix::fs::DirBuilderExt;
-                    builder.mode(0o700);
-                }
                 builder
                     .create(&path)
                     .map_err(|_| "PROXY_ENGINE_START_FAILED".to_string())?;
@@ -552,11 +547,7 @@ fn engine_path() -> Result<PathBuf, String> {
     if let Some(path) = super::codex_proxy_engine_install::managed_path()? {
         return Ok(path);
     }
-    let name = if cfg!(windows) {
-        "mihomo.exe"
-    } else {
-        "mihomo"
-    };
+    let name = "mihomo.exe";
     // Do not search PATH or download executables implicitly at runtime.
     let current = std::env::current_exe().map_err(|_| "PROXY_ENGINE_MISSING")?;
     for candidate in engine_candidates(&current, name) {
@@ -589,18 +580,6 @@ fn engine_candidates(current_exe: &Path, name: &str) -> Vec<PathBuf> {
     if let Some(contents) = parent.parent() {
         candidates.push(contents.join("Resources").join("proxy-engine").join(name));
         candidates.push(contents.join("resources").join("proxy-engine").join(name));
-        // Tauri Linux resources live under ../lib/<executable name> for
-        // AppImage, deb/rpm, and local builds, not beside the executable.
-        #[cfg(target_os = "linux")]
-        if let Some(exe_name) = current_exe.file_name() {
-            candidates.push(
-                contents
-                    .join("lib")
-                    .join(exe_name)
-                    .join("proxy-engine")
-                    .join(name),
-            );
-        }
     }
     candidates
 }
@@ -612,7 +591,6 @@ fn command(binary: &Path) -> Command {
         .stdin(Stdio::piped())
         .stdout(Stdio::null())
         .stderr(Stdio::null());
-    #[cfg(windows)]
     command.creation_flags(0x08000000);
     // Avoid inherited global proxy/credential settings affecting node connections.
     for key in [
@@ -2188,25 +2166,6 @@ mod tests {
             .collect();
         for (index, node) in sample {
             let out = node.outbound.clone().unwrap();
-            #[cfg(unix)]
-            if let Ok(dir) = std::env::var("COCKPIT_TEST_DIAGNOSTIC_DIR") {
-                use std::os::unix::fs::OpenOptionsExt;
-                let path = std::path::Path::new(&dir).join(format!("node-{index}.json"));
-                let mut file = std::fs::OpenOptions::new()
-                    .write(true)
-                    .create_new(true)
-                    .mode(0o600)
-                    .open(path)
-                    .unwrap();
-                std::io::Write::write_all(
-                    &mut file,
-                    &serde_json::to_vec(
-                        &configuration(out.clone(), 0, "diagnostic", "diagnostic").unwrap(),
-                    )
-                    .unwrap(),
-                )
-                .unwrap();
-            }
             let (host, port) = diagnostic_node_endpoint(&out).expect("supported node endpoint");
             let dns = tokio::time::timeout(
                 Duration::from_secs(3),
@@ -2317,15 +2276,6 @@ mod tests {
             .all(|path| !path.to_string_lossy().contains("/usr/bin")));
     }
 
-    #[cfg(target_os = "linux")]
-    #[test]
-    fn engine_lookup_covers_linux_resource_dir() {
-        let exe = PathBuf::from("/usr/bin/cockpit_tools");
-        let candidates = engine_candidates(&exe, "mihomo");
-        assert!(candidates
-            .iter()
-            .any(|path| path == Path::new("/usr/lib/cockpit_tools/proxy-engine/mihomo")));
-    }
 }
 
 #[cfg(test)]

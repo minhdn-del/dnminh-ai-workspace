@@ -1,139 +1,4 @@
-// Process 模块：Running-process enumeration, PID matching and window focus resolution。
-// 通过 include! 保持原 modules::process 作用域和平台分支行为。
-#[cfg(test)]
-mod linux_antigravity_process_candidate_tests {
-    use super::{
-        extract_user_data_dir_from_tokens, is_linux_antigravity_process_candidate,
-        is_linux_antigravity_process_candidate_from_tokens,
-        linux_antigravity_external_runtime_matches_expected_launch, linux_proc_cmdline_args,
-    };
 
-    #[test]
-    fn exact_custom_executable_match_is_a_main_process_candidate() {
-        assert!(is_linux_antigravity_process_candidate(
-            "/opt/Custom AG/Antigravity.AppImage --reuse-window",
-            "/opt/custom ag/antigravity.appimage",
-            true,
-        ));
-    }
-
-    #[test]
-    fn exact_match_rejects_structured_helpers_but_not_path_words() {
-        assert!(!is_linux_antigravity_process_candidate(
-            "/opt/Custom AG/Antigravity.AppImage --type=renderer",
-            "/opt/custom ag/antigravity.appimage",
-            true,
-        ));
-        assert!(is_linux_antigravity_process_candidate(
-            "/opt/Antigravity Tools/antigravity-ide",
-            "/opt/antigravity tools/antigravity-ide",
-            true,
-        ));
-    }
-
-    #[test]
-    fn standard_signature_still_matches_without_expected_path_match() {
-        assert!(is_linux_antigravity_process_candidate(
-            "/opt/antigravity-ide/bin/antigravity-ide --reuse-window",
-            "/opt/antigravity-ide/bin/antigravity-ide",
-            false,
-        ));
-        assert!(!is_linux_antigravity_process_candidate(
-            "/opt/unrelated/app --reuse-window",
-            "/opt/unrelated/app",
-            false,
-        ));
-    }
-
-    #[test]
-    fn external_electron_runtime_matches_an_antigravity_app_argument() {
-        assert!(is_linux_antigravity_process_candidate(
-            "/usr/bin/electron --app=\"/opt/Antigravity IDE/resources/app.asar\" --reuse-window",
-            "/usr/bin/electron",
-            false,
-        ));
-    }
-
-    #[test]
-    fn external_electron_runtime_requires_the_configured_install_root() {
-        let args = linux_proc_cmdline_args(
-            b"/usr/bin/electron\0--app=/opt/Antigravity IDE/resources/app.asar\0--reuse-window\0",
-        );
-
-        assert!(linux_antigravity_external_runtime_matches_expected_launch(
-            &args,
-            "/opt/Antigravity IDE/bin/antigravity-ide",
-        ));
-        assert!(!linux_antigravity_external_runtime_matches_expected_launch(
-            &args,
-            "/opt/Other IDE/bin/antigravity-ide",
-        ));
-    }
-
-    #[test]
-    fn proc_argv_preserves_spaces_in_runtime_and_profile_paths() {
-        let args = linux_proc_cmdline_args(
-            b"/usr/bin/electron\0--app=/opt/Antigravity IDE/resources/app.asar\0--user-data-dir=/work/profiles/managed profile\0",
-        );
-
-        assert!(is_linux_antigravity_process_candidate_from_tokens(
-            &args,
-            "/usr/bin/electron",
-            false,
-        ));
-        assert_eq!(
-            extract_user_data_dir_from_tokens(&args).as_deref(),
-            Some("/work/profiles/managed profile")
-        );
-    }
-
-    #[test]
-    fn persisted_pid_candidate_rejects_unrelated_runtime_without_launcher_signature() {
-        assert!(!is_linux_antigravity_process_candidate(
-            "/usr/bin/sleep --user-data-dir=/work/profiles/managed 60",
-            "/usr/bin/sleep",
-            false,
-        ));
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn standalone_proc_scan_keeps_default_and_custom_profile_main_processes() {
-        use super::{collect_antigravity_process_entries_from_proc, select_main_pids_by_target_dirs};
-        use std::{collections::HashSet, fs, os::unix::fs::symlink};
-
-        let proc_root = tempfile::tempdir().unwrap();
-        let standalone = "/opt/Antigravity/antigravity";
-        let profile = "/work/profiles/custom profile";
-        let default = "/home/test/.config/antigravity";
-
-        for (pid, executable, args) in [
-            (101, standalone, ""),
-            (102, standalone, "--user-data-dir\0/work/profiles/custom profile\0"),
-            (103, standalone, "--type=renderer\0"),
-            (104, "/opt/Antigravity IDE/antigravity-ide", ""),
-        ] {
-            let entry = proc_root.path().join(pid.to_string());
-            fs::create_dir(&entry).unwrap();
-            symlink(executable, entry.join("exe")).unwrap();
-            fs::write(entry.join("cmdline"), format!("{executable}\0{args}")).unwrap();
-        }
-
-        let mut entries = collect_antigravity_process_entries_from_proc(proc_root.path(), standalone);
-        entries.sort_unstable_by_key(|(pid, _)| *pid);
-        assert_eq!(entries, [(101, None), (102, Some(profile.to_string()))]);
-        assert_eq!(
-            select_main_pids_by_target_dirs(&entries, &HashSet::from([default.into()]), Some(default)),
-            [101]
-        );
-        assert_eq!(
-            select_main_pids_by_target_dirs(&entries, &HashSet::from([profile.into()]), Some(default)),
-            [102]
-        );
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
 fn is_antigravity_main_process(
     name: &str,
     exe_path: &str,
@@ -148,67 +13,13 @@ fn is_antigravity_main_process(
         return false;
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        let _ = name;
-        return exe_path.contains("antigravity ide.app")
-            && !exe_path.contains("antigravity tools.app")
-            && !exe_path.contains("crashpad");
-    }
+    return is_windows_antigravity_main_executable(name, exe_path);
 
-    #[cfg(target_os = "windows")]
-    {
-        return is_windows_antigravity_main_executable(name, exe_path);
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        return (name.contains("antigravity-ide") || exe_path.contains("/antigravity-ide"))
-            && !name.contains("tools")
-            && !exe_path.contains("tools");
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    {
-        let _ = (name, exe_path);
-        false
-    }
 }
 
 fn collect_running_process_exe_by_pid() -> HashMap<u32, String> {
     let mut map = HashMap::new();
 
-    #[cfg(target_os = "macos")]
-    {
-        // Use ps to avoid sysinfo TCC dialogs on macOS
-        if let Ok(output) = Command::new("ps")
-            .args(["-axww", "-o", "pid=,command="])
-            .output()
-        {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            for line in stdout.lines() {
-                let line = line.trim();
-                if line.is_empty() {
-                    continue;
-                }
-                let mut parts = line.splitn(2, |ch: char| ch.is_whitespace());
-                let pid_str = parts.next().unwrap_or("").trim();
-                let cmdline = parts.next().unwrap_or("").trim();
-                let pid = match pid_str.parse::<u32>() {
-                    Ok(v) => v,
-                    Err(_) => continue,
-                };
-                if let Some(exe) = extract_macos_exe_from_cmdline(cmdline) {
-                    let normalized = normalize_path_for_compare(&exe);
-                    if !normalized.is_empty() {
-                        map.insert(pid, normalized);
-                    }
-                }
-            }
-        }
-    }
-
-    #[cfg(not(target_os = "macos"))]
     {
         let mut system = System::new();
         system.refresh_processes_specifics(
@@ -237,27 +48,11 @@ fn collect_pids_by_custom_launch_path(path: &str) -> Vec<u32> {
         return Vec::new();
     }
 
-    #[cfg(target_os = "macos")]
-    let expected_app_root = normalize_macos_app_root(std::path::Path::new(path))
-        .map(|value| normalize_path_for_compare(&value))
-        .filter(|value| !value.is_empty());
-
     let mut pids = Vec::new();
     for (pid, actual) in collect_running_process_exe_by_pid() {
         if actual == expected {
             pids.push(pid);
             continue;
-        }
-        #[cfg(target_os = "macos")]
-        {
-            if let Some(expected_root) = expected_app_root.as_ref() {
-                let actual_root = normalize_macos_app_root(std::path::Path::new(&actual))
-                    .map(|value| normalize_path_for_compare(&value))
-                    .filter(|value| !value.is_empty());
-                if actual_root.as_ref() == Some(expected_root) {
-                    pids.push(pid);
-                }
-            }
         }
     }
 
@@ -272,56 +67,13 @@ fn start_custom_app_from_path(path: &str) -> Result<(), String> {
         return Err(format!("指定应用路径不存在: {}", path));
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(app_root) = normalize_macos_app_root(path_obj) {
-            let mut cmd = Command::new("open");
-            sanitize_macos_gui_launch_env(&mut cmd);
-            append_managed_proxy_env_to_open_args(&mut cmd);
-            cmd.args(["-n", "-a", &app_root]);
-            let output = cmd
-                .output()
-                .map_err(|err| format!("启动指定应用失败: {}", err))?;
-            if !output.status.success() {
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                let stderr = stderr.trim();
-                return Err(if stderr.is_empty() {
-                    "启动指定应用失败".to_string()
-                } else {
-                    format!("启动指定应用失败: {}", stderr)
-                });
-            }
-            return Ok(());
-        }
+    use std::os::windows::process::CommandExt;
 
-        let mut cmd = Command::new(path_obj);
-        apply_managed_proxy_env_to_command(&mut cmd);
-        sanitize_macos_gui_launch_env(&mut cmd);
-        spawn_detached_unix(&mut cmd)?;
-        return Ok(());
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::process::CommandExt;
-
-        let mut cmd = Command::new(path_obj);
-        apply_managed_proxy_env_to_command(&mut cmd);
-        cmd.creation_flags(CREATE_NO_WINDOW);
-        spawn_command_with_trace(&mut cmd).map_err(|err| format!("启动指定应用失败: {}", err))?;
-        return Ok(());
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let mut cmd = Command::new(path_obj);
-        apply_managed_proxy_env_to_command(&mut cmd);
-        spawn_command_with_trace(&mut cmd).map_err(|err| format!("启动指定应用失败: {}", err))?;
-        return Ok(());
-    }
-
-    #[allow(unreachable_code)]
-    Err("当前系统暂不支持启动指定应用".to_string())
+    let mut cmd = Command::new(path_obj);
+    apply_managed_proxy_env_to_command(&mut cmd);
+    cmd.creation_flags(CREATE_NO_WINDOW);
+    spawn_command_with_trace(&mut cmd).map_err(|err| format!("启动指定应用失败: {}", err))?;
+    Ok(())
 }
 
 pub fn restart_specified_app_by_path(custom_path: &str, timeout_secs: u64) -> Result<(), String> {
@@ -331,111 +83,6 @@ pub fn restart_specified_app_by_path(custom_path: &str, timeout_secs: u64) -> Re
         close_pids(&pids, timeout_secs)?;
     }
     start_custom_app_from_path(&path)
-}
-
-fn filter_entries_by_expected_launch_path(
-    app_label: &str,
-    entries: Vec<(u32, Option<String>)>,
-    expected: Option<String>,
-) -> Vec<(u32, Option<String>)> {
-    filter_entries_by_expected_launch_path_with_options(app_label, entries, expected, false)
-}
-
-fn filter_antigravity_entries_by_expected_launch_path(
-    app_label: &str,
-    entries: Vec<(u32, Option<String>)>,
-    expected: Option<String>,
-) -> Vec<(u32, Option<String>)> {
-    filter_entries_by_expected_launch_path_with_options(app_label, entries, expected, true)
-}
-
-fn filter_entries_by_expected_launch_path_with_options(
-    app_label: &str,
-    entries: Vec<(u32, Option<String>)>,
-    expected: Option<String>,
-    allow_linux_antigravity_layout: bool,
-) -> Vec<(u32, Option<String>)> {
-    if entries.is_empty() {
-        return entries;
-    }
-    let Some(expected) = expected else {
-        return Vec::new();
-    };
-    #[cfg(not(target_os = "linux"))]
-    let _ = allow_linux_antigravity_layout;
-    let exe_by_pid = collect_running_process_exe_by_pid();
-    #[cfg(target_os = "macos")]
-    let expected_app_root = normalize_macos_app_root(std::path::Path::new(&expected))
-        .map(|root| normalize_path_for_compare(&root))
-        .filter(|root| !root.is_empty());
-    let mut result = Vec::new();
-    let mut missing_exe = 0usize;
-    let mut path_mismatch = 0usize;
-    #[cfg(target_os = "macos")]
-    let mut app_root_match = 0usize;
-    for (pid, dir) in entries {
-        match exe_by_pid.get(&pid) {
-            Some(actual) if actual == &expected => result.push((pid, dir)),
-            Some(actual) => {
-                #[cfg(target_os = "linux")]
-                if allow_linux_antigravity_layout
-                    && antigravity_executable_paths_match(&expected, actual)
-                {
-                    result.push((pid, dir));
-                    continue;
-                }
-                #[cfg(target_os = "linux")]
-                if allow_linux_antigravity_layout
-                    && linux_antigravity_external_runtime_pid_matches_expected_launch(
-                        pid, &expected,
-                    )
-                {
-                    result.push((pid, dir));
-                    continue;
-                }
-                #[cfg(not(target_os = "macos"))]
-                let _ = actual;
-                #[cfg(target_os = "macos")]
-                {
-                    if let Some(expected_root) = expected_app_root.as_ref() {
-                        let actual_root = normalize_macos_app_root(std::path::Path::new(actual))
-                            .map(|root| normalize_path_for_compare(&root))
-                            .filter(|root| !root.is_empty());
-                        if actual_root.as_ref() == Some(expected_root) {
-                            app_root_match += 1;
-                            result.push((pid, dir));
-                            continue;
-                        }
-                    }
-                }
-                path_mismatch += 1;
-            }
-            None => missing_exe += 1,
-        }
-    }
-    if result.is_empty() {
-        #[cfg(target_os = "macos")]
-        {
-            crate::modules::logger::log_warn(&format!(
-                "[{} Resolve] 启动路径硬匹配未命中：expected={}, path_mismatch={}, missing_exe={}, app_root_match={}",
-                app_label, expected, path_mismatch, missing_exe, app_root_match
-            ));
-        }
-        #[cfg(not(target_os = "macos"))]
-        crate::modules::logger::log_warn(&format!(
-            "[{} Resolve] 启动路径硬匹配未命中：expected={}, path_mismatch={}, missing_exe={}",
-            app_label, expected, path_mismatch, missing_exe
-        ));
-    } else {
-        #[cfg(target_os = "macos")]
-        if app_root_match > 0 {
-            crate::modules::logger::log_info(&format!(
-                "[{} Resolve] 使用 .app 根路径匹配到进程：expected={}, app_root_match={}",
-                app_label, expected, app_root_match
-            ));
-        }
-    }
-    result
 }
 
 fn resolve_expected_antigravity_launch_path_for_match() -> Option<String> {
@@ -457,27 +104,6 @@ fn resolve_expected_antigravity_launch_path_for_match() -> Option<String> {
     Some(normalized)
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-fn resolve_expected_codex_launch_path_for_match() -> Option<String> {
-    let launch_path = match resolve_codex_launch_path() {
-        Ok(path) => path,
-        Err(err) => {
-            crate::modules::logger::log_warn(&format!(
-                "[Codex Resolve] 启动路径未配置或无效，跳过 PID 匹配: {}",
-                err
-            ));
-            return None;
-        }
-    };
-    let normalized = normalize_path_for_compare(launch_path.to_string_lossy().as_ref());
-    if normalized.is_empty() {
-        crate::modules::logger::log_warn("[Codex Resolve] 启动路径为空，跳过 PID 匹配");
-        return None;
-    }
-    Some(normalized)
-}
-
-#[cfg(target_os = "windows")]
 fn windows_antigravity_process_name_for_expected_exe(expected_exe_path: &str) -> String {
     Path::new(expected_exe_path)
         .file_name()
@@ -490,7 +116,6 @@ fn windows_antigravity_process_name_for_expected_exe(expected_exe_path: &str) ->
         .to_string()
 }
 
-#[cfg(target_os = "windows")]
 fn collect_antigravity_process_entries_from_powershell(
     expected_exe_path: &str,
 ) -> Vec<(u32, Option<String>)> {
@@ -547,7 +172,6 @@ fn collect_antigravity_process_entries_from_powershell(
     result
 }
 
-#[cfg(target_os = "windows")]
 fn resolve_windows_process_exe_for_match(process: &sysinfo::Process) -> (Option<String>, bool) {
     if let Some(exe) = process.exe().and_then(|value| value.to_str()) {
         let normalized = normalize_path_for_compare(exe);
@@ -564,7 +188,6 @@ fn resolve_windows_process_exe_for_match(process: &sysinfo::Process) -> (Option<
     (None, false)
 }
 
-#[cfg(target_os = "windows")]
 fn collect_antigravity_process_entries_from_sysinfo_fallback(
     expected_exe_path: &str,
 ) -> Vec<(u32, Option<String>)> {
@@ -642,210 +265,30 @@ fn collect_antigravity_process_entries_from_sysinfo_fallback(
     result
 }
 
-#[cfg(any(target_os = "linux", test))]
-fn collect_antigravity_process_entries_from_proc(
-    proc_root: &Path,
-    expected_launch: &str,
-) -> Vec<(u32, Option<String>)> {
-    let mut result = Vec::new();
-    let entries = match std::fs::read_dir(proc_root) {
-        Ok(value) => value,
-        Err(_) => return result,
-    };
-    for entry in entries.flatten() {
-        let file_name = entry.file_name();
-        let pid_str = file_name.to_string_lossy();
-        if !pid_str.chars().all(|ch| ch.is_ascii_digit()) {
-            continue;
-        }
-        let pid = match pid_str.parse::<u32>() {
-            Ok(value) => value,
-            Err(_) => continue,
-        };
-        let process_dir = entry.path();
-        let cmdline = match std::fs::read(process_dir.join("cmdline")) {
-            Ok(value) => value,
-            Err(_) => continue,
-        };
-        let args = linux_proc_cmdline_args(&cmdline);
-        if args.is_empty() {
-            continue;
-        }
-        let exe_path = std::fs::read_link(process_dir.join("exe"))
-            .ok()
-            .and_then(|path| path.to_str().map(str::to_string))
-            .unwrap_or_default();
-        let exe_path_lower = exe_path.to_lowercase();
-        let expected_executable_match =
-            !exe_path.is_empty() && antigravity_executable_paths_match(expected_launch, &exe_path);
-        if !is_linux_antigravity_process_candidate_from_tokens(
-            &args,
-            &exe_path_lower,
-            expected_executable_match,
-        ) {
-            continue;
-        }
-        if !expected_executable_match
-            && !linux_antigravity_external_runtime_matches_expected_launch(&args, expected_launch)
-        {
-            continue;
-        }
-        let dir = extract_user_data_dir_from_tokens(&args);
-        result.push((pid, dir));
-    }
-    result
-}
-
-#[cfg(target_os = "linux")]
-fn read_linux_process_entry(
-    pid: u32,
-    expected_launch: &str,
-    allowed_user_data_dirs: &HashSet<String>,
-    allow_missing_user_data_dir: bool,
-) -> Option<(u32, Option<String>)> {
-    let cmdline = std::fs::read(format!("/proc/{pid}/cmdline")).ok()?;
-    let args = linux_proc_cmdline_args(&cmdline);
-    if args.is_empty() {
-        return None;
-    }
-    let exe_path = std::fs::read_link(format!("/proc/{pid}/exe"))
-        .ok()?
-        .to_str()?
-        .to_string();
-    if exe_path.is_empty() {
-        return None;
-    }
-    let expected_executable_match = antigravity_executable_paths_match(expected_launch, &exe_path);
-    if !is_linux_antigravity_process_candidate_from_tokens(
-        &args,
-        &exe_path.to_ascii_lowercase(),
-        expected_executable_match,
-    ) {
-        return None;
-    }
-    if !expected_executable_match
-        && !linux_antigravity_external_runtime_matches_expected_launch(&args, expected_launch)
-    {
-        return None;
-    }
-    let user_data_dir = extract_user_data_dir_from_tokens(&args);
-    if !persisted_linux_antigravity_identity_matches(
-        expected_launch,
-        &exe_path,
-        user_data_dir.as_deref(),
-        allowed_user_data_dirs,
-        allow_missing_user_data_dir,
-    ) {
-        return None;
-    }
-    Some((pid, user_data_dir))
-}
-
-#[cfg(target_os = "linux")]
-fn linux_antigravity_external_runtime_pid_matches_expected_launch(
-    pid: u32,
-    expected_launch: &str,
-) -> bool {
-    let Ok(cmdline) = std::fs::read(format!("/proc/{pid}/cmdline")) else {
-        return false;
-    };
-    let args = linux_proc_cmdline_args(&cmdline);
-    linux_antigravity_external_runtime_matches_expected_launch(&args, expected_launch)
-}
-
-#[cfg(target_os = "linux")]
-fn append_persisted_linux_antigravity_pid(
-    entries: &mut Vec<(u32, Option<String>)>,
-    last_pid: Option<u32>,
-    expected_launch: Option<&str>,
-    allowed_user_data_dirs: &HashSet<String>,
-    allow_missing_user_data_dir: bool,
-) {
-    let (Some(pid), Some(expected_launch)) = (last_pid, expected_launch) else {
-        return;
-    };
-    if entries.iter().any(|(entry_pid, _)| *entry_pid == pid) {
-        return;
-    }
-    if let Some(entry) = read_linux_process_entry(
-        pid,
-        expected_launch,
-        allowed_user_data_dirs,
-        allow_missing_user_data_dir,
-    ) {
-        entries.push(entry);
-    }
-}
-
 pub fn collect_antigravity_process_entries() -> Vec<(u32, Option<String>)> {
     let expected_launch = resolve_expected_antigravity_launch_path_for_match();
     if expected_launch.is_none() {
         return Vec::new();
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        let entries = collect_antigravity_process_entries_macos();
-        if !entries.is_empty() {
-            return filter_antigravity_entries_by_expected_launch_path(
-                "AG",
-                entries,
-                expected_launch.clone(),
-            );
-        }
-        let entries = collect_antigravity_process_entries_from_ps();
-        if !entries.is_empty() {
-            return filter_antigravity_entries_by_expected_launch_path(
-                "AG",
-                entries,
-                expected_launch.clone(),
-            );
-        }
-        // macOS 下避免回退到 sysinfo，防止触发 TCC「其他 App 数据」授权弹窗
-        return Vec::new();
+    let expected = expected_launch
+        .as_deref()
+        .expect("expected launch path must exist");
+    let entries = collect_antigravity_process_entries_from_powershell(expected);
+    if !entries.is_empty() {
+        return entries;
     }
-
-    #[cfg(target_os = "windows")]
-    {
-        let expected = expected_launch
-            .as_deref()
-            .expect("expected launch path must exist");
-        let entries = collect_antigravity_process_entries_from_powershell(expected);
-        if !entries.is_empty() {
-            return entries;
-        }
-        if strict_process_detect_enabled() {
-            crate::modules::logger::log_warn(
-                "[AG Probe] strict mode enabled and PowerShell returned empty; skip sysinfo fallback",
-            );
-            return Vec::new();
-        }
+    if strict_process_detect_enabled() {
         crate::modules::logger::log_warn(
-            "[AG Probe] PowerShell returned empty; fallback to sysinfo probe",
+            "[AG Probe] strict mode enabled and PowerShell returned empty; skip sysinfo fallback",
         );
-        return collect_antigravity_process_entries_from_sysinfo_fallback(expected);
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let expected = expected_launch
-            .as_deref()
-            .expect("expected launch path must exist");
-        let entries = collect_antigravity_process_entries_from_proc(Path::new("/proc"), expected);
-        if !entries.is_empty() {
-            return filter_antigravity_entries_by_expected_launch_path(
-                "AG",
-                entries,
-                expected_launch.clone(),
-            );
-        }
         return Vec::new();
     }
+    crate::modules::logger::log_warn(
+        "[AG Probe] PowerShell returned empty; fallback to sysinfo probe",
+    );
+    return collect_antigravity_process_entries_from_sysinfo_fallback(expected);
 
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    {
-        Vec::new()
-    }
 }
 
 fn resolve_expected_antigravity_legacy_launch_path_for_match() -> Option<String> {
@@ -867,7 +310,6 @@ fn resolve_expected_antigravity_legacy_launch_path_for_match() -> Option<String>
     Some(normalized)
 }
 
-#[cfg(target_os = "windows")]
 fn collect_antigravity_legacy_process_entries_from_powershell(
     expected_exe_path: &str,
 ) -> Vec<(u32, Option<String>)> {
@@ -923,46 +365,11 @@ pub fn collect_antigravity_legacy_process_entries() -> Vec<(u32, Option<String>)
         return Vec::new();
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        let entries = collect_antigravity_legacy_process_entries_from_ps();
-        if !entries.is_empty() {
-            return filter_antigravity_entries_by_expected_launch_path(
-                "AG Legacy",
-                entries,
-                expected_launch,
-            );
-        }
-        return Vec::new();
-    }
+    let expected = expected_launch
+        .as_deref()
+        .expect("expected launch path must exist");
+    return collect_antigravity_legacy_process_entries_from_powershell(expected);
 
-    #[cfg(target_os = "windows")]
-    {
-        let expected = expected_launch
-            .as_deref()
-            .expect("expected launch path must exist");
-        return collect_antigravity_legacy_process_entries_from_powershell(expected);
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let expected = expected_launch
-            .as_deref()
-            .expect("expected launch path must exist");
-        // The process scan verifies the executable. Profile matching happens
-        // later, where a missing flag identifies the default instance.
-        let entries = collect_antigravity_process_entries_from_proc(Path::new("/proc"), expected);
-        return filter_antigravity_entries_by_expected_launch_path(
-            "AG Legacy",
-            entries,
-            expected_launch,
-        );
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    {
-        Vec::new()
-    }
 }
 
 fn pick_preferred_pid(mut pids: Vec<u32>) -> Option<u32> {
@@ -1062,7 +469,6 @@ fn resolve_antigravity_legacy_target_and_fallback(
     )
 }
 
-#[cfg(target_os = "windows")]
 fn get_default_codex_windows_app_user_data_dir() -> Option<String> {
     let appdata = std::env::var("APPDATA").ok()?;
     let legacy_dir = std::path::PathBuf::from(&appdata).join("Codex");
@@ -1077,7 +483,6 @@ fn get_default_codex_windows_app_user_data_dir() -> Option<String> {
     Some(target.to_string_lossy().to_string())
 }
 
-#[cfg(target_os = "windows")]
 fn get_managed_codex_windows_app_user_data_dir(codex_home: &str) -> Option<String> {
     let trimmed = codex_home.trim();
     if trimmed.is_empty() {
@@ -1088,7 +493,6 @@ fn get_managed_codex_windows_app_user_data_dir(codex_home: &str) -> Option<Strin
         .map(|value| value.to_string_lossy().to_string())
 }
 
-#[cfg(target_os = "windows")]
 fn get_default_codex_windows_app_user_data_dirs(default_codex_home: &str) -> HashSet<String> {
     let mut dirs = HashSet::new();
     if let Ok(appdata) = std::env::var("APPDATA") {
@@ -1109,26 +513,22 @@ fn get_default_codex_windows_app_user_data_dirs(default_codex_home: &str) -> Has
     dirs
 }
 
-#[cfg(target_os = "windows")]
 fn is_codex_windows_main_process_command_line(cmdline: &str) -> bool {
     let lower = cmdline.to_ascii_lowercase();
     !lower.is_empty() && !is_helper_command_line(&lower) && !lower.contains("crashpad_handler")
 }
 
-#[cfg(target_os = "windows")]
 fn is_codex_windows_resource_process_command_line(cmdline: &str) -> bool {
     let lower = cmdline.to_ascii_lowercase();
     lower.contains(r"\app\resources\codex.exe") || lower.contains("resources\\codex.exe")
 }
 
-#[cfg(target_os = "windows")]
 fn get_codex_windows_resource_exec_path() -> Option<String> {
     let launch_path = resolve_codex_launch_path().ok()?;
     let resource_path = launch_path.parent()?.join("resources").join("codex.exe");
     Some(resource_path.to_string_lossy().to_string())
 }
 
-#[cfg(target_os = "windows")]
 fn collect_codex_windows_resource_process_pids() -> Vec<u32> {
     let Some(expected_exe_path) = get_codex_windows_resource_exec_path() else {
         return Vec::new();
@@ -1207,7 +607,6 @@ fn collect_codex_windows_resource_process_pids() -> Vec<u32> {
     pids
 }
 
-#[cfg(target_os = "windows")]
 fn resolve_codex_windows_target_and_fallback(codex_home: Option<&str>) -> Option<(String, bool)> {
     match codex_home {
         Some(home) => build_user_data_dir_match_target(
@@ -1249,25 +648,7 @@ pub fn resolve_antigravity_pid_from_entries(
 }
 
 pub fn resolve_antigravity_pid(last_pid: Option<u32>, user_data_dir: Option<&str>) -> Option<u32> {
-    #[cfg(target_os = "linux")]
-    let mut entries = collect_antigravity_process_entries();
-    #[cfg(not(target_os = "linux"))]
     let entries = collect_antigravity_process_entries();
-    #[cfg(target_os = "linux")]
-    {
-        let (allowed_user_data_dirs, allow_missing_user_data_dir) =
-            resolve_antigravity_target_and_fallback(user_data_dir)
-                .map(|(target, allow_missing)| (HashSet::from([target]), allow_missing))
-                .unwrap_or_default();
-        let expected_launch = resolve_expected_antigravity_launch_path_for_match();
-        append_persisted_linux_antigravity_pid(
-            &mut entries,
-            last_pid,
-            expected_launch.as_deref(),
-            &allowed_user_data_dirs,
-            allow_missing_user_data_dir,
-        );
-    }
     resolve_antigravity_pid_from_entries(last_pid, user_data_dir, &entries)
 }
 
@@ -1305,29 +686,6 @@ pub fn resolve_antigravity_legacy_pid(
     resolve_antigravity_legacy_pid_from_entries(last_pid, user_data_dir, &entries)
 }
 
-#[cfg(target_os = "macos")]
-fn focus_window_by_pid(pid: u32) -> Result<(), String> {
-    let script = format!(
-        "tell application \"System Events\" to set frontmost of (first process whose unix id is {}) to true",
-        pid
-    );
-    crate::modules::logger::log_info(&format!("[Focus] macOS osascript start pid={}", pid));
-    let output = Command::new("osascript")
-        .args(["-e", &script])
-        .output()
-        .map_err(|e| format!("调用 osascript 失败: {}", e))?;
-    if output.status.success() {
-        crate::modules::logger::log_info(&format!("[Focus] macOS osascript success pid={}", pid));
-        return Ok(());
-    }
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    Err(format!(
-        "窗口聚焦失败，请检查系统辅助功能权限: {}",
-        stderr.trim()
-    ))
-}
-
-#[cfg(target_os = "windows")]
 fn focus_window_by_pid(pid: u32) -> Result<(), String> {
     let command = format!(
         r#"$targetPid={pid};$h=[IntPtr]::Zero;for($i=0;$i -lt 20;$i++){{$p=Get-Process -Id $targetPid -ErrorAction Stop;$h=$p.MainWindowHandle;if ($h -ne 0) {{ break }};Start-Sleep -Milliseconds 150}};if ($h -eq 0) {{ throw 'MAIN_WINDOW_HANDLE_EMPTY' }};Add-Type @' 
@@ -1347,50 +705,6 @@ public class Win32 {{
             "[Focus] Windows PowerShell success pid={}",
             pid
         ));
-        return Ok(());
-    }
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    Err(format!("窗口聚焦失败: {}", stderr.trim()))
-}
-
-#[cfg(target_os = "linux")]
-fn focus_window_by_pid(pid: u32) -> Result<(), String> {
-    if let Ok(output) = Command::new("wmctrl").arg("-lp").output() {
-        if output.status.success() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            for line in stdout.lines() {
-                let mut parts = line.split_whitespace();
-                let win_id = parts.next();
-                let _desktop = parts.next();
-                let pid_str = parts.next();
-                if let (Some(win_id), Some(pid_str)) = (win_id, pid_str) {
-                    if pid_str == pid.to_string() {
-                        let focus = Command::new("wmctrl").args(["-ia", win_id]).output();
-                        if let Ok(focus) = focus {
-                            if focus.status.success() {
-                                crate::modules::logger::log_info(&format!(
-                                    "[Focus] Linux wmctrl success pid={}",
-                                    pid
-                                ));
-                                return Ok(());
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    crate::modules::logger::log_info(&format!(
-        "[Focus] Linux wmctrl not available or failed, trying xdotool pid={}",
-        pid
-    ));
-    let output = Command::new("xdotool")
-        .args(["search", "--pid", &pid.to_string(), "windowactivate"])
-        .output()
-        .map_err(|e| format!("调用 xdotool 失败: {}", e))?;
-    if output.status.success() {
-        crate::modules::logger::log_info(&format!("[Focus] Linux xdotool success pid={}", pid));
         return Ok(());
     }
     let stderr = String::from_utf8_lossy(&output.stderr);
@@ -1441,100 +755,6 @@ pub fn focus_antigravity_legacy_instance(
     Ok(pid)
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-pub fn resolve_codex_pid_from_entries(
-    last_pid: Option<u32>,
-    codex_home: Option<&str>,
-    entries: &[(u32, Option<String>)],
-) -> Option<u32> {
-    let target = codex_home
-        .map(|value| normalize_path_for_compare(value))
-        .filter(|value| !value.is_empty());
-    // launchd can pass the standard home to the official macOS app. A
-    // nonstandard home still belongs to a separately managed instance.
-    #[cfg(target_os = "macos")]
-    let standard_home = if target.is_none() {
-        dirs::home_dir()
-            .map(|home| normalize_path_for_compare(&home.join(".codex").to_string_lossy()))
-    } else {
-        None
-    };
-    #[cfg(target_os = "linux")]
-    let standard_home: Option<String> = None;
-
-    let mut matches = Vec::new();
-    for (pid, home) in entries {
-        match (&target, home.as_ref()) {
-            (Some(target_home), Some(home)) => {
-                let normalized = normalize_path_for_compare(home);
-                if !normalized.is_empty() && &normalized == target_home {
-                    matches.push(*pid);
-                }
-            }
-            (None, None) => {
-                matches.push(*pid);
-            }
-            (None, Some(home)) => {
-                let normalized = normalize_path_for_compare(home);
-                if normalized.is_empty() || standard_home.as_deref() == Some(normalized.as_str()) {
-                    matches.push(*pid);
-                }
-            }
-            _ => {}
-        }
-    }
-
-    // `ps`/`pgrep` may briefly retain zombie entries after a GUI child exits. Never
-    // resolve those stale PIDs back into an instance's running state.
-    matches.retain(|pid| is_pid_running(*pid));
-
-    if let Some(pid) = last_pid {
-        if is_pid_running(pid) && matches.contains(&pid) {
-            return Some(pid);
-        }
-        if is_pid_running(pid) {
-            crate::modules::logger::log_warn(&format!(
-                "[Codex Resolve] 忽略不匹配的 last_pid={}，target={}，matched_pids={}",
-                pid,
-                target
-                    .as_deref()
-                    .map(|value| summarize_text_for_process_log(value, 96))
-                    .unwrap_or_else(|| "-".to_string()),
-                summarize_pid_list_for_log(&matches)
-            ));
-        }
-    }
-
-    pick_preferred_pid(matches)
-}
-
-#[cfg(all(test, target_os = "macos"))]
-#[test]
-fn macos_codex_default_accepts_inherited_standard_home_and_excludes_managed_home() {
-    let pid = std::process::id();
-    let standard = dirs::home_dir().unwrap().join(".codex");
-    let managed = tempfile::tempdir().unwrap();
-    let standard = standard.to_string_lossy();
-    let managed = managed.path().to_string_lossy();
-
-    for reported_home in [None, Some(standard.to_string())] {
-        assert_eq!(
-            resolve_codex_pid_from_entries(None, None, &[(pid, reported_home)]),
-            Some(pid)
-        );
-    }
-    let managed_entry = [(pid, Some(managed.to_string()))];
-    assert_eq!(
-        resolve_codex_pid_from_entries(Some(pid), None, &managed_entry),
-        None
-    );
-    assert_eq!(
-        resolve_codex_pid_from_entries(None, Some(&managed), &managed_entry),
-        Some(pid)
-    );
-}
-
-#[cfg(target_os = "windows")]
 pub fn resolve_codex_pid_from_entries(
     last_pid: Option<u32>,
     codex_home: Option<&str>,
@@ -1560,30 +780,9 @@ pub fn resolve_codex_pid_from_entries(
     pick_preferred_pid(matches)
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-pub fn resolve_codex_pid_from_entries(
-    last_pid: Option<u32>,
-    _codex_home: Option<&str>,
-    _entries: &[(u32, Option<String>)],
-) -> Option<u32> {
-    last_pid.filter(|pid| is_pid_running(*pid))
-}
-
-#[cfg(any(target_os = "macos", target_os = "linux"))]
 pub fn resolve_codex_pid(last_pid: Option<u32>, codex_home: Option<&str>) -> Option<u32> {
     let entries = collect_codex_process_entries();
     resolve_codex_pid_from_entries(last_pid, codex_home, &entries)
-}
-
-#[cfg(target_os = "windows")]
-pub fn resolve_codex_pid(last_pid: Option<u32>, codex_home: Option<&str>) -> Option<u32> {
-    let entries = collect_codex_process_entries();
-    resolve_codex_pid_from_entries(last_pid, codex_home, &entries)
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-pub fn resolve_codex_pid(last_pid: Option<u32>, _codex_home: Option<&str>) -> Option<u32> {
-    last_pid.filter(|pid| is_pid_running(*pid))
 }
 
 pub fn focus_codex_instance(
@@ -1692,54 +891,8 @@ fn collect_antigravity_process_entries_for_managed_dirs(
     user_data_dirs: &[String],
     default_dir: Option<&str>,
 ) -> Vec<(u32, Option<String>)> {
-    #[cfg(target_os = "linux")]
-    let mut entries = collect_antigravity_process_entries();
-    #[cfg(not(target_os = "linux"))]
     let entries = collect_antigravity_process_entries();
 
-    #[cfg(target_os = "linux")]
-    {
-        let targets: HashSet<String> = user_data_dirs
-            .iter()
-            .map(|value| normalize_path_for_compare(value))
-            .filter(|value| !value.is_empty())
-            .collect();
-        let default_target = default_dir
-            .map(normalize_path_for_compare)
-            .filter(|value| !value.is_empty());
-        let allow_missing_user_data_dir = default_target
-            .as_ref()
-            .is_some_and(|target| targets.contains(target));
-        let expected_launch = resolve_expected_antigravity_launch_path_for_match();
-        if let Ok(store) = crate::modules::instance::load_instance_store() {
-            if default_target
-                .as_ref()
-                .is_some_and(|target| targets.contains(target))
-            {
-                append_persisted_linux_antigravity_pid(
-                    &mut entries,
-                    store.default_settings.last_pid,
-                    expected_launch.as_deref(),
-                    &targets,
-                    allow_missing_user_data_dir,
-                );
-            }
-            for instance in store.instances {
-                let instance_target = normalize_path_for_compare(&instance.user_data_dir);
-                if !instance_target.is_empty() && targets.contains(&instance_target) {
-                    append_persisted_linux_antigravity_pid(
-                        &mut entries,
-                        instance.last_pid,
-                        expected_launch.as_deref(),
-                        &targets,
-                        default_target.as_ref() == Some(&instance_target),
-                    );
-                }
-            }
-        }
-    }
-
-    #[cfg(not(target_os = "linux"))]
     {
         let _ = (user_data_dirs, default_dir);
     }

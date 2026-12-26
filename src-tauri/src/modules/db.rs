@@ -5,35 +5,12 @@ use std::path::{Path, PathBuf};
 
 /// 获取 Antigravity IDE 数据库路径
 pub fn get_db_path() -> Result<PathBuf, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取 Home 目录")?;
-        let path =
-            home.join("Library/Application Support/Antigravity IDE/User/globalStorage/state.vscdb");
-        if path.exists() {
-            return Ok(path);
-        }
-        return Err(format!("数据库文件不存在: {:?}", path));
+    let path = crate::modules::antigravity_paths::state_db_path()?;
+    if path.exists() {
+        return Ok(path);
     }
+    return Err(format!("数据库文件不存在: {:?}", path));
 
-    #[cfg(target_os = "windows")]
-    {
-        let path = crate::modules::antigravity_paths::state_db_path()?;
-        if path.exists() {
-            return Ok(path);
-        }
-        return Err(format!("数据库文件不存在: {:?}", path));
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取 Home 目录")?;
-        let path = home.join(".config/Antigravity IDE/User/globalStorage/state.vscdb");
-        if path.exists() {
-            return Ok(path);
-        }
-        return Err(format!("数据库文件不存在: {:?}", path));
-    }
 }
 
 pub fn is_unusable_sqlite_database_error(error: &SqliteError) -> bool {

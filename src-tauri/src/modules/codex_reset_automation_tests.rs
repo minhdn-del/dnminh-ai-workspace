@@ -361,27 +361,6 @@ fn pending_request_ids_are_scoped_to_the_actual_account_identity() {
     assert_eq!(d.pending["same-local-id"].identity, "workspace-b");
 }
 
-#[cfg(unix)]
-#[test]
-fn schedule_migration_propagates_try_exists_error_instead_of_treating_as_missing() {
-    use std::os::unix::fs::PermissionsExt;
-
-    let dir = tempfile::tempdir().unwrap();
-    let missing_file = dir.path().join("missing.json");
-    assert_eq!(schedule_migration_at(&missing_file), Ok(false));
-
-    let blocked = dir.path().join("blocked");
-    std::fs::create_dir(&blocked).unwrap();
-    let probe = blocked.join(FILE);
-    std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o000)).unwrap();
-    let cant_probe = std::fs::metadata(&probe).is_err();
-    let err = schedule_migration_at(&probe);
-    std::fs::set_permissions(&blocked, std::fs::Permissions::from_mode(0o755)).unwrap();
-    if cant_probe {
-        assert!(err.is_err(), "expected try_exists error, got {err:?}");
-    }
-}
-
 #[test]
 fn historical_rules_keep_legacy_window_compatibility_when_deserializing() {
     for window in ["hourly", "any", "weekly"] {

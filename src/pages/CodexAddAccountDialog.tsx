@@ -11,7 +11,6 @@ import { useModalScrollLock } from "../hooks/useModalScrollLock";
 import "./CodexAccountDialogs.css";
 import { CODEX_TEMP_LOGIN_STEPS } from "../services/codexTempLoginService";
 import { CODEX_API_PROVIDER_CUSTOM_ID, CODEX_API_PROVIDER_PRESETS, isOfferedCodexApiProviderPreset, resolveOllamaLocalPlaceholderKey } from "../utils/codexProviderPresets";
-import { canUseCodexOAuthAccountProxy } from "../utils/codexAccountProxy";
 import type { CodexAccountsViewProps } from "./CodexAccountsView";
 import { filterCodexSavedProviders } from "./codexAccountsControllerModel";
 
@@ -54,7 +53,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
     handleCancelCodexTempLogin,
     handleOpenCodexSecuritySettings,
     handleOpenAuthorizationBrowser,
-    handleOpenOauthIncognitoWindow,
     handleOpenOauthUrl,
     handleOauthProxyToggle,
     handleOauthProxyInputChange,
@@ -76,7 +74,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
     handleSyncImportedToApiServiceChange,
     handleTokenImport,
     importing,
-    isMacOS,
     isOauthTimeoutState,
     oauthRetryAction,
     localImportBusy,
@@ -539,10 +536,9 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                         {/* 重新授权已有账号时，只有后端确认了实际出口或出现错误才显示代理区，
                             避免在没有生效出口时闪出一个用不上的开关。 */}
                         {(!reauthTargetAccount ||
-                          (!isMacOS &&
-                            (Boolean(oauthProxyExitLabel) ||
-                              Boolean(oauthPrepareError) ||
-                              (oauthProxyEnabled && !oauthProxyUsesAccountExit)))) && (
+                          ((Boolean(oauthProxyExitLabel) ||
+                            Boolean(oauthPrepareError) ||
+                            (oauthProxyEnabled && !oauthProxyUsesAccountExit)))) && (
                           <div className="codex-oauth-proxy-setup">
                             <label className="codex-import-api-service-toggle">
                               <span className="codex-import-api-service-toggle-copy">
@@ -550,13 +546,13 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                                 <small>
                                   {reauthTargetAccount
                                     ? t("codex.oauthProxy.hint")
-                                    : t(isMacOS ? "codex.oauthProxy.macUnavailable" : "codex.oauthProxy.hint")}
+                                    : t("codex.oauthProxy.hint")}
                                 </small>
                               </span>
                               <input
                                 type="checkbox"
                                 checked={oauthProxyEnabled}
-                                disabled={isMacOS || deviceAuthStarting || oauthCompletingRef.current}
+                                disabled={deviceAuthStarting || oauthCompletingRef.current}
                                 onChange={(event) => void handleOauthProxyToggle(event.target.checked)}
                               />
                               <span className="codex-import-api-service-switch" />
@@ -596,14 +592,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                             )}
                           </div>
                         )}
-                        {/* macOS 当前构建不支持内置授权窗口代理：如实说明，不让重新授权看起来已走该出口。 */}
-                        {reauthTargetAccount &&
-                          isMacOS &&
-                          canUseCodexOAuthAccountProxy(reauthTargetAccount) && (
-                            <p className="section-desc">
-                              {t("codex.oauthProxy.macUnavailable")}
-                            </p>
-                          )}
                         <div
                           className="codex-oauth-method-switch"
                           role="tablist"
@@ -838,21 +826,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                                       "Open in Browser",
                                     )}
                               </button>
-                              {!isOauthTimeoutState && isMacOS && !oauthProxyEnabled && (
-                                <button
-                                  type="button"
-                                  className="btn btn-secondary btn-full"
-                                  onClick={() =>
-                                    void handleOpenOauthIncognitoWindow()
-                                  }
-                                >
-                                  <ShieldCheck size={16} />
-                                  {t(
-                                    "common.shared.oauth.incognitoWindow",
-                                    "无痕窗口",
-                                  )}
-                                </button>
-                              )}
                               <div className="oauth-link">
                                 <label>
                                   {t(

@@ -1,5 +1,4 @@
 /// 获取本地化文本
-#[cfg(not(target_os = "macos"))]
 fn get_text(key: &str, lang: &str) -> String {
     match (key, lang) {
         ("show_window", "vi") => "Mở cửa sổ".to_string(),

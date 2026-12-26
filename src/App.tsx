@@ -3,7 +3,6 @@ import { APP_PATH_LABELS, INSTANCE_START_COMMANDS, isLaunchPathApp, readMissingL
 import { hydrateDurableUiSettings } from './utils/durableUiSettings';
 import { CodexAccountServiceHost } from './components/codex/CodexAccountServiceHost';
 import { AppBackground } from './components/AppBackground';
-import { LinuxWindowTitlebar } from './components/layout/LinuxWindowTitlebar';
 import { CodexPathRecoveryDialog } from './components/codex/CodexPathRecoveryDialog';
 import { recoverLegacyCodexPath } from './utils/codexPathRecoveryEvents';
 import { listenSafely as listen, subscribeTauriEvent } from "./utils/tauriEventListener";
@@ -23,7 +22,7 @@ import { UnlistenFn } from "@tauri-apps/api/event";
 import { invoke } from '@tauri-apps/api/core';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useTranslation } from 'react-i18next';
-import { FolderOpen, RefreshCw, X } from 'lucide-react';
+import { FolderOpen, X } from 'lucide-react';
 import { SideNav } from './components/layout/SideNav';
 import { BootReadyMarker, VisibleBootPage } from './components/BootReadyMarker';
 import { GlobalModal } from './components/GlobalModal';
@@ -338,12 +337,6 @@ function triggerPageRefreshButton(): boolean {
   return true;
 }
 
-function isWindowsPlatform(): boolean {
-  const navWithUAData = navigator as Navigator & { userAgentData?: { platform?: string } };
-  const platform = navWithUAData.userAgentData?.platform || navigator.platform || '';
-  return platform.toLowerCase().includes('win');
-}
-
 function MainApp() {
   useEffect(() => {
     // Only the main window can boot scheduled reads. The hint contains no
@@ -354,7 +347,6 @@ function MainApp() {
     } catch { /* Agent Hub will load when opened. */ }
   }, []);
   const { t } = useTranslation();
-  const isLinux = /^linux\b/i.test(navigator.platform);
   const sideNavLayoutMode = useSideNavLayoutStore((state) => state.mode);
   const sideNavClassicCollapsed = useSideNavLayoutStore((state) => state.classicCollapsed);
   const sideNavClassicFirstSyncDone = useSideNavLayoutStore((state) => state.classicFirstSyncDone);
@@ -568,7 +560,7 @@ function MainApp() {
   useEffect(() => {
     const handleRefreshShortcut = (event: KeyboardEvent) => {
       const isRefreshKey = event.key.toLowerCase() === 'r';
-      const isWindowsF5 = isWindowsPlatform() && event.key === 'F5';
+      const isWindowsF5 = event.key === 'F5';
       const hasMainModifier = event.metaKey || event.ctrlKey;
       const matchMainRefresh = isRefreshKey && hasMainModifier && !event.altKey && !event.shiftKey;
       const matchWindowsRefresh = isWindowsF5 && !event.metaKey && !event.ctrlKey && !event.altKey && !event.shiftKey;
@@ -1231,7 +1223,7 @@ function MainApp() {
     if (!appPathMissing || appPathSetting || appPathDetecting) return;
     const scanApp = appPathMissing.app === 'antigravity' ? antigravityRecoveryApp : appPathMissing.app;
 
-    if (isWindowsPlatform() && !isCliPathApp(scanApp)) {
+    if (!isCliPathApp(scanApp)) {
       setAppPathDetecting(true);
       setAppPathActionError('');
       setAppPathScanError('');
@@ -1418,7 +1410,7 @@ function MainApp() {
 
   return (
     <div
-      className={`app-container dn-workspace${isWindowsPlatform() ? ' app-container-windows' : ''}${isLinux ? ' app-container-linux' : ''}${sideNavLayoutMode === 'classic' ? ' app-container-side-nav-classic' : ''}${sideNavLayoutMode === 'classic' && sideNavClassicCollapsed ? ' app-container-side-nav-classic-collapsed' : ''}`}
+      className={`app-container dn-workspace app-container-windows${sideNavLayoutMode === 'classic' ? ' app-container-side-nav-classic' : ''}${sideNavLayoutMode === 'classic' && sideNavClassicCollapsed ? ' app-container-side-nav-classic-collapsed' : ''}`}
     >
       <AppBackground />
       <ClientInitializationStatus />
@@ -1523,60 +1515,50 @@ function MainApp() {
                       title={
                         appPathDetecting
                           ? t('common.loading', '加载中...')
-                          : isWindowsPlatform()
-                            ? t('appPath.missing.scanApps', '检测运行中应用')
-                            : t('settings.general.codexPathReset', '重置默认')
+                          : t('appPath.missing.scanApps', '检测运行中应用')
                       }
                     >
-                      {isWindowsPlatform() ? (
-                        appPathDetecting
-                          ? t('common.loading', '加载中...')
-                          : t('appPath.missing.scanApps', '检测运行中应用')
-                      ) : (
-                        <RefreshCw size={12} className={appPathDetecting ? 'spin' : undefined} />
-                      )}
+                      {appPathDetecting
+                        ? t('common.loading', '加载中...')
+                        : t('appPath.missing.scanApps', '检测运行中应用')}
                     </button>
                   </div>
                 </div>
-                {isWindowsPlatform() ? (
-                  <>
-                    {appLaunchCandidates.length > 0 ? (
-                      <div className="app-path-candidate-list">
-                        {appLaunchCandidates.map((candidate) => (
-                          <button
-                            key={`${candidate.target_type}:${candidate.target}`}
-                            type="button"
-                            className={`app-path-candidate-item${
-                              appPathDraft.trim() === candidate.target ? ' selected' : ''
-                            }`}
-                            onClick={() => handleSelectAppLaunchCandidate(candidate)}
-                            disabled={
-                              appPathMissingBusy ||
-                              (claudeMultiInstanceNeedsExe && !candidate.supports_multi_instance)
-                            }
-                          >
-                            <div className="app-path-candidate-main">
-                              <span>{candidate.label || appPathMissingAppName}</span>
-                              <span className="app-path-candidate-badge">
-                                {candidate.target_type === 'windows_app'
-                                  ? t('appPath.missing.windowsApp', 'Microsoft Store')
-                                  : 'EXE'}
-                              </span>
-                            </div>
-                            <div className="app-path-candidate-target">{candidate.target}</div>
-                            {!candidate.supports_multi_instance ? (
-                              <div className="app-path-candidate-note">
-                                {t(
-                                  'appPath.missing.defaultOnly',
-                                  '仅适用于默认桌面端；应用多开请选择真实 Claude.exe',
-                                )}
-                              </div>
-                            ) : null}
-                          </button>
-                        ))}
-                      </div>
-                    ) : null}
-                  </>
+                {appLaunchCandidates.length > 0 ? (
+                  <div className="app-path-candidate-list">
+                    {appLaunchCandidates.map((candidate) => (
+                      <button
+                        key={`${candidate.target_type}:${candidate.target}`}
+                        type="button"
+                        className={`app-path-candidate-item${
+                          appPathDraft.trim() === candidate.target ? ' selected' : ''
+                        }`}
+                        onClick={() => handleSelectAppLaunchCandidate(candidate)}
+                        disabled={
+                          appPathMissingBusy ||
+                          (claudeMultiInstanceNeedsExe && !candidate.supports_multi_instance)
+                        }
+                      >
+                        <div className="app-path-candidate-main">
+                          <span>{candidate.label || appPathMissingAppName}</span>
+                          <span className="app-path-candidate-badge">
+                            {candidate.target_type === 'windows_app'
+                              ? t('appPath.missing.windowsApp', 'Microsoft Store')
+                              : 'EXE'}
+                          </span>
+                        </div>
+                        <div className="app-path-candidate-target">{candidate.target}</div>
+                        {!candidate.supports_multi_instance ? (
+                          <div className="app-path-candidate-note">
+                            {t(
+                              'appPath.missing.defaultOnly',
+                              '仅适用于默认桌面端；应用多开请选择真实 Claude.exe',
+                            )}
+                          </div>
+                        ) : null}
+                      </button>
+                    ))}
+                  </div>
                 ) : null}
                 {appPathScanError || appPathActionError ? (
                   <p className="app-path-missing-error">
@@ -1606,9 +1588,7 @@ function MainApp() {
         </div>
       )}
       
-      {isLinux ? <LinuxWindowTitlebar /> : (
-        <div className="drag-region" data-tauri-drag-region onMouseDown={handleDragStart} />
-      )}
+      <div className="drag-region" data-tauri-drag-region onMouseDown={handleDragStart} />
 
       {/* 左侧悬浮导航 */}
       <SideNav

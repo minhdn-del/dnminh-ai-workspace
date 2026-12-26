@@ -1,5 +1,4 @@
 // Windows 默认实例：配置路径优先，只有确认客户端未创建时才自动发现其他入口。
-#[cfg(any(test, target_os = "windows"))]
 #[derive(Debug)]
 enum CodexDefaultLaunchFailure {
     NotStarted(String),
@@ -7,7 +6,6 @@ enum CodexDefaultLaunchFailure {
     Dispatched(String),
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn codex_default_store_app_id(
     package: &CodexRegisteredLaunch,
     codex_home: Option<&str>,
@@ -22,7 +20,6 @@ fn codex_default_store_app_id(
 }
 
 /// Quote each argument for the Windows command-line parser.
-#[cfg(any(test, target_os = "windows"))]
 fn codex_store_activation_arguments(extra_args: &[String]) -> String {
     let mut command_line = String::new();
     for arg in build_codex_windows_profile_args(extra_args, None) {
@@ -49,7 +46,6 @@ fn codex_store_activation_arguments(extra_args: &[String]) -> String {
     command_line
 }
 
-#[cfg(target_os = "windows")]
 fn activate_codex_default_store_app(app_id: &str, extra_args: &[String]) -> Result<u32, String> {
     use windows::core::HSTRING;
     use windows::Win32::Foundation::RPC_E_CHANGED_MODE;
@@ -88,7 +84,6 @@ fn activate_codex_default_store_app(app_id: &str, extra_args: &[String]) -> Resu
     result
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn activate_codex_default_package_with_refresh(
     package: CodexRegisteredLaunch,
     mut activate: impl FnMut(&CodexRegisteredLaunch) -> Result<(), String>,
@@ -128,7 +123,6 @@ fn activate_codex_default_package_with_refresh(
 
 /// Discovery is lazy and runs once. Never try another entry after dispatch:
 /// an absent receipt/PID is not proof that the client was not created.
-#[cfg(any(test, target_os = "windows"))]
 fn launch_codex_default_with_path_fallback(
     configured: Option<PathBuf>,
     discover: impl FnOnce() -> Vec<PathBuf>,
@@ -172,7 +166,6 @@ fn launch_codex_default_with_path_fallback(
     }
 }
 
-#[cfg(target_os = "windows")]
 fn start_windows_codex_default(
     extra_args: &[String],
     fast_after_close: bool,
@@ -221,7 +214,6 @@ fn start_windows_codex_default(
     Ok(pid)
 }
 
-#[cfg(target_os = "windows")]
 fn try_windows_codex_default_path(
     selected: &Path,
     codex_home: Option<&str>,

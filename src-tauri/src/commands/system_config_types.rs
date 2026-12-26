@@ -14,11 +14,10 @@ use url::Url;
 
 use crate::modules;
 use crate::modules::config::{
-    self, CloseWindowBehavior, MinimizeWindowBehavior, UserConfig, DEFAULT_WS_PORT,
+    self, CloseWindowBehavior, UserConfig, DEFAULT_WS_PORT,
 };
 use crate::modules::websocket;
 
-#[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 static GENERAL_CONFIG_SAVE_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
@@ -88,22 +87,7 @@ pub struct GeneralConfig {
     pub claude_auto_refresh_minutes: i32,
     /// 窗口关闭行为: "ask", "minimize", "quit"
     pub close_behavior: String,
-    /// 窗口最小化行为（macOS）: "dock_and_tray", "tray_only"
-    pub minimize_behavior: String,
-    /// 是否隐藏 Dock 图标（macOS）
-    pub hide_dock_icon: bool,
     pub show_tray_icon: bool,
-    /// 菜单栏图标样式（macOS）: "template", "color"
-    pub tray_icon_style: String,
-    pub menu_bar_left_click_opens_main_window: bool,
-    /// 是否在 macOS 菜单栏显示当前账号剩余额度
-    pub menu_bar_quota_enabled: bool,
-    pub menu_bar_quota_layout: String,
-    /// 是否显示账号标识前 4 位
-    pub menu_bar_show_account_prefix: bool,
-    /// 菜单栏额度监控平台
-    pub menu_bar_quota_platform: String,
-    pub menu_bar_antigravity_metric: String,
     /// 是否在启动后自动最小化主窗口
     pub startup_minimized: bool,
     /// 是否记住主窗口尺寸和位置
@@ -127,13 +111,11 @@ pub struct GeneralConfig {
     pub claude_app_path: String,
     /// Claude 桌面应用扫描范围（每行一个目录）
     pub claude_app_scan_roots: String,
-    pub claude_share_code_sessions_on_switch: bool,
     /// 切换 Codex 后需联动重启的指定应用路径
     pub codex_specified_app_path: String,
     /// 切换 Codex 时是否自动启动/重启 Codex App
     pub codex_launch_on_switch: bool,
     pub codex_automatic_session_repair: config::CodexAutomaticSessionRepair,
-    pub codex_cli_auto_refresh_on_switch: bool,
     pub codex_auto_restore_takeover_on_launch: bool,
     /// 切换 Antigravity IDE 时是否自动启动/重启应用
     pub antigravity_launch_on_switch: bool,
@@ -295,49 +277,8 @@ fn json_string_field(value: &serde_json::Value, keys: &[&str]) -> Option<String>
     })
 }
 
-#[cfg(target_os = "macos")]
-fn normalize_macos_app_root_for_metadata(path: &Path) -> Option<PathBuf> {
-    let path_str = path.to_string_lossy();
-    let app_idx = path_str.find(".app")?;
-    let root = PathBuf::from(&path_str[..app_idx + 4]);
-    root.exists().then_some(root)
-}
-
-#[cfg(target_os = "macos")]
-fn read_macos_plist_string(path: &Path, key: &str) -> Option<String> {
-    let mut command = std::process::Command::new("plutil");
-    command.arg("-p").arg(path);
-    let output = modules::process_timeout::output_with_timeout(
-        &mut command,
-        std::time::Duration::from_secs(5),
-    )
-    .map_err(|error| {
-        modules::logger::log_warn(&format!(
-            "[Antigravity] macOS version metadata probe failed: {error}"
-        ))
-    })
-    .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-
-    let prefix = format!("\"{}\"", key);
-    let text = String::from_utf8_lossy(&output.stdout);
-    for line in text.lines() {
-        let line = line.trim();
-        if !line.starts_with(&prefix) {
-            continue;
-        }
-        let value = line.split("=>").nth(1)?.trim().trim_matches('"');
-        if !value.is_empty() {
-            return Some(value.to_string());
-        }
-    }
-    None
-}
-
-#[path = "antigravity_linux_asar.rs"]
-mod antigravity_linux_asar;
+#[path = "antigravity_desktop_asar.rs"]
+mod antigravity_desktop_asar;
 
 fn antigravity_asar_candidates(root: &Path) -> Vec<PathBuf> {
     vec![
@@ -351,7 +292,7 @@ fn antigravity_asar_candidates(root: &Path) -> Vec<PathBuf> {
 /// archive (what Electron actually runs) must win over it.
 fn read_antigravity_desktop_asar_metadata(root: &Path) -> Option<AntigravityInstalledVersionInfo> {
     antigravity_asar_candidates(root).into_iter().find_map(|archive| {
-        let version = antigravity_linux_asar::desktop_version_from_asar(&archive)?;
+        let version = antigravity_desktop_asar::desktop_version_from_asar(&archive)?;
         Some(AntigravityInstalledVersionInfo {
             product_name: "Antigravity".to_string(),
             version,
@@ -374,25 +315,10 @@ fn read_antigravity_root_file_metadata(
 }
 
 fn antigravity_product_json_candidates(root: &Path) -> Vec<PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        vec![
-            root.join("Contents")
-                .join("Resources")
-                .join("app")
-                .join("product.json"),
-            root.join("resources").join("app").join("product.json"),
-            root.join("app").join("product.json"),
-        ]
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        vec![
-            root.join("resources").join("app").join("product.json"),
-            root.join("app").join("product.json"),
-        ]
-    }
+    vec![
+        root.join("resources").join("app").join("product.json"),
+        root.join("app").join("product.json"),
+    ]
 }
 
 fn read_antigravity_product_json_metadata(root: &Path) -> Option<AntigravityInstalledVersionInfo> {
@@ -403,10 +329,6 @@ fn read_antigravity_product_json_metadata(root: &Path) -> Option<AntigravityInst
         let Ok(value) = serde_json::from_str::<serde_json::Value>(&content) else {
             continue;
         };
-        #[cfg(any(target_os = "linux", test))]
-        if antigravity_product_json_is_explicitly_unrelated(&value) {
-            continue;
-        }
         let Some(version) = json_string_field(&value, &["ideVersion", "version"]) else {
             continue;
         };
@@ -425,77 +347,6 @@ fn read_antigravity_product_json_metadata(root: &Path) -> Option<AntigravityInst
     None
 }
 
-#[cfg(any(target_os = "linux", test))]
-fn antigravity_product_json_is_explicitly_unrelated(value: &serde_json::Value) -> bool {
-    if json_string_field(value, &["ideVersion"]).is_some() {
-        return false;
-    }
-    json_string_field(
-        value,
-        &["nameShort", "nameLong", "productName", "applicationName"],
-    )
-    .is_some_and(|name| !name.to_ascii_lowercase().contains("antigravity"))
-}
-
-fn antigravity_product_json_target(root: &Path) -> Option<&'static str> {
-    for path in antigravity_product_json_candidates(root) {
-        let Ok(content) = fs::read_to_string(path) else {
-            continue;
-        };
-        let Ok(value) = serde_json::from_str::<serde_json::Value>(&content) else {
-            continue;
-        };
-        let has_ide_version = json_string_field(&value, &["ideVersion"]).is_some();
-        if !has_ide_version && json_string_field(&value, &["version"]).is_none() {
-            continue;
-        }
-        let product_name = json_string_field(
-            &value,
-            &["nameShort", "nameLong", "productName", "applicationName"],
-        )
-        .map(|name| name.to_ascii_lowercase());
-        if has_ide_version
-            || product_name
-                .as_deref()
-                .is_some_and(|name| name.contains("antigravity") && name.contains("ide"))
-        {
-            return Some("antigravity_ide");
-        }
-        if product_name
-            .as_deref()
-            .is_some_and(|name| name.contains("antigravity") && !name.contains("ide"))
-        {
-            return Some("antigravity");
-        }
-        // A valid but unrelated primary product.json should not prevent the
-        // fallback layout from identifying the configured Antigravity root.
-        continue;
-    }
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn read_antigravity_macos_bundle_metadata(root: &Path) -> Option<AntigravityInstalledVersionInfo> {
-    let plist_path = root.join("Contents").join("Info.plist");
-    if !plist_path.exists() {
-        return None;
-    }
-
-    let version = read_macos_plist_string(&plist_path, "CFBundleShortVersionString")
-        .or_else(|| read_macos_plist_string(&plist_path, "CFBundleVersion"))?;
-    let product_name = read_macos_plist_string(&plist_path, "CFBundleDisplayName")
-        .or_else(|| read_macos_plist_string(&plist_path, "CFBundleName"))
-        .unwrap_or_else(|| "Antigravity".to_string());
-
-    Some(AntigravityInstalledVersionInfo {
-        product_name,
-        version,
-        app_path: root.to_string_lossy().to_string(),
-        source: "Info.plist".to_string(),
-    })
-}
-
-#[cfg(target_os = "windows")]
 fn find_antigravity_windows_exe(root: &Path) -> Option<PathBuf> {
     if root.is_file() {
         return Some(root.to_path_buf());
@@ -511,7 +362,6 @@ fn find_antigravity_windows_exe(root: &Path) -> Option<PathBuf> {
     candidates.into_iter().find(|path| path.exists())
 }
 
-#[cfg(target_os = "windows")]
 fn read_powershell_json_for_antigravity_exe(
     exe_path: &Path,
     script: &str,
@@ -553,7 +403,6 @@ fn read_powershell_json_for_antigravity_exe(
     serde_json::from_slice::<serde_json::Value>(&output.stdout).ok()
 }
 
-#[cfg(target_os = "windows")]
 fn build_antigravity_windows_version_info(
     value: serde_json::Value,
     exe_path: &Path,
@@ -571,7 +420,6 @@ fn build_antigravity_windows_version_info(
     })
 }
 
-#[cfg(target_os = "windows")]
 fn read_antigravity_windows_uninstall_metadata(
     exe_path: &Path,
 ) -> Option<AntigravityInstalledVersionInfo> {
@@ -621,7 +469,6 @@ if (-not $match) { exit 4 }
     build_antigravity_windows_version_info(value, exe_path, "UninstallRegistry")
 }
 
-#[cfg(target_os = "windows")]
 fn read_antigravity_windows_exe_metadata(root: &Path) -> Option<AntigravityInstalledVersionInfo> {
     let exe_path = find_antigravity_windows_exe(root)?;
     let script = r#"
@@ -646,24 +493,11 @@ if ([string]::IsNullOrWhiteSpace($v.ProductVersion) -and [string]::IsNullOrWhite
 }
 
 fn normalize_antigravity_metadata_root(path: &Path) -> Option<PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(root) = normalize_macos_app_root_for_metadata(path) {
-            return Some(root);
-        }
-    }
-
-    #[cfg(unix)]
-    let normalized = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    #[cfg(not(unix))]
     let normalized = path.to_path_buf();
     crate::modules::process::antigravity_install_root_from_path(&normalized)
 }
 
 fn push_unique_antigravity_candidate(candidates: &mut Vec<PathBuf>, path: PathBuf) {
-    #[cfg(target_os = "linux")]
-    let exists = candidates.contains(&path);
-    #[cfg(not(target_os = "linux"))]
     let exists = {
         let normalized_key = path.to_string_lossy().to_ascii_lowercase();
         candidates
@@ -719,52 +553,20 @@ pub fn get_cached_antigravity_installed_version_info_for_target(
 }
 
 fn antigravity_metadata_root_matches_target(root: &Path, target: Option<&str>) -> bool {
-    antigravity_metadata_root_matches_target_with_product_metadata(
-        root,
-        target,
-        cfg!(target_os = "linux"),
-    )
-}
-
-fn antigravity_metadata_root_matches_target_with_product_metadata(
-    root: &Path,
-    target: Option<&str>,
-    prefer_product_metadata: bool,
-) -> bool {
     let Some(target) = normalize_antigravity_metadata_target(target) else {
         return true;
     };
-    #[cfg(target_os = "macos")]
-    if root.extension().is_some_and(|extension| extension.eq_ignore_ascii_case("app")) {
-        let info = plist::Value::from_file(root.join("Contents/Info.plist")).ok();
-        if let Some(kind) = modules::process::antigravity_macos_bundle_target(
-            root,
-            info.as_ref().and_then(plist::Value::as_dictionary),
-        ) {
-            return kind == target;
-        }
-    }
-    if prefer_product_metadata {
-        if read_antigravity_desktop_asar_metadata(root).is_some() {
-            return target == "antigravity";
-        }
-        if let Some(metadata_target) = antigravity_product_json_target(root) {
-            return metadata_target == target;
-        }
-    }
     let value = root.to_string_lossy().to_ascii_lowercase();
     match target {
         "antigravity" => {
-            value.contains("antigravity.app")
-                || value.ends_with("antigravity")
+            value.ends_with("antigravity")
                 || value.ends_with("antigravity.exe")
                 || (root.is_dir()
                     && (root.join("Antigravity.exe").exists()
                         || root.join("antigravity.exe").exists()))
         }
         "antigravity_ide" => {
-            value.contains("antigravity ide.app")
-                || value.contains("antigravity ide")
+            value.contains("antigravity ide")
                 || value.contains("antigravity-ide")
                 || (root.is_dir()
                     && (root.join("Antigravity IDE.exe").exists()
@@ -778,9 +580,6 @@ fn antigravity_metadata_candidates(
     target: Option<&str>,
     scan_mode: AntigravityVersionScanMode,
 ) -> Vec<PathBuf> {
-    #[cfg(not(target_os = "windows"))]
-    let _ = scan_mode;
-
     let mut candidates = Vec::new();
     let configured = config::get_user_config();
     for (kind, path) in [
@@ -799,55 +598,6 @@ fn antigravity_metadata_candidates(
         }
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        let paths: &[&str] = match normalize_antigravity_metadata_target(target) {
-            Some("antigravity") => &["/Applications/Antigravity.app"],
-            Some("antigravity_ide") => &["/Applications/Antigravity IDE.app"],
-            _ => &[
-                "/Applications/Antigravity.app",
-                "/Applications/Antigravity IDE.app",
-            ],
-        };
-        for path in paths {
-            let path = PathBuf::from(path);
-            if path.exists() {
-                push_unique_antigravity_candidate(&mut candidates, path);
-            }
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let paths: &[&str] = match normalize_antigravity_metadata_target(target) {
-            Some("antigravity") => &["/usr/share/antigravity", "/opt/antigravity", "/opt/Antigravity"],
-            Some("antigravity_ide") => &["/usr/share/antigravity-ide", "/opt/antigravity-ide"],
-            _ => &[
-                "/usr/share/antigravity",
-                "/usr/share/antigravity-ide",
-                "/opt/antigravity",
-                "/opt/Antigravity",
-                "/opt/antigravity-ide",
-            ],
-        };
-        for path in paths {
-            let path = PathBuf::from(path);
-            if path.exists() {
-                push_unique_antigravity_candidate(&mut candidates, path);
-            }
-        }
-
-        if normalize_antigravity_metadata_target(target) != Some("antigravity") {
-            if let Some(home) = dirs::home_dir() {
-                let user_local_share = home.join(".local/share/antigravity-ide");
-                if user_local_share.exists() {
-                    push_unique_antigravity_candidate(&mut candidates, user_local_share);
-                }
-            }
-        }
-    }
-
-    #[cfg(target_os = "windows")]
     {
         let mut roots: Vec<PathBuf> = Vec::new();
         if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
@@ -953,12 +703,7 @@ fn antigravity_ide_version_uses_shared_credentials(version: &str) -> Option<bool
 }
 
 pub(crate) fn antigravity_desktop_version_at(root: &Path) -> Option<String> {
-    #[cfg(target_os = "macos")]
-    return read_antigravity_macos_bundle_metadata(root).map(|info| info.version);
-    #[cfg(target_os = "windows")]
     return read_antigravity_windows_exe_metadata(root).map(|info| info.version);
-    #[cfg(target_os = "linux")]
-    return antigravity_linux_asar::desktop_version_from_asar(&root.join("resources/app.asar"));
 }
 
 fn resolve_antigravity_installed_version_info_for_target_with_mode(
@@ -970,12 +715,6 @@ fn resolve_antigravity_installed_version_info_for_target_with_mode(
             return Some(info);
         }
 
-        #[cfg(target_os = "macos")]
-        if let Some(info) = read_antigravity_macos_bundle_metadata(&root) {
-            return Some(info);
-        }
-
-        #[cfg(target_os = "windows")]
         if scan_mode == AntigravityVersionScanMode::Full {
             if let Some(info) = read_antigravity_windows_exe_metadata(&root) {
                 return Some(info);
@@ -1075,16 +814,7 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codex_wsl_config_dir"
             | "claude_auto_refresh_minutes"
             | "close_behavior"
-            | "minimize_behavior"
-            | "hide_dock_icon"
             | "show_tray_icon"
-            | "tray_icon_style"
-            | "menu_bar_left_click_opens_main_window"
-            | "menu_bar_quota_enabled"
-            | "menu_bar_quota_layout"
-            | "menu_bar_show_account_prefix"
-            | "menu_bar_quota_platform"
-            | "menu_bar_antigravity_metric"
             | "startup_minimized"
             | "remember_main_window_state"
             | "startup_page"
@@ -1097,11 +827,9 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codex_oauth_app_version"
             | "claude_app_path"
             | "claude_app_scan_roots"
-            | "claude_share_code_sessions_on_switch"
             | "codex_specified_app_path"
             | "codex_launch_on_switch"
             | "codex_automatic_session_repair"
-            | "codex_cli_auto_refresh_on_switch"
             | "codex_auto_restore_takeover_on_launch"
             | "antigravity_launch_on_switch"
             | "antigravity_desktop_chinese_enabled"
@@ -1184,26 +912,6 @@ fn apply_general_config_updates(
     }
     if updates.contains_key("theme_color") {
         next.theme_color = config::normalize_theme_color(&next.theme_color);
-    }
-    if updates.contains_key("menu_bar_quota_layout") {
-        next.menu_bar_quota_layout = match next.menu_bar_quota_layout.trim() {
-            "stacked" => "stacked",
-            _ => "horizontal",
-        }
-        .to_string();
-    }
-    if updates.contains_key("menu_bar_quota_platform") {
-        let platform = next.menu_bar_quota_platform.trim();
-        next.menu_bar_quota_platform = if platform == config::MENU_BAR_QUOTA_CLAUDE_CLI {
-            platform.to_string()
-        } else {
-            modules::tray::PlatformId::from_str(platform)
-                .map(|value| value.as_str().to_string())
-                .unwrap_or_else(|| "codex".to_string())
-        };
-    }
-    if updates.contains_key("menu_bar_antigravity_metric") {
-        next.menu_bar_antigravity_metric = next.menu_bar_antigravity_metric.trim().to_string();
     }
 
     macro_rules! trim_string_field {

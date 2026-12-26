@@ -278,10 +278,6 @@ async fn refused_local_proxy_is_distinct_from_direct_connection_failure() {
     let socket = tokio::net::TcpSocket::new_v4().unwrap();
     socket.bind("127.0.0.1:0".parse().unwrap()).unwrap();
     let endpoint = format!("http://{}", socket.local_addr().unwrap());
-    // macOS can drop SYNs while a port is bound without listening. Release it
-    // so this fixture gets a refusal, the distinct failure it asserts below.
-    #[cfg(target_os = "macos")]
-    drop(socket);
     for proxied in [true, false] {
         let mut selected = route(proxied.then_some(endpoint.as_str()), "closed-local-proxy");
         // Even the unused HTTPS target is loopback; no public name is resolved.

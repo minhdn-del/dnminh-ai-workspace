@@ -1915,23 +1915,14 @@ pub async fn restore_local_access_gateway() {
 }
 
 // Upgrade cleanup only: retired Go processes can be stopped, never started.
-#[cfg(target_os = "windows")]
 fn retired_sidecar_binary_file_names() -> Vec<String> {
     let target = env!("COCKPIT_RUST_TARGET");
-    if cfg!(target_os = "windows") {
-        vec![
-            format!("{CODEX_LOCAL_ACCESS_SIDECAR_BIN_NAME}.exe"),
-            format!("{CODEX_LOCAL_ACCESS_SIDECAR_BIN_NAME}-{target}.exe"),
-        ]
-    } else {
-        vec![
-            CODEX_LOCAL_ACCESS_SIDECAR_BIN_NAME.to_string(),
-            format!("{CODEX_LOCAL_ACCESS_SIDECAR_BIN_NAME}-{target}"),
-        ]
-    }
+    vec![
+        format!("{CODEX_LOCAL_ACCESS_SIDECAR_BIN_NAME}.exe"),
+        format!("{CODEX_LOCAL_ACCESS_SIDECAR_BIN_NAME}-{target}.exe"),
+    ]
 }
 
-#[cfg(target_os = "windows")]
 fn push_retired_sidecar_binary_candidates(candidates: &mut Vec<PathBuf>, dir: &Path) {
     for name in retired_sidecar_binary_file_names() {
         let path = dir.join(name);
@@ -1941,7 +1932,6 @@ fn push_retired_sidecar_binary_candidates(candidates: &mut Vec<PathBuf>, dir: &P
     }
 }
 
-#[cfg(target_os = "windows")]
 fn retired_sidecar_binary_candidates() -> Result<Vec<PathBuf>, String> {
     let exe = std::env::current_exe().map_err(|e| format!("读取当前程序路径失败: {}", e))?;
     let parent = exe
@@ -1964,7 +1954,6 @@ fn retired_sidecar_binary_candidates() -> Result<Vec<PathBuf>, String> {
     Ok(candidates)
 }
 
-#[cfg(target_os = "windows")]
 fn close_installed_sidecar_processes_by_path(timeout_secs: u64) -> Result<usize, String> {
     let candidates = retired_sidecar_binary_candidates()?
         .into_iter()
@@ -1985,7 +1974,6 @@ fn close_installed_sidecar_processes_by_path(timeout_secs: u64) -> Result<usize,
 
 async fn stop_all_sidecar_processes_for_app_shutdown() -> Result<(), String> {
     let mut errors = Vec::new();
-    #[cfg(target_os = "windows")]
     let preserve_running_mixed_gateway = has_running_persisted_mixed_model_gateway();
 
     let stopped_endpoint = stop_gateway().await;
@@ -2007,12 +1995,9 @@ async fn stop_all_sidecar_processes_for_app_shutdown() -> Result<(), String> {
         }
     }
 
-    #[cfg(target_os = "windows")]
-    {
-        if !preserve_running_mixed_gateway {
-            if let Err(error) = close_installed_sidecar_processes_by_path(5) {
-                errors.push(format!("关闭安装目录 sidecar 残留进程失败: {}", error));
-            }
+    if !preserve_running_mixed_gateway {
+        if let Err(error) = close_installed_sidecar_processes_by_path(5) {
+            errors.push(format!("关闭安装目录 sidecar 残留进程失败: {}", error));
         }
     }
 

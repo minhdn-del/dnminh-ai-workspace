@@ -315,16 +315,6 @@ fn trusted_preload_source(profile: Option<&Profile>, api_service: bool, port: u1
     }
 }
 
-// Browser pre-registration also protects restored macOS conversations from
-// needing a reload. Only Windows requires the page worker to stay reload-free;
-// macOS retains its existing guarded fallback if browser attachment is late.
-fn startup_preload_policy(platform: &str, fresh_launch: bool) -> (bool, bool) {
-    (
-        fresh_launch && matches!(platform, "windows" | "macos"),
-        fresh_launch && platform == "windows",
-    )
-}
-
 async fn run_profile(
     profile_dir: PathBuf,
     instance: String,
@@ -336,8 +326,7 @@ async fn run_profile(
     // The launch transaction starts this worker before starting the process.
     // Browser discovery must race neither a blocking keyring read nor a second
     // copy of that read. No target is paused while the trusted snapshot loads.
-    let (browser_preload_enabled, preload_first) =
-        startup_preload_policy(std::env::consts::OS, startup.is_some());
+    let preload_first = startup.is_some();
     let Ok(client) = reqwest::Client::builder()
         .no_proxy()
         .timeout(Duration::from_secs(2))
@@ -346,7 +335,7 @@ async fn run_profile(
     else {
         return;
     };
-    let preload_source = if browser_preload_enabled {
+    let preload_source = if preload_first {
         let (source, receiver) = watch::channel(trusted_preload_source(None, api_service, port));
         let preload_stop = stop.clone();
         let launch = startup.clone().expect("preload requires an explicit launch");
@@ -363,7 +352,7 @@ async fn run_profile(
     let mut read: Option<JoinHandle<Result<Profile, ()>>> = None;
     let mut read_started = Instant::now();
     let mut read_timed_out = false;
-    let mut initial_snapshot_ready = !browser_preload_enabled;
+    let mut initial_snapshot_ready = !preload_first;
     let mut current_verified = false;
     // New launches discover the first completed credential read promptly, before
     // the user starts editing. Later refreshes retain the ordinary polling rate.
@@ -447,8 +436,7 @@ async fn run_profile(
             continue;
         };
         let allow_blank = preload_first
-            || (cfg!(target_os = "windows")
-                && startup.is_some()
+            || (startup.is_some()
                 && (profile.native_fast || profile.native_predictions)
                 && profile.api_key_auth_verified
                 && !profile.quota_compat);
@@ -722,19 +710,6 @@ mod tests {
         assert!(script.contains("\"apiService\":true"));
         assert!(script.contains("__cockpitStartupPreloadStarted"));
         assert!(script.contains("document-already-started"));
-    }
-
-    #[test]
-    fn browser_preload_platform_policy_preserves_mac_guarded_fallback_and_windows_no_reload() {
-        for (platform, expected_fresh) in [
-            ("windows", (true, true)),
-            ("macos", (true, false)),
-            ("linux", (false, false)),
-        ] {
-            assert_eq!(startup_preload_policy(platform, true), expected_fresh, "{platform}");
-            assert_eq!(startup_preload_policy(platform, false), (false, false),
-                "reattaching an existing {platform} process is never a fresh launch");
-        }
     }
 
 }

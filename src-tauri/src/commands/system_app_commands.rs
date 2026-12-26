@@ -80,13 +80,9 @@ pub async fn set_app_path(app: String, path: String, validate: Option<bool>) -> 
     let normalized_path = modules::process::normalize_windows_user_facing_path(path.trim());
     tauri::async_runtime::spawn_blocking(move || {
         if validate.unwrap_or(false) && !normalized_path.is_empty()
-            && !(cfg!(windows) && app == "claude" && normalized_path.starts_with("shell:AppsFolder\\"))
+            && !(app == "claude" && normalized_path.starts_with("shell:AppsFolder\\"))
         {
-            let selected = std::path::Path::new(&normalized_path);
-            let usable = selected.is_file()
-                || cfg!(target_os = "macos") && selected.is_dir()
-                    && selected.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("app"));
-            if !usable {
+            if !std::path::Path::new(&normalized_path).is_file() {
                 return Err(format!("APP_PATH_NOT_FOUND:{app}"));
             }
         }
@@ -152,39 +148,28 @@ pub fn detect_app_path(app: String, force: Option<bool>) -> Result<Option<String
 pub async fn scan_claude_desktop_launch_targets(
     scan_roots: Option<String>,
 ) -> Result<Vec<modules::claude_instance::ClaudeDesktopLaunchCandidate>, String> {
-    #[cfg(target_os = "windows")]
-    {
-        let _ = scan_roots;
-        let task = tauri::async_runtime::spawn_blocking(|| {
-            modules::process::scan_app_launch_targets("claude", None)
-        });
-        let candidates = match tokio::time::timeout(Duration::from_secs(2), task).await {
-            Ok(Ok(result)) => result?,
-            Ok(Err(error)) => return Err(format!("检测运行中的 Claude 任务失败: {error}")),
-            Err(_) => return Err("检测运行中的 Claude 超时，请重试".to_string()),
-        };
-        return Ok(candidates
-            .into_iter()
-            .map(
-                |candidate| modules::claude_instance::ClaudeDesktopLaunchCandidate {
-                    target_type: candidate.target_type,
-                    label: candidate.label,
-                    target: candidate.target,
-                    source: candidate.source,
-                    supports_multi_instance: candidate.supports_multi_instance,
-                },
-            )
-            .collect());
-    }
+    let _ = scan_roots;
+    let task = tauri::async_runtime::spawn_blocking(|| {
+        modules::process::scan_app_launch_targets("claude", None)
+    });
+    let candidates = match tokio::time::timeout(Duration::from_secs(2), task).await {
+        Ok(Ok(result)) => result?,
+        Ok(Err(error)) => return Err(format!("检测运行中的 Claude 任务失败: {error}")),
+        Err(_) => return Err("检测运行中的 Claude 超时，请重试".to_string()),
+    };
+    return Ok(candidates
+        .into_iter()
+        .map(
+            |candidate| modules::claude_instance::ClaudeDesktopLaunchCandidate {
+                target_type: candidate.target_type,
+                label: candidate.label,
+                target: candidate.target,
+                source: candidate.source,
+                supports_multi_instance: candidate.supports_multi_instance,
+            },
+        )
+        .collect());
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let roots = scan_roots
-            .as_deref()
-            .map(str::trim)
-            .filter(|value| !value.is_empty());
-        Ok(modules::claude_instance::scan_claude_desktop_launch_targets(roots))
-    }
 }
 
 #[tauri::command]
@@ -350,32 +335,11 @@ pub async fn open_folder(path: String) -> Result<(), String> {
         std::fs::create_dir_all(folder_path).map_err(|e| format!("创建文件夹失败: {}", e))?;
     }
 
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg(&path)
-            .spawn()
-            .map(crate::modules::process::background_child_pid)
-            .map_err(|e| format!("打开文件夹失败: {}", e))?;
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        std::process::Command::new("explorer")
-            .arg(&path)
-            .spawn()
-            .map(crate::modules::process::background_child_pid)
-            .map_err(|e| format!("打开文件夹失败: {}", e))?;
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        std::process::Command::new("xdg-open")
-            .arg(&path)
-            .spawn()
-            .map(crate::modules::process::background_child_pid)
-            .map_err(|e| format!("打开文件夹失败: {}", e))?;
-    }
+    std::process::Command::new("explorer")
+        .arg(&path)
+        .spawn()
+        .map(crate::modules::process::background_child_pid)
+        .map_err(|e| format!("打开文件夹失败: {}", e))?;
 
     Ok(())
 }

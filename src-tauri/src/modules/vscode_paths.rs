@@ -1,42 +1,10 @@
 use std::path::{Path, PathBuf};
 
 pub fn vscode_data_root_candidates() -> Result<Vec<PathBuf>, String> {
-    #[cfg(target_os = "windows")]
-    {
-        let appdata =
-            std::env::var("APPDATA").map_err(|_| "无法获取 APPDATA 环境变量".to_string())?;
-        let appdata = PathBuf::from(appdata);
-        return Ok(vec![appdata.join("Code"), appdata.join("Code - Insiders")]);
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取用户主目录")?;
-        let base = home.join("Library").join("Application Support");
-        return Ok(vec![base.join("Code"), base.join("Code - Insiders")]);
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let base = if let Ok(xdg_config_home) = std::env::var("XDG_CONFIG_HOME") {
-            let trimmed = xdg_config_home.trim();
-            if trimmed.is_empty() {
-                dirs::home_dir()
-                    .ok_or("无法获取用户主目录".to_string())?
-                    .join(".config")
-            } else {
-                PathBuf::from(trimmed)
-            }
-        } else {
-            dirs::home_dir()
-                .ok_or("无法获取用户主目录".to_string())?
-                .join(".config")
-        };
-        return Ok(vec![base.join("Code"), base.join("Code - Insiders")]);
-    }
-
-    #[allow(unreachable_code)]
-    Err("VS Code 仅支持 macOS、Windows 和 Linux".to_string())
+    let appdata =
+        std::env::var("APPDATA").map_err(|_| "无法获取 APPDATA 环境变量".to_string())?;
+    let appdata = PathBuf::from(appdata);
+    Ok(vec![appdata.join("Code"), appdata.join("Code - Insiders")])
 }
 
 pub fn resolve_vscode_data_root_for_state_db() -> Result<PathBuf, String> {
@@ -74,12 +42,10 @@ pub fn vscode_state_db_path(data_root: &Path) -> PathBuf {
         .join("state.vscdb")
 }
 
-#[cfg(target_os = "windows")]
 pub fn vscode_local_state_path(data_root: &Path) -> PathBuf {
     data_root.join("Local State")
 }
 
-#[cfg(target_os = "windows")]
 pub fn vscode_shared_storage_db_path(data_root: &Path) -> Option<PathBuf> {
     let folder_name = data_root
         .file_name()
@@ -101,16 +67,8 @@ pub fn vscode_shared_storage_db_path(data_root: &Path) -> Option<PathBuf> {
 }
 
 pub fn vscode_shared_storage_db_exists(data_root: &Path) -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        vscode_shared_storage_db_path(data_root)
-            .map(|path| path.exists())
-            .unwrap_or(false)
-    }
+    vscode_shared_storage_db_path(data_root)
+        .map(|path| path.exists())
+        .unwrap_or(false)
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = data_root;
-        false
-    }
 }

@@ -148,37 +148,8 @@ pub struct UserConfig {
     /// 窗口关闭行为
     #[serde(default = "default_close_behavior", deserialize_with = "deserialize_enum_or_default")]
     pub close_behavior: CloseWindowBehavior,
-    /// 窗口最小化行为（macOS）
-    #[serde(
-        default = "default_minimize_behavior",
-        deserialize_with = "deserialize_enum_or_default",
-    )]
-    pub minimize_behavior: MinimizeWindowBehavior,
-    /// 是否隐藏 Dock 图标（macOS）
-    #[serde(default = "default_hide_dock_icon")]
-    pub hide_dock_icon: bool,
     #[serde(default = "default_show_tray_icon")]
     pub show_tray_icon: bool,
-    /// 菜单栏图标样式（macOS）
-    #[serde(default = "default_tray_icon_style", deserialize_with = "deserialize_enum_or_default")]
-    pub tray_icon_style: TrayIconStyle,
-    #[serde(default)]
-    pub menu_bar_left_click_opens_main_window: bool,
-    /// 是否在 macOS 菜单栏图标旁显示当前账号剩余额度
-    #[serde(default = "default_menu_bar_quota_enabled")]
-    pub menu_bar_quota_enabled: bool,
-    /// macOS 菜单栏额度布局：horizontal（默认）或 stacked（紧凑双行）。
-    #[serde(default = "default_menu_bar_quota_layout")]
-    pub menu_bar_quota_layout: String,
-    /// 是否在 macOS 菜单栏额度前显示账号标识前 4 位
-    #[serde(default = "default_menu_bar_show_account_prefix")]
-    pub menu_bar_show_account_prefix: bool,
-    /// macOS 菜单栏额度监控平台
-    #[serde(default = "default_menu_bar_quota_platform")]
-    pub menu_bar_quota_platform: String,
-    /// Antigravity 模型或配额窗口；空值沿用最低剩余额度。
-    #[serde(default)]
-    pub menu_bar_antigravity_metric: String,
     /// 是否在启动后自动最小化主窗口
     #[serde(default = "default_startup_minimized")]
     pub startup_minimized: bool,
@@ -241,16 +212,12 @@ pub struct UserConfig {
     pub antigravity_cli_path: String,
     #[serde(default = "default_claude_app_scan_roots")]
     pub claude_app_scan_roots: String,
-    #[serde(default)]
-    pub claude_share_code_sessions_on_switch: bool,
     /// 切换 Codex 后需联动重启的指定应用路径
     #[serde(default = "default_codex_specified_app_path")]
     pub codex_specified_app_path: String,
     /// 切换 Codex 时是否自动启动/重启 Codex App
     #[serde(default = "default_codex_launch_on_switch")]
     pub codex_launch_on_switch: bool,
-    #[serde(default)]
-    pub codex_cli_auto_refresh_on_switch: bool,
     #[serde(default, deserialize_with = "deserialize_enum_or_default")]
     pub codex_automatic_session_repair: CodexAutomaticSessionRepair,
     /// 启动时是否自动恢复 Codex 代理接管状态
@@ -377,54 +344,6 @@ impl Default for CloseWindowBehavior {
     }
 }
 
-/// 窗口最小化行为（macOS）
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
-#[serde(rename_all = "snake_case")]
-pub enum MinimizeWindowBehavior {
-    /// 程序坞 + 菜单栏（系统默认最小化）
-    DockAndTray,
-    /// 仅菜单栏（最小化时隐藏窗口）
-    TrayOnly,
-}
-
-impl Default for MinimizeWindowBehavior {
-    fn default() -> Self {
-        MinimizeWindowBehavior::DockAndTray
-    }
-}
-
-/// 菜单栏图标样式（macOS）
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "lowercase")]
-pub enum TrayIconStyle {
-    /// 使用 macOS template 单色图标
-    Template,
-    /// 使用原始彩色 App 图标
-    Color,
-}
-
-impl TrayIconStyle {
-    pub fn as_str(self) -> &'static str {
-        match self {
-            TrayIconStyle::Template => "template",
-            TrayIconStyle::Color => "color",
-        }
-    }
-
-    pub fn from_str(value: &str) -> Self {
-        match value {
-            "color" => TrayIconStyle::Color,
-            _ => TrayIconStyle::Template,
-        }
-    }
-}
-
-impl Default for TrayIconStyle {
-    fn default() -> Self {
-        TrayIconStyle::Template
-    }
-}
-
 fn default_ws_enabled() -> bool {
     true
 }
@@ -521,33 +440,10 @@ fn default_claude_auto_refresh() -> i32 {
 fn default_close_behavior() -> CloseWindowBehavior {
     CloseWindowBehavior::Ask
 }
-fn default_minimize_behavior() -> MinimizeWindowBehavior {
-    MinimizeWindowBehavior::DockAndTray
-}
 fn default_show_tray_icon() -> bool {
     true
 }
 
-fn default_hide_dock_icon() -> bool {
-    false
-}
-fn default_tray_icon_style() -> TrayIconStyle {
-    TrayIconStyle::Template
-}
-fn default_menu_bar_quota_enabled() -> bool {
-    false
-}
-fn default_menu_bar_quota_layout() -> String {
-    "horizontal".to_string()
-}
-fn default_menu_bar_show_account_prefix() -> bool {
-    true
-}
-pub(crate) const MENU_BAR_QUOTA_CLAUDE_CLI: &str = "claude_cli";
-
-fn default_menu_bar_quota_platform() -> String {
-    "codex".to_string()
-}
 fn default_startup_minimized() -> bool {
     false
 }
@@ -771,16 +667,7 @@ impl Default for UserConfig {
             codex_wsl_config_dir: default_codex_wsl_config_dir(),
             claude_auto_refresh_minutes: default_claude_auto_refresh(),
             close_behavior: default_close_behavior(),
-            minimize_behavior: default_minimize_behavior(),
-            hide_dock_icon: default_hide_dock_icon(),
             show_tray_icon: default_show_tray_icon(),
-            tray_icon_style: default_tray_icon_style(),
-            menu_bar_left_click_opens_main_window: false,
-            menu_bar_quota_enabled: default_menu_bar_quota_enabled(),
-            menu_bar_quota_layout: default_menu_bar_quota_layout(),
-            menu_bar_show_account_prefix: default_menu_bar_show_account_prefix(),
-            menu_bar_quota_platform: default_menu_bar_quota_platform(),
-            menu_bar_antigravity_metric: String::new(),
             startup_minimized: default_startup_minimized(),
             startup_minimized_default_off_migrated:
                 default_startup_minimized_default_off_migrated(),
@@ -804,10 +691,8 @@ impl Default for UserConfig {
             claude_cli_path: String::new(),
             antigravity_cli_path: String::new(),
             claude_app_scan_roots: default_claude_app_scan_roots(),
-            claude_share_code_sessions_on_switch: false,
             codex_specified_app_path: default_codex_specified_app_path(),
             codex_launch_on_switch: default_codex_launch_on_switch(),
-            codex_cli_auto_refresh_on_switch: false,
             codex_automatic_session_repair: CodexAutomaticSessionRepair::default(),
             codex_auto_restore_takeover_on_launch:
                 default_codex_auto_restore_takeover_on_launch(),
@@ -1091,34 +976,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             obj.insert(
                 "codex_wsl_config_dir".to_string(),
                 json!(default_codex_wsl_config_dir()),
-            );
-        }
-
-        if !obj.contains_key("tray_icon_style") {
-            obj.insert(
-                "tray_icon_style".to_string(),
-                json!(default_tray_icon_style()),
-            );
-        }
-
-        if !obj.contains_key("menu_bar_quota_enabled") {
-            obj.insert(
-                "menu_bar_quota_enabled".to_string(),
-                json!(default_menu_bar_quota_enabled()),
-            );
-        }
-
-        if !obj.contains_key("menu_bar_show_account_prefix") {
-            obj.insert(
-                "menu_bar_show_account_prefix".to_string(),
-                json!(default_menu_bar_show_account_prefix()),
-            );
-        }
-
-        if !obj.contains_key("menu_bar_quota_platform") {
-            obj.insert(
-                "menu_bar_quota_platform".to_string(),
-                json!(default_menu_bar_quota_platform()),
             );
         }
 
@@ -1640,13 +1497,6 @@ pub fn get_user_config() -> UserConfig {
         .unwrap_or_default()
 }
 
-#[cfg(target_os = "macos")]
-pub(super) fn menu_bar_left_click_opens_main_window() -> bool {
-    get_runtime_state()
-        .read()
-        .is_ok_and(|state| state.user_config.menu_bar_left_click_opens_main_window)
-}
-
 pub(crate) fn get_codex_proxy_direct_hosts() -> Vec<String> {
     get_runtime_state()
         .read()
@@ -1718,10 +1568,8 @@ mod tests {
     fn config_unknown_enum_values_fall_back_without_losing_other_preferences() {
         let fields = [
             "close_behavior",
-            "minimize_behavior",
             "antigravity_desktop_layout",
             "antigravity_desktop_permission",
-            "tray_icon_style",
             "codex_automatic_session_repair",
         ];
         let defaults = serde_json::to_value(UserConfig::default()).unwrap();

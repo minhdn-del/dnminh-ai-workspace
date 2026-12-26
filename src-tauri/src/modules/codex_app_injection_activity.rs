@@ -55,7 +55,6 @@ pub(crate) async fn desktop_activity_for_instance(instance_id: &str) -> DesktopA
         tauri::async_runtime::spawn_blocking(move || {
             let profile = codex_instance::load_instance_store().ok()?.instances.into_iter()
                 .find(|profile| profile.id == instance_id)?;
-            #[cfg(target_os = "windows")]
             codex_instance::get_windows_app_user_data_dir(std::path::Path::new(&profile.user_data_dir)).ok()?;
             // A complete snapshot distinguishes an absent runtime from an
             // unavailable process scan. Probe every matching root, not a stale

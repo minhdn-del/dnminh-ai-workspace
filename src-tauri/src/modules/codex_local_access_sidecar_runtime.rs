@@ -1443,30 +1443,8 @@ fn lan_addr_score(addr: Ipv4Addr) -> u8 {
     2
 }
 
-#[cfg(target_os = "macos")]
-fn collect_private_lan_ipv4_candidates() -> Vec<LanIpv4Candidate> {
-    let output = StdCommand::new("ifconfig").arg("-a").output();
-    match output {
-        Ok(output) => parse_ifconfig_ipv4_candidates(&String::from_utf8_lossy(&output.stdout)),
-        Err(_) => Vec::new(),
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn collect_private_lan_ipv4_candidates() -> Vec<LanIpv4Candidate> {
-    let output = StdCommand::new("ip")
-        .args(["-o", "-4", "addr", "show", "scope", "global"])
-        .output();
-    match output {
-        Ok(output) => parse_linux_ip_addr_candidates(&String::from_utf8_lossy(&output.stdout)),
-        Err(_) => Vec::new(),
-    }
-}
-
-#[cfg(target_os = "windows")]
 fn collect_private_lan_ipv4_candidates() -> Vec<LanIpv4Candidate> {
     let mut command = StdCommand::new("ipconfig");
-    #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
@@ -1477,82 +1455,6 @@ fn collect_private_lan_ipv4_candidates() -> Vec<LanIpv4Candidate> {
     }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
-fn collect_private_lan_ipv4_candidates() -> Vec<LanIpv4Candidate> {
-    Vec::new()
-}
-
-#[cfg(target_os = "macos")]
-fn parse_ifconfig_ipv4_candidates(output: &str) -> Vec<LanIpv4Candidate> {
-    let mut candidates = Vec::new();
-    let mut current_interface = String::new();
-    for line in output.lines() {
-        if !line
-            .chars()
-            .next()
-            .map(|item| item.is_whitespace())
-            .unwrap_or(false)
-        {
-            current_interface = line
-                .split(':')
-                .next()
-                .unwrap_or_default()
-                .trim()
-                .to_string();
-            continue;
-        }
-        let mut parts = line.split_whitespace();
-        while let Some(part) = parts.next() {
-            if part != "inet" {
-                continue;
-            }
-            let Some(raw_addr) = parts.next() else {
-                continue;
-            };
-            if let Ok(addr) = raw_addr.parse::<Ipv4Addr>() {
-                if is_lan_ipv4(addr) {
-                    candidates.push(LanIpv4Candidate {
-                        interface_name: current_interface.clone(),
-                        addr,
-                    });
-                }
-            }
-        }
-    }
-    candidates
-}
-
-#[cfg(target_os = "linux")]
-fn parse_linux_ip_addr_candidates(output: &str) -> Vec<LanIpv4Candidate> {
-    let mut candidates = Vec::new();
-    for line in output.lines() {
-        let mut parts = line.split_whitespace();
-        let _index = parts.next();
-        let Some(interface_name) = parts.next() else {
-            continue;
-        };
-        while let Some(part) = parts.next() {
-            if part != "inet" {
-                continue;
-            }
-            let Some(raw_addr) = parts.next() else {
-                continue;
-            };
-            let addr_text = raw_addr.split('/').next().unwrap_or_default();
-            if let Ok(addr) = addr_text.parse::<Ipv4Addr>() {
-                if is_lan_ipv4(addr) {
-                    candidates.push(LanIpv4Candidate {
-                        interface_name: interface_name.trim_end_matches(':').to_string(),
-                        addr,
-                    });
-                }
-            }
-        }
-    }
-    candidates
-}
-
-#[cfg(target_os = "windows")]
 fn parse_windows_ipconfig_candidates(output: &str) -> Vec<LanIpv4Candidate> {
     let mut candidates = Vec::new();
     let mut current_interface = String::new();

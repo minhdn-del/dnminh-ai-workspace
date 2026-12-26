@@ -224,11 +224,7 @@ static PYTHON_PROBE_CACHE: OnceLock<PythonProbeResult> = OnceLock::new();
 
 fn probe_python_once() -> &'static PythonProbeResult {
     PYTHON_PROBE_CACHE.get_or_init(|| {
-        let candidates = if cfg!(target_os = "windows") {
-            vec!["python", "python3", "py"]
-        } else {
-            vec!["python3", "python"]
-        };
+        let candidates = vec!["python", "python3", "py"];
 
         for bin in candidates {
             let mut cmd = Command::new(bin);
@@ -236,7 +232,6 @@ fn probe_python_once() -> &'static PythonProbeResult {
                 "-c",
                 "import sys; print(f'{sys.version_info[0]}.{sys.version_info[1]}|{sys.executable}'); raise SystemExit(0 if sys.version_info >= (3, 10) else 1)",
             ]);
-            #[cfg(target_os = "windows")]
             {
                 use std::os::windows::process::CommandExt;
                 cmd.creation_flags(0x08000000);

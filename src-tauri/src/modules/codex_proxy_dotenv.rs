@@ -343,9 +343,6 @@ fn write_state(path: &Path, state: &State) -> Result<(), String> {
 /// Call under the existing stopped-profile mutation lease, before the GUI or
 /// app-server can start. Do not restore on exit: the same routing must survive reboot.
 pub fn apply(home: &Path, account: &str, proxy: &CodexLaunchProxy) -> Result<(), String> {
-    if !cfg!(windows) {
-        return Ok(());
-    }
     apply_inner(home, account, proxy)
 }
 fn apply_inner(home: &Path, account: &str, proxy: &CodexLaunchProxy) -> Result<(), String> {

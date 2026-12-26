@@ -50,23 +50,16 @@ pub(super) fn command_profile(arguments: &[OsString]) -> Option<PathBuf> {
 }
 
 pub fn detect_browsers() -> Vec<DetectedBrowser> {
-    #[cfg(target_os = "windows")]
-    {
-        [BrowserKind::Chrome, BrowserKind::Edge]
-            .into_iter()
-            .filter_map(|kind| {
-                windows::browser_executable(kind).map(|path| DetectedBrowser {
-                    kind,
-                    name: kind.display_name().into(),
-                    path: path.to_string_lossy().into_owned(),
-                })
+    [BrowserKind::Chrome, BrowserKind::Edge]
+        .into_iter()
+        .filter_map(|kind| {
+            windows::browser_executable(kind).map(|path| DetectedBrowser {
+                kind,
+                name: kind.display_name().into(),
+                path: path.to_string_lossy().into_owned(),
             })
-            .collect()
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        Vec::new()
-    }
+        })
+        .collect()
 }
 
 pub fn open_profile(
@@ -80,32 +73,20 @@ pub fn open_profile(
         return Err("AI_BROWSER_PROFILE_ARCHIVED: Restore this profile before opening it.".into());
     }
     let target = url.map(validate_url).transpose()?;
-    #[cfg(target_os = "windows")]
-    {
-        let directory = store.profile_directory(&profile)?;
-        let action = windows::open(profile.browser, &directory, target.as_deref(), mode)?;
-        // A successful launch must not be reported as failed merely because a timestamp write fails.
-        if store.mark_opened(profile_id).is_err() {
-            super::logger::log_warn(
-                "[AiBrowser] The browser opened, but its last-opened timestamp could not be saved.",
-            );
-        }
-        Ok(BrowserOpenResult {
-            action,
-            profile_id: profile.id,
-        })
+    let directory = store.profile_directory(&profile)?;
+    let action = windows::open(profile.browser, &directory, target.as_deref(), mode)?;
+    // A successful launch must not be reported as failed merely because a timestamp write fails.
+    if store.mark_opened(profile_id).is_err() {
+        super::logger::log_warn(
+            "[AiBrowser] The browser opened, but its last-opened timestamp could not be saved.",
+        );
     }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (profile, target, mode);
-        Err(
-            "AI_BROWSER_UNSUPPORTED: Browser windows are supported on Windows in this version."
-                .into(),
-        )
-    }
+    Ok(BrowserOpenResult {
+        action,
+        profile_id: profile.id,
+    })
 }
 
-#[cfg(target_os = "windows")]
 #[path = "ai_browser_windows.rs"]
 mod windows;
 

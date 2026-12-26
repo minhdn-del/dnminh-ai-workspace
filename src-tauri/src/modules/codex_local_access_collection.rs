@@ -1324,7 +1324,6 @@ pub fn format_gateway_bind_error_message(
     format!("启动本地接入服务失败: {}", error)
 }
 
-#[cfg(target_os = "windows")]
 fn windows_excluded_tcp_port_ranges() -> Vec<(u16, u16)> {
     use std::os::windows::process::CommandExt;
     use std::process::Command;
@@ -1353,11 +1352,6 @@ fn windows_excluded_tcp_port_ranges() -> Vec<(u16, u16)> {
     parse_windows_excluded_port_ranges(&String::from_utf8_lossy(&output.stdout))
 }
 
-#[cfg(not(target_os = "windows"))]
-fn windows_excluded_tcp_port_ranges() -> Vec<(u16, u16)> {
-    Vec::new()
-}
-
 /// 解析 `netsh ... excludedportrange` 文本中的起止端口。
 pub fn parse_windows_excluded_port_ranges(output: &str) -> Vec<(u16, u16)> {
     let mut ranges = Vec::new();
@@ -1378,11 +1372,7 @@ pub fn parse_windows_excluded_port_ranges(output: &str) -> Vec<(u16, u16)> {
 }
 
 fn format_gateway_bind_error(bind_host: &str, port: u16, error: &std::io::Error) -> String {
-    let reserved = if cfg!(target_os = "windows") {
-        windows_excluded_tcp_port_ranges()
-    } else {
-        Vec::new()
-    };
+    let reserved = windows_excluded_tcp_port_ranges();
     format_gateway_bind_error_message(bind_host, port, error, &reserved)
 }
 

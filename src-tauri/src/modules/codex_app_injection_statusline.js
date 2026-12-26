@@ -358,7 +358,7 @@
     }
     details.style.display = root.quotaDetailsOpen ? 'flex' : 'none';
     if (root.quotaDetailsOpen) {
-      usageDialog.render(root, details, {badgeKind, speed, averageSpeed, cache, averageCache, formatMoney, shortProductLabel});
+      usageDialog.render(root, details, {badgeKind, speed, averageSpeed, cache, averageCache, formatMoney});
       details.querySelector('[data-cockpit-quota-close]').onclick = () => setDetailsOpen(false);
       const refreshButton = details.querySelector('[data-cockpit-quota-refresh]');
       refreshButton.onclick = () => {

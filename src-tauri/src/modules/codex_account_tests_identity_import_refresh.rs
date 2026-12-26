@@ -1374,7 +1374,6 @@ fn profile_mutation_lock_allows_one_writer_and_rejects_the_concurrent_writer() {
         .expect("profile lease should be reusable after release");
 }
 
-#[cfg(any(unix, target_os = "windows"))]
 #[test]
 fn profile_mutation_lock_direct_home_still_contends_with_the_linked_home() {
     use std::fs;
@@ -1386,9 +1385,6 @@ fn profile_mutation_lock_direct_home_still_contends_with_the_linked_home() {
     let unrelated = temp.path().join("different-home");
     fs::create_dir(&home).unwrap();
     fs::create_dir(&unrelated).unwrap();
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(&home, &standard).unwrap();
-    #[cfg(target_os = "windows")]
     junction::create(&home, &standard).unwrap();
     let path = standard
         .join(".cockpit-profile-mutation-locks")
@@ -1832,49 +1828,6 @@ fn write_auth_file_to_dir_merges_existing_official_fields() {
             .and_then(serde_json::Value::as_str),
         Some("access.next.token")
     );
-
-    fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
-}
-
-/// 官方 codex 以 0600 创建 auth.json，切号写入必须收敛到同等权限（含备份文件）。
-#[cfg(unix)]
-#[test]
-fn write_auth_file_to_dir_restricts_credential_file_permissions() {
-    use std::os::unix::fs::PermissionsExt;
-
-    let base_dir = make_temp_dir("codex-auth-permissions-test");
-    fs::write(
-        base_dir.join("auth.json"),
-        serde_json::json!({ "OPENAI_API_KEY": null }).to_string(),
-    )
-    .expect("seed existing auth.json");
-    fs::set_permissions(
-        base_dir.join("auth.json"),
-        fs::Permissions::from_mode(0o644),
-    )
-    .expect("loosen seeded auth.json permissions");
-
-    let mut account = CodexAccount::new(
-        "codex-permissions".to_string(),
-        "permissions@example.com".to_string(),
-        CodexTokens {
-            id_token: "id.jwt.token".to_string(),
-            access_token: "access.jwt.token".to_string(),
-            refresh_token: Some("rt-permissions".to_string()),
-        },
-    );
-    account.account_id = Some("acc-permissions".to_string());
-    write_auth_file_to_dir(&base_dir, &account).expect("write auth.json");
-
-    for name in ["auth.json", "auth.json.bak"] {
-        let path = base_dir.join(name);
-        let mode = fs::metadata(&path)
-            .expect("stat credential file")
-            .permissions()
-            .mode()
-            & 0o777;
-        assert_eq!(mode, 0o600, "{name} 必须收敛为 0600，实际 {:o}", mode);
-    }
 
     fs::remove_dir_all(&base_dir).expect("cleanup temp dir");
 }

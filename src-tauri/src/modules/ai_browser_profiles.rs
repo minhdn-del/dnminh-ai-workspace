@@ -101,15 +101,8 @@ pub fn validate_url(value: &str) -> Result<String, String> {
 }
 
 fn linked(metadata: &fs::Metadata) -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::fs::MetadataExt;
-        metadata.file_attributes() & 0x400 != 0
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        metadata.file_type().is_symlink()
-    }
+    use std::os::windows::fs::MetadataExt;
+    metadata.file_attributes() & 0x400 != 0
 }
 
 fn check_regular_file_if_present(path: &Path) -> Result<(), String> {

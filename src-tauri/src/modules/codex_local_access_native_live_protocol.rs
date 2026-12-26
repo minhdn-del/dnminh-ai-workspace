@@ -218,11 +218,6 @@ async fn native_live_protocol_acceptance() -> Result<(), Box<dyn std::error::Err
         return Err("Data directory mismatch".into());
     }
     std::fs::create_dir_all(&config.output)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&config.output, std::fs::Permissions::from_mode(0o700))?;
-    }
     let mut collection: CodexLocalAccessCollection =
         serde_json::from_slice(&std::fs::read(data.join("codex_local_access.json"))?)?;
     let required_accounts = if config.phase == "speed" { 1 } else { 9 };

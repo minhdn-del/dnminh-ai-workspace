@@ -1,9 +1,7 @@
 // Tray refresh scheduling and native menu application.
-#[cfg(any(target_os = "linux", target_os = "windows"))]
 static APPLIED_TRAY_MENU_SNAPSHOT: std::sync::Mutex<Option<TrayMenuSnapshot>> =
     std::sync::Mutex::new(None);
 
-#[cfg(any(test, target_os = "linux", target_os = "windows"))]
 fn apply_changed_tray_menu(
     cache: &std::sync::Mutex<Option<TrayMenuSnapshot>>,
     snapshot: &TrayMenuSnapshot,
@@ -81,15 +79,12 @@ struct TrayMenuRebuildTiming {
     apply_ms: u128,
 }
 
-#[cfg(not(target_os = "macos"))]
 enum TrayMenuApply {
     Skipped,
     Applied(u128),
-    #[cfg(target_os = "windows")]
     MenuOpen,
 }
 
-#[cfg(target_os = "windows")]
 fn windows_popup_menu_open() -> Result<bool, String> {
     use windows::Win32::System::Threading::GetCurrentThreadId;
     use windows::Win32::UI::WindowsAndMessaging::{
@@ -111,43 +106,28 @@ fn rebuild_tray_menu_now<R: Runtime>(
     if !crate::modules::config::get_user_config().show_tray_icon {
         return Ok(None);
     }
-    #[cfg(target_os = "macos")]
-    {
-        if !MACOS_TRAY_SKIP_LOGGED.swap(true, Ordering::Relaxed) {
-            logger::log_info("[Tray] macOS 原生菜单模式，已更新菜单栏状态");
-        }
-        Ok(Some(TrayMenuRebuildTiming {
-            data_ms: 0,
-            apply_ms: 0,
-        }))
-    }
 
-    #[cfg(not(target_os = "macos"))]
-    {
-        let data_started = std::time::Instant::now();
-        let snapshot = std::sync::Arc::new(collect_tray_menu_snapshot());
-        let data_ms = data_started.elapsed().as_millis();
-        let generation = next_tray_menu_apply_generation(&TRAY_MENU_APPLY_GENERATION);
-        loop {
-            match submit_tray_menu_snapshot(app, snapshot.clone(), generation)? {
-                TrayMenuApply::Applied(apply_ms) => {
-                    return Ok(Some(TrayMenuRebuildTiming { data_ms, apply_ms }));
-                }
-                TrayMenuApply::Skipped => return Ok(None),
-                #[cfg(target_os = "windows")]
-                TrayMenuApply::MenuOpen => {
-                    // Keep the snapshot on the refresh worker while Windows tracks the menu.
-                    std::thread::sleep(TRAY_MENU_COALESCE_WINDOW);
-                    if TRAY_MENU_REQUESTS.load(Ordering::Acquire) != 0 {
-                        return Ok(None);
-                    }
+    let data_started = std::time::Instant::now();
+    let snapshot = std::sync::Arc::new(collect_tray_menu_snapshot());
+    let data_ms = data_started.elapsed().as_millis();
+    let generation = next_tray_menu_apply_generation(&TRAY_MENU_APPLY_GENERATION);
+    loop {
+        match submit_tray_menu_snapshot(app, snapshot.clone(), generation)? {
+            TrayMenuApply::Applied(apply_ms) => {
+                return Ok(Some(TrayMenuRebuildTiming { data_ms, apply_ms }));
+            }
+            TrayMenuApply::Skipped => return Ok(None),
+            TrayMenuApply::MenuOpen => {
+                // Keep the snapshot on the refresh worker while Windows tracks the menu.
+                std::thread::sleep(TRAY_MENU_COALESCE_WINDOW);
+                if TRAY_MENU_REQUESTS.load(Ordering::Acquire) != 0 {
+                    return Ok(None);
                 }
             }
         }
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn submit_tray_menu_snapshot<R: Runtime>(
     app: &tauri::AppHandle<R>,
     snapshot: std::sync::Arc<TrayMenuSnapshot>,
@@ -165,7 +145,6 @@ fn submit_tray_menu_snapshot<R: Runtime>(
             let Some(tray) = app_handle.tray_by_id(TRAY_ID) else {
                 return Ok(TrayMenuApply::Skipped);
             };
-            #[cfg(target_os = "windows")]
             if windows_popup_menu_open()? {
                 // Replacing the HMENU while TrackPopupMenu is active cancels the selection.
                 return Ok(TrayMenuApply::MenuOpen);
@@ -176,13 +155,7 @@ fn submit_tray_menu_snapshot<R: Runtime>(
                     .map_err(|e| e.to_string())?;
                 tray.set_menu(Some(menu)).map_err(|e| e.to_string())
             };
-            #[cfg(any(target_os = "linux", target_os = "windows"))]
             let changed = apply_changed_tray_menu(&APPLIED_TRAY_MENU_SNAPSHOT, &snapshot, apply)?;
-            #[cfg(not(any(target_os = "linux", target_os = "windows")))]
-            let changed = {
-                apply()?;
-                true
-            };
             Ok(if changed {
                 TrayMenuApply::Applied(applied_at.elapsed().as_millis())
             } else {

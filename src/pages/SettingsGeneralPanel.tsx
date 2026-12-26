@@ -1,6 +1,5 @@
 import { PlatformLaunchPathField } from '../components/PlatformLaunchPathField';
 import { AntigravityDesktopSettingsFields } from '../components/antigravity/AntigravityDesktopSettings';
-import { MenuBarLeftClickSetting } from '../components/MenuBarLeftClickSetting';
 import { invoke } from '@tauri-apps/api/core';
 
 import { AutoSwitchAccountScopeSelector } from '../components/AutoSwitchAccountScopeSelector';
@@ -66,8 +65,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     claudeQuotaAlertThresholdCustomMode,
     claudeQuotaAlertThresholdIsPreset,
     claudeQuotaDisplayRemaining,
-    claudeShareCodeSessionsOnSwitch,
-    setClaudeShareCodeSessionsOnSwitch,
     closeBehavior,
     defaultTerminal,
     generalLoaded,
@@ -76,17 +73,9 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     handlePickAppPath,
     handleResetAppPath,
     handleSelectClaudeLaunchCandidate,
-    hideDockIcon,
     isAppPathResetDetecting,
-    isMacOS,
     loadGeneralConfig,
-    menuBarQuotaEnabled,
-    menuBarLeftClickOpensMainWindow,
-    setMenuBarLeftClickOpensMainWindow,
-    menuBarQuotaPlatform,
-    menuBarQuotaPlatformOptions,
     normalizeNumberInput,
-    openMenuBarQuotaModal,
     platformSettingsOrder,
     quotaAlertEnabled,
     quotaAlertThreshold,
@@ -128,9 +117,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setClaudeQuotaDisplayRemaining,
     setCloseBehavior,
     setDefaultTerminal,
-    setHideDockIcon,
     setShowTrayIcon,
-    setMenuBarQuotaEnabled,
     setQuotaAlertEnabled,
     setQuotaAlertThreshold,
     setQuotaAlertThresholdCustomMode,
@@ -141,7 +128,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setTheme,
     setThemeColor,
     setTokenKeeperEnabled,
-    setTrayIconStyle,
     setUiScale,
     startupMinimized,
     startupPage,
@@ -150,7 +136,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     theme,
     themeColor,
     tokenKeeperEnabled,
-    trayIconStyle,
     showTrayIcon,
     uiScale,
   } = props;
@@ -368,120 +353,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                 </div>
               </div>
 
-              {isMacOS && (
-                <>
-                  <div className="settings-row">
-                    <div className="row-label">
-                      <div className="row-title">
-                        {t('settings.general.hideDockIcon', '是否隐藏Dock图标（仅 macOS）')}
-                      </div>
-                      <div className="row-desc">
-                        {t(
-                          'settings.general.hideDockIconDesc',
-                          '独立控制程序坞图标显示状态，不受窗口最小化行为影响'
-                        )}
-                      </div>
-                    </div>
-                    <div className="row-control">
-                      <SettingsDropdown
-                        value={hideDockIcon ? 'true' : 'false'}
-                        options={[
-                          { value: 'false', label: t('settings.general.hideDockIconOff', '否（显示Dock图标）') },
-                          { value: 'true', label: t('settings.general.hideDockIconOn', '是（隐藏Dock图标）') },
-                        ]}
-                        onChange={(nextValue) => setHideDockIcon(nextValue === 'true')}
-                        ariaLabel={t('settings.general.hideDockIcon', '是否隐藏Dock图标（仅 macOS）')}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="settings-row">
-                    <div className="row-label">
-                      <div className="row-title">
-                        {t('settings.general.trayIconStyle', '菜单栏图标样式（仅 macOS）')}
-                      </div>
-                      <div className="row-desc">
-                        {t(
-                          'settings.general.trayIconStyleDesc',
-                          '选择系统单色图标或原彩色 App 图标'
-                        )}
-                      </div>
-                    </div>
-                    <div className="row-control">
-                      <SettingsDropdown
-                        value={trayIconStyle}
-                        disabled={!showTrayIcon}
-                        options={[
-                          { value: 'template', label: t('settings.general.trayIconStyleTemplate', '单色图标') },
-                          { value: 'color', label: t('settings.general.trayIconStyleColor', '彩色图标') },
-                        ]}
-                        onChange={(nextValue) =>
-                          setTrayIconStyle(nextValue === 'color' ? 'color' : 'template')
-                        }
-                        ariaLabel={t('settings.general.trayIconStyle', '菜单栏图标样式（仅 macOS）')}
-                      />
-                    </div>
-                  </div>
-
-                  <MenuBarLeftClickSetting
-                    opensMainWindow={menuBarLeftClickOpensMainWindow}
-                    disabled={!showTrayIcon}
-                    onChange={setMenuBarLeftClickOpensMainWindow}
-                  />
-
-                  <div className="settings-row">
-                    <div className="row-label">
-                      <div className="row-title">
-                        {t('settings.general.menuBarQuota', '菜单栏显示实时额度')}
-                      </div>
-                      <div className="row-desc">
-                        {showTrayIcon && menuBarQuotaEnabled
-                          ? t(
-                              'settings.general.menuBarQuotaEnabledDesc',
-                              '已启用 · {{platform}} · 显示该平台当前账号的可用额度',
-                              {
-                                platform:
-                                  menuBarQuotaPlatformOptions.find(
-                                    (option) => option.value === menuBarQuotaPlatform
-                                  )?.label ?? menuBarQuotaPlatform,
-                              }
-                            )
-                          : t(
-                              'settings.general.menuBarQuotaDesc',
-                              '启用后在菜单栏图标旁显示所选平台当前账号的剩余额度；平台等专属选项在弹框中配置'
-                            )}
-                      </div>
-                    </div>
-                    <div className="row-control">
-                      <SettingsDropdown
-                        value={showTrayIcon && menuBarQuotaEnabled ? 'true' : 'false'}
-                        disabled={!showTrayIcon}
-                        options={[
-                          { value: 'false', label: t('common.disable', '停用') },
-                          { value: 'true', label: t('common.enable', '启用') },
-                        ]}
-                        onChange={(nextValue) => {
-                          if (nextValue === 'true') {
-                            openMenuBarQuotaModal(menuBarQuotaEnabled ? 'edit' : 'enable');
-                            return;
-                          }
-                          setMenuBarQuotaEnabled(false);
-                        }}
-                        ariaLabel={t('settings.general.menuBarQuota', '菜单栏显示实时额度')}
-                      />
-                      {showTrayIcon && menuBarQuotaEnabled ? (
-                        <button
-                          type="button"
-                          className="btn btn-secondary"
-                          onClick={() => openMenuBarQuotaModal('edit')}
-                        >
-                          {t('settings.general.menuBarQuotaConfigure', '配置')}
-                        </button>
-                      ) : null}
-                    </div>
-                  </div>
-                </>
-              )}
 
               <div className="settings-row">
                 <div className="row-label">
@@ -1064,25 +935,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   })}
                   {renderCurrentAccountRefreshRow('claude')}
                   {renderAccountLevelRefreshConfig('claude')}
-                  {isMacOS && (
-                    <div className="settings-row">
-                      <div className="row-label">
-                        <div className="row-title">{t('settings.general.claudeShareCodeSessionsOnSwitch')}</div>
-                        <div className="row-desc">{t('settings.general.claudeShareCodeSessionsOnSwitchDesc')}</div>
-                      </div>
-                      <div className="row-control">
-                        <label className="switch">
-                          <input
-                            type="checkbox"
-                            aria-label={t('settings.general.claudeShareCodeSessionsOnSwitch')}
-                            checked={claudeShareCodeSessionsOnSwitch}
-                            onChange={(event) => setClaudeShareCodeSessionsOnSwitch(event.target.checked)}
-                          />
-                          <span className="slider" />
-                        </label>
-                      </div>
-                    </div>
-                  )}
                   <div className="settings-row">
                     <div className="row-label">
                       <div className="row-title">

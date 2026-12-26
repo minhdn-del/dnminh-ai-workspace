@@ -256,21 +256,14 @@ impl Drop for Handle {
 }
 
 async fn bind_listener(addr: SocketAddr) -> std::io::Result<TcpListener> {
-    #[cfg(windows)]
-    {
-        use socket2::{Domain, Protocol, Socket, Type};
+    use socket2::{Domain, Protocol, Socket, Type};
 
-        // This constructor sets WSA_FLAG_NO_HANDLE_INHERIT at socket creation.
-        let socket = Socket::new(Domain::for_address(addr), Type::STREAM, Some(Protocol::TCP))?;
-        socket.set_nonblocking(true)?;
-        socket.bind(&addr.into())?;
-        socket.listen(128)?;
-        TcpListener::from_std(socket.into())
-    }
-    #[cfg(not(windows))]
-    {
-        TcpListener::bind(addr).await
-    }
+    // This constructor sets WSA_FLAG_NO_HANDLE_INHERIT at socket creation.
+    let socket = Socket::new(Domain::for_address(addr), Type::STREAM, Some(Protocol::TCP))?;
+    socket.set_nonblocking(true)?;
+    socket.bind(&addr.into())?;
+    socket.listen(128)?;
+    TcpListener::from_std(socket.into())
 }
 
 pub async fn start(

@@ -3,11 +3,8 @@ pub(crate) mod ai_browser_launcher;
 pub(crate) mod ai_browser_profiles;
 pub(crate) mod ai_browser_embedded;
 pub(crate) mod ai_browser_embedded_policy;
-#[cfg(target_os = "windows")]
 pub(crate) mod ai_browser_embedded_scheduling;
-#[cfg(target_os = "windows")]
 pub(crate) mod ai_browser_embedded_security_windows;
-#[cfg(target_os = "windows")]
 pub(crate) mod ai_browser_native_dispatch_windows;
 pub(crate) mod account_groups_store;
 pub mod account_index_repair;
@@ -21,7 +18,6 @@ pub(crate) mod usage_rollup;
 pub(crate) mod antigravity_composer_status;
 pub(crate) mod antigravity_app_version;
 pub mod antigravity_credential;
-#[cfg(any(windows, test))]
 pub(crate) mod antigravity_standalone_acp;
 pub mod antigravity_legacy_instance;
 pub mod antigravity_paths;
@@ -31,8 +27,6 @@ pub mod antigravity_switch_history;
 pub mod antigravity_token_usage;
 pub(crate) mod app_cdp;
 pub mod app_lifecycle;
-#[cfg(target_os = "macos")]
-pub mod app_presence;
 pub mod atomic_write;
 pub mod auto_local_import;
 pub mod backup_directory_recovery;

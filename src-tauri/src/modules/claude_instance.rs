@@ -1,16 +1,13 @@
 use std::collections::{HashMap, HashSet};
-#[cfg(not(target_os = "macos"))]
 use std::ffi::OsString;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
-#[cfg(not(target_os = "macos"))]
 use std::process::Stdio;
 use std::sync::Mutex;
 
 use chrono::Utc;
 use serde::Serialize;
-#[cfg(not(target_os = "macos"))]
 use sysinfo::{ProcessRefreshKind, System, UpdateKind};
 use uuid::Uuid;
 
@@ -22,7 +19,6 @@ use crate::modules::instance_store;
 static CLAUDE_INSTANCE_STORE_LOCK: std::sync::LazyLock<Mutex<()>> =
     std::sync::LazyLock::new(|| Mutex::new(()));
 
-#[cfg(target_os = "windows")]
 const WINDOWS_CLAUDE_PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5);
 
 const CLAUDE_INSTANCES_FILE: &str = "claude_instances.json";
@@ -438,14 +434,7 @@ fn normalize_path_for_compare(raw: &str) -> String {
         .map(|path| path.to_string_lossy().to_string())
         .unwrap_or_else(|_| trimmed.to_string());
 
-    #[cfg(target_os = "windows")]
-    {
-        resolved.to_lowercase()
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        resolved
-    }
+    resolved.to_lowercase()
 }
 
 fn normalize_non_empty_path(value: Option<&str>) -> Option<String> {
@@ -454,7 +443,6 @@ fn normalize_non_empty_path(value: Option<&str>) -> Option<String> {
         .filter(|text| !text.is_empty())
 }
 
-#[cfg(not(target_os = "macos"))]
 fn parse_user_data_dir_value(raw: &str) -> Option<String> {
     let rest = raw.trim_start();
     if rest.is_empty() {
@@ -481,7 +469,6 @@ fn parse_user_data_dir_value(raw: &str) -> Option<String> {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn extract_user_data_dir(args: &[OsString]) -> Option<String> {
     let tokens: Vec<String> = args
         .iter()
@@ -517,98 +504,6 @@ fn extract_user_data_dir(args: &[OsString]) -> Option<String> {
     None
 }
 
-#[cfg(target_os = "macos")]
-fn split_command_tokens(command_line: &str) -> Vec<String> {
-    let mut tokens = Vec::new();
-    let mut current = String::new();
-    let mut quote: Option<char> = None;
-
-    for ch in command_line.chars() {
-        match quote {
-            Some(q) => {
-                if ch == q {
-                    quote = None;
-                } else {
-                    current.push(ch);
-                }
-            }
-            None => {
-                if ch == '"' || ch == '\'' {
-                    quote = Some(ch);
-                } else if ch.is_whitespace() {
-                    if !current.is_empty() {
-                        tokens.push(current.clone());
-                        current.clear();
-                    }
-                } else {
-                    current.push(ch);
-                }
-            }
-        }
-    }
-
-    if !current.is_empty() {
-        tokens.push(current);
-    }
-    tokens
-}
-
-#[cfg(target_os = "macos")]
-fn extract_user_data_dir_from_command_line(command_line: &str) -> Option<String> {
-    let tokens = split_command_tokens(command_line);
-    let mut index = 0;
-    while index < tokens.len() {
-        let token = tokens[index].as_str();
-        if let Some(rest) = token.strip_prefix("--user-data-dir=") {
-            if !rest.trim().is_empty() {
-                return Some(rest.to_string());
-            }
-        }
-        if token == "--user-data-dir" {
-            index += 1;
-            if index >= tokens.len() {
-                return None;
-            }
-            let mut parts = Vec::new();
-            while index < tokens.len() {
-                let part = tokens[index].as_str();
-                if part.starts_with("--") {
-                    break;
-                }
-                parts.push(part);
-                index += 1;
-            }
-            if !parts.is_empty() {
-                return Some(parts.join(" "));
-            }
-            return None;
-        }
-        index += 1;
-    }
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn extract_macos_exe_from_command_line(command_line: &str) -> Option<String> {
-    let lower = command_line.to_lowercase();
-    if let Some(contents_pos) = lower.find(".app/contents/macos/") {
-        let after = contents_pos + ".app/contents/macos/".len();
-        let rest = &command_line[after..];
-        let end = rest
-            .find(|ch: char| ch.is_whitespace())
-            .unwrap_or(rest.len());
-        let exe = &command_line[..after + end];
-        if !exe.trim().is_empty() {
-            return Some(exe.to_string());
-        }
-    }
-    command_line
-        .split_whitespace()
-        .next()
-        .map(|value| value.to_string())
-}
-
-#[cfg(not(target_os = "macos"))]
 fn is_helper_process(name: &str, args_line: &str) -> bool {
     args_line.contains("--type=")
         || name.contains("helper")
@@ -693,103 +588,16 @@ fn normalize_custom_path(value: &str) -> Option<String> {
     }
 }
 
-#[cfg(target_os = "macos")]
-fn normalize_macos_app_root(path: &Path) -> Option<String> {
-    let path_str = path.to_string_lossy();
-    path_str
-        .find(".app")
-        .map(|index| path_str[..index + 4].to_string())
-}
-
-#[cfg(target_os = "macos")]
-fn read_macos_bundle_executable(app_root: &Path) -> Option<String> {
-    let plist_path = app_root.join("Contents").join("Info.plist");
-    if !plist_path.exists() {
-        return None;
-    }
-    let output = Command::new("plutil")
-        .arg("-p")
-        .arg(&plist_path)
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
-    for line in text.lines() {
-        let line = line.trim();
-        if !line.starts_with("\"CFBundleExecutable\"") {
-            continue;
-        }
-        let value = line.split("=>").nth(1)?.trim().trim_matches('"');
-        if !value.is_empty() {
-            return Some(value.to_string());
-        }
-    }
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn first_macos_bundle_executable(app_root: &Path) -> Option<PathBuf> {
-    let macos_dir = app_root.join("Contents").join("MacOS");
-    let mut candidates = fs::read_dir(macos_dir)
-        .ok()?
-        .filter_map(|entry| entry.ok().map(|item| item.path()))
-        .filter(|path| path.is_file())
-        .collect::<Vec<_>>();
-    candidates.sort();
-    candidates.into_iter().next()
-}
-
-#[cfg(target_os = "macos")]
-fn resolve_macos_exec_path(path_str: &str) -> Option<PathBuf> {
-    let path = PathBuf::from(path_str);
-    if let Some(app_root) = normalize_macos_app_root(&path) {
-        let app_root_path = PathBuf::from(&app_root);
-        if let Some(executable) = read_macos_bundle_executable(&app_root_path) {
-            let candidate = app_root_path
-                .join("Contents")
-                .join("MacOS")
-                .join(executable);
-            if candidate.exists() {
-                return Some(candidate);
-            }
-        }
-        if let Some(candidate) = first_macos_bundle_executable(&app_root_path) {
-            return Some(candidate);
-        }
-    }
-    if path.exists() {
-        Some(path)
-    } else {
-        None
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_macos_exec_path(path_str: &str) -> Option<PathBuf> {
-    let path = PathBuf::from(path_str);
-    if path.exists() {
-        Some(path)
-    } else {
-        None
-    }
-}
-
-#[cfg(target_os = "windows")]
 #[derive(Debug, Clone)]
 enum ClaudeWindowsLaunchTarget {
     Executable(PathBuf),
     ShellApp(String),
 }
 
-#[cfg(target_os = "windows")]
 const WINDOWS_SHELL_APP_PROCESS_MATCH: &str = "__claude_windows_shell_app__";
 
-#[cfg(target_os = "windows")]
 const CLAUDE_MULTI_INSTANCE_REQUIRES_EXE_ERROR: &str = "CLAUDE_MULTI_INSTANCE_REQUIRES_EXE:claude";
 
-#[cfg(target_os = "windows")]
 fn is_windows_claude_code_cli_path(path: &Path) -> bool {
     let file_name = path
         .file_name()
@@ -809,7 +617,6 @@ fn is_windows_claude_code_cli_path(path: &Path) -> bool {
         || normalized.contains("\\node_modules\\@anthropic-ai\\claude-code\\")
 }
 
-#[cfg(target_os = "windows")]
 fn is_windows_claude_code_cli_process(exe_path: &str, args_line: &str) -> bool {
     is_windows_claude_code_cli_path(Path::new(exe_path))
         || args_line.contains("\\.local\\bin\\claude.exe")
@@ -817,7 +624,6 @@ fn is_windows_claude_code_cli_process(exe_path: &str, args_line: &str) -> bool {
         || args_line.contains("\\node_modules\\@anthropic-ai\\claude-code\\")
 }
 
-#[cfg(target_os = "windows")]
 fn is_windows_claude_desktop_exec_path(path: &Path) -> bool {
     let file_name = path
         .file_name()
@@ -829,7 +635,6 @@ fn is_windows_claude_desktop_exec_path(path: &Path) -> bool {
         && !is_windows_claude_code_cli_path(path)
 }
 
-#[cfg(target_os = "windows")]
 fn log_ignored_windows_claude_path(path: &Path, reason: &str) {
     modules::logger::log_warn(&format!(
         "[Claude Resolve] ignored non-Desktop Claude launch path: path={}, reason={}",
@@ -838,7 +643,6 @@ fn log_ignored_windows_claude_path(path: &Path, reason: &str) {
     ));
 }
 
-#[cfg(target_os = "windows")]
 fn normalize_windows_shell_app_target(value: &str) -> Option<String> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
@@ -854,7 +658,6 @@ fn normalize_windows_shell_app_target(value: &str) -> Option<String> {
     None
 }
 
-#[cfg(target_os = "windows")]
 fn resolve_windows_claude_launch_target(
     path_str: &str,
 ) -> Result<ClaudeWindowsLaunchTarget, String> {
@@ -872,7 +675,6 @@ fn resolve_windows_claude_launch_target(
     Err("APP_PATH_NOT_FOUND:claude".to_string())
 }
 
-#[cfg(target_os = "windows")]
 fn split_scan_roots(value: Option<&str>) -> Vec<PathBuf> {
     value
         .unwrap_or("")
@@ -884,7 +686,6 @@ fn split_scan_roots(value: Option<&str>) -> Vec<PathBuf> {
         .collect()
 }
 
-#[cfg(target_os = "windows")]
 fn windows_drive_roots() -> Vec<PathBuf> {
     ('C'..='Z')
         .map(|drive| PathBuf::from(format!("{}:\\", drive)))
@@ -892,7 +693,6 @@ fn windows_drive_roots() -> Vec<PathBuf> {
         .collect()
 }
 
-#[cfg(target_os = "windows")]
 fn windows_claude_scan_roots(scan_roots: Option<&str>) -> Vec<PathBuf> {
     let configured = split_scan_roots(scan_roots);
     if !configured.is_empty() {
@@ -911,7 +711,6 @@ fn windows_claude_scan_roots(scan_roots: Option<&str>) -> Vec<PathBuf> {
     roots
 }
 
-#[cfg(target_os = "windows")]
 fn push_claude_exe_candidate(
     candidates: &mut Vec<ClaudeDesktopLaunchCandidate>,
     seen: &mut HashSet<String>,
@@ -935,7 +734,6 @@ fn push_claude_exe_candidate(
     });
 }
 
-#[cfg(target_os = "windows")]
 fn windows_apps_dir_for_scan_root(root: &Path) -> Option<PathBuf> {
     let mut current = if root.is_file() {
         root.parent()?.to_path_buf()
@@ -970,7 +768,6 @@ fn windows_apps_dir_for_scan_root(root: &Path) -> Option<PathBuf> {
     None
 }
 
-#[cfg(target_os = "windows")]
 fn scan_windows_apps_claude_exe_under_root(
     root: &Path,
     candidates: &mut Vec<ClaudeDesktopLaunchCandidate>,
@@ -1012,7 +809,6 @@ fn scan_windows_apps_claude_exe_under_root(
     found
 }
 
-#[cfg(target_os = "windows")]
 fn scan_claude_exe_under_root(
     root: &Path,
     candidates: &mut Vec<ClaudeDesktopLaunchCandidate>,
@@ -1063,7 +859,6 @@ fn scan_claude_exe_under_root(
     }
 }
 
-#[cfg(target_os = "windows")]
 pub(super) fn scan_windows_start_apps_for_claude(
     candidates: &mut Vec<ClaudeDesktopLaunchCandidate>,
     seen: &mut HashSet<String>,
@@ -1113,7 +908,6 @@ pub(super) fn scan_windows_start_apps_for_claude(
     }
 }
 
-#[cfg(target_os = "windows")]
 fn scan_windows_appx_packages_for_claude(
     scan_roots: Option<&str>,
     candidates: &mut Vec<ClaudeDesktopLaunchCandidate>,
@@ -1178,7 +972,6 @@ fn scan_windows_appx_packages_for_claude(
     found
 }
 
-#[cfg(target_os = "windows")]
 pub fn scan_claude_desktop_launch_targets(
     scan_roots: Option<&str>,
 ) -> Vec<ClaudeDesktopLaunchCandidate> {
@@ -1214,148 +1007,18 @@ pub fn scan_claude_desktop_launch_targets(
     candidates
 }
 
-#[cfg(not(target_os = "windows"))]
-pub fn scan_claude_desktop_launch_targets(
-    _scan_roots: Option<&str>,
-) -> Vec<ClaudeDesktopLaunchCandidate> {
-    let mut candidates = Vec::new();
-
-    #[cfg(target_os = "macos")]
-    {
-        if let Some(path) = detect_claude_exec_path() {
-            let target = normalize_claude_path_for_config(&path);
-            candidates.push(ClaudeDesktopLaunchCandidate {
-                target_type: "app".to_string(),
-                label: "Claude.app".to_string(),
-                target,
-                source: "default".to_string(),
-                supports_multi_instance: true,
-            });
-        }
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        if let Some(path) = detect_claude_exec_path() {
-            candidates.push(ClaudeDesktopLaunchCandidate {
-                target_type: "exe".to_string(),
-                label: "Claude".to_string(),
-                target: path.to_string_lossy().to_string(),
-                source: "default".to_string(),
-                supports_multi_instance: true,
-            });
-        }
-    }
-
-    candidates
-}
-
-#[cfg(not(target_os = "windows"))]
-fn detect_claude_exec_path() -> Option<PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let candidates = [
-            "/Applications/Claude.app",
-            "/Applications/Claude.app/Contents/MacOS/Claude",
-        ];
-        for candidate in candidates {
-            if let Some(path) = resolve_macos_exec_path(candidate) {
-                if path.exists() {
-                    return Some(path);
-                }
-            }
-        }
-        if let Ok(output) = Command::new("ps").args(["-axo", "pid,command"]).output() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            for line in stdout.lines().skip(1) {
-                let line = line.trim();
-                if line.is_empty() {
-                    continue;
-                }
-                let mut parts = line.splitn(2, |ch: char| ch.is_whitespace());
-                let _pid = parts.next();
-                let cmdline = parts.next().unwrap_or("").trim();
-                let lower = cmdline.to_lowercase();
-                if !lower.contains("claude.app/contents/macos/claude") {
-                    continue;
-                }
-                if let Some(exe) = extract_macos_exe_from_command_line(cmdline) {
-                    return Some(PathBuf::from(exe));
-                }
-            }
-        }
-        None
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let candidates = [
-            "/usr/bin/claude",
-            "/opt/Claude/claude",
-            "/opt/claude/claude",
-        ];
-        for candidate in candidates {
-            let path = PathBuf::from(candidate);
-            if path.exists() {
-                return Some(path);
-            }
-        }
-        None
-    }
-}
-
-fn normalize_claude_path_for_config(path: &Path) -> String {
-    #[cfg(target_os = "macos")]
-    {
-        normalize_macos_app_root(path).unwrap_or_else(|| {
-            modules::process::normalize_windows_user_facing_path(&path.to_string_lossy())
-        })
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        modules::process::normalize_windows_user_facing_path(&path.to_string_lossy())
-    }
-}
-
 pub fn detect_and_save_claude_launch_path(force: bool) -> Option<String> {
     let current = modules::config::get_user_config();
-    #[cfg(target_os = "windows")]
-    {
-        if force {
-            return None;
-        }
-        let custom = normalize_custom_path(&current.claude_app_path)?;
-        return resolve_windows_claude_launch_target(&custom)
-            .ok()
-            .map(|_| custom);
+    if force {
+        return None;
     }
+    let custom = normalize_custom_path(&current.claude_app_path)?;
+    return resolve_windows_claude_launch_target(&custom)
+        .ok()
+        .map(|_| custom);
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        if !force {
-            if let Some(configured) = normalize_custom_path(&current.claude_app_path) {
-                return Some(configured);
-            }
-        }
-
-        let detected = detect_claude_exec_path()?;
-        let normalized = normalize_claude_path_for_config(&detected);
-        if current.claude_app_path != normalized {
-            let path = normalized.clone();
-            if let Err(err) = modules::config::patch_user_config(move |config| {
-                if force || normalize_custom_path(&config.claude_app_path).is_none() {
-                    config.claude_app_path = path;
-                }
-                Ok(())
-            }) {
-                modules::logger::log_warn(&format!("保存 Claude 启动路径失败（已忽略）: {}", err));
-            }
-        }
-        Some(normalized)
-    }
 }
 
-#[cfg(target_os = "windows")]
 fn resolve_claude_windows_launch_target() -> Result<ClaudeWindowsLaunchTarget, String> {
     let config = modules::config::get_user_config();
     let custom = normalize_custom_path(&config.claude_app_path)
@@ -1363,7 +1026,6 @@ fn resolve_claude_windows_launch_target() -> Result<ClaudeWindowsLaunchTarget, S
     resolve_windows_claude_launch_target(&custom)
 }
 
-#[cfg(target_os = "windows")]
 fn resolve_claude_windows_multi_instance_launch_target() -> Result<PathBuf, String> {
     match resolve_claude_windows_launch_target()? {
         ClaudeWindowsLaunchTarget::Executable(path) => Ok(path),
@@ -1373,62 +1035,14 @@ fn resolve_claude_windows_multi_instance_launch_target() -> Result<PathBuf, Stri
     }
 }
 
-#[cfg(target_os = "windows")]
 pub fn ensure_claude_launch_path_configured() -> Result<(), String> {
     resolve_claude_windows_launch_target().map(|_| ())
 }
 
-#[cfg(target_os = "windows")]
 pub fn ensure_claude_multi_instance_launch_path_configured() -> Result<(), String> {
     resolve_claude_windows_multi_instance_launch_target().map(|_| ())
 }
 
-#[cfg(not(target_os = "windows"))]
-fn resolve_claude_launch_path() -> Result<PathBuf, String> {
-    let config = modules::config::get_user_config();
-    if let Some(custom) = normalize_custom_path(&config.claude_app_path) {
-        if let Some(exec) = resolve_macos_exec_path(&custom) {
-            return Ok(exec);
-        }
-        return Err("APP_PATH_NOT_FOUND:claude".to_string());
-    }
-
-    detect_and_save_claude_launch_path(false)
-        .and_then(|value| resolve_macos_exec_path(&value))
-        .ok_or_else(|| "APP_PATH_NOT_FOUND:claude".to_string())
-}
-
-#[cfg(not(target_os = "windows"))]
-pub fn ensure_claude_launch_path_configured() -> Result<(), String> {
-    resolve_claude_launch_path().map(|_| ())
-}
-
-#[cfg(not(target_os = "windows"))]
-pub fn ensure_claude_multi_instance_launch_path_configured() -> Result<(), String> {
-    ensure_claude_launch_path_configured()
-}
-
-#[cfg(not(target_os = "windows"))]
-fn resolve_expected_claude_launch_path_for_match() -> Option<String> {
-    let launch_path = match resolve_claude_launch_path() {
-        Ok(path) => path,
-        Err(err) => {
-            modules::logger::log_warn(&format!(
-                "[Claude Resolve] 启动路径未配置或无效，跳过 PID 匹配: {}",
-                err
-            ));
-            return None;
-        }
-    };
-    let normalized = normalize_path_for_compare(launch_path.to_string_lossy().as_ref());
-    if normalized.is_empty() {
-        modules::logger::log_warn("[Claude Resolve] 启动路径为空，跳过 PID 匹配");
-        return None;
-    }
-    Some(normalized)
-}
-
-#[cfg(target_os = "windows")]
 fn resolve_expected_claude_launch_path_for_match() -> Option<String> {
     match resolve_claude_windows_launch_target() {
         Ok(ClaudeWindowsLaunchTarget::Executable(path)) => {
@@ -1457,7 +1071,6 @@ fn resolve_expected_claude_launch_path_for_match() -> Option<String> {
     }
 }
 
-#[cfg(target_os = "windows")]
 pub(super) fn windows_store_desktop_profile_dir() -> Option<PathBuf> {
     let root = dirs::data_local_dir()?.join("Claude-Data");
     if !root.is_dir() {
@@ -1513,42 +1126,6 @@ pub fn collect_claude_process_entries() -> Vec<(u32, Option<String>)> {
 
     let mut entries: HashMap<u32, Option<String>> = HashMap::new();
 
-    #[cfg(target_os = "macos")]
-    {
-        if let Ok(output) = Command::new("ps").args(["-axo", "pid,command"]).output() {
-            let stdout = String::from_utf8_lossy(&output.stdout);
-            for line in stdout.lines().skip(1) {
-                let line = line.trim();
-                if line.is_empty() {
-                    continue;
-                }
-                let mut parts = line.splitn(2, |ch: char| ch.is_whitespace());
-                let pid_str = parts.next().unwrap_or("").trim();
-                let cmdline = parts.next().unwrap_or("").trim();
-                let pid = match pid_str.parse::<u32>() {
-                    Ok(value) => value,
-                    Err(_) => continue,
-                };
-                let Some(exe) = extract_macos_exe_from_command_line(cmdline) else {
-                    continue;
-                };
-                if normalize_path_for_compare(&exe) != expected_launch {
-                    continue;
-                }
-                let dir = extract_user_data_dir_from_command_line(cmdline).and_then(|value| {
-                    let normalized = normalize_path_for_compare(&value);
-                    if normalized.is_empty() {
-                        None
-                    } else {
-                        Some(normalized)
-                    }
-                });
-                entries.entry(pid).or_insert(dir);
-            }
-        }
-    }
-
-    #[cfg(not(target_os = "macos"))]
     {
         let mut system = System::new();
         system.refresh_processes_specifics(
@@ -1576,7 +1153,6 @@ pub fn collect_claude_process_entries() -> Vec<(u32, Option<String>)> {
                 .map(|arg| arg.to_string_lossy().to_lowercase())
                 .collect::<Vec<String>>()
                 .join(" ");
-            #[cfg(target_os = "windows")]
             {
                 let matches_expected = if expected_launch == WINDOWS_SHELL_APP_PROCESS_MATCH {
                     name.eq_ignore_ascii_case("claude.exe")
@@ -1585,12 +1161,6 @@ pub fn collect_claude_process_entries() -> Vec<(u32, Option<String>)> {
                     exe_path == expected_launch
                 };
                 if !matches_expected {
-                    continue;
-                }
-            }
-            #[cfg(not(target_os = "windows"))]
-            {
-                if exe_path != expected_launch {
                     continue;
                 }
             }
@@ -1674,24 +1244,6 @@ pub fn resolve_claude_pid(last_pid: Option<u32>, user_data_dir: Option<&str>) ->
     resolve_claude_pid_from_entries(last_pid, user_data_dir, &entries)
 }
 
-#[cfg(target_os = "macos")]
-fn focus_window_by_pid(pid: u32) -> Result<(), String> {
-    let script = format!(
-        "tell application \"System Events\" to set frontmost of (first process whose unix id is {}) to true",
-        pid
-    );
-    let output = Command::new("osascript")
-        .args(["-e", &script])
-        .output()
-        .map_err(|e| format!("调用 osascript 失败: {}", e))?;
-    if output.status.success() {
-        return Ok(());
-    }
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    Err(format!("定位 Claude 窗口失败: {}", stderr.trim()))
-}
-
-#[cfg(target_os = "windows")]
 fn focus_window_by_pid(pid: u32) -> Result<(), String> {
     use std::os::windows::process::CommandExt;
 
@@ -1720,20 +1272,6 @@ public class Win32 {{
     }
 }
 
-#[cfg(target_os = "linux")]
-fn focus_window_by_pid(pid: u32) -> Result<(), String> {
-    let output = Command::new("xdotool")
-        .args(["search", "--pid", &pid.to_string(), "windowactivate"])
-        .output()
-        .map_err(|e| format!("调用 xdotool 失败: {}", e))?;
-    if output.status.success() {
-        Ok(())
-    } else {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        Err(format!("定位 Claude 窗口失败: {}", stderr.trim()))
-    }
-}
-
 pub fn focus_claude_instance(
     last_pid: Option<u32>,
     user_data_dir: Option<&str>,
@@ -1744,16 +1282,6 @@ pub fn focus_claude_instance(
     Ok(pid)
 }
 
-#[cfg(target_os = "macos")]
-fn sanitize_macos_gui_launch_env(cmd: &mut Command) {
-    cmd.env_remove("__CFBundleIdentifier");
-    cmd.env_remove("XPC_SERVICE_NAME");
-}
-
-#[cfg(not(target_os = "macos"))]
-fn sanitize_macos_gui_launch_env(_cmd: &mut Command) {}
-
-#[cfg(target_os = "windows")]
 fn spawn_claude_windows(
     launch_target: &ClaudeWindowsLaunchTarget,
     user_data_dir: Option<&str>,
@@ -1817,88 +1345,6 @@ fn spawn_claude_windows(
     Ok(pid)
 }
 
-#[cfg(target_os = "macos")]
-fn spawn_claude_macos_open(
-    launch_path: &Path,
-    user_data_dir: Option<&str>,
-    extra_args: &[String],
-    use_new_window: bool,
-) -> Result<u32, String> {
-    let app_root = normalize_macos_app_root(launch_path).ok_or("APP_PATH_NOT_FOUND:claude")?;
-    let target = user_data_dir
-        .map(str::trim)
-        .filter(|value| !value.is_empty());
-
-    let mut cmd = Command::new("open");
-    sanitize_macos_gui_launch_env(&mut cmd);
-    crate::modules::process::append_managed_proxy_env_to_open_args(&mut cmd);
-    if let Some(target) = target {
-        cmd.arg("--env")
-            .arg(format!("{}={}", CLAUDE_USER_DATA_DIR_ENV, target));
-    }
-    cmd.arg("-n").arg("-a").arg(&app_root);
-    cmd.arg("--args");
-    if let Some(target) = target {
-        cmd.arg(format!("--user-data-dir={}", target));
-    }
-    if use_new_window {
-        cmd.arg("--new-window");
-    }
-    for arg in extra_args {
-        if !arg.trim().is_empty() {
-            cmd.arg(arg.trim());
-        }
-    }
-
-    let pid =
-        spawn_command_with_trace(&mut cmd).map_err(|e| format!("启动 Claude 失败: {}", e))?;
-    modules::logger::log_info("Claude 启动命令已发送（open -n -a）");
-    let probe_started = std::time::Instant::now();
-    let timeout = std::time::Duration::from_secs(6);
-    while probe_started.elapsed() < timeout {
-        if let Some(resolved_pid) = resolve_claude_pid(None, target) {
-            return Ok(resolved_pid);
-        }
-        std::thread::sleep(std::time::Duration::from_millis(200));
-    }
-    modules::logger::log_warn(&format!(
-        "[Claude Start] 启动后 6s 内未匹配到实例 PID，回退 open pid={}",
-        pid
-    ));
-    Ok(pid)
-}
-
-#[cfg(target_os = "linux")]
-fn spawn_claude_unix(
-    launch_path: &Path,
-    user_data_dir: Option<&str>,
-    extra_args: &[String],
-    use_new_window: bool,
-) -> Result<u32, String> {
-    let mut cmd = Command::new(launch_path);
-    crate::modules::process::apply_managed_proxy_env_to_command(&mut cmd);
-    sanitize_macos_gui_launch_env(&mut cmd);
-    cmd.stdin(Stdio::null())
-        .stdout(Stdio::null())
-        .stderr(Stdio::null());
-    if let Some(target) = user_data_dir
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-    {
-        cmd.env(CLAUDE_USER_DATA_DIR_ENV, target);
-        cmd.arg(format!("--user-data-dir={}", target));
-    }
-    if use_new_window {
-        cmd.arg("--new-window");
-    }
-    for arg in extra_args {
-        if !arg.trim().is_empty() {
-            cmd.arg(arg.trim());
-        }
-    }
-    spawn_command_with_trace(&mut cmd).map_err(|e| format!("启动 Claude 失败: {}", e))
-}
-
 pub fn start_claude_with_args_with_new_window(
     user_data_dir: &str,
     extra_args: &[String],
@@ -1908,53 +1354,17 @@ pub fn start_claude_with_args_with_new_window(
     if target.is_empty() {
         return Err("实例目录为空，无法启动".to_string());
     }
-    #[cfg(target_os = "windows")]
-    {
-        let launch_path = resolve_claude_windows_multi_instance_launch_target()?;
-        let launch_target = ClaudeWindowsLaunchTarget::Executable(launch_path);
-        return spawn_claude_windows(&launch_target, Some(target), extra_args, use_new_window);
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let launch_path = resolve_claude_launch_path()?;
-        return spawn_claude_macos_open(&launch_path, Some(target), extra_args, use_new_window);
-    }
-    #[cfg(target_os = "linux")]
-    {
-        let launch_path = resolve_claude_launch_path()?;
-        return spawn_claude_unix(&launch_path, Some(target), extra_args, use_new_window);
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    {
-        let _ = (target, extra_args, use_new_window);
-        Err("Claude 应用多开仅支持 macOS、Windows 和 Linux".to_string())
-    }
+    let launch_path = resolve_claude_windows_multi_instance_launch_target()?;
+    let launch_target = ClaudeWindowsLaunchTarget::Executable(launch_path);
+    return spawn_claude_windows(&launch_target, Some(target), extra_args, use_new_window);
 }
 
 pub fn start_claude_default_with_args_with_new_window(
     extra_args: &[String],
     use_new_window: bool,
 ) -> Result<u32, String> {
-    #[cfg(target_os = "windows")]
-    {
-        let launch_target = resolve_claude_windows_launch_target()?;
-        return spawn_claude_windows(&launch_target, None, extra_args, use_new_window);
-    }
-    #[cfg(target_os = "macos")]
-    {
-        let launch_path = resolve_claude_launch_path()?;
-        return spawn_claude_macos_open(&launch_path, None, extra_args, use_new_window);
-    }
-    #[cfg(target_os = "linux")]
-    {
-        let launch_path = resolve_claude_launch_path()?;
-        return spawn_claude_unix(&launch_path, None, extra_args, use_new_window);
-    }
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    {
-        let _ = (extra_args, use_new_window);
-        Err("Claude 应用多开仅支持 macOS、Windows 和 Linux".to_string())
-    }
+    let launch_target = resolve_claude_windows_launch_target()?;
+    return spawn_claude_windows(&launch_target, None, extra_args, use_new_window);
 }
 
 pub fn close_claude(user_data_dirs: &[String], timeout_secs: u64) -> Result<(), String> {
@@ -2017,25 +1427,16 @@ pub fn close_claude(user_data_dirs: &[String], timeout_secs: u64) -> Result<(), 
 /// 并显式排除 Claude Code CLI，既不动用户配置的执行路径，也不会误伤用户自建的 Claude 实例。
 ///
 /// 进程判定拆成 `is_store_claude_desktop_process`，便于在非 Windows 平台做静态覆盖。
-#[cfg_attr(not(any(test, target_os = "windows")), allow(dead_code))]
 fn is_store_claude_desktop_process(name: &str, exe_path: &str, args_line: &str) -> bool {
     if name != "claude.exe" {
         return false;
     }
-    #[cfg(target_os = "windows")]
-    {
-        if is_windows_claude_code_cli_process(exe_path, args_line) {
-            return false;
-        }
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = args_line;
+    if is_windows_claude_code_cli_process(exe_path, args_line) {
+        return false;
     }
     exe_path.contains("\\windowsapps\\claude") || exe_path.contains("/windowsapps/claude")
 }
 
-#[cfg(target_os = "windows")]
 pub fn force_close_windows_claude_desktop_processes(timeout_secs: u64) -> Result<usize, String> {
     let mut system = System::new();
     system.refresh_processes_specifics(
@@ -2096,7 +1497,7 @@ pub fn force_close_windows_claude_desktop_processes(timeout_secs: u64) -> Result
     Ok(pids.len())
 }
 
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 

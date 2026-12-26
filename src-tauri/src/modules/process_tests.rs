@@ -1,21 +1,5 @@
 // Process 模块测试：平台路径、Codex 启动参数和进程清理行为。
 // 保持测试模块位于原作用域，super 引用和 cfg 条件不变。
-#[cfg(all(test, any(target_os = "macos", target_os = "linux")))]
-#[test]
-fn detached_unix_launch_reaps_child_without_waiting_for_it_to_exit() {
-    let pid = spawn_detached_unix(Command::new("/bin/sleep").arg("30")).unwrap() as i32;
-    assert_eq!(unsafe { libc::kill(pid, libc::SIGTERM) }, 0);
-
-    let deadline = Instant::now() + Duration::from_secs(2);
-    loop {
-        if unsafe { libc::kill(pid, 0) } == -1 {
-            assert_eq!(std::io::Error::last_os_error().raw_os_error(), Some(libc::ESRCH));
-            break;
-        }
-        assert!(Instant::now() < deadline, "child remains in process table");
-        thread::sleep(Duration::from_millis(20));
-    }
-}
 
 #[cfg(test)]
 #[test]
@@ -79,71 +63,6 @@ fn scoped_close_rechecks_after_taskkill_failure() {
     }
 }
 
-#[cfg(all(test, target_os = "macos"))]
-#[test]
-fn antigravity_desktop_path_uses_its_bundle_metadata_and_never_launches_the_ide() {
-    let root = tempfile::tempdir().unwrap();
-    let desktop = root.path().join("Renamed Desktop.app");
-    let ide = root.path().join("Antigravity IDE.app");
-    for (bundle, id, binary) in [
-        (&desktop, "com.google.antigravity", "Antigravity"),
-        (&ide, "com.google.antigravity-ide", "Electron"),
-    ] {
-        let contents = bundle.join("Contents");
-        std::fs::create_dir_all(contents.join("MacOS")).unwrap();
-        let metadata = plist::Dictionary::from_iter([
-            ("CFBundleIdentifier", plist::Value::String(id.into())),
-            ("CFBundleExecutable", plist::Value::String(binary.into())),
-        ]);
-        plist::Value::Dictionary(metadata).to_file_xml(contents.join("Info.plist")).unwrap();
-        std::fs::write(contents.join("MacOS").join(binary), "fixture").unwrap();
-    }
-    let desktop_exe = desktop.join("Contents/MacOS/Antigravity");
-    let ide_exe = ide.join("Contents/MacOS/Electron");
-    assert_eq!(resolve_macos_antigravity_custom_path(&desktop, true), Some(desktop_exe));
-    assert_eq!(resolve_macos_antigravity_custom_path(&ide_exe, false), Some(ide_exe.clone()));
-    assert!(resolve_macos_antigravity_custom_path(&desktop, false).is_none());
-    assert!(resolve_macos_antigravity_custom_path(&ide, true).is_none());
-    std::fs::remove_file(ide_exe).unwrap();
-    assert!(resolve_macos_antigravity_custom_path(&ide, false).is_none());
-}
-
-#[cfg(test)]
-#[test]
-fn linux_running_status_excludes_exited_children_but_keeps_stopped_processes() {
-    use sysinfo::ProcessStatus;
-
-    assert!(!linux_process_status_is_running(ProcessStatus::Zombie));
-    assert!(!linux_process_status_is_running(ProcessStatus::Dead));
-    assert!(linux_process_status_is_running(ProcessStatus::Run));
-    assert!(linux_process_status_is_running(ProcessStatus::Stop));
-}
-
-#[cfg(all(test, target_os = "linux"))]
-#[test]
-fn linux_close_accepts_an_unreaped_exited_child() {
-    let mut child = Command::new("sh").args(["-c", "exit 0"]).spawn().unwrap();
-    let pid = child.id();
-    let path = format!("/proc/{pid}/stat");
-    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
-    let zombie = loop {
-        let stat = std::fs::read_to_string(&path).unwrap_or_default();
-        if stat.rsplit_once(") ").is_some_and(|(_, status)| status.starts_with("Z ")) {
-            break true;
-        }
-        if std::time::Instant::now() >= deadline {
-            break false;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(10));
-    };
-    let exited = !is_pid_running(pid);
-    let closed = close_pids(&[pid], 0);
-    child.wait().unwrap();
-    assert!(zombie);
-    assert!(exited);
-    assert!(closed.is_ok());
-}
-
 #[cfg(test)]
 mod codex_native_probe_policy_tests {
     use super::{complete_native_codex_entries_or_probe, fresh_codex_entries_or_probe, is_other_windows_package};
@@ -199,7 +118,6 @@ mod codex_native_probe_policy_tests {
         assert!(result.is_empty());
     }
 
-    #[cfg(target_os = "windows")]
     #[test]
     fn incomplete_cim_rows_are_skipped_only_after_the_pid_disappears() {
         use super::{codex_process_probe_script, powershell_output_with_timeout};
@@ -257,7 +175,7 @@ function Get-CimInstance {
     }
 }
 
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(test)]
 mod codex_local_probe_diagnostics {
     #[test]
     #[ignore = "read-only local diagnostic; set COCKPIT_CODEX_PROBE_EXPECTED_EXE explicitly"]
@@ -292,7 +210,7 @@ mod codex_local_probe_diagnostics {
     }
 }
 
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(test)]
 mod windows_powershell_probe_regression_tests {
     use super::powershell_output_with_timeout;
     use std::time::{Duration, Instant};
@@ -341,7 +259,7 @@ mod windows_powershell_probe_regression_tests {
     }
 }
 
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(test)]
 mod windows_passive_exec_scan_tests {
     use super::{
         build_windows_exec_path_scan_script, parse_windows_exec_candidates, powershell_quote,
@@ -547,49 +465,8 @@ $shortcut.Save()
 }
 
 #[cfg(test)]
-mod legacy_platform_adapter_cleanup_tests {
-    use super::{orphaned_legacy_platform_adapter_pid_from_ps_line, utf8_command_output_snippet};
-
-    #[test]
-    fn matches_orphaned_legacy_platform_adapter() {
-        let line = " 1359     1 /Users/jieli/.antigravity_cockpit/platform-packages/codex/current/adapter/macos/cockpit-codex-adapter";
-        assert_eq!(
-            orphaned_legacy_platform_adapter_pid_from_ps_line(line, 99999),
-            Some(1359)
-        );
-    }
-
-    #[test]
-    fn ignores_non_orphaned_or_current_processes() {
-        let line = " 1359 1805 /Users/jieli/.antigravity_cockpit/platform-packages/codex/current/adapter/macos/cockpit-codex-adapter";
-        assert_eq!(
-            orphaned_legacy_platform_adapter_pid_from_ps_line(line, 99999),
-            None
-        );
-
-        let current_line = " 1359 1 /Users/jieli/.antigravity_cockpit/platform-packages/codex/current/adapter/macos/cockpit-codex-adapter";
-        assert_eq!(
-            orphaned_legacy_platform_adapter_pid_from_ps_line(current_line, 1359),
-            None
-        );
-    }
-
-    #[test]
-    fn ignores_current_sidecar_and_official_apps() {
-        let sidecar =
-            " 64680 1805 /Applications/Cockpit Tools.app/Contents/MacOS/cockpit-cliproxy --parent-pid 1805";
-        assert_eq!(
-            orphaned_legacy_platform_adapter_pid_from_ps_line(sidecar, 99999),
-            None
-        );
-
-        let official_codex =
-            " 9300 1 /Applications/Codex.app/Contents/Frameworks/Codex Framework.framework/Helpers/browser_crashpad_handler";
-        assert_eq!(
-            orphaned_legacy_platform_adapter_pid_from_ps_line(official_codex, 99999),
-            None
-        );
-    }
+mod command_output_snippet_tests {
+    use super::utf8_command_output_snippet;
 
     #[test]
     fn command_output_snippet_drops_non_utf8_bytes() {
@@ -678,89 +555,6 @@ mod managed_sidecar_port_cleanup_tests {
     }
 }
 
-#[cfg(all(test, target_os = "macos"))]
-mod codex_macos_launch_tests {
-    use super::{
-        is_codex_direct_app_server_command_line, is_codex_macos_main_process_command_line,
-        select_codex_direct_app_server_descendants, CodexProcessTreeEntry,
-    };
-
-    #[test]
-    fn matches_chatgpt_and_legacy_codex_main_processes() {
-        assert!(is_codex_macos_main_process_command_line(
-            "/applications/chatgpt.app/contents/macos/chatgpt"
-        ));
-        assert!(is_codex_macos_main_process_command_line(
-            "/applications/codex.app/contents/macos/codex"
-        ));
-        assert!(!is_codex_macos_main_process_command_line(
-            "/applications/chatgpt.app/contents/resources/codex app-server"
-        ));
-    }
-
-    #[test]
-    fn matches_only_bundled_direct_app_server_commands() {
-        let executable = "/Applications/ChatGPT.app/Contents/Resources/codex";
-        assert!(is_codex_direct_app_server_command_line(
-            "/Applications/ChatGPT.app/Contents/Resources/codex app-server --analytics-default-enabled",
-            executable,
-        ));
-        assert!(is_codex_direct_app_server_command_line(
-            "\"/Applications/ChatGPT.app/Contents/Resources/codex\" app-server --listen stdio://",
-            executable,
-        ));
-        assert!(!is_codex_direct_app_server_command_line(
-            "/Applications/ChatGPT.app/Contents/Resources/codex app-server daemon",
-            executable,
-        ));
-        assert!(!is_codex_direct_app_server_command_line(
-            "/opt/homebrew/bin/codex app-server --analytics-default-enabled",
-            executable,
-        ));
-        assert!(!is_codex_direct_app_server_command_line(
-            "/Applications/ChatGPT.app/Contents/Resources/codex exec hello",
-            executable,
-        ));
-    }
-
-    #[test]
-    fn selects_direct_app_server_only_from_target_main_process_tree() {
-        let executable = "/Applications/ChatGPT.app/Contents/Resources/codex";
-        let entries = vec![
-            CodexProcessTreeEntry {
-                pid: 100,
-                parent_pid: 1,
-                command_line: "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT".to_string(),
-            },
-            CodexProcessTreeEntry {
-                pid: 110,
-                parent_pid: 100,
-                command_line: "helper".to_string(),
-            },
-            CodexProcessTreeEntry {
-                pid: 120,
-                parent_pid: 110,
-                command_line: format!("{} app-server --analytics-default-enabled", executable),
-            },
-            CodexProcessTreeEntry {
-                pid: 200,
-                parent_pid: 1,
-                command_line: "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT".to_string(),
-            },
-            CodexProcessTreeEntry {
-                pid: 220,
-                parent_pid: 200,
-                command_line: format!("{} app-server --analytics-default-enabled", executable),
-            },
-        ];
-
-        assert_eq!(
-            select_codex_direct_app_server_descendants(&entries, &[100], executable),
-            vec![120]
-        );
-    }
-}
-
 #[cfg(test)]
 mod codex_launch_args_tests {
     use super::{
@@ -823,52 +617,6 @@ mod codex_launch_args_tests {
 }
 
 #[cfg(test)]
-mod codex_linux_layout_tests {
-    use super::{
-        linux_codex_discovery_paths, select_codex_direct_app_server_descendants,
-        CodexProcessTreeEntry,
-    };
-    use std::path::{Path, PathBuf};
-
-    #[test]
-    fn discovery_includes_official_linux_package_and_path_launchers() {
-        let home = Path::new("/home/demo");
-        let path = std::env::join_paths(["/custom/bin", "/usr/bin"]).unwrap();
-        let candidates = linux_codex_discovery_paths(Some(home), Some(path.as_os_str()));
-        assert!(candidates.contains(&PathBuf::from("/usr/bin/chatgpt")));
-        assert!(candidates.contains(&PathBuf::from("/usr/lib/chatgpt/ChatGPT")));
-        assert!(candidates.contains(&PathBuf::from("/home/demo/.local/bin/chatgpt")));
-        assert!(candidates.contains(&PathBuf::from("/custom/bin/chatgpt")));
-    }
-
-    #[test]
-    fn selects_linux_bundled_app_server_from_target_desktop_tree() {
-        let executable = "/usr/lib/chatgpt/resources/codex";
-        let entries = vec![
-            CodexProcessTreeEntry {
-                pid: 100,
-                parent_pid: 1,
-                command_line: "/usr/lib/chatgpt/ChatGPT".to_string(),
-            },
-            CodexProcessTreeEntry {
-                pid: 120,
-                parent_pid: 100,
-                command_line: format!("{} app-server --analytics-default-enabled", executable),
-            },
-            CodexProcessTreeEntry {
-                pid: 220,
-                parent_pid: 200,
-                command_line: format!("{} app-server --analytics-default-enabled", executable),
-            },
-        ];
-        assert_eq!(
-            select_codex_direct_app_server_descendants(&entries, &[100], executable),
-            vec![120]
-        );
-    }
-}
-
-#[cfg(test)]
 mod codex_path_migration_tests {
     use super::{
         is_codex_embedded_backend_executable, score_windows_candidate,
@@ -912,49 +660,15 @@ mod codex_path_migration_tests {
     }
 
     #[test]
-    fn migrates_official_macos_codex_path_when_chatgpt_exists() {
-        assert!(should_migrate_legacy_codex_launch_path(
-            Path::new("/Applications/Codex.app"),
-            Path::new("/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"),
-        ));
-        assert!(should_migrate_legacy_codex_launch_path(
-            Path::new("/Applications/Codex.app/Contents/MacOS/Codex"),
-            Path::new("/Applications/ChatGPT.app"),
-        ));
-    }
-
-    #[test]
-    fn keeps_macos_legacy_path_when_chatgpt_is_not_detected() {
-        assert!(!should_migrate_legacy_codex_launch_path(
-            Path::new("/Applications/Codex.app"),
-            Path::new("/Applications/Codex.app/Contents/MacOS/Codex"),
-        ));
-    }
-
-    #[test]
-    fn does_not_replace_custom_macos_codex_path() {
-        assert!(!should_migrate_legacy_codex_launch_path(
-            Path::new("/Users/test/Applications/Codex.app"),
-            Path::new("/Applications/ChatGPT.app/Contents/MacOS/ChatGPT"),
-        ));
-    }
-
-    #[test]
     fn only_probes_official_legacy_codex_paths_for_migration() {
         assert!(should_probe_legacy_codex_launch_path(Path::new(
             r"C:\Program Files\WindowsApps\OpenAI.Codex_1.0.0.0_x64__8wekyb3d8bbwe\app\Codex.exe"
-        )));
-        assert!(should_probe_legacy_codex_launch_path(Path::new(
-            "/Applications/Codex.app"
         )));
         assert!(!should_probe_legacy_codex_launch_path(Path::new(
             r"C:\Program Files\WindowsApps\OpenAI.ChatGPT_2.0.0.0_x64__8wekyb3d8bbwe\app\ChatGPT.exe"
         )));
         assert!(!should_probe_legacy_codex_launch_path(Path::new(
             r"D:\Tools\Codex.exe"
-        )));
-        assert!(!should_probe_legacy_codex_launch_path(Path::new(
-            "/Users/test/Applications/Codex.app"
         )));
     }
 
@@ -1007,7 +721,7 @@ mod codex_path_migration_tests {
     }
 }
 
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(test)]
 mod tests {
     use super::{
         running_app_candidate_matches, windows_app_launch_signature,
@@ -1403,7 +1117,6 @@ mod codex_store_gui_exe_tests {
         )));
     }
 
-    #[cfg(target_os = "windows")]
     #[test]
     fn resolves_gui_exe_from_manifest_and_falls_back_to_convention() {
         use super::codex_store_gui_exe_in;
@@ -1523,7 +1236,7 @@ mod managed_proxy_env_tests {
     }
 
     #[test]
-    fn macos_codex_system_proxy_launch_adds_local_bypass_without_proxy_environment() {
+    fn system_proxy_launch_adds_local_bypass_without_proxy_environment() {
         let pairs = build_managed_proxy_env_pairs(
             false, "", "", &[], "existing.test", "", true,
         );

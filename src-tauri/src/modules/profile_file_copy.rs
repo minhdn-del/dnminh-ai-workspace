@@ -5,13 +5,9 @@ use std::path::Path;
 
 pub(crate) fn copy_profile_file(source: &Path, target: &Path) -> io::Result<u64> {
     let result = fs::copy(source, target);
-    #[cfg(windows)]
     return recover_efs_copy(source, target, result);
-    #[cfg(not(windows))]
-    result
 }
 
-#[cfg(any(windows, test))]
 fn recover_efs_copy(source: &Path, target: &Path, result: io::Result<u64>) -> io::Result<u64> {
     match result {
         // CopyFile may fail to reproduce Application Protected EFS attributes

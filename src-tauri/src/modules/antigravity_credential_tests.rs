@@ -1,5 +1,3 @@
-#[cfg(target_os = "macos")]
-use super::{parse_antigravity_system_credential, write_antigravity_keychain_payload};
 use super::{build_antigravity_credential_payload, write_antigravity_credential_payload};
 
 #[test]
@@ -41,125 +39,6 @@ fn windows_credential_errors_distinguish_store_capacity_and_blob_limit() {
     assert!(windows_credential_write_error(std::io::Error::from_raw_os_error(1783))
         .contains("1783"));
     assert!(windows_credential_write_error(std::io::Error::from_raw_os_error(5)).contains("5"));
-}
-#[cfg(target_os = "macos")]
-use std::os::unix::fs::PermissionsExt;
-#[cfg(target_os = "macos")]
-use std::path::PathBuf;
-#[cfg(target_os = "macos")]
-use std::time::Duration;
-
-#[cfg(target_os = "macos")]
-struct Fixture(PathBuf);
-
-#[cfg(target_os = "macos")]
-impl Fixture {
-    fn new(script: &str) -> Self {
-        let dir = std::env::temp_dir().join(format!(
-            "antigravity-keychain-write-test-{}-{}",
-            std::process::id(),
-            chrono::Utc::now().timestamp_nanos_opt().unwrap_or(0)
-        ));
-        std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("credential"), "old-credential").unwrap();
-        std::fs::write(dir.join("security"), script).unwrap();
-        std::fs::set_permissions(dir.join("security"), std::fs::Permissions::from_mode(0o700))
-            .unwrap();
-        Self(dir)
-    }
-
-    fn old_credential(&self) -> String {
-        std::fs::read_to_string(self.0.join("credential")).unwrap()
-    }
-}
-
-#[cfg(target_os = "macos")]
-impl Drop for Fixture {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.0);
-    }
-}
-
-#[test]
-#[cfg(target_os = "macos")]
-fn failed_keychain_upsert_does_not_delete_existing_credential() {
-    let fixture = Fixture::new(
-        r#"#!/bin/sh
-fixture_dir="${0%/*}"
-case "$1" in
-  delete-generic-password) /bin/rm -f "$fixture_dir/credential"; exit 0 ;;
-  add-generic-password) echo 'injected write failure' >&2; exit 1 ;;
-  *) exit 2 ;;
-esac
-"#,
-    );
-    // Inject only the fixture executable; never invoke the real Keychain or change PATH.
-    let error = write_antigravity_keychain_payload(
-        "fixture-credential",
-        fixture.0.join("security").as_os_str(),
-        Duration::from_secs(2),
-    )
-    .unwrap_err();
-    assert!(error.contains("injected write failure"));
-    assert_eq!(fixture.old_credential(), "old-credential");
-}
-
-#[test]
-#[cfg(target_os = "macos")]
-fn repeated_keychain_updates_preserve_authorized_access_without_resetting_acl() {
-    use base64::{engine::general_purpose::STANDARD, Engine as _};
-
-    let fixture = Fixture::new(
-        r#"#!/bin/sh
-fixture_dir="${0%/*}"
-[ "$1" = 'add-generic-password' ] || exit 2
-shift
-while [ "$#" -gt 0 ]; do
-  case "$1" in
-    -A|-T) echo 'access-policy reset would prompt for authorization' >&2; exit 3 ;;
-    -U) shift ;;
-    -s|-a) shift; shift ;;
-    -w) shift; printf '%s' "$1" > "$fixture_dir/credential"; shift ;;
-    *) exit 4 ;;
-  esac
-done
-"#,
-    );
-    for payload in ["account-one", "account-two", "account-one"] {
-        write_antigravity_keychain_payload(
-            payload,
-            fixture.0.join("security").as_os_str(),
-            Duration::from_secs(2),
-        )
-        .unwrap();
-        assert_eq!(
-            fixture.old_credential(),
-            format!("go-keyring-base64:{}", STANDARD.encode(payload))
-        );
-    }
-}
-
-#[test]
-#[cfg(target_os = "macos")]
-fn keychain_timeout_kills_writer_before_late_credential_overwrite() {
-    let fixture = Fixture::new(
-        r#"#!/bin/sh
-/bin/sleep 0.5
-printf 'late-credential' > "${0%/*}/credential"
-"#,
-    );
-    let start = std::time::Instant::now();
-    let error = write_antigravity_keychain_payload(
-        "fixture-credential",
-        fixture.0.join("security").as_os_str(),
-        Duration::from_millis(100),
-    )
-    .unwrap_err();
-    assert!(error.contains("timed out"));
-    assert!(start.elapsed() < Duration::from_secs(2));
-    // Wait beyond the fixture write delay to catch a dropped-but-still-running writer.
-    std::thread::sleep(Duration::from_millis(600));
-    assert_eq!(fixture.old_credential(), "old-credential");
 }
 
 fn account_with_id_token(id_token: Option<&str>) -> crate::models::Account {
@@ -222,14 +101,6 @@ fn standalone_fallback_replaces_old_account_with_the_same_system_payload() {
         "unrelated-cli"
     );
     assert!(!fallback.with_extension("bak").exists());
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            std::fs::metadata(&fallback).unwrap().permissions().mode() & 0o777,
-            0o600
-        );
-    }
 }
 
 #[test]
@@ -290,18 +161,6 @@ fn desktop_switch_syncs_only_an_initialized_agy_session() {
     .unwrap();
     assert_eq!(std::fs::read_to_string(&cli_session).unwrap(), payload);
     assert_eq!(std::fs::read_to_string(&fallback).unwrap(), payload);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            std::fs::metadata(&cli_session)
-                .unwrap()
-                .permissions()
-                .mode()
-                & 0o777,
-            0o600
-        );
-    }
 }
 
 #[test]
@@ -346,13 +205,3 @@ fn agy_write_failure_reports_partial_switch() {
     );
 }
 
-#[cfg(target_os = "macos")]
-#[test]
-fn keychain_go_keyring_payload_decodes_for_local_import() {
-    use base64::{engine::general_purpose::STANDARD, Engine as _};
-    let payload = r#"{"token":{"refresh_token":"fixture"},"auth_method":"google"}"#;
-    let encoded = format!("go-keyring-base64:{}", STANDARD.encode(payload));
-    let credential = parse_antigravity_system_credential(&encoded).unwrap();
-    assert_eq!(credential.refresh_token, "fixture");
-    assert!(parse_antigravity_system_credential("go-keyring-base64:invalid!").is_err());
-}

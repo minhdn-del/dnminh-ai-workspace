@@ -20,7 +20,7 @@ mod tool_search;
 #[path = "compat_tools.rs"]
 mod tools;
 pub use native_chat::{
-    prepare_native_chat, response_from_chat, NativeChatRequest, NativeChatStreamAdapter,
+    prepare_native_chat, response_from_chat, NativeChatStreamAdapter,
 };
 #[cfg(test)]
 pub use output::count_tokens_response;

@@ -188,8 +188,6 @@ pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
     let (window, created) = ensure_main_window(app)?;
 
     logger::log_info(&format!("[Window] 尝试恢复主窗口 (recreated={})", created));
-    #[cfg(target_os = "macos")]
-    show_macos_application(app);
 
     window.show().map_err(|err| err.to_string())?;
     window.unminimize().map_err(|err| err.to_string())?;
@@ -200,46 +198,12 @@ pub fn show_main_window<R: Runtime>(app: &AppHandle<R>) -> Result<(), String> {
         logger::log_warn(&format!("[Window] WebView 主窗口聚焦失败: {}", err));
     }
 
-    #[cfg(target_os = "macos")]
-    activate_macos_application(app);
-
     if created {
         *main_window_tray_state() = MainWindowTrayState::default();
         logger::log_info("[Window] 主窗口恢复完成，前端将重新加载");
     }
 
     Ok(())
-}
-
-#[cfg(target_os = "macos")]
-fn show_macos_application<R: Runtime>(app: &AppHandle<R>) {
-    if let Err(err) = app.show() {
-        logger::log_warn(&format!("[Window] macOS 应用取消隐藏失败: {}", err));
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn activate_macos_application<R: Runtime>(app: &AppHandle<R>) {
-    let app_for_presence = app.clone();
-    if let Err(err) = app.run_on_main_thread(move || {
-        use objc2_app_kit::NSApplication;
-        use objc2_foundation::MainThreadMarker;
-
-        let marker =
-            MainThreadMarker::new().unwrap_or_else(|| unsafe { MainThreadMarker::new_unchecked() });
-        let ns_app = NSApplication::sharedApplication(marker);
-        ns_app.unhide(None);
-        #[allow(deprecated)]
-        ns_app.activateIgnoringOtherApps(true);
-        reassert_presence_policy(&app_for_presence);
-    }) {
-        logger::log_warn(&format!("[Window] macOS 应用激活失败: {}", err));
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn reassert_presence_policy<R: Runtime>(app: &AppHandle<R>) {
-    crate::modules::app_presence::apply_configured_policy(app);
 }
 
 #[cfg(test)]

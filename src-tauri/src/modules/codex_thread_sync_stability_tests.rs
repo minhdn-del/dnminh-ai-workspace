@@ -233,31 +233,6 @@ fn paginated_append_and_target_fork_or_newer_content_remain_rejected() {
     }
 }
 
-#[cfg(unix)]
-#[test]
-fn replacing_target_during_process_recheck_never_writes_detached_or_new_file() {
-    let fixture = AppendFixture::new();
-    let checks = std::cell::Cell::new(0);
-    let detached = fixture.root.join("original.jsonl");
-    let result = copy_prepared_rollout(
-        &fixture.snapshot(),
-        &fixture.target,
-        &fixture.full,
-        fixture.action(),
-        || {
-            checks.set(checks.get() + 1);
-            if checks.get() == 2 {
-                fs::rename(&fixture.target, &detached).unwrap();
-                fs::write(&fixture.target, b"new target content").unwrap();
-            }
-            Ok(())
-        },
-    );
-    assert!(result.is_err());
-    assert_eq!(fs::read(&fixture.target).unwrap(), b"new target content");
-    assert_eq!(fs::read(detached).unwrap(), fixture.prefix);
-}
-
 fn snapshot(path: &Path, root: &Path) -> ThreadSnapshot {
     ThreadSnapshot {
         id: "s1".into(),

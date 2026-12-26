@@ -1,6 +1,5 @@
 //! Explicit opt-in Windows CLI contracts. Everything except the selected client
 //! executable is synthetic and local to the test run; no user profile is loaded.
-#![cfg(target_os = "windows")]
 
 use super::{contract::*, diagnostics::DiagnosticContext, start, Handle, Options};
 use axum::{

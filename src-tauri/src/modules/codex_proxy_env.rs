@@ -258,29 +258,27 @@ mod tests {
         assert!(!std::fs::read_to_string(path().unwrap())
             .unwrap()
             .contains("account-a.invalid"));
-        if cfg!(windows) {
-            codex_proxy_dotenv::apply(
-                &home,
-                "a",
-                &super::super::process::CodexLaunchProxy::ClientDefaults,
-            )
-            .unwrap();
-            codex_proxy_dotenv::verify(
-                &home,
-                "a",
-                &super::super::process::CodexLaunchProxy::ClientDefaults,
-            )
-            .unwrap();
-            codex_proxy_dotenv::apply(
-                &home,
-                "b",
-                &super::super::process::CodexLaunchProxy::ClientDefaults,
-            )
-            .unwrap();
-            assert_eq!(
-                std::fs::read_to_string(home.join(".env")).unwrap(),
-                original
-            );
-        }
+        codex_proxy_dotenv::apply(
+            &home,
+            "a",
+            &super::super::process::CodexLaunchProxy::ClientDefaults,
+        )
+        .unwrap();
+        codex_proxy_dotenv::verify(
+            &home,
+            "a",
+            &super::super::process::CodexLaunchProxy::ClientDefaults,
+        )
+        .unwrap();
+        codex_proxy_dotenv::apply(
+            &home,
+            "b",
+            &super::super::process::CodexLaunchProxy::ClientDefaults,
+        )
+        .unwrap();
+        assert_eq!(
+            std::fs::read_to_string(home.join(".env")).unwrap(),
+            original
+        );
     }
 }

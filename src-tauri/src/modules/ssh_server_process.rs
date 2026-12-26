@@ -138,7 +138,6 @@ mod tests {
             "--nocapture",
         ]);
         command.env("COCKPIT_SSH_PROCESS_FIXTURE", mode);
-        #[cfg(windows)]
         command.creation_flags(0x0800_0000);
         command
     }

@@ -553,66 +553,6 @@ fn read_desktop_auth_cookie_export(
     })
 }
 
-#[cfg(target_os = "macos")]
-fn read_claude_safe_storage_password() -> Result<String, String> {
-    for account in ["Claude", "Claude Key"] {
-        let output = std::process::Command::new("security")
-            .args([
-                "find-generic-password",
-                "-a",
-                account,
-                "-s",
-                "Claude Safe Storage",
-                "-w",
-            ])
-            .output()
-            .map_err(|e| format!("读取 Claude Safe Storage Keychain 失败: {}", e))?;
-        if output.status.success() {
-            let password = String::from_utf8_lossy(&output.stdout)
-                .trim_end_matches(['\r', '\n'])
-                .to_string();
-            if !password.is_empty() {
-                return Ok(password);
-            }
-        }
-    }
-    Err("未找到 Claude Safe Storage Keychain 密钥，无法解密 Claude Cookies。".to_string())
-}
-
-#[cfg(target_os = "macos")]
-fn decrypt_chromium_v10_cookie(
-    host_key: &str,
-    encrypted_value: &[u8],
-    password: &str,
-) -> Result<String, String> {
-    const V10_PREFIX: &[u8] = b"v10";
-    if !encrypted_value.starts_with(V10_PREFIX) {
-        return Err("Claude Cookie 使用了暂不支持的加密格式。".to_string());
-    }
-    let mut key = [0u8; 16];
-    pbkdf2_hmac::<Sha1>(password.as_bytes(), b"saltysalt", 1003, &mut key);
-    let iv = [0x20u8; 16];
-    let mut buffer = encrypted_value[V10_PREFIX.len()..].to_vec();
-    let cipher = Aes128CbcDec::new_from_slices(&key, &iv)
-        .map_err(|e| format!("初始化 Claude Cookie 解密器失败: {}", e))?;
-    let mut plaintext = cipher
-        .decrypt_padded_mut::<Pkcs7>(&mut buffer)
-        .map_err(|e| format!("解密 Claude Cookie 失败: {}", e))?
-        .to_vec();
-
-    // Chromium DB schema >= 24 prefixes encrypted cookie plaintext with SHA256(host_key).
-    let host_digest = Sha256::digest(host_key.as_bytes());
-    if plaintext.len() > 32 && plaintext[..32] == host_digest[..] {
-        plaintext = plaintext[32..].to_vec();
-    }
-
-    if plaintext.iter().any(|byte| !(0x20..=0x7e).contains(byte)) {
-        return Err("解密后的 Claude Cookie 含有非法字符。".to_string());
-    }
-    String::from_utf8(plaintext).map_err(|e| format!("解析 Claude Cookie 失败: {}", e))
-}
-
-#[cfg(any(target_os = "windows", test))]
 fn decrypt_windows_v10_cookie(
     host_key: &str,
     encrypted_value: &[u8],
@@ -650,7 +590,6 @@ fn decrypt_windows_v10_cookie(
     String::from_utf8(plaintext).map_err(|e| format!("解析 Claude Cookie 失败: {}", e))
 }
 
-#[cfg(target_os = "windows")]
 fn dpapi_decrypt_desktop_cookie_key(encrypted: &[u8]) -> Result<Vec<u8>, String> {
     unsafe {
         let mut input = CRYPT_INTEGER_BLOB {
@@ -669,7 +608,6 @@ fn dpapi_decrypt_desktop_cookie_key(encrypted: &[u8]) -> Result<Vec<u8>, String>
     }
 }
 
-#[cfg(target_os = "windows")]
 fn read_windows_local_state_cookie_key(profile_dir: &Path) -> Result<Vec<u8>, String> {
     let local_state_path = profile_dir.join("Local State");
     let content = fs::read_to_string(&local_state_path).map_err(|e| {
@@ -700,26 +638,12 @@ fn read_windows_local_state_cookie_key(profile_dir: &Path) -> Result<Vec<u8>, St
 }
 
 enum DesktopCookieDecryptKey {
-    #[cfg(target_os = "macos")]
-    MacOsSafeStorage(String),
-    #[cfg(target_os = "windows")]
     WindowsDpapiAes256Gcm(Vec<u8>),
 }
 
 fn load_desktop_cookie_decrypt_key(_profile_dir: &Path) -> Result<DesktopCookieDecryptKey, String> {
-    #[cfg(target_os = "macos")]
-    {
-        return read_claude_safe_storage_password().map(DesktopCookieDecryptKey::MacOsSafeStorage);
-    }
-    #[cfg(target_os = "windows")]
-    {
-        return read_windows_local_state_cookie_key(_profile_dir)
-            .map(DesktopCookieDecryptKey::WindowsDpapiAes256Gcm);
-    }
-    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-    {
-        Err("当前平台不支持解密已加密的 Claude Cookies。".to_string())
-    }
+    return read_windows_local_state_cookie_key(_profile_dir)
+        .map(DesktopCookieDecryptKey::WindowsDpapiAes256Gcm);
 }
 
 fn decrypt_desktop_cookie_row(
@@ -727,21 +651,8 @@ fn decrypt_desktop_cookie_row(
     encrypted_value: &[u8],
     key: &DesktopCookieDecryptKey,
 ) -> Result<String, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let DesktopCookieDecryptKey::MacOsSafeStorage(password) = key;
-        return decrypt_chromium_v10_cookie(domain, encrypted_value, password);
-    }
-    #[cfg(target_os = "windows")]
-    {
-        let DesktopCookieDecryptKey::WindowsDpapiAes256Gcm(aes_key) = key;
-        return decrypt_windows_v10_cookie(domain, encrypted_value, aes_key);
-    }
-    #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-    {
-        let _ = (domain, encrypted_value, key);
-        Err("当前平台不支持解密已加密的 Claude Cookies。".to_string())
-    }
+    let DesktopCookieDecryptKey::WindowsDpapiAes256Gcm(aes_key) = key;
+    return decrypt_windows_v10_cookie(domain, encrypted_value, aes_key);
 }
 
 fn read_decrypted_desktop_cookie_export(
@@ -1200,11 +1111,6 @@ fn write_desktop_cookie_probe_file(
     let content = serde_json::to_string_pretty(export)
         .map_err(|e| format!("序列化 Claude Cookie 探测文件失败: {}", e))?;
     atomic_write::write_string_atomic(path, &content)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
-    }
     Ok(())
 }
 
@@ -1762,7 +1668,6 @@ fn build_hidden_probe_candidates(
             .unwrap_or_else(|_| path.to_path_buf())
             .to_string_lossy()
             .to_string();
-        #[cfg(target_os = "windows")]
         let key = key.to_ascii_lowercase();
         if seen.insert(key) {
             ordered.push((path.to_path_buf(), require_identity_match));
@@ -2355,183 +2260,6 @@ fn backup_current_desktop_profile(target_dir: &Path) -> Result<Option<PathBuf>, 
     Ok(Some(backup_dir))
 }
 
-fn desktop_identity_matches_account(account: &ClaudeAccount, profile: &Value) -> bool {
-    // These fields are from the account endpoint authenticated by the outgoing
-    // cookie. An organization UUID or cached local account name is not proof.
-    let profile = profile.get("account").unwrap_or(profile);
-    if let Some(expected) = normalized_account_uuid(account) {
-        return profile["uuid"].as_str().is_some_and(|actual| {
-            uuid::Uuid::parse_str(actual).is_ok() && actual.eq_ignore_ascii_case(&expected)
-        });
-    }
-    normalized_account_email(account)
-        .filter(|email| is_real_email(email))
-        .is_some_and(|expected| {
-            ["email", "email_address"].iter().any(|field| {
-                profile[*field]
-                    .as_str()
-                    .is_some_and(|email| email.eq_ignore_ascii_case(&expected))
-            })
-        })
-}
-
-fn restore_verified_outgoing_desktop_snapshot(
-    account: &ClaudeAccount,
-    backup: &Path,
-    snapshot: &Path,
-    identity: &Value,
-    snapshot_is_current: impl FnOnce() -> Result<bool, String>,
-) -> Result<bool, String> {
-    if account.auth_mode != ClaudeAuthMode::DesktopOAuth
-        || !desktop_identity_matches_account(account, identity)
-    {
-        return Ok(false);
-    }
-    ensure_desktop_profile_logged_in(backup)?;
-    let _guard = CLAUDE_PROFILE_RESTORE_LOCK
-        .try_lock()
-        .map_err(|_| "CLAUDE_PROFILE_RESTORE_BUSY".to_string())?;
-    if !snapshot_is_current()? {
-        return Ok(false);
-    }
-    restore_desktop_profile_transaction(
-        backup,
-        snapshot,
-        account.account_uuid.as_deref(),
-        apply_desktop_profile_snapshot,
-    )?;
-    // The new snapshot has the durable Cookies DB. A pre-existing plaintext
-    // export would otherwise be reused on a later failed Keychain read.
-    remove_path_if_exists(&desktop_auth_export_path(snapshot))?;
-    Ok(true)
-}
-
-#[cfg(any(target_os = "macos", test))]
-fn desktop_login_snapshot_revision(profile_dir: &Path) -> Result<Vec<Option<[u8; 32]>>, String> {
-    let files = desktop_cookie_path_candidates(profile_dir)
-        .into_iter()
-        .flat_map(|path| {
-            ["", "-wal", "-journal"].map(|suffix| {
-                let mut name = path.as_os_str().to_os_string();
-                name.push(suffix);
-                PathBuf::from(name)
-            })
-        })
-        .chain(std::iter::once(desktop_auth_export_path(profile_dir)));
-    files
-        .map(|path| {
-            let mut file = match File::open(&path) {
-                Ok(file) => file,
-                Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-                Err(error) => return Err(format!("读取 Claude 登录态快照失败: {error}")),
-            };
-            let mut digest = Sha256::new();
-            std::io::copy(&mut file, &mut digest)
-                .map_err(|error| format!("读取 Claude 登录态快照失败: {error}"))?;
-            Ok(Some(digest.finalize().into()))
-        })
-        .collect()
-}
-
-#[cfg(target_os = "macos")]
-fn write_back_default_desktop_login(
-    target_dir: &Path,
-    existing_backup: Option<&Path>,
-) -> Result<(), String> {
-    let platform = "claude_desktop_account";
-    let Some(id) = crate::modules::provider_current_state::get_current_account_id(platform)? else {
-        return Ok(());
-    };
-    let Some(account) =
-        load_account(&id).filter(|account| account.auth_mode == ClaudeAuthMode::DesktopOAuth)
-    else {
-        return Ok(());
-    };
-    let Some(snapshot) = account.desktop_profile_dir.as_deref().map(Path::new) else {
-        return Ok(());
-    };
-    let new_backup;
-    let backup = if let Some(backup) = existing_backup {
-        backup
-    } else {
-        new_backup = backup_current_desktop_profile(target_dir)?;
-        let Some(backup) = new_backup.as_deref() else {
-            return Ok(());
-        };
-        backup
-    };
-    if !desktop_profile_has_valid_cookies(backup) {
-        return Ok(());
-    }
-    let outgoing = read_decrypted_desktop_cookie_export(backup)?;
-    let auth_keys = |export: &ClaudeDesktopAuthCookieExport| {
-        export
-            .cookies
-            .iter()
-            .filter(|cookie| is_desktop_session_cookie(&cookie.name))
-            .map(|cookie| {
-                (
-                    cookie.name.clone(),
-                    cookie.domain.clone(),
-                    cookie.path.clone(),
-                    cookie.value.clone(),
-                )
-            })
-            .collect::<BTreeSet<_>>()
-    };
-    let saved_revision = desktop_login_snapshot_revision(snapshot)?;
-    if read_desktop_cookie_export_for_silent_refresh(snapshot)
-        .is_ok_and(|saved| auth_keys(&saved) == auth_keys(&outgoing))
-    {
-        return Ok(());
-    }
-    let profile = tauri::async_runtime::block_on(async {
-        let client = reqwest::Client::builder()
-            .timeout(Duration::from_secs(4))
-            .redirect(reqwest::redirect::Policy::none())
-            .build()
-            .map_err(|_| "无法建立 Claude 账号确认请求".to_string())?;
-        let mut org_headers = HeaderMap::new();
-        if let Some(org) = desktop_cookie_value(&outgoing.cookies, "lastActiveOrg") {
-            org_headers.insert(
-                "x-organization-uuid",
-                HeaderValue::from_str(&org).map_err(|_| "Claude 当前组织格式无效".to_string())?,
-            );
-        }
-        fetch_claude_web_json_with_cookies(
-            &client,
-            "https://claude.ai/api/account",
-            &outgoing.cookies,
-            org_headers,
-        )
-        .await
-        .map_err(|_| "Claude 未能确认当前登录态的账号归属".to_string())
-    })?;
-    if restore_verified_outgoing_desktop_snapshot(&account, backup, snapshot, &profile, || {
-        if crate::modules::provider_current_state::get_current_account_id(platform)?.as_deref()
-            != Some(id.as_str())
-            || load_account(&id).is_none_or(|current| {
-                current.auth_mode != ClaudeAuthMode::DesktopOAuth
-                    || current.desktop_profile_dir != account.desktop_profile_dir
-                    || normalized_account_uuid(&current) != normalized_account_uuid(&account)
-                    || normalized_account_email(&current) != normalized_account_email(&account)
-            })
-        {
-            return Ok(false);
-        }
-        Ok(desktop_login_snapshot_revision(snapshot)? == saved_revision)
-    })? {
-        logger::log_info(&format!(
-            "[Claude Switch] 已回写当前账号最新登录态到快照: account_id={id}"
-        ));
-    } else {
-        logger::log_warn(&format!(
-            "[Claude Switch] 无法确认活动账号或快照已更新，已保留切换前备份: account_id={id}"
-        ));
-    }
-    Ok(())
-}
-
 /// Chromium 独占锁定、且最能代表「Claude Desktop 是否真的退出」的文件。
 ///
 /// 只放体积很小的 SQLite / LevelDB 文件；整目录复制仍由快照流程负责。
@@ -2594,19 +2322,16 @@ fn ensure_desktop_profile_ready_for_backup(target_dir: &Path) -> Result<(), Stri
         locked.1
     ));
 
-    #[cfg(target_os = "windows")]
-    {
-        match crate::modules::claude_instance::force_close_windows_claude_desktop_processes(8) {
-            Ok(count) if count > 0 => logger::log_info(&format!(
-                "[Claude] 已结束仍占用登录态的 Store 版 Claude Desktop 进程: count={}",
-                count
-            )),
-            Ok(_) => {}
-            Err(error) => logger::log_warn(&format!(
-                "[Claude] 结束 Store 版 Claude Desktop 进程失败: {}",
-                error
-            )),
-        }
+    match crate::modules::claude_instance::force_close_windows_claude_desktop_processes(8) {
+        Ok(count) if count > 0 => logger::log_info(&format!(
+            "[Claude] 已结束仍占用登录态的 Store 版 Claude Desktop 进程: count={}",
+            count
+        )),
+        Ok(_) => {}
+        Err(error) => logger::log_warn(&format!(
+            "[Claude] 结束 Store 版 Claude Desktop 进程失败: {}",
+            error
+        )),
     }
 
     // 正在退出的进程通常几百毫秒内释放句柄；Windows 上更强的兜底已在上一步执行。
@@ -2707,78 +2432,25 @@ fn emit_desktop_login_progress(
 
 fn electron_runtime_asset_for_current_platform() -> Result<ElectronRuntimeAsset, String> {
     let arch = std::env::consts::ARCH;
-    #[cfg(target_os = "macos")]
-    {
-        return match arch {
-            "aarch64" => Ok(ElectronRuntimeAsset {
-                platform_key: "darwin-arm64",
-                file_name: "electron-v42.4.0-darwin-arm64.zip",
-                sha256: "3ce55988c9998bcd1e9c69478dd26887b90e8f8010441172e520e94ba575e520",
-                executable_relative: "Electron.app/Contents/MacOS/Electron",
-            }),
-            "x86_64" => Ok(ElectronRuntimeAsset {
-                platform_key: "darwin-x64",
-                file_name: "electron-v42.4.0-darwin-x64.zip",
-                sha256: "0f141809eebe3f3f8c8f8377c10c93f21a39433f71526598de5e989f452cae29",
-                executable_relative: "Electron.app/Contents/MacOS/Electron",
-            }),
-            _ => Err(format!(
-                "当前 macOS 架构暂不支持自动下载 Electron: {}",
-                arch
-            )),
-        };
-    }
 
-    #[cfg(target_os = "windows")]
-    {
-        return match arch {
-            "x86_64" => Ok(ElectronRuntimeAsset {
-                platform_key: "win32-x64",
-                file_name: "electron-v42.4.0-win32-x64.zip",
-                sha256: "ffc056685b4a769d7977ef3d58bdc332446d081f025ee074d77b498d2962e2cd",
-                executable_relative: "electron.exe",
-            }),
-            "aarch64" => Ok(ElectronRuntimeAsset {
-                platform_key: "win32-arm64",
-                file_name: "electron-v42.4.0-win32-arm64.zip",
-                sha256: "5d576f908c9e88209dfe8a17f7e84c4949288c2ef611637c301d562bc8d08d61",
-                executable_relative: "electron.exe",
-            }),
-            _ => Err(format!(
-                "当前 Windows 架构暂不支持自动下载 Electron: {}",
-                arch
-            )),
-        };
+    match arch {
+        "x86_64" => Ok(ElectronRuntimeAsset {
+            platform_key: "win32-x64",
+            file_name: "electron-v42.4.0-win32-x64.zip",
+            sha256: "ffc056685b4a769d7977ef3d58bdc332446d081f025ee074d77b498d2962e2cd",
+            executable_relative: "electron.exe",
+        }),
+        "aarch64" => Ok(ElectronRuntimeAsset {
+            platform_key: "win32-arm64",
+            file_name: "electron-v42.4.0-win32-arm64.zip",
+            sha256: "5d576f908c9e88209dfe8a17f7e84c4949288c2ef611637c301d562bc8d08d61",
+            executable_relative: "electron.exe",
+        }),
+        _ => Err(format!(
+            "当前 Windows 架构暂不支持自动下载 Electron: {}",
+            arch
+        )),
     }
-
-    #[cfg(target_os = "linux")]
-    {
-        return match arch {
-            "x86_64" => Ok(ElectronRuntimeAsset {
-                platform_key: "linux-x64",
-                file_name: "electron-v42.4.0-linux-x64.zip",
-                sha256: "9a8194635548490a56099cc4c2b116738ae56834dee4472506d5a8b262bcbda4",
-                executable_relative: "electron",
-            }),
-            "aarch64" => Ok(ElectronRuntimeAsset {
-                platform_key: "linux-arm64",
-                file_name: "electron-v42.4.0-linux-arm64.zip",
-                sha256: "d3bf612de0b651302fb46e50ed3282b609ea9d4d99bb296f7c9bb8ffd92fd69b",
-                executable_relative: "electron",
-            }),
-            _ => Err(format!(
-                "当前 Linux 架构暂不支持自动下载 Electron: {}",
-                arch
-            )),
-        };
-    }
-
-    #[allow(unreachable_code)]
-    Err(format!(
-        "当前平台暂不支持自动下载 Electron: {}-{}",
-        std::env::consts::OS,
-        arch
-    ))
 }
 
 fn electron_runtime_root_dir() -> Result<PathBuf, String> {
@@ -3030,16 +2702,6 @@ fn missing_electron_runtime_file(asset: &ElectronRuntimeAsset, runtime_dir: &Pat
     if !executable.is_file() {
         return Some(executable);
     }
-    if asset.platform_key.starts_with("darwin-") {
-        // Both entries are resolved through the framework's versioned symlinks.
-        let framework = runtime_dir.join(
-            "Electron.app/Contents/Frameworks/Electron Framework.framework",
-        );
-        return ["Electron Framework", "Libraries/libffmpeg.dylib"]
-            .into_iter()
-            .map(|entry| framework.join(entry))
-            .find(|path| !path.is_file());
-    }
     None
 }
 
@@ -3077,13 +2739,6 @@ fn extract_electron_runtime_zip(
             "Electron runtime 解压后缺少组件: {}",
             missing.display()
         ));
-    }
-
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let executable = staging_dir.join(asset.executable_relative);
-        let _ = fs::set_permissions(executable, fs::Permissions::from_mode(0o755));
     }
 
     if runtime_dir.exists() {
@@ -3200,29 +2855,9 @@ fn electron_node_modules_executable_candidates(root: &Path) -> Vec<PathBuf> {
     let electron_pkg = root.join("node_modules").join("electron");
     let electron_bin = root.join("node_modules").join(".bin");
 
-    #[cfg(target_os = "windows")]
-    {
-        candidates.push(electron_pkg.join("dist").join("electron.exe"));
-        candidates.push(electron_bin.join("electron.exe"));
-        candidates.push(electron_bin.join("electron.cmd"));
-    }
-    #[cfg(target_os = "macos")]
-    {
-        candidates.push(
-            electron_pkg
-                .join("dist")
-                .join("Electron.app")
-                .join("Contents")
-                .join("MacOS")
-                .join("Electron"),
-        );
-        candidates.push(electron_bin.join("electron"));
-    }
-    #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
-    {
-        candidates.push(electron_pkg.join("dist").join("electron"));
-        candidates.push(electron_bin.join("electron"));
-    }
+    candidates.push(electron_pkg.join("dist").join("electron.exe"));
+    candidates.push(electron_bin.join("electron.exe"));
+    candidates.push(electron_bin.join("electron.cmd"));
 
     candidates
 }
@@ -3230,18 +2865,6 @@ fn electron_node_modules_executable_candidates(root: &Path) -> Vec<PathBuf> {
 #[cfg(test)]
 fn test_electron_runtime_asset_for(os: &str, arch: &str) -> Option<ElectronRuntimeAsset> {
     match (os, arch) {
-        ("macos", "aarch64") => Some(ElectronRuntimeAsset {
-            platform_key: "darwin-arm64",
-            file_name: "electron-v42.4.0-darwin-arm64.zip",
-            sha256: "3ce55988c9998bcd1e9c69478dd26887b90e8f8010441172e520e94ba575e520",
-            executable_relative: "Electron.app/Contents/MacOS/Electron",
-        }),
-        ("macos", "x86_64") => Some(ElectronRuntimeAsset {
-            platform_key: "darwin-x64",
-            file_name: "electron-v42.4.0-darwin-x64.zip",
-            sha256: "0f141809eebe3f3f8c8f8377c10c93f21a39433f71526598de5e989f452cae29",
-            executable_relative: "Electron.app/Contents/MacOS/Electron",
-        }),
         ("windows", "x86_64") => Some(ElectronRuntimeAsset {
             platform_key: "win32-x64",
             file_name: "electron-v42.4.0-win32-x64.zip",
@@ -3253,18 +2876,6 @@ fn test_electron_runtime_asset_for(os: &str, arch: &str) -> Option<ElectronRunti
             file_name: "electron-v42.4.0-win32-arm64.zip",
             sha256: "5d576f908c9e88209dfe8a17f7e84c4949288c2ef611637c301d562bc8d08d61",
             executable_relative: "electron.exe",
-        }),
-        ("linux", "x86_64") => Some(ElectronRuntimeAsset {
-            platform_key: "linux-x64",
-            file_name: "electron-v42.4.0-linux-x64.zip",
-            sha256: "9a8194635548490a56099cc4c2b116738ae56834dee4472506d5a8b262bcbda4",
-            executable_relative: "electron",
-        }),
-        ("linux", "aarch64") => Some(ElectronRuntimeAsset {
-            platform_key: "linux-arm64",
-            file_name: "electron-v42.4.0-linux-arm64.zip",
-            sha256: "d3bf612de0b651302fb46e50ed3282b609ea9d4d99bb296f7c9bb8ffd92fd69b",
-            executable_relative: "electron",
         }),
         _ => None,
     }

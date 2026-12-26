@@ -161,12 +161,6 @@ pub(super) fn binding_snapshot(profile: &Path) -> Result<Option<String>, String>
     field(scope.installation_id.as_deref().unwrap_or("").as_bytes());
     field(service_binding.to_string().as_bytes());
     field(path.to_string_lossy().as_bytes());
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        field(&metadata.dev().to_le_bytes());
-        field(&metadata.ino().to_le_bytes());
-    }
     field(format!("{:?}", metadata.created().ok()).as_bytes());
     Ok(Some(format!("{:x}", hash.finalize())))
 }

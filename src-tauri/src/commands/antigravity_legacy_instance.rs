@@ -21,30 +21,23 @@ fn resolve_default_account_id(settings: &DefaultInstanceSettings) -> Option<Stri
 }
 
 fn resolve_local_account_id() -> Option<String> {
-    #[cfg(target_os = "windows")]
-    {
-        use modules::antigravity_legacy_instance::{resolve_auth_mode, AntigravityDesktopAuthMode};
-        match resolve_auth_mode() {
-            AntigravityDesktopAuthMode::SystemCredential => {
-                if let Ok(Some(system_credential)) =
-                    modules::antigravity_credential::read_antigravity_system_credential()
-                {
-                    if let Ok(accounts) = modules::list_accounts() {
-                        for account in accounts {
-                            if account.token.refresh_token == system_credential.refresh_token {
-                                return Some(account.id);
-                            }
+    use modules::antigravity_legacy_instance::{resolve_auth_mode, AntigravityDesktopAuthMode};
+    match resolve_auth_mode() {
+        AntigravityDesktopAuthMode::SystemCredential => {
+            if let Ok(Some(system_credential)) =
+                modules::antigravity_credential::read_antigravity_system_credential()
+            {
+                if let Ok(accounts) = modules::list_accounts() {
+                    for account in accounts {
+                        if account.token.refresh_token == system_credential.refresh_token {
+                            return Some(account.id);
                         }
                     }
                 }
-                None
             }
-            AntigravityDesktopAuthMode::LegacyStateDb => resolve_local_account_id_from_db(),
+            None
         }
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        resolve_local_account_id_from_db()
+        AntigravityDesktopAuthMode::LegacyStateDb => resolve_local_account_id_from_db(),
     }
 }
 
@@ -325,13 +318,6 @@ pub async fn antigravity_legacy_start_instance(
     }
 
     let extra_args = modules::process::parse_extra_args(&instance.extra_args);
-    #[cfg(target_os = "macos")]
-    let pid = modules::process::start_managed_antigravity_on_macos_for_account(
-        &instance.user_data_dir,
-        &extra_args,
-        egress_proxy_url.as_deref(),
-    )?;
-    #[cfg(not(target_os = "macos"))]
     let pid = modules::process::start_antigravity_legacy_with_args_proxy(
         &instance.user_data_dir,
         &extra_args,

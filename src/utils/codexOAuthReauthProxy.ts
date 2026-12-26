@@ -30,10 +30,9 @@ export interface CodexOAuthProxyUse {
  */
 export function shouldDefaultReauthProxy(options: {
   active: boolean;
-  isMacOS: boolean;
   account: CodexAccount | null | undefined;
 }): boolean {
-  if (!options.active || options.isMacOS || !options.account) return false;
+  if (!options.active || !options.account) return false;
   return canUseCodexOAuthAccountProxy(options.account);
 }
 

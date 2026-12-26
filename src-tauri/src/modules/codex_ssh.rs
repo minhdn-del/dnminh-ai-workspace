@@ -4,13 +4,11 @@ use crate::modules::atomic_write;
 use crate::modules::codex_account;
 use serde::{Deserialize, Serialize};
 use std::fs;
-#[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
 use std::path::PathBuf;
 use std::process::Command;
 
 const STORE_FILE: &str = "codex_ssh_servers.json";
-#[cfg(target_os = "windows")]
 const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -199,10 +197,7 @@ fn ssh_base_args(server: &CodexSshServer) -> Vec<String> {
 fn run_hidden(cmd: &str, args: &[String]) -> Result<String, String> {
     let mut command = Command::new(cmd);
     command.args(args);
-    #[cfg(target_os = "windows")]
-    {
-        command.creation_flags(CREATE_NO_WINDOW);
-    }
+    command.creation_flags(CREATE_NO_WINDOW);
     let output = command
         .output()
         .map_err(|e| format!("执行 {cmd} 失败: {e}"))?;

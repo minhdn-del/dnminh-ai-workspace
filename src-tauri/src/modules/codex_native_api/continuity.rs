@@ -294,13 +294,6 @@ fn normalize_journal_for_export(path: &Path, snapshot: &Snapshot) -> Result<(), 
 }
 
 fn sync_parent(path: &Path) -> Result<(), String> {
-    #[cfg(unix)]
-    if let Some(parent) = path.parent() {
-        File::open(parent)
-            .map_err(io_failure)?
-            .sync_all()
-            .map_err(io_failure)?;
-    }
     Ok(())
 }
 

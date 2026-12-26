@@ -5,8 +5,6 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::Duration;
 
-#[cfg(not(target_os = "windows"))]
-use rusqlite::Connection;
 use serde_json::Value;
 use tauri::{AppHandle, Emitter};
 use tokio::sync::Notify;
@@ -119,41 +117,13 @@ fn identity_key(parts: &[Option<String>]) -> Option<String> {
     }
 }
 
-#[cfg(not(target_os = "windows"))]
-fn read_vscdb_string_item(conn: &Connection, key: &str) -> Option<String> {
-    conn.query_row("SELECT value FROM ItemTable WHERE key = ?1", [key], |row| {
-        row.get::<_, String>(0)
-    })
-    .ok()
-    .map(|value| value.trim().to_string())
-    .filter(|value| !value.is_empty())
-}
-
 fn peek_antigravity_identity() -> Option<String> {
-    #[cfg(target_os = "windows")]
-    {
-        let credential =
-            crate::modules::antigravity_credential::read_antigravity_system_credential()
-                .ok()
-                .flatten()?;
-        return identity_key(&[Some(credential.refresh_token.chars().take(24).collect())]);
-    }
+    let credential =
+        crate::modules::antigravity_credential::read_antigravity_system_credential()
+            .ok()
+            .flatten()?;
+    return identity_key(&[Some(credential.refresh_token.chars().take(24).collect())]);
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        use base64::{engine::general_purpose, Engine as _};
-
-        let db_path = crate::modules::db::get_db_path().ok()?;
-        if !db_path.exists() {
-            return None;
-        }
-        let conn = Connection::open(&db_path).ok()?;
-        let state_data = read_vscdb_string_item(&conn, "antigravityUnifiedStateSync.oauthToken")?;
-        let blob = general_purpose::STANDARD.decode(&state_data).ok()?;
-        let refresh_token =
-            crate::utils::protobuf::extract_refresh_token_from_unified_oauth_token(&blob)?;
-        identity_key(&[Some(refresh_token.chars().take(24).collect())])
-    }
 }
 
 fn peek_codex_identity() -> Option<String> {
@@ -208,9 +178,6 @@ fn import_antigravity() -> ImportFuture {
     Box::pin(async {
         // The macOS watcher peeks at the database and must import that same
         // identity without prompting for Keychain access in the background.
-        #[cfg(target_os = "macos")]
-        let imported = import::import_from_local_state_db_logic().await;
-        #[cfg(not(target_os = "macos"))]
         let imported = import::import_from_local_logic().await;
         imported.map(|_| true)
     })

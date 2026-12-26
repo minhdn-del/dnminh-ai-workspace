@@ -337,20 +337,6 @@ impl<T: IndexDocument> IndexStore<T> {
 
     fn open(&self) -> Result<Connection, String> {
         let path = self.database_path();
-        #[cfg(unix)]
-        if !path.try_exists().map_err(error)? {
-            use std::os::unix::fs::OpenOptionsExt;
-            match OpenOptions::new()
-                .write(true)
-                .create_new(true)
-                .mode(0o600)
-                .open(&path)
-            {
-                Ok(_) => {}
-                Err(cause) if cause.kind() == ErrorKind::AlreadyExists => {}
-                Err(cause) => return Err(error(cause)),
-            }
-        }
         let mut conn = Connection::open(path).map_err(error)?;
         conn.busy_timeout(Duration::from_millis(100))
             .map_err(error)?;

@@ -321,7 +321,6 @@ mod tests {
                 module_path!().split_once("::").unwrap().1
             );
             let mut command = Command::new(std::env::current_exe().unwrap());
-            #[cfg(target_os = "windows")]
             {
                 use std::os::windows::process::CommandExt;
                 command.creation_flags(0x08000000);

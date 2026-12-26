@@ -2871,7 +2871,6 @@ async fn stop_provider_gateways_for_profile_checked(profile_dir: &Path) -> Resul
     Ok(())
 }
 
-#[cfg(target_os = "windows")]
 pub fn has_running_persisted_mixed_model_gateway() -> bool {
     let default_running = crate::modules::codex_instance::load_default_settings()
         .ok()

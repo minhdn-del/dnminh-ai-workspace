@@ -19,13 +19,6 @@ pub(crate) fn try_run() -> Option<i32> {
         if !metadata.is_file() || metadata.file_type().is_symlink() || metadata.len() > 8 << 20 {
             return Err("Invalid continuity worker configuration".into());
         }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            if metadata.permissions().mode() & 0o077 != 0 {
-                return Err("Continuity worker configuration must be private".into());
-            }
-        }
         let config = serde_json::from_slice(
             &std::fs::read(path).map_err(|_| "Continuity worker configuration is unavailable")?,
         )

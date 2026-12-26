@@ -32,9 +32,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
     codexHideRelayQuota,
     codexLaunchCandidates,
     codexLaunchOnSwitch,
-    codexCliAutoRefreshOnSwitch,
-    setCodexCliAutoRefreshOnSwitch,
-    isMacOS,
     codexAutomaticSessionRepair,
     codexAutoRestoreTakeoverOnLaunch,
     setCodexAutoRestoreTakeoverOnLaunch,
@@ -53,7 +50,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
     handleResetAppPath,
     handleSelectCodexLaunchCandidate,
     isAppPathResetDetecting,
-    isWindows,
     normalizeNumberInput,
     platformSettingsOrder,
     renderAccountLevelRefreshConfig,
@@ -202,43 +198,39 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                 </div>
               </div>
 
-              {isWindows && (
-                <>
-                  <div className="settings-row">
-                    <div className="row-label">
-                      <div className="row-title">{t('settings.general.codexSyncWsl')}</div>
-                      <div className="row-desc">{t('settings.general.codexSyncWslDesc')}</div>
-                    </div>
-                    <div className="row-control">
-                      <label className="switch">
-                        <input
-                          type="checkbox"
-                          checked={codexSyncWsl}
-                          onChange={(e) => setCodexSyncWsl(e.target.checked)}
-                        />
-                        <span className="slider"></span>
-                      </label>
-                    </div>
-                  </div>
+              <div className="settings-row">
+                <div className="row-label">
+                  <div className="row-title">{t('settings.general.codexSyncWsl')}</div>
+                  <div className="row-desc">{t('settings.general.codexSyncWslDesc')}</div>
+                </div>
+                <div className="row-control">
+                  <label className="switch">
+                    <input
+                      type="checkbox"
+                      checked={codexSyncWsl}
+                      onChange={(e) => setCodexSyncWsl(e.target.checked)}
+                    />
+                    <span className="slider"></span>
+                  </label>
+                </div>
+              </div>
 
-                  {codexSyncWsl && (
-                    <div className="settings-row">
-                      <div className="row-label">
-                        <div className="row-title">{t('settings.general.codexWslConfigDir')}</div>
-                        <div className="row-desc">{t('settings.general.codexWslConfigDirDesc')}</div>
-                      </div>
-                      <div className="row-control row-control--grow">
-                        <input
-                          type="text"
-                          className="settings-input settings-input--path"
-                          value={codexWslConfigDir}
-                          placeholder={t('settings.general.codexWslConfigDirPlaceholder')}
-                          onChange={(e) => setCodexWslConfigDir(e.target.value)}
-                        />
-                      </div>
-                    </div>
-                  )}
-                </>
+              {codexSyncWsl && (
+                <div className="settings-row">
+                  <div className="row-label">
+                    <div className="row-title">{t('settings.general.codexWslConfigDir')}</div>
+                    <div className="row-desc">{t('settings.general.codexWslConfigDirDesc')}</div>
+                  </div>
+                  <div className="row-control row-control--grow">
+                    <input
+                      type="text"
+                      className="settings-input settings-input--path"
+                      value={codexWslConfigDir}
+                      placeholder={t('settings.general.codexWslConfigDirPlaceholder')}
+                      onChange={(e) => setCodexWslConfigDir(e.target.value)}
+                    />
+                  </div>
+                </div>
               )}
 
               <div className="settings-row">
@@ -300,7 +292,7 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                         : getPathResetLabel()}
                     </button>
                   </div>
-                  {isWindows && codexLaunchCandidates.length > 0 ? (
+                  {codexLaunchCandidates.length > 0 ? (
                     <div className="settings-claude-candidate-list">
                       {codexLaunchCandidates.map((candidate) => (
                         <button
@@ -347,23 +339,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                 </div>
               </div>
 
-              {isMacOS && <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title" id="codex-cli-auto-refresh-label">{t('codex.cliDaemon.autoRefresh')}</div>
-                  <div className="row-desc">{t('codex.cliDaemon.autoRefreshHint')}</div>
-                </div>
-                <div className="row-control">
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      aria-labelledby="codex-cli-auto-refresh-label"
-                      checked={codexCliAutoRefreshOnSwitch}
-                      onChange={(event) => setCodexCliAutoRefreshOnSwitch(event.target.checked)}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                </div>
-              </div>}
 
               <div className="settings-row">
                 <div className="row-label">

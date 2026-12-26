@@ -160,13 +160,6 @@ async fn official_native_host_process_driver() -> Result<(), Box<dyn std::error:
     if !metadata.is_file() || metadata.file_type().is_symlink() || metadata.len() > 1 << 20 {
         return Err("Invalid acceptance configuration".into());
     }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if metadata.permissions().mode() & 0o077 != 0 {
-            return Err("Acceptance configuration must be private".into());
-        }
-    }
     let config: Config = serde_json::from_slice(&std::fs::read(path)?)?;
     if config.key.len() < 32 || !(1..=64).contains(&config.max_requests) {
         return Err("Invalid acceptance budget/key".into());

@@ -6,16 +6,8 @@ use std::time::{Duration, Instant};
 
 use serde_json::{json, Value as JsonValue};
 
-#[cfg(windows)]
 use std::os::windows::process::CommandExt;
 
-#[cfg(target_os = "macos")]
-const CODEX_APP_SERVER_MACOS_EXECUTABLES: &[&str] = &[
-    "/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
-    "/Applications/ChatGPT.app/Contents/Resources/codex",
-    "/Applications/Codex.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex",
-    "/Applications/Codex.app/Contents/Resources/codex",
-];
 const CODEX_APP_SERVER_EXECUTABLE_ENV: &str = "CODEX_APP_SERVER_EXECUTABLE";
 const APP_SERVER_RESPONSE_TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -468,35 +460,10 @@ fn add_codex_app_server_candidates(candidates: &mut Vec<PathBuf>) {
     if let Some(detected_path) = crate::modules::process::detect_codex_exec_path() {
         push_candidate_from_codex_launch_path(candidates, &detected_path);
     }
-
-    #[cfg(target_os = "macos")]
-    for executable in CODEX_APP_SERVER_MACOS_EXECUTABLES {
-        push_candidate(candidates, PathBuf::from(executable));
-    }
 }
 
 fn push_candidate_from_codex_launch_path(candidates: &mut Vec<PathBuf>, launch_path: &Path) {
     if let Some(app_server_path) = app_server_executable_from_codex_launch_path(launch_path) {
-        // Current macOS bundles contain a signed CLI helper. Preserve the old
-        // executable as a fallback for installations that have not upgraded.
-        if parent_file_name_eq(&app_server_path, "resources")
-            && path_file_name_eq(&app_server_path, "codex")
-            && app_server_path
-                .parent()
-                .and_then(Path::parent)
-                .and_then(Path::parent)
-                .is_some_and(|root| {
-                    path_file_name_eq(root, "chatgpt.app") || path_file_name_eq(root, "codex.app")
-                })
-        {
-            push_candidate(
-                candidates,
-                app_server_path
-                    .parent()
-                    .unwrap()
-                    .join("codex-cli/CodexCLI.app/Contents/MacOS/codex"),
-            );
-        }
         push_candidate(candidates, app_server_path);
     }
 }
@@ -517,29 +484,6 @@ fn app_server_executable_from_codex_launch_path(path: &Path) -> Option<PathBuf> 
         return Some(path.to_path_buf());
     }
 
-    if path_file_name_eq(path, "codex.app") {
-        return Some(path.join("Contents").join("Resources").join("codex"));
-    }
-
-    if path_file_name_eq(path, "chatgpt.app") {
-        return Some(path.join("Contents").join("Resources").join("codex"));
-    }
-
-    if path_file_name_eq(path, "codex") && parent_file_name_eq(path, "macos") {
-        let contents_dir = path.parent()?.parent()?;
-        return Some(contents_dir.join("Resources").join("codex"));
-    }
-
-    if path_file_name_eq(path, "chatgpt") && parent_file_name_eq(path, "macos") {
-        let contents_dir = path.parent()?.parent()?;
-        return Some(contents_dir.join("Resources").join("codex"));
-    }
-
-    let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    if path_file_name_eq(&resolved, "chatgpt") && parent_file_name_eq(&resolved, "chatgpt") {
-        return Some(resolved.parent()?.join("resources").join("codex"));
-    }
-
     if path_file_name_eq(path, "codex.exe") {
         return Some(path.parent()?.join("resources").join("codex.exe"));
     }
@@ -552,19 +496,6 @@ fn app_server_executable_from_codex_launch_path(path: &Path) -> Option<PathBuf> 
 }
 
 fn is_existing_app_server_path_shape(path: &Path) -> bool {
-    if path_file_name_eq(path, "codex") && parent_file_name_eq(path, "macos") {
-        if path
-            .parent()
-            .and_then(Path::parent)
-            .and_then(Path::parent)
-            .is_some_and(|root| path_file_name_eq(root, "codexcli.app"))
-        {
-            return true;
-        }
-    }
-    if path_file_name_eq(path, "codex") && parent_file_name_eq(path, "resources") {
-        return true;
-    }
     path_file_name_eq(path, "codex.exe") && parent_file_name_eq(path, "resources")
 }
 
@@ -593,7 +524,6 @@ fn build_app_server_command(executable: &Path, codex_home: &Path) -> Command {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
 
-    #[cfg(windows)]
     {
         const CREATE_NO_WINDOW: u32 = 0x08000000;
         command.creation_flags(CREATE_NO_WINDOW);
@@ -807,83 +737,6 @@ mod tests {
     }
 
     #[test]
-    fn maps_macos_launch_binary_to_resources_app_server() {
-        let launch_path = PathBuf::from("/Applications/Codex.app/Contents/MacOS/Codex");
-        let app_server_path = app_server_executable_from_codex_launch_path(&launch_path)
-            .expect("resolve app-server path");
-
-        assert_eq!(
-            app_server_path,
-            PathBuf::from("/Applications/Codex.app/Contents/Resources/codex")
-        );
-    }
-
-    #[test]
-    fn prioritizes_nested_macos_cli_and_preserves_legacy_fallback() {
-        for root in ["/Applications/ChatGPT.app", "/Volumes/Apps Disk/Codex.app"] {
-            for launch in [
-                PathBuf::from(root),
-                PathBuf::from(root).join("Contents/MacOS/ChatGPT"),
-            ] {
-                let mut candidates = Vec::new();
-                push_candidate_from_codex_launch_path(&mut candidates, &launch);
-                assert_eq!(
-                    candidates,
-                    vec![
-                        PathBuf::from(root)
-                            .join("Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex"),
-                        PathBuf::from(root).join("Contents/Resources/codex"),
-                    ]
-                );
-            }
-        }
-    }
-
-    #[test]
-    fn preserves_direct_nested_macos_cli_executable() {
-        let path = PathBuf::from("/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex");
-        let mut candidates = Vec::new();
-        push_candidate_from_codex_launch_path(&mut candidates, &path);
-        assert_eq!(candidates, vec![path]);
-    }
-
-    #[test]
-    fn maps_chatgpt_macos_launch_binary_to_resources_app_server() {
-        let launch_path = PathBuf::from("/Applications/ChatGPT.app/Contents/MacOS/ChatGPT");
-        let app_server_path = app_server_executable_from_codex_launch_path(&launch_path)
-            .expect("resolve app-server path");
-
-        assert_eq!(
-            app_server_path,
-            PathBuf::from("/Applications/ChatGPT.app/Contents/Resources/codex")
-        );
-    }
-
-    #[test]
-    fn maps_macos_app_root_to_resources_app_server() {
-        let launch_path = PathBuf::from("/Applications/Codex.app");
-        let app_server_path = app_server_executable_from_codex_launch_path(&launch_path)
-            .expect("resolve app-server path");
-
-        assert_eq!(
-            app_server_path,
-            PathBuf::from("/Applications/Codex.app/Contents/Resources/codex")
-        );
-    }
-
-    #[test]
-    fn maps_chatgpt_macos_app_root_to_resources_app_server() {
-        let launch_path = PathBuf::from("/Applications/ChatGPT.app");
-        let app_server_path = app_server_executable_from_codex_launch_path(&launch_path)
-            .expect("resolve app-server path");
-
-        assert_eq!(
-            app_server_path,
-            PathBuf::from("/Applications/ChatGPT.app/Contents/Resources/codex")
-        );
-    }
-
-    #[test]
     fn maps_windows_launch_binary_to_resources_app_server() {
         let launch_path =
             PathBuf::from("C:/Program Files/WindowsApps/OpenAI.Codex_1.2.3/app/Codex.exe");
@@ -922,15 +775,6 @@ mod tests {
         assert_eq!(
             app_server_executable_from_codex_launch_path(&app_server_path),
             Some(app_server_path)
-        );
-    }
-
-    #[test]
-    fn maps_linux_chatgpt_binary_to_resources_app_server() {
-        let launch_path = PathBuf::from("/usr/lib/chatgpt/ChatGPT");
-        assert_eq!(
-            app_server_executable_from_codex_launch_path(&launch_path),
-            Some(PathBuf::from("/usr/lib/chatgpt/resources/codex"))
         );
     }
 }

@@ -28,7 +28,6 @@ fn check_proxy_env_in_fresh_process(test_name: &str, scenario: &str) {
     )));
     std::fs::create_dir(&directory.0).expect("create isolated proxy environment");
     let mut command = std::process::Command::new(std::env::current_exe().unwrap());
-    #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);

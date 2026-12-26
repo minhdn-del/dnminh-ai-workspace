@@ -3,10 +3,6 @@ use crate::modules::{
     self, antigravity_credential, antigravity_legacy_instance, instance, process,
 };
 
-#[cfg(target_os = "macos")]
-#[path = "antigravity_shared_switch_hub.rs"]
-mod hub;
-
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum SwitchTarget {
     Desktop,
@@ -48,17 +44,8 @@ pub(crate) fn switch(
         process::ensure_antigravity_launch_path_configured()?;
     }
 
-    #[cfg(target_os = "macos")]
-    let hubs = if open_desktop || open_ide {
-        hub::snapshot(target)
-    } else {
-        Vec::new()
-    };
-
     let mut desktop_closed = false;
     let mut ide_closed = false;
-    #[cfg(target_os = "macos")]
-    let mut stopped_hubs = Vec::new();
     let written = (|| {
         if desktop_running {
             let dir = modules::antigravity_paths::legacy_default_user_data_dir()?;
@@ -82,12 +69,6 @@ pub(crate) fn switch(
             ide_closed = true;
             let _ = instance::update_default_pid(None);
         }
-        #[cfg(target_os = "macos")]
-        for candidate in hubs {
-            if hub::stop(&candidate)? {
-                stopped_hubs.push(candidate);
-            }
-        }
         match target {
             SwitchTarget::Cli => {
                 antigravity_credential::write_antigravity_cli_switch_credentials(account)
@@ -95,9 +76,6 @@ pub(crate) fn switch(
             _ => antigravity_credential::write_antigravity_desktop_switch_credentials(account),
         }
     })();
-    #[cfg(target_os = "macos")]
-    let hub_error = hub::restart(stopped_hubs).err();
-    #[cfg(not(target_os = "macos"))]
     let hub_error: Option<String> = None;
     let switched =
         written.and_then(|()| commit_shared_switch(&account.id, desktop_is_shared, ide_is_shared));

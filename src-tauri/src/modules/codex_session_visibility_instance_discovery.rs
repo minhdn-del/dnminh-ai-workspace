@@ -384,17 +384,12 @@ fn referenced_rollout_relative_path(data_dir: &Path, rollout_path: &Path) -> Opt
         }
     }
 
-    #[cfg(windows)]
-    {
-        // The stored reference and configured directory can use different
-        // drive or UNC spellings for the same location.
-        let root = data_dir.canonicalize().ok()?;
-        let rollout = rollout_path.canonicalize().ok()?;
-        return rollout.strip_prefix(root).ok().map(Path::to_path_buf);
-    }
+    // The stored reference and configured directory can use different
+    // drive or UNC spellings for the same location.
+    let root = data_dir.canonicalize().ok()?;
+    let rollout = rollout_path.canonicalize().ok()?;
+    return rollout.strip_prefix(root).ok().map(Path::to_path_buf);
 
-    #[cfg(not(windows))]
-    None
 }
 
 fn collect_referenced_rollout_paths_for_db(

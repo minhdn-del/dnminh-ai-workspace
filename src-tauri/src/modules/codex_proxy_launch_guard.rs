@@ -196,9 +196,6 @@ fn route_for_check(
 }
 include!("codex_proxy_country_reports.rs");
 pub fn verify_profile(home: &Path, account: &str, proxy: &CodexLaunchProxy) -> Result<(), String> {
-    if !cfg!(windows) {
-        return Ok(());
-    }
     super::codex_proxy_dotenv::verify(home, account, proxy)
 }
 pub fn verify_or_stop(

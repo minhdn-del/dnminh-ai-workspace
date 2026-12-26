@@ -6,30 +6,17 @@ use crate::models::claude::{
     ClaudeDesktopLoginStartResponse, ClaudeOAuthStartResponse, ClaudeQuota, ClaudeQuotaErrorInfo,
 };
 use crate::modules::{account, atomic_write, logger};
-#[cfg(target_os = "macos")]
-use aes::Aes128;
-#[cfg(any(target_os = "windows", test))]
 use aes_gcm::aead::generic_array::GenericArray as AesGcmGenericArray;
-#[cfg(any(target_os = "windows", test))]
 use aes_gcm::aead::Aead as AesGcmAead;
-#[cfg(any(target_os = "windows", test))]
 use aes_gcm::{Aes256Gcm, KeyInit as AesGcmKeyInit, Nonce as AesGcmNonce};
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
-#[cfg(target_os = "macos")]
-use cbc::cipher::block_padding::Pkcs7;
-#[cfg(target_os = "macos")]
-use cbc::cipher::{BlockDecryptMut, KeyIvInit};
-#[cfg(target_os = "macos")]
-use pbkdf2::pbkdf2_hmac;
 use rand::RngCore;
 use regex::Regex;
 use reqwest::header::{HeaderMap, HeaderValue, ACCEPT, AUTHORIZATION, CONTENT_TYPE, USER_AGENT};
 use rusqlite::{params, Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
-#[cfg(target_os = "macos")]
-use sha1::Sha1;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fs::{self, File};
@@ -39,9 +26,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager};
 use url::{form_urlencoded, Url};
-#[cfg(target_os = "windows")]
 use windows::Win32::Foundation::{LocalFree, HLOCAL};
-#[cfg(target_os = "windows")]
 use windows::Win32::Security::Cryptography::{CryptUnprotectData, CRYPT_INTEGER_BLOB};
 
 const ACCOUNTS_INDEX_FILE: &str = "claude_accounts.json";
@@ -62,8 +47,6 @@ const CLAUDE_CODE_GLOBAL_CONFIG_FILE: &str = ".claude.json";
 const CLAUDE_CODE_SETTINGS_FILE: &str = "settings.json";
 const CLAUDE_CODE_SETTINGS_MANAGED_ENV_KEYS_FILE: &str =
     "claude_cli_settings_managed_env_keys.json";
-const CLAUDE_CODE_KEYCHAIN_SERVICE_PREFIX: &str = "Claude Code";
-const CLAUDE_CODE_KEYCHAIN_CREDENTIALS_SUFFIX: &str = "-credentials";
 const CLAUDE_CODE_API_ENV_KEYS: &[&str] = &[
     "ANTHROPIC_API_KEY",
     "ANTHROPIC_AUTH_TOKEN",
@@ -96,7 +79,6 @@ const CLAUDE_DESKTOP_COOKIE_EXPORT_FILE: &str = "claude_desktop_cookie_probe_coo
 const CLAUDE_DESKTOP_LOGIN_PROGRESS_EVENT: &str = "claude:desktop-login-progress";
 const CLAUDE_DESKTOP_ELECTRON_RUNTIME_DIR: &str = "electron_runtime";
 const CLAUDE_DESKTOP_ELECTRON_VERSION: &str = "42.4.0";
-const CLAUDE_DESKTOP_BUNDLE_ID_MACOS: &str = "com.anthropic.claudefordesktop";
 const CLAUDE_DESKTOP_LOGIN_TIMEOUT_SECONDS: i64 = 30 * 60;
 const CLAUDE_DESKTOP_AUTH_EXPORT_WAIT_SECONDS: u64 = 8;
 const CLAUDE_DESKTOP_HIDDEN_PROBE_COOLDOWN_SECONDS: u64 = 10 * 60;
@@ -159,8 +141,6 @@ static UUID_RE: std::sync::LazyLock<Regex> = std::sync::LazyLock::new(|| {
     Regex::new(r"(?i)[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
         .expect("valid uuid regex")
 });
-#[cfg(target_os = "macos")]
-type Aes128CbcDec = cbc::Decryptor<Aes128>;
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct PendingClaudeOAuthState {
@@ -1038,7 +1018,6 @@ pub fn get_default_claude_desktop_user_data_dir() -> Result<PathBuf, String> {
         }
     }
 
-    #[cfg(target_os = "windows")]
     if let Some(profile) = crate::modules::claude_instance::windows_store_desktop_profile_dir() {
         return Ok(profile);
     }
@@ -1049,7 +1028,6 @@ pub fn get_default_claude_desktop_user_data_dir() -> Result<PathBuf, String> {
         return Ok(standard_dir);
     }
 
-    #[cfg(target_os = "windows")]
     {
         if let Some(store_dir) = find_windows_store_claude_desktop_user_data_dir() {
             return Ok(store_dir);
@@ -1070,36 +1048,33 @@ fn candidate_default_claude_desktop_user_data_dirs(exclude_dir: Option<&Path>) -
         if let Ok(default_dir) = get_default_claude_desktop_user_data_dir() {
             raw_candidates.push(default_dir);
         }
-        #[cfg(target_os = "windows")]
+        if let Some(store_profile) =
+            crate::modules::claude_instance::windows_store_desktop_profile_dir()
         {
-            if let Some(store_profile) =
-                crate::modules::claude_instance::windows_store_desktop_profile_dir()
-            {
-                raw_candidates.push(store_profile);
-            }
-            if let Some(data_dir) = dirs::data_dir() {
-                raw_candidates.push(data_dir.join("Claude"));
-            }
-            if let Some(store_dir) = find_windows_store_claude_desktop_user_data_dir() {
-                raw_candidates.push(store_dir);
-            }
-            if let Some(local_data_dir) = dirs::data_local_dir() {
-                let claude_data = local_data_dir.join("Claude-Data");
-                if let Ok(entries) = fs::read_dir(&claude_data) {
-                    let mut store_dirs = entries
-                        .flatten()
-                        .map(|entry| entry.path())
-                        .filter(|path| {
-                            path.is_dir()
-                                && path
-                                    .file_name()
-                                    .and_then(|name| name.to_str())
-                                    .is_some_and(|name| name.starts_with("claude_"))
-                        })
-                        .collect::<Vec<_>>();
-                    store_dirs.sort();
-                    raw_candidates.extend(store_dirs);
-                }
+            raw_candidates.push(store_profile);
+        }
+        if let Some(data_dir) = dirs::data_dir() {
+            raw_candidates.push(data_dir.join("Claude"));
+        }
+        if let Some(store_dir) = find_windows_store_claude_desktop_user_data_dir() {
+            raw_candidates.push(store_dir);
+        }
+        if let Some(local_data_dir) = dirs::data_local_dir() {
+            let claude_data = local_data_dir.join("Claude-Data");
+            if let Ok(entries) = fs::read_dir(&claude_data) {
+                let mut store_dirs = entries
+                    .flatten()
+                    .map(|entry| entry.path())
+                    .filter(|path| {
+                        path.is_dir()
+                            && path
+                                .file_name()
+                                .and_then(|name| name.to_str())
+                                .is_some_and(|name| name.starts_with("claude_"))
+                    })
+                    .collect::<Vec<_>>();
+                store_dirs.sort();
+                raw_candidates.extend(store_dirs);
             }
         }
     }
@@ -1125,7 +1100,6 @@ fn candidate_default_claude_desktop_user_data_dirs(exclude_dir: Option<&Path>) -
             .unwrap_or_else(|_| dir.clone())
             .to_string_lossy()
             .to_string();
-        #[cfg(target_os = "windows")]
         let dedupe_key = dedupe_key.to_ascii_lowercase();
         if seen_keys.insert(dedupe_key) {
             results.push(dir);
@@ -1155,30 +1129,11 @@ fn get_default_claude_desktop_threep_user_data_dir(normal_dir: &Path) -> Result<
         }
     }
 
-    #[cfg(target_os = "windows")]
-    {
-        let _ = normal_dir;
-        let local_data_dir =
-            dirs::data_local_dir().ok_or_else(|| "无法获取系统本地应用数据目录".to_string())?;
-        return Ok(local_data_dir.join(CLAUDE_DESKTOP_THREEP_DIR_NAME));
-    }
+    let _ = normal_dir;
+    let local_data_dir =
+        dirs::data_local_dir().ok_or_else(|| "无法获取系统本地应用数据目录".to_string())?;
+    return Ok(local_data_dir.join(CLAUDE_DESKTOP_THREEP_DIR_NAME));
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        if normal_dir
-            .file_name()
-            .and_then(|value| value.to_str())
-            .map(|name| name.eq_ignore_ascii_case("Claude"))
-            .unwrap_or(false)
-        {
-            if let Some(parent) = normal_dir.parent() {
-                return Ok(parent.join(CLAUDE_DESKTOP_THREEP_DIR_NAME));
-            }
-        }
-
-        let data_dir = dirs::data_dir().ok_or_else(|| "无法获取系统应用数据目录".to_string())?;
-        Ok(data_dir.join(CLAUDE_DESKTOP_THREEP_DIR_NAME))
-    }
 }
 
 fn desktop_gateway_config_paths_from_dirs(
@@ -1255,7 +1210,6 @@ fn validate_desktop_gateway_meta(meta_path: &Path, expected_config_id: &str) -> 
     ))
 }
 
-#[cfg(target_os = "windows")]
 fn find_windows_store_claude_desktop_user_data_dir() -> Option<PathBuf> {
     let packages_dir = dirs::data_local_dir()?.join("Packages");
     let entries = fs::read_dir(packages_dir).ok()?;

@@ -312,7 +312,6 @@ fn ssh_command(server: &SshServer, timeout_secs: u64, options: &[&str]) -> Comma
         server,
         timeout_secs.min(CONNECTION_TIMEOUT_SECS),
     ));
-    #[cfg(target_os = "windows")]
     command.creation_flags(0x0800_0000);
     command
 }

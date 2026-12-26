@@ -692,10 +692,6 @@ async fn codex_local_access_activate_internal(
 
     if launch_after_switch {
         let launch_started = Instant::now();
-        #[cfg(target_os = "macos")]
-        if launch_target.is_default && process::is_codex_running() {
-            logger::log_info("检测到 Codex 正在运行，将按默认实例 PID 逻辑重启");
-        }
         // 默认与非默认目标均继续进入 `codex_start_instance_internal`，使用与账号总览、
         // 多开实例一致的 profile 准备和客户端启动事务。
         let launch_error = match if launch_target.is_default {

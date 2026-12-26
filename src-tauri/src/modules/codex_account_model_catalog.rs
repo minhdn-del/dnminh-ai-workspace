@@ -12,7 +12,6 @@ pub fn get_codex_home() -> PathBuf {
         }
     }
     if let Some(from_env) = resolve_codex_home_from_env() {
-        #[cfg(any(target_os = "macos", target_os = "windows"))]
         if crate::modules::codex_instance::is_inherited_managed_codex_home(&from_env) {
             // A shell opened by a managed Codex instance inherits its profile.
             // That profile is not the default client's credential directory.
@@ -2846,26 +2845,9 @@ fn write_api_provider_to_config_toml_with_options(
             }
             let _ = doc.remove(CODEX_CONFIG_MODEL_PROVIDER_KEY);
             remove_managed_api_key_model_providers_from_doc(&mut doc);
-            #[cfg(target_os = "windows")]
-            {
-                write_windows_builtin_openai_provider_to_doc(&mut doc, normalized.as_deref())?;
-                if let Some(provider_id) = preserved_user_model_provider.as_deref() {
-                    doc[CODEX_CONFIG_MODEL_PROVIDER_KEY] = value(provider_id);
-                }
-            }
-            #[cfg(not(target_os = "windows"))]
-            {
-                if let Some(provider_id) = preserved_user_model_provider.as_deref() {
-                    doc[CODEX_CONFIG_MODEL_PROVIDER_KEY] = value(provider_id);
-                }
-                match normalized.as_deref() {
-                    Some(base_url) => {
-                        doc[CODEX_CONFIG_OPENAI_BASE_URL_KEY] = value(base_url);
-                    }
-                    None => {
-                        let _ = doc.remove(CODEX_CONFIG_OPENAI_BASE_URL_KEY);
-                    }
-                }
+            write_windows_builtin_openai_provider_to_doc(&mut doc, normalized.as_deref())?;
+            if let Some(provider_id) = preserved_user_model_provider.as_deref() {
+                doc[CODEX_CONFIG_MODEL_PROVIDER_KEY] = value(provider_id);
             }
         }
         CodexApiProviderMode::Custom => {
@@ -3549,7 +3531,6 @@ fn remove_managed_api_key_model_providers_from_doc(doc: &mut Document) {
     }
 }
 
-#[cfg(target_os = "windows")]
 fn write_windows_builtin_openai_provider_to_doc(
     doc: &mut Document,
     base_url: Option<&str>,

@@ -48,18 +48,6 @@ fn build_codex_app_launch_args(extra_args: &[String]) -> Vec<String> {
         .collect()
 }
 
-fn build_codex_default_launch_args(extra_args: &[String]) -> Vec<String> {
-    #[cfg(target_os = "windows")]
-    {
-        build_codex_windows_profile_args(extra_args, None)
-    }
-    #[cfg(not(target_os = "windows"))]
-    {
-        build_codex_app_launch_args(extra_args)
-    }
-}
-
-#[cfg(any(test, target_os = "windows"))]
 fn prepare_codex_windows_default_command(
     cmd: &mut Command,
     extra_args: &[String],
@@ -78,7 +66,6 @@ fn prepare_codex_windows_default_command(
         .args(build_codex_windows_profile_args(extra_args, None));
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn codex_default_home_env_override(home: &Path, standard_home: Option<&Path>) -> Option<String> {
     let home = home.to_string_lossy();
     let normalized = |path: &str| {
@@ -96,7 +83,6 @@ fn codex_default_home_env_override(home: &Path, standard_home: Option<&Path>) ->
     }
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn resolve_codex_default_launch_home(prepared_home: Option<&Path>) -> Result<PathBuf, String> {
     let home = prepared_home
         .map(Path::to_path_buf)
@@ -111,7 +97,6 @@ fn resolve_codex_default_launch_home(prepared_home: Option<&Path>) -> Result<Pat
     }
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn is_codex_windows_default_process_dir(
     dir: Option<&str>,
     default_app_dirs: &HashSet<String>,
@@ -125,7 +110,6 @@ fn is_codex_windows_default_process_dir(
     }
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn filter_codex_windows_default_process_entries(
     entries: &[(u32, Option<String>)],
     default_app_dirs: &HashSet<String>,
@@ -137,7 +121,6 @@ fn filter_codex_windows_default_process_entries(
         .collect()
 }
 
-#[cfg(target_os = "windows")]
 fn collect_codex_windows_default_process_entries(
     expected_exe_path: &str,
     default_app_dirs: &HashSet<String>,
@@ -151,7 +134,6 @@ fn collect_codex_windows_default_process_entries(
     filter_codex_windows_default_process_entries(&entries, default_app_dirs)
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn next_codex_default_start_candidate(
     current_default_pids: &[u32],
     before_default_pids: &HashSet<u32>,
@@ -180,7 +162,6 @@ fn next_codex_default_start_candidate(
     }
 }
 
-#[cfg(target_os = "windows")]
 fn wait_for_codex_default_start_pid(
     expected_exe_path: &str,
     before_default_pids: &HashSet<u32>,
@@ -279,93 +260,13 @@ fn start_codex_default_internal(
     launch_proxy: &CodexLaunchProxy,
     prepared_home: Option<&Path>,
 ) -> Result<u32, String> {
-    #[cfg(not(target_os = "windows"))]
-    let _ = (fast_after_close, prepared_home);
+    return start_windows_codex_default(
+        extra_args,
+        fast_after_close,
+        launch_proxy,
+        prepared_home,
+    );
 
-    #[cfg(target_os = "macos")]
-    {
-        let app_root = resolve_codex_launch_path()
-            .ok()
-            .and_then(|p| resolve_macos_app_root_from_launch_path(&p))
-            .or_else(|| resolve_macos_app_root_from_config("codex"));
-        let app_root = app_root.ok_or_else(|| app_path_missing_error("codex"))?;
-
-        let args = build_codex_default_launch_args(extra_args);
-
-        // 使用 open -n -a 启动默认实例，避免复用已运行的其他 Codex 实例。
-        let open_pid = spawn_open_app_with_options_and_env_and_egress(
-            &app_root,
-            &args,
-            true,
-            &[],
-            Some(launch_proxy),
-        )
-        .map_err(|e| format!("启动 Codex 失败: {}", e))?;
-        crate::modules::logger::log_info("Codex 默认实例启动命令已发送（open -n -a）");
-        let probe_started = Instant::now();
-        let timeout = Duration::from_secs(6);
-        while probe_started.elapsed() < timeout {
-            if let Some(resolved_pid) = resolve_codex_pid(None, None) {
-                return Ok(resolved_pid);
-            }
-            thread::sleep(Duration::from_millis(200));
-        }
-        crate::modules::logger::log_warn(&format!(
-            "[Codex Start] 启动后 6s 内未匹配到默认实例真实 PID，open launcher pid={} 不会写入实例状态",
-            open_pid
-        ));
-        return Err(format!(
-            "Codex 默认实例启动超时，未找到真实主进程（open launcher pid={}）",
-            open_pid
-        ));
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        return start_windows_codex_default(
-            extra_args,
-            fast_after_close,
-            launch_proxy,
-            prepared_home,
-        );
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let launch_path = resolve_codex_launch_path()?;
-        let mut command = Command::new(&launch_path);
-        apply_effective_proxy_env_to_command(&mut command, launch_proxy);
-        sanitize_linux_gui_launch_env(&mut command);
-        for arg in build_codex_default_launch_args(extra_args) {
-            command.arg(arg);
-        }
-        if should_detach_child() {
-            command
-                .stdin(Stdio::null())
-                .stdout(Stdio::null())
-                .stderr(Stdio::null());
-        }
-        let spawned_pid = spawn_detached_unix(&mut command)
-            .map_err(|error| format!("启动 Codex 失败: {}", error))?;
-        let probe_started = Instant::now();
-        while probe_started.elapsed() < Duration::from_secs(10) {
-            if let Some(pid) = resolve_codex_pid(None, None) {
-                return Ok(pid);
-            }
-            thread::sleep(Duration::from_millis(200));
-        }
-        if is_pid_running(spawned_pid) {
-            return Ok(spawned_pid);
-        }
-        return Err("Codex Linux 默认实例启动超时，未找到真实主进程".to_string());
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    {
-        let _ = extra_args;
-        let _ = launch_proxy;
-        Err("当前系统不支持 Codex 桌面应用启动".to_string())
-    }
 }
 
 /// 关闭 Codex 默认实例。默认实例没有 CODEX_HOME 环境变量时按默认 ~/.codex 处理。
@@ -373,105 +274,96 @@ pub fn close_codex_default_fast_by_pid(
     last_pid: Option<u32>,
     timeout_secs: u64,
 ) -> Result<bool, String> {
-    #[cfg(target_os = "windows")]
-    {
-        let Some(pid) = last_pid.filter(|pid| *pid != 0 && is_pid_running(*pid)) else {
-            return Ok(false);
-        };
-        let launch_path = match resolve_codex_launch_path() {
-            Ok(path) => path,
-            Err(err) => {
-                crate::modules::logger::log_warn(&format!(
-                    "[Codex Close] fast default close skipped, launch path unavailable: {}",
-                    err
-                ));
-                return Ok(false);
-            }
-        };
-        let default_home = crate::modules::codex_account::get_codex_home()
-            .to_string_lossy()
-            .to_string();
-        let default_app_dirs = get_default_codex_windows_app_user_data_dirs(default_home.as_str());
-        let fast_entries = collect_codex_windows_default_process_entries(
-            launch_path.to_string_lossy().as_ref(),
-            &default_app_dirs,
-            true,
-        );
-        if !fast_entries.iter().any(|(candidate, _)| *candidate == pid) {
-            let fast_pids = fast_entries
-                .iter()
-                .map(|(candidate, _)| *candidate)
-                .collect::<Vec<u32>>();
+    let Some(pid) = last_pid.filter(|pid| *pid != 0 && is_pid_running(*pid)) else {
+        return Ok(false);
+    };
+    let launch_path = match resolve_codex_launch_path() {
+        Ok(path) => path,
+        Err(err) => {
             crate::modules::logger::log_warn(&format!(
-                "[Codex Close] fast default close skipped, last_pid={} is not a default instance; matches={}",
-                pid,
-                summarize_pid_list_for_log(&fast_pids)
+                "[Codex Close] fast default close skipped, launch path unavailable: {}",
+                err
             ));
             return Ok(false);
         }
-        if fast_entries.len() > 1 {
-            let fast_pids = fast_entries
-                .iter()
-                .map(|(candidate, _)| *candidate)
-                .collect::<Vec<u32>>();
-            crate::modules::logger::log_warn(&format!(
-                "[Codex Close] fast default close skipped because multiple default instances are running: {}",
-                summarize_pid_list_for_log(&fast_pids)
-            ));
-            return Ok(false);
-        }
-
-        crate::modules::logger::log_info(&format!(
-            "[Codex Close] fast default close by last_pid={}",
-            pid
+    };
+    let default_home = crate::modules::codex_account::get_codex_home()
+        .to_string_lossy()
+        .to_string();
+    let default_app_dirs = get_default_codex_windows_app_user_data_dirs(default_home.as_str());
+    let fast_entries = collect_codex_windows_default_process_entries(
+        launch_path.to_string_lossy().as_ref(),
+        &default_app_dirs,
+        true,
+    );
+    if !fast_entries.iter().any(|(candidate, _)| *candidate == pid) {
+        let fast_pids = fast_entries
+            .iter()
+            .map(|(candidate, _)| *candidate)
+            .collect::<Vec<u32>>();
+        crate::modules::logger::log_warn(&format!(
+            "[Codex Close] fast default close skipped, last_pid={} is not a default instance; matches={}",
+            pid,
+            summarize_pid_list_for_log(&fast_pids)
         ));
-        if request_codex_graceful_close(pid) {
-            let graceful_wait_secs = timeout_secs.min(2).max(1);
-            if wait_pids_exit(&[pid], graceful_wait_secs) {
-                crate::modules::logger::log_info(&format!(
-                    "[Codex Close] fast graceful close finished, pid={}",
-                    pid
-                ));
-                return Ok(true);
-            }
-        } else {
-            crate::modules::logger::log_warn(
-                "[Codex Close] fast graceful taskkill failed, force close last_pid directly",
-            );
-        }
+        return Ok(false);
+    }
+    if fast_entries.len() > 1 {
+        let fast_pids = fast_entries
+            .iter()
+            .map(|(candidate, _)| *candidate)
+            .collect::<Vec<u32>>();
+        crate::modules::logger::log_warn(&format!(
+            "[Codex Close] fast default close skipped because multiple default instances are running: {}",
+            summarize_pid_list_for_log(&fast_pids)
+        ));
+        return Ok(false);
+    }
 
-        let remaining = collect_running_pids(&[pid]);
-        if !remaining.is_empty() {
-            close_windows_codex_main_pids(&remaining, timeout_secs)?;
+    crate::modules::logger::log_info(&format!(
+        "[Codex Close] fast default close by last_pid={}",
+        pid
+    ));
+    if request_codex_graceful_close(pid) {
+        let graceful_wait_secs = timeout_secs.min(2).max(1);
+        if wait_pids_exit(&[pid], graceful_wait_secs) {
+            crate::modules::logger::log_info(&format!(
+                "[Codex Close] fast graceful close finished, pid={}",
+                pid
+            ));
+            return Ok(true);
         }
-        if is_pid_running(pid) {
-            return Err(
-                "failed to close default ChatGPT instance; please close it manually and retry"
-                    .to_string(),
-            );
-        }
-        let default_pids_after_fast_close = collect_codex_windows_default_process_entries(
-            launch_path.to_string_lossy().as_ref(),
-            &default_app_dirs,
-            true,
+    } else {
+        crate::modules::logger::log_warn(
+            "[Codex Close] fast graceful taskkill failed, force close last_pid directly",
         );
-        if !default_pids_after_fast_close.is_empty() {
-            crate::modules::logger::log_warn(
-                "[Codex Close] fast default close incomplete, fallback to full default close",
-            );
-            return Ok(false);
-        }
-        Ok(true)
     }
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (last_pid, timeout_secs);
-        Ok(false)
+    let remaining = collect_running_pids(&[pid]);
+    if !remaining.is_empty() {
+        close_windows_codex_main_pids(&remaining, timeout_secs)?;
     }
+    if is_pid_running(pid) {
+        return Err(
+            "failed to close default ChatGPT instance; please close it manually and retry"
+                .to_string(),
+        );
+    }
+    let default_pids_after_fast_close = collect_codex_windows_default_process_entries(
+        launch_path.to_string_lossy().as_ref(),
+        &default_app_dirs,
+        true,
+    );
+    if !default_pids_after_fast_close.is_empty() {
+        crate::modules::logger::log_warn(
+            "[Codex Close] fast default close incomplete, fallback to full default close",
+        );
+        return Ok(false);
+    }
+    Ok(true)
+
 }
 
-#[cfg(target_os = "windows")]
 fn close_windows_codex_default_pids(pids: &[u32], timeout_secs: u64) -> Result<(), String> {
     let mut targets = pids
         .iter()
@@ -532,7 +424,6 @@ fn close_windows_codex_default_pids(pids: &[u32], timeout_secs: u64) -> Result<(
     Ok(())
 }
 
-#[cfg(target_os = "windows")]
 fn codex_windows_last_pid_is_stale(pid: u32) -> bool {
     // last_pid 是历史提示，不是进程身份；Windows 可以把退出后的 PID 分配给其他程序。
     // 在探测未命中后重新读取该 PID，同时覆盖探测期间退出的竞态。
@@ -557,7 +448,6 @@ fn codex_windows_last_pid_is_stale(pid: u32) -> bool {
 }
 
 /// 仅放行明确已退出或不属于 ChatGPT 的旧 PID；路径/命令行不可读不等于进程已退出。
-#[cfg(any(test, target_os = "windows"))]
 fn codex_windows_process_snapshot_is_stale(process: Option<(&str, Option<&str>)>) -> bool {
     let Some((name, exe)) = process else {
         return true;
@@ -570,7 +460,6 @@ fn codex_windows_process_snapshot_is_stale(process: Option<(&str, Option<&str>)>
     !identity.is_empty() && !identity.eq_ignore_ascii_case("chatgpt.exe")
 }
 
-#[cfg(target_os = "windows")]
 fn codex_default_windows_close_targets(
     launch_path: &Path,
 ) -> Result<(Vec<u32>, HashSet<String>), String> {
@@ -644,7 +533,6 @@ fn codex_default_windows_close_targets(
     Ok((pids, default_app_dirs))
 }
 
-#[cfg(target_os = "windows")]
 fn close_codex_default_windows(timeout_secs: u64) -> Result<(), String> {
     let Some(launch_path) = codex_close_path_or_confirmed_idle(
         resolve_codex_launch_path(),
@@ -696,63 +584,16 @@ fn close_codex_default_windows(timeout_secs: u64) -> Result<(), String> {
 }
 
 pub fn close_codex_default(timeout_secs: u64) -> Result<(), String> {
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    {
-        let default_home = crate::modules::codex_account::get_codex_home()
-            .to_string_lossy()
-            .to_string();
-        return close_codex_instances(&[default_home], timeout_secs);
-    }
+    return close_codex_default_windows(timeout_secs);
 
-    #[cfg(target_os = "windows")]
-    {
-        return close_codex_default_windows(timeout_secs);
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    {
-        let _ = timeout_secs;
-        Err("当前系统不支持 Codex 桌面应用关闭".to_string())
-    }
 }
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
 fn request_codex_graceful_close(pid: u32) -> bool {
     request_desktop_graceful_close(pid, "Codex Close")
 }
 
-#[cfg(target_os = "windows")]
 fn close_windows_codex_main_pids(pids: &[u32], timeout_secs: u64) -> Result<(), String> {
     close_pids_with_signal(pids, timeout_secs, |pid| send_close_signal_with_tree(pid, false))
-}
-
-#[cfg(target_os = "linux")]
-fn request_codex_graceful_close(pid: u32) -> bool {
-    if pid == 0 || !is_pid_running(pid) {
-        return true;
-    }
-    match Command::new("kill")
-        .args(["-TERM", &pid.to_string()])
-        .output()
-    {
-        Ok(output) if output.status.success() => true,
-        Ok(output) => {
-            crate::modules::logger::log_warn(&format!(
-                "[Codex Close] Linux SIGTERM failed pid={} status={} stderr={}",
-                pid,
-                output.status,
-                String::from_utf8_lossy(&output.stderr).trim()
-            ));
-            false
-        }
-        Err(error) => {
-            crate::modules::logger::log_warn(&format!(
-                "[Codex Close] Linux SIGTERM error pid={} error={}",
-                pid, error
-            ));
-            false
-        }
-    }
 }
 
 /// 重启 Codex 默认实例，让官方 App 重新读取磁盘上的全局状态。
@@ -762,335 +603,183 @@ pub fn restart_codex_default(extra_args: &[String], timeout_secs: u64) -> Result
     start_codex_default(extra_args)
 }
 
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-fn codex_unix_close_targets(target_homes: &HashSet<String>) -> Vec<u32> {
+pub(crate) fn default_codex_desktop_pids() -> Result<Vec<u32>, String> {
+    let path = codex_close_path_or_confirmed_idle(
+        resolve_codex_launch_path(),
+        confirm_no_codex_windows_runtime,
+    )?;
+    match path {
+        Some(path) => codex_default_windows_close_targets(&path).map(|(pids, _)| pids),
+        None => Ok(Vec::new()),
+    }
+
+}
+
+/// 关闭受管 Codex 实例（按 CODEX_HOME 匹配，包含默认实例目录）
+pub fn close_codex_instances(codex_homes: &[String], timeout_secs: u64) -> Result<(), String> {
+    crate::modules::logger::log_info("正在关闭受管 Codex 实例...");
+
     let default_home = normalize_path_for_compare(
         &crate::modules::codex_account::get_codex_home()
             .to_string_lossy()
             .to_string(),
     );
-    let entries = collect_codex_process_entries();
+    let mut target_app_dirs: HashSet<String> = HashSet::new();
+    let mut includes_default = false;
+
+    for home in codex_homes {
+        let normalized_home = normalize_path_for_compare(home);
+        if normalized_home.is_empty() {
+            continue;
+        }
+        if normalized_home == default_home {
+            includes_default = true;
+            continue;
+        }
+        if let Some(app_dir) = get_managed_codex_windows_app_user_data_dir(home) {
+            let normalized_app_dir = normalize_path_for_compare(&app_dir);
+            if !normalized_app_dir.is_empty() {
+                target_app_dirs.insert(normalized_app_dir);
+            }
+        }
+    }
+
+    if target_app_dirs.is_empty() && !includes_default {
+        crate::modules::logger::log_info("未提供可关闭的 Codex 实例目录");
+        return Ok(());
+    }
+
+    let current_default_app_dirs = if includes_default {
+        get_default_codex_windows_app_user_data_dirs(
+            crate::modules::codex_account::get_codex_home()
+                .to_string_lossy()
+                .as_ref(),
+        )
+    } else {
+        HashSet::new()
+    };
+
+    let matches_target = |dir: Option<&String>,
+                          target_app_dirs: &HashSet<String>,
+                          includes_default: bool| {
+        match dir {
+            Some(value) => {
+                let normalized = normalize_path_for_compare(value);
+                !normalized.is_empty()
+                    && (target_app_dirs.contains(&normalized)
+                        || (includes_default && current_default_app_dirs.contains(&normalized)))
+            }
+            None => includes_default,
+        }
+    };
+
+    let entries = try_collect_codex_process_entries_complete()?;
     let mut pids: Vec<u32> = entries
         .iter()
-        .filter_map(|(pid, home)| {
-            let resolved_home = home
-                .as_ref()
-                .map(|value| normalize_path_for_compare(value))
-                .filter(|value| !value.is_empty())
-                .unwrap_or_else(|| default_home.clone());
-            if !resolved_home.is_empty() && target_homes.contains(&resolved_home) {
-                Some(*pid)
-            } else {
-                None
-            }
+        .filter_map(|(pid, dir)| {
+            matches_target(dir.as_ref(), &target_app_dirs, includes_default).then_some(*pid)
         })
         .collect();
     pids.sort();
     pids.dedup();
-    pids
-}
-
-pub(crate) fn default_codex_desktop_pids() -> Result<Vec<u32>, String> {
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    {
-        let home = crate::modules::codex_account::get_codex_home();
-        let home = normalize_path_for_compare(&home.to_string_lossy());
-        Ok(codex_unix_close_targets(&HashSet::from([home])))
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let path = codex_close_path_or_confirmed_idle(
-            resolve_codex_launch_path(),
-            confirm_no_codex_windows_runtime,
-        )?;
-        match path {
-            Some(path) => codex_default_windows_close_targets(&path).map(|(pids, _)| pids),
-            None => Ok(Vec::new()),
-        }
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
-    Err("当前系统不支持 Codex 桌面应用进程识别".to_string())
-}
-
-/// 关闭受管 Codex 实例（按 CODEX_HOME 匹配，包含默认实例目录）
-pub fn close_codex_instances(codex_homes: &[String], timeout_secs: u64) -> Result<(), String> {
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    {
-        crate::modules::logger::log_info("正在关闭受管 Codex 实例...");
-
-        let target_homes: HashSet<String> = codex_homes
-            .iter()
-            .map(|value| normalize_path_for_compare(value))
-            .filter(|value| !value.is_empty())
-            .collect();
-        if target_homes.is_empty() {
-            crate::modules::logger::log_info("未提供可关闭的 Codex 实例目录");
-            return Ok(());
-        }
-
-        let pids = codex_unix_close_targets(&target_homes);
-        if pids.is_empty() {
-            crate::modules::logger::log_info("受管 Codex 实例未在运行，无需关闭");
-            return Ok(());
-        }
-        // Capture direct stdio app-server descendants before Electron exits. Once the main
-        // process is gone they can be re-parented, and an in-flight OAuth refresh could otherwise
-        // write the old token tuple after the account switch commits the new credentials.
-        let direct_app_server_pids = collect_codex_direct_app_server_pids_for_roots(&pids)?;
-        if !direct_app_server_pids.is_empty() {
-            crate::modules::logger::log_info(&format!(
-                "[Codex Close] captured direct app-server pids={}",
-                summarize_pid_list_for_log(&direct_app_server_pids)
-            ));
-        }
-
-        crate::modules::logger::log_info(&format!(
-            "准备关闭 {} 个受管 Codex 主进程...",
-            pids.len()
-        ));
-        let graceful_pids: Vec<u32> = pids
-            .iter()
-            .copied()
-            .filter(|pid| request_codex_graceful_close(*pid))
-            .collect();
-        if !graceful_pids.is_empty() {
-            let graceful_wait_secs = timeout_secs.min(2).max(1);
-            if wait_pids_exit(&graceful_pids, graceful_wait_secs) {
-                let remaining = collect_running_pids(&pids);
-                if remaining.is_empty() {
-                    close_captured_codex_direct_app_servers(&direct_app_server_pids, timeout_secs)?;
-                    crate::modules::logger::log_info(&format!(
-                        "[Codex Close] graceful close finished, targets={}",
-                        summarize_pid_list_for_log(&pids)
-                    ));
-                    return Ok(());
-                }
-            }
-        } else {
-            crate::modules::logger::log_warn(
-                "[Codex Close] graceful close request failed for all targets, skip grace wait",
-            );
-        }
-        let remaining = collect_running_pids(&pids);
-        if !remaining.is_empty() {
-            crate::modules::logger::log_warn(&format!(
-                "[Codex Close] graceful close incomplete, fallback close_pids for remaining={}",
-                summarize_pid_list_for_log(&remaining)
-            ));
-            if let Err(err) = close_pids(&remaining, timeout_secs) {
-                crate::modules::logger::log_warn(&format!(
-                    "[Codex Close] fallback close_pids failed: {}",
-                    err
-                ));
-            }
-            let after_force_remaining = collect_running_pids(&remaining);
-            if !after_force_remaining.is_empty() {
-                return Err(
-                    "failed to close managed Codex instance process; please close it manually and retry"
-                        .to_string(),
-                );
-            }
-        }
-        close_captured_codex_direct_app_servers(&direct_app_server_pids, timeout_secs)?;
-
-        let still_running = !collect_running_pids(&pids).is_empty();
-        if still_running {
-            return Err("无法关闭受管 Codex 实例进程，请手动关闭后重试".to_string());
-        }
+    if pids.is_empty() {
+        crate::modules::logger::log_info("受管 Codex 实例未在运行，无需关闭");
         return Ok(());
     }
 
-    #[cfg(target_os = "windows")]
-    {
-        crate::modules::logger::log_info("正在关闭受管 Codex 实例...");
-
-        let default_home = normalize_path_for_compare(
-            &crate::modules::codex_account::get_codex_home()
-                .to_string_lossy()
-                .to_string(),
+    crate::modules::logger::log_info(&format!(
+        "准备关闭 {} 个受管 Codex 主进程...",
+        pids.len()
+    ));
+    let graceful_pids: Vec<u32> = pids
+        .iter()
+        .copied()
+        .filter(|pid| request_codex_graceful_close(*pid))
+        .collect();
+    if graceful_pids.is_empty() {
+        crate::modules::logger::log_warn(
+            "[Codex Close] graceful taskkill failed for all targets, skip grace wait and force close directly",
         );
-        let mut target_app_dirs: HashSet<String> = HashSet::new();
-        let mut includes_default = false;
-
-        for home in codex_homes {
-            let normalized_home = normalize_path_for_compare(home);
-            if normalized_home.is_empty() {
-                continue;
-            }
-            if normalized_home == default_home {
-                includes_default = true;
-                continue;
-            }
-            if let Some(app_dir) = get_managed_codex_windows_app_user_data_dir(home) {
-                let normalized_app_dir = normalize_path_for_compare(&app_dir);
-                if !normalized_app_dir.is_empty() {
-                    target_app_dirs.insert(normalized_app_dir);
-                }
-            }
-        }
-
-        if target_app_dirs.is_empty() && !includes_default {
-            crate::modules::logger::log_info("未提供可关闭的 Codex 实例目录");
-            return Ok(());
-        }
-
-        let current_default_app_dirs = if includes_default {
-            get_default_codex_windows_app_user_data_dirs(
-                crate::modules::codex_account::get_codex_home()
-                    .to_string_lossy()
-                    .as_ref(),
-            )
-        } else {
-            HashSet::new()
-        };
-
-        let matches_target = |dir: Option<&String>,
-                              target_app_dirs: &HashSet<String>,
-                              includes_default: bool| {
-            match dir {
-                Some(value) => {
-                    let normalized = normalize_path_for_compare(value);
-                    !normalized.is_empty()
-                        && (target_app_dirs.contains(&normalized)
-                            || (includes_default && current_default_app_dirs.contains(&normalized)))
-                }
-                None => includes_default,
-            }
-        };
-
-        let entries = try_collect_codex_process_entries_complete()?;
-        let mut pids: Vec<u32> = entries
-            .iter()
-            .filter_map(|(pid, dir)| {
-                matches_target(dir.as_ref(), &target_app_dirs, includes_default).then_some(*pid)
-            })
-            .collect();
-        pids.sort();
-        pids.dedup();
-        if pids.is_empty() {
-            crate::modules::logger::log_info("受管 Codex 实例未在运行，无需关闭");
-            return Ok(());
-        }
-
-        crate::modules::logger::log_info(&format!(
-            "准备关闭 {} 个受管 Codex 主进程...",
-            pids.len()
-        ));
-        let graceful_pids: Vec<u32> = pids
-            .iter()
-            .copied()
-            .filter(|pid| request_codex_graceful_close(*pid))
-            .collect();
-        if graceful_pids.is_empty() {
-            crate::modules::logger::log_warn(
-                "[Codex Close] graceful taskkill failed for all targets, skip grace wait and force close directly",
-            );
-        } else {
-            let graceful_wait_secs = timeout_secs.min(8).max(1);
-            if wait_pids_exit(&graceful_pids, graceful_wait_secs) {
-                let remaining = collect_running_pids(&pids);
-                if remaining.is_empty() {
-                    crate::modules::logger::log_info(&format!(
-                        "[Codex Close] graceful close finished, targets={}",
-                        summarize_pid_list_for_log(&pids)
-                    ));
-                    return Ok(());
-                }
-            }
-        }
-        let remaining = collect_running_pids(&pids);
-        if !remaining.is_empty() {
-            crate::modules::logger::log_warn(&format!(
-                "[Codex Close] graceful close incomplete, retry force close for remaining pids={}",
-                summarize_pid_list_for_log(&remaining)
-            ));
-            let force_close_error = close_windows_codex_main_pids(&remaining, timeout_secs).err();
-            if let Some(err) = force_close_error.as_deref() {
-                crate::modules::logger::log_warn(&format!(
-                    "[Codex Close] force close_pids failed: {}",
-                    err
-                ));
-            }
-            let after_force_remaining = collect_running_pids(&remaining);
-            if !after_force_remaining.is_empty() {
-                return Err(force_close_error.unwrap_or_else(|| {
-                    crate::modules::windows_operation::format_error(
-                        "stop_process",
-                        "无法关闭受管 Codex 实例进程",
-                        "目标进程在等待超时后仍在运行",
-                        None,
-                        &after_force_remaining,
-                        true,
-                        true,
-                        true,
-                    )
-                }));
-            }
-        }
-        if includes_default
-            && std::env::var("COCKPIT_CODEX_CLOSE_RESOURCE_CLEANUP")
-                .ok()
-                .as_deref()
-                == Some("1")
-        {
-            let resource_pids = collect_codex_windows_resource_process_pids();
-            if !resource_pids.is_empty() {
-                crate::modules::logger::log_info(&format!(
-                    "[Codex Close] closing bundled resource codex processes for default instance: {}",
-                    summarize_pid_list_for_log(&resource_pids)
-                ));
-                let _ = close_pids(&resource_pids, timeout_secs.min(5).max(1));
-            }
-        }
-
-        let still_running = !collect_running_pids(&pids).is_empty();
-        if still_running {
+    } else {
+        let graceful_wait_secs = timeout_secs.min(8).max(1);
+        if wait_pids_exit(&graceful_pids, graceful_wait_secs) {
             let remaining = collect_running_pids(&pids);
-            return Err(crate::modules::windows_operation::format_error(
-                "stop_process",
-                "无法关闭受管 Codex 实例进程",
-                "目标进程在等待超时后仍在运行",
-                None,
-                &remaining,
-                true,
-                true,
-                true,
+            if remaining.is_empty() {
+                crate::modules::logger::log_info(&format!(
+                    "[Codex Close] graceful close finished, targets={}",
+                    summarize_pid_list_for_log(&pids)
+                ));
+                return Ok(());
+            }
+        }
+    }
+    let remaining = collect_running_pids(&pids);
+    if !remaining.is_empty() {
+        crate::modules::logger::log_warn(&format!(
+            "[Codex Close] graceful close incomplete, retry force close for remaining pids={}",
+            summarize_pid_list_for_log(&remaining)
+        ));
+        let force_close_error = close_windows_codex_main_pids(&remaining, timeout_secs).err();
+        if let Some(err) = force_close_error.as_deref() {
+            crate::modules::logger::log_warn(&format!(
+                "[Codex Close] force close_pids failed: {}",
+                err
             ));
         }
-        Ok(())
+        let after_force_remaining = collect_running_pids(&remaining);
+        if !after_force_remaining.is_empty() {
+            return Err(force_close_error.unwrap_or_else(|| {
+                crate::modules::windows_operation::format_error(
+                    "stop_process",
+                    "无法关闭受管 Codex 实例进程",
+                    "目标进程在等待超时后仍在运行",
+                    None,
+                    &after_force_remaining,
+                    true,
+                    true,
+                    true,
+                )
+            }));
+        }
+    }
+    if includes_default
+        && std::env::var("COCKPIT_CODEX_CLOSE_RESOURCE_CLEANUP")
+            .ok()
+            .as_deref()
+            == Some("1")
+    {
+        let resource_pids = collect_codex_windows_resource_process_pids();
+        if !resource_pids.is_empty() {
+            crate::modules::logger::log_info(&format!(
+                "[Codex Close] closing bundled resource codex processes for default instance: {}",
+                summarize_pid_list_for_log(&resource_pids)
+            ));
+            let _ = close_pids(&resource_pids, timeout_secs.min(5).max(1));
+        }
     }
 
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    {
-        let _ = (codex_homes, timeout_secs);
-        Err("当前系统不支持 Codex 应用多开".to_string())
+    let still_running = !collect_running_pids(&pids).is_empty();
+    if still_running {
+        let remaining = collect_running_pids(&pids);
+        return Err(crate::modules::windows_operation::format_error(
+            "stop_process",
+            "无法关闭受管 Codex 实例进程",
+            "目标进程在等待超时后仍在运行",
+            None,
+            &remaining,
+            true,
+            true,
+            true,
+        ));
     }
+    Ok(())
+
 }
 
 pub fn find_pids_by_port(port: u16) -> Result<Vec<u32>, String> {
     let current_pid = std::process::id();
     let mut pids = HashSet::new();
 
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    {
-        let output = Command::new("lsof")
-            .args(["-nP", &format!("-iTCP:{}", port), "-sTCP:LISTEN", "-t"])
-            .output()
-            .map_err(|e| format!("执行 lsof 失败: {}", e))?;
-
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        for line in stdout.lines() {
-            if let Ok(pid) = line.trim().parse::<u32>() {
-                if pid != current_pid {
-                    pids.insert(pid);
-                }
-            }
-        }
-    }
-
-    #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         let output = Command::new("netstat")
@@ -1137,64 +826,28 @@ pub fn is_port_in_use(port: u16) -> Result<bool, String> {
 }
 
 fn process_command_line_for_pid(pid: u32) -> Result<String, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let output = Command::new("ps")
-            .args(["-p", &pid.to_string(), "-o", "command="])
-            .output()
-            .map_err(|error| format!("读取 pid {} 命令行失败: {}", pid, error))?;
-        if !output.status.success() {
-            return Err(format!("读取 pid {} 命令行失败: {}", pid, output.status));
-        }
-        let command_line = String::from_utf8_lossy(&output.stdout).trim().to_string();
-        if command_line.is_empty() {
-            return Err(format!("pid {} 命令行为空", pid));
-        }
-        return Ok(command_line);
+    let mut system = System::new();
+    system.refresh_processes_specifics(
+        sysinfo::ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing()
+            .with_exe(UpdateKind::Always)
+            .with_cmd(UpdateKind::Always),
+    );
+    let process = system
+        .process(Pid::from(pid as usize))
+        .ok_or_else(|| format!("pid {} 已退出", pid))?;
+    let command_line = process
+        .cmd()
+        .iter()
+        .map(|value| value.to_string_lossy())
+        .collect::<Vec<_>>()
+        .join(" ");
+    if command_line.trim().is_empty() {
+        return Err(format!("pid {} 命令行为空", pid));
     }
+    return Ok(command_line);
 
-    #[cfg(target_os = "linux")]
-    {
-        let raw = std::fs::read(format!("/proc/{}/cmdline", pid))
-            .map_err(|error| format!("读取 pid {} 命令行失败: {}", pid, error))?;
-        let command_line = String::from_utf8_lossy(&raw).replace('\0', " ");
-        let command_line = command_line.trim().to_string();
-        if command_line.is_empty() {
-            return Err(format!("pid {} 命令行为空", pid));
-        }
-        return Ok(command_line);
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let mut system = System::new();
-        system.refresh_processes_specifics(
-            sysinfo::ProcessesToUpdate::All,
-            true,
-            ProcessRefreshKind::nothing()
-                .with_exe(UpdateKind::Always)
-                .with_cmd(UpdateKind::Always),
-        );
-        let process = system
-            .process(Pid::from(pid as usize))
-            .ok_or_else(|| format!("pid {} 已退出", pid))?;
-        let command_line = process
-            .cmd()
-            .iter()
-            .map(|value| value.to_string_lossy())
-            .collect::<Vec<_>>()
-            .join(" ");
-        if command_line.trim().is_empty() {
-            return Err(format!("pid {} 命令行为空", pid));
-        }
-        return Ok(command_line);
-    }
-
-    #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
-    {
-        let _ = pid;
-        Err("当前系统不支持读取进程命令行".to_string())
-    }
 }
 
 fn normalized_process_argument(value: &str) -> String {
@@ -1284,7 +937,6 @@ fn kill_processes_by_pid(pids: &[u32]) -> Result<usize, String> {
     let mut cleaned = 0usize;
     let mut failed = Vec::new();
 
-    #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         for pid in pids {
@@ -1322,58 +974,19 @@ fn kill_processes_by_pid(pids: &[u32]) -> Result<usize, String> {
         }
     }
 
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    {
-        for pid in pids {
-            if *pid == 0 || !is_pid_running(*pid) {
-                cleaned += 1;
-                continue;
-            }
-            let output = Command::new("kill").args(["-9", &pid.to_string()]).output();
-            match output {
-                Ok(out) if out.status.success() => cleaned += 1,
-                Ok(out) => {
-                    if !is_pid_running(*pid) {
-                        cleaned += 1;
-                    } else {
-                        failed.push(format_kill_command_failure(
-                            *pid,
-                            "kill",
-                            out.status,
-                            &out.stderr,
-                            &out.stdout,
-                        ));
-                    }
-                }
-                Err(e) => {
-                    if !is_pid_running(*pid) {
-                        cleaned += 1;
-                    } else {
-                        failed.push(format!("pid {}: kill failed: {}", pid, e));
-                    }
-                }
-            }
-        }
-    }
-
     if !failed.is_empty() {
         let original_reason = failed.join("; ");
-        #[cfg(target_os = "windows")]
-        {
-            let remaining = collect_running_pids(&pids);
-            return Err(crate::modules::windows_operation::format_error(
-                "stop_process",
-                "无法清理端口占用进程",
-                &original_reason,
-                None,
-                &remaining,
-                true,
-                false,
-                true,
-            ));
-        }
-        #[cfg(not(target_os = "windows"))]
-        return Err(format!("关闭进程失败: {}", original_reason));
+        let remaining = collect_running_pids(&pids);
+        return Err(crate::modules::windows_operation::format_error(
+            "stop_process",
+            "无法清理端口占用进程",
+            &original_reason,
+            None,
+            &remaining,
+            true,
+            false,
+            true,
+        ));
     }
 
     Ok(cleaned)
@@ -1383,10 +996,6 @@ pub fn kill_port_processes(port: u16) -> Result<usize, String> {
     let pids = find_pids_by_port(port)?;
     kill_processes_by_pid(&pids)
 }
-
-#[cfg(all(test, target_os = "macos"))]
-#[path = "process_codex_graceful_close_tests.rs"]
-mod codex_graceful_close_tests;
 
 /// Stop a persisted sidecar writer only after its binary/config and owning
 /// process have been checked. A released listener alone does not prove that
@@ -1422,29 +1031,17 @@ pub fn stop_managed_sidecar_writer_for_handoff(
         if std::time::Instant::now() >= deadline {
             return Err("Sidecar handoff timed out before termination".into());
         }
-        #[cfg(unix)]
-        {
-            if unsafe { libc::kill(*pid as libc::pid_t, libc::SIGKILL) } != 0 {
-                let error = std::io::Error::last_os_error();
-                if error.raw_os_error() != Some(libc::ESRCH) {
-                    return Err(format!("Cannot stop sidecar writer: pid={pid}: {error}"));
-                }
-            }
-        }
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            let output = crate::modules::process_timeout::output_with_timeout(
-                Command::new("taskkill")
-                    .args(["/F", "/PID", &pid.to_string()])
-                    .creation_flags(CREATE_NO_WINDOW),
-                std::time::Duration::from_secs(3)
-                    .min(deadline.saturating_duration_since(std::time::Instant::now())),
-            )
-            .map_err(|error| format!("Cannot stop sidecar writer: pid={pid}: {error}"))?;
-            if !output.status.success() && handoff_pid_alive(*pid)? {
-                return Err(format!("Cannot stop sidecar writer: pid={pid}"));
-            }
+        use std::os::windows::process::CommandExt;
+        let output = crate::modules::process_timeout::output_with_timeout(
+            Command::new("taskkill")
+                .args(["/F", "/PID", &pid.to_string()])
+                .creation_flags(CREATE_NO_WINDOW),
+            std::time::Duration::from_secs(3)
+                .min(deadline.saturating_duration_since(std::time::Instant::now())),
+        )
+        .map_err(|error| format!("Cannot stop sidecar writer: pid={pid}: {error}"))?;
+        if !output.status.success() && handoff_pid_alive(*pid)? {
+            return Err(format!("Cannot stop sidecar writer: pid={pid}"));
         }
     }
     loop {
@@ -1467,24 +1064,7 @@ pub fn stop_managed_sidecar_writer_for_handoff(
 }
 
 fn handoff_pid_alive(pid: u32) -> Result<bool, String> {
-    #[cfg(unix)]
-    {
-        if unsafe { libc::kill(pid as libc::pid_t, 0) } == 0 {
-            return Ok(true);
-        }
-        let error = std::io::Error::last_os_error();
-        if error.raw_os_error() == Some(libc::ESRCH) {
-            Ok(false)
-        } else {
-            Err(format!(
-                "Cannot confirm sidecar process state: pid={pid}: {error}"
-            ))
-        }
-    }
-    #[cfg(not(unix))]
-    {
-        Ok(is_pid_running(pid))
-    }
+    Ok(is_pid_running(pid))
 }
 
 fn sidecar_handoff_owner_allows_stop(
@@ -1511,74 +1091,33 @@ fn managed_sidecar_writer_candidates(
     binary_name: &str,
     config_path: &Path,
 ) -> Result<Vec<(u32, String)>, String> {
-    #[cfg(unix)]
-    {
-        let output = crate::modules::process_timeout::output_with_timeout(
-            Command::new("ps").args(["-axo", "pid=,command="]),
-            std::time::Duration::from_secs(3),
-        )
-        .map_err(|error| format!("Cannot inspect persisted sidecar writers: {error}"))?;
-        if !output.status.success() {
-            return Err("Cannot inspect persisted sidecar writers".into());
-        }
-        let mut pids = Vec::new();
-        for line in String::from_utf8_lossy(&output.stdout).lines() {
-            let line = line.trim();
-            let Some(boundary) = line.find(char::is_whitespace) else {
-                continue;
-            };
-            let Ok(pid) = line[..boundary].parse::<u32>() else {
-                continue;
-            };
-            let command = line[boundary..].trim();
-            if handoff_sidecar_command_matches(command, binary_name, config_path) {
-                pids.push((pid, command.to_string()));
-            }
-        }
-        Ok(pids)
-    }
-    #[cfg(windows)]
-    {
-        let mut system = System::new();
-        system.refresh_processes_specifics(
-            sysinfo::ProcessesToUpdate::All,
-            true,
-            ProcessRefreshKind::nothing()
-                .with_exe(UpdateKind::Always)
-                .with_cmd(UpdateKind::Always),
-        );
-        Ok(system
-            .processes()
-            .iter()
-            .filter_map(|(pid, process)| {
-                let command = process
-                    .cmd()
-                    .iter()
-                    .map(|value| value.to_string_lossy())
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                handoff_sidecar_command_matches(&command, binary_name, config_path)
-                    .then_some((pid.as_u32(), command))
-            })
-            .collect())
-    }
-    #[cfg(not(any(unix, windows)))]
-    {
-        let _ = (binary_name, config_path);
-        Err("Cannot inspect persisted sidecar writers on this platform".into())
-    }
+    let mut system = System::new();
+    system.refresh_processes_specifics(
+        sysinfo::ProcessesToUpdate::All,
+        true,
+        ProcessRefreshKind::nothing()
+            .with_exe(UpdateKind::Always)
+            .with_cmd(UpdateKind::Always),
+    );
+    Ok(system
+        .processes()
+        .iter()
+        .filter_map(|(pid, process)| {
+            let command = process
+                .cmd()
+                .iter()
+                .map(|value| value.to_string_lossy())
+                .collect::<Vec<_>>()
+                .join(" ");
+            handoff_sidecar_command_matches(&command, binary_name, config_path)
+                .then_some((pid.as_u32(), command))
+        })
+        .collect())
 }
 
 fn handoff_sidecar_command_matches(command: &str, binary_name: &str, config_path: &Path) -> bool {
     let normalize = |value: &str| {
-        #[cfg(windows)]
-        {
-            value.replace('\\', "/").to_ascii_lowercase()
-        }
-        #[cfg(not(windows))]
-        {
-            value.to_string()
-        }
+        value.replace('\\', "/").to_ascii_lowercase()
     };
     let command = normalize(command);
     if !command.contains(&normalize(binary_name)) {

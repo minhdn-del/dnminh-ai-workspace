@@ -173,15 +173,6 @@ async fn dispatch_monthly_token_alerts(app: &AppHandle) -> Result<(), String> {
             "codex.apiService.keys.monthlyTokens.title",
             &[],
         );
-        #[cfg(target_os = "macos")]
-        {
-            // The native library shares an application identity with other notices.
-            let _ = notify_rust::set_application(if tauri::is_dev() {
-                "com.apple.Terminal"
-            } else {
-                &app.config().identifier
-            });
-        }
         let mut failed = Vec::new();
         for notice in alerts {
             let message = crate::modules::i18n::translate(
@@ -198,7 +189,6 @@ async fn dispatch_monthly_token_alerts(app: &AppHandle) -> Result<(), String> {
             notification.summary(&title).body(&message).auto_icon().appname(
                 app.config().product_name.as_deref().unwrap_or("Cockpit Tools"),
             );
-            #[cfg(target_os = "windows")]
             if !tauri::is_dev() {
                 notification.app_id(&app.config().identifier);
             }

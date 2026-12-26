@@ -945,25 +945,6 @@ async fn repair_session_visibility_for_selected_instance(
 #[cfg(test)]
 include!("codex_instance_tests.rs");
 
-#[cfg(not(target_os = "windows"))]
-fn posix_shell_quote(value: &str) -> String {
-    if value.is_empty() {
-        return "''".to_string();
-    }
-    let needs_quote = value.chars().any(|ch| {
-        ch.is_whitespace()
-            || matches!(
-                ch,
-                '\'' | '"' | '$' | '`' | '\\' | '&' | '|' | ';' | '<' | '>' | '(' | ')'
-            )
-    });
-    if !needs_quote {
-        return value.to_string();
-    }
-    format!("'{}'", value.replace('\'', "'\"'\"'"))
-}
-
-#[cfg(target_os = "windows")]
 fn powershell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
 }
@@ -976,102 +957,52 @@ fn build_launch_command_text(
 ) -> Result<String, String> {
     let parsed_args = modules::process::parse_extra_args(&context.extra_args);
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let mut command_parts = Vec::new();
-        if let Some(ref dir) = context.working_dir {
-            if !dir.trim().is_empty() {
-                command_parts.push(format!("cd {}", posix_shell_quote(dir)));
-            }
-        }
+    let mut command_parts = Vec::new();
+    command_parts.push(format!(
+        "$env:CODEX_HOME={}",
+        powershell_quote(&context.user_data_dir)
+    ));
 
-        let mut codex_cmd = String::new();
-        #[cfg(target_os = "macos")]
-        codex_cmd.push_str(&terminal::macos_loopback_bypass_prefix());
-        codex_cmd.push_str("CODEX_HOME=");
-        codex_cmd.push_str(&posix_shell_quote(&context.user_data_dir));
+    if let Some(ref dir) = context.working_dir {
+        if !dir.trim().is_empty() {
+            command_parts.push(format!(
+                "Set-Location -LiteralPath {}{}",
+                powershell_quote(dir),
+                if custom_command.is_some() { " -ErrorAction Stop" } else { "" },
+            ));
+        }
+    }
+
+    if let Some(script) = custom_command {
+        return Ok(terminal::powershell_cli_script(&command_parts, binary_path, script));
+    }
+
+    let mut codex_cmd = String::new();
+    if let Some(node_path) = node_path {
+        codex_cmd.push_str("& ");
+        codex_cmd.push_str(&powershell_quote(node_path));
         codex_cmd.push(' ');
-        if let Some(script) = custom_command {
-            if let Some(dir) = Path::new(binary_path).parent().filter(|dir| dir.is_absolute()) {
-                codex_cmd.push_str(&format!(
-                    "PATH={}:\"$PATH\" ",
-                    posix_shell_quote(&dir.to_string_lossy()),
-                ));
-            }
-            codex_cmd.push_str("/bin/sh -c ");
-            codex_cmd.push_str(&posix_shell_quote(script));
-        } else {
-            if let Some(node_path) = node_path {
-                codex_cmd.push_str(&posix_shell_quote(node_path));
-                codex_cmd.push(' ');
-            }
-            codex_cmd.push_str(&posix_shell_quote(binary_path));
-            for arg in parsed_args.iter().map(|arg| arg.trim()).filter(|arg| !arg.is_empty()) {
-                codex_cmd.push(' ');
-                codex_cmd.push_str(&posix_shell_quote(arg));
-            }
-        }
-
-        command_parts.push(codex_cmd);
-        return Ok(command_parts.join(" && "));
+        codex_cmd.push_str(&powershell_quote(binary_path));
+    } else {
+        codex_cmd.push_str("& ");
+        codex_cmd.push_str(&powershell_quote(binary_path));
     }
 
-    #[cfg(target_os = "windows")]
-    {
-        let mut command_parts = Vec::new();
-        command_parts.push(format!(
-            "$env:CODEX_HOME={}",
-            powershell_quote(&context.user_data_dir)
-        ));
-
-        if let Some(ref dir) = context.working_dir {
-            if !dir.trim().is_empty() {
-                command_parts.push(format!(
-                    "Set-Location -LiteralPath {}{}",
-                    powershell_quote(dir),
-                    if custom_command.is_some() { " -ErrorAction Stop" } else { "" },
-                ));
-            }
-        }
-
-        if let Some(script) = custom_command {
-            return Ok(terminal::powershell_cli_script(&command_parts, binary_path, script));
-        }
-
-        let mut codex_cmd = String::new();
-        if let Some(node_path) = node_path {
-            codex_cmd.push_str("& ");
-            codex_cmd.push_str(&powershell_quote(node_path));
+    for arg in parsed_args {
+        let trimmed = arg.trim();
+        if !trimmed.is_empty() {
             codex_cmd.push(' ');
-            codex_cmd.push_str(&powershell_quote(binary_path));
-        } else {
-            codex_cmd.push_str("& ");
-            codex_cmd.push_str(&powershell_quote(binary_path));
+            codex_cmd.push_str(&powershell_quote(trimmed));
         }
-
-        for arg in parsed_args {
-            let trimmed = arg.trim();
-            if !trimmed.is_empty() {
-                codex_cmd.push(' ');
-                codex_cmd.push_str(&powershell_quote(trimmed));
-            }
-        }
-
-        command_parts.push(codex_cmd);
-        return Ok(command_parts.join("; "));
     }
 
-    #[allow(unreachable_code)]
-    Err("当前系统暂不支持生成 Codex CLI 启动命令".to_string())
+    command_parts.push(codex_cmd);
+    Ok(command_parts.join("; "))
 }
 
 fn build_launch_command_preview(context: &CodexLaunchContext) -> Result<String, String> {
     build_launch_command_text(context, "codex", None, None)
 }
-
-#[cfg(all(test, unix))]
-#[path = "codex_instance_cli_command_tests.rs"]
-mod cli_command_tests;
 
 fn build_launch_command(
     context: &CodexLaunchContext,
@@ -3594,27 +3525,12 @@ pub async fn codex_get_instance_launch_command(
 }
 
 fn cli_resume_terminal_command(executable: &str, instance_id: &str, data_dir: &str, codex_home: &str) -> String {
-    #[cfg(target_os = "windows")]
-    {
-        let quote = |value: &str| powershell_quote(&value.replace('‘', "‘‘").replace('’', "’’"));
-        format!(
-            "& {} {} {} {} {}",
-            quote(executable), cli_resume::RUN_ARG, quote(instance_id), quote(data_dir), quote(codex_home),
-        )
-    }
+    let quote = |value: &str| powershell_quote(&value.replace('‘', "‘‘").replace('’', "’’"));
+    format!(
+        "& {} {} {} {} {}",
+        quote(executable), cli_resume::RUN_ARG, quote(instance_id), quote(data_dir), quote(codex_home),
+    )
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let quote = |value: &str| format!("'{}'", value.replace('\'', "'\"'\"'"));
-        #[cfg(target_os = "macos")]
-        let prefix = terminal::macos_loopback_bypass_prefix();
-        #[cfg(not(target_os = "macos"))]
-        let prefix = "";
-        format!(
-            "{prefix}{} {} {} {} {}",
-            quote(executable), cli_resume::RUN_ARG, quote(instance_id), quote(data_dir), quote(codex_home),
-        )
-    }
 }
 
 #[tauri::command]

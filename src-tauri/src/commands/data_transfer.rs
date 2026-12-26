@@ -77,18 +77,12 @@ pub fn data_transfer_apply_user_config(
     let mut needs_restart = false;
     let mut language_changed = false;
     let mut tray_visibility_changed = false;
-    #[cfg(target_os = "macos")]
-    let mut tray_icon_style_changed = false;
 
     let patch_result = config::patch_user_config(|current| {
         needs_restart = current.ws_port != next_config.ws_port
             || current.ws_enabled != next_config.ws_enabled;
         language_changed = current.language != next_config.language;
         tray_visibility_changed = current.show_tray_icon != next_config.show_tray_icon;
-        #[cfg(target_os = "macos")]
-        {
-            tray_icon_style_changed = current.tray_icon_style != next_config.tray_icon_style;
-        }
         *current = next_config.clone();
         Ok(())
     });
@@ -108,19 +102,6 @@ pub fn data_transfer_apply_user_config(
             return Err(error);
         }
     };
-
-    #[cfg(target_os = "macos")]
-    modules::app_presence::apply_configured_policy(&app);
-
-    #[cfg(target_os = "macos")]
-    if tray_icon_style_changed {
-        if let Err(err) = modules::tray::apply_tray_icon_style(&app) {
-            modules::logger::log_warn(&format!(
-                "[DataTransfer] 应用 macOS 菜单栏图标样式失败: {}",
-                err
-            ));
-        }
-    }
 
     if language_changed {
         let normalized_language = next_config.language.clone();

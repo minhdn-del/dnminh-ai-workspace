@@ -15,7 +15,6 @@ static DATA_ROOT: OnceLock<PathBuf> = OnceLock::new();
 static DEV_ROOT: OnceLock<PathBuf> = OnceLock::new();
 static DATA_ROOT_PREFERENCE: OnceLock<Result<Option<PathBuf>, String>> = OnceLock::new();
 static DEV_ROOT_PREFERENCE: OnceLock<Result<Option<PathBuf>, String>> = OnceLock::new();
-#[cfg(target_os = "windows")]
 static WINDOWS_INSTANCE_ROOT: OnceLock<PathBuf> = OnceLock::new();
 static COMPATIBILITY_TASKS: LazyLock<Mutex<HashSet<PathBuf>>> =
     LazyLock::new(|| Mutex::new(HashSet::new()));
@@ -129,19 +128,13 @@ pub fn fallback_data_dir() -> PathBuf {
 /// Keep the historical Windows Roaming location for these platform profiles.
 /// Custom/development storage is isolated beneath its explicitly selected root.
 pub fn managed_instances_root_dir(platform: &str) -> Result<PathBuf, String> {
-    #[cfg(target_os = "windows")]
     let root = if active_custom_data_dir()?.is_some() || is_dev_profile() {
         resolve_data_dir()?
     } else {
         let roaming = std::env::var_os("APPDATA").ok_or("无法获取 APPDATA 环境变量")?;
         resolve_cached_root(&WINDOWS_INSTANCE_ROOT, Path::new(&roaming), false)?
     };
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
-    let root = resolve_data_dir()?;
-    #[cfg(any(target_os = "macos", target_os = "windows", target_os = "linux"))]
     return Ok(root.join("instances").join(platform));
-    #[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-    Err(format!("不支持的平台实例目录: {platform}"))
 }
 
 struct RootSelection {
@@ -168,13 +161,8 @@ fn same_directory(left: &Path, right: &Path) -> bool {
 }
 
 fn is_directory_link(metadata: &fs::Metadata) -> bool {
-    #[cfg(target_os = "windows")]
-    {
-        use std::os::windows::fs::MetadataExt;
-        metadata.file_attributes() & 0x400 != 0
-    }
-    #[cfg(not(target_os = "windows"))]
-    metadata.file_type().is_symlink()
+    use std::os::windows::fs::MetadataExt;
+    metadata.file_attributes() & 0x400 != 0
 }
 
 /// Remove only our verified public alias prefix for fail-closed cleanup checks.
@@ -191,7 +179,6 @@ pub fn without_compatibility_alias(path: &Path) -> PathBuf {
             return resolved;
         }
     }
-    #[cfg(target_os = "windows")]
     if let Some(roaming) = std::env::var_os("APPDATA") {
         return without_compatibility_alias_at(path, Path::new(&roaming));
     }
@@ -294,23 +281,9 @@ fn resolve_cached_root(
     Ok(cache.get().expect("successful root initialization").clone())
 }
 
-#[cfg(unix)]
-fn create_directory_link(target: &Path, alias: &Path) -> io::Result<()> {
-    std::os::unix::fs::symlink(target, alias)
-}
-
-#[cfg(target_os = "windows")]
 fn create_directory_link(target: &Path, alias: &Path) -> io::Result<()> {
     // Junctions do not require Windows Developer Mode or elevated privileges.
     junction::create(target, alias)
-}
-
-#[cfg(not(any(unix, target_os = "windows")))]
-fn create_directory_link(_target: &Path, _alias: &Path) -> io::Result<()> {
-    Err(io::Error::new(
-        io::ErrorKind::Unsupported,
-        "directory links unavailable",
-    ))
 }
 
 fn ensure_compatibility_link(alias: &Path, legacy: &Path) -> Result<(), String> {

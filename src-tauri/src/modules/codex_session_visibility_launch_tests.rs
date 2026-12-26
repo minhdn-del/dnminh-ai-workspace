@@ -169,7 +169,6 @@ fn referenced_rollout_paths_stay_under_the_instance_root() {
     assert!(referenced_rollout_relative_path(&root, &root.join("../rollout-outside.jsonl")).is_none());
 }
 
-#[cfg(windows)]
 #[test]
 fn extended_unc_rollout_reference_remains_absolute() {
     let data_dir = Path::new(r"\\?\UNC\server\share\instance");
@@ -183,7 +182,6 @@ fn extended_unc_rollout_reference_remains_absolute() {
     );
 }
 
-#[cfg(windows)]
 #[test]
 fn launch_repairs_a_verbatim_rollout_reference_under_a_regular_drive_path() {
     let fixture = VisibilityMtimeFixture::new();

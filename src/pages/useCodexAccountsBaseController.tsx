@@ -33,7 +33,6 @@ import { openPath, openUrl } from "@tauri-apps/plugin-opener";
 import type { CodexTab } from "../components/CodexOverviewTabsHeader";
 import { useProviderAccountsPage } from "../hooks/useProviderAccountsPage";
 import { setActiveGroupTab } from "../services/platformGroupService";
-import { usePlatformRuntimeSupport } from "../hooks/usePlatformRuntimeSupport";
 import { useMfaCountdown } from "../hooks/useMfaCountdown";
 import { useLaunchTerminalOptions } from "../hooks/useLaunchTerminalOptions";
 import type { SingleSelectFilterOption } from "../components/SingleSelectFilterDropdown";
@@ -51,9 +50,6 @@ import { matchesCodexBatchImportQuota } from "../utils/codexBatchImportQueue";
 
 /** 封装 useCodexAccountsPageController 的 useCodexAccountsBaseController 业务域状态与动作。 */
 export function useCodexAccountsBaseController() {
-  const isMacOS = usePlatformRuntimeSupport("macos-only");
-    const isWindows = usePlatformRuntimeSupport("windows-only");
-    const isCliLaunchSupported = isMacOS || isWindows;
     const [activeTab, setActiveTab] = useState<CodexTab>("overview");
     const untaggedKey = "__untagged__";
     const [filterTypes, setFilterTypes] = useAccountsOverviewFilterState<string[]>(CODEX_FILTER_PERSISTENCE_SCOPE, FILTER_TYPES_FIELD, () =>
@@ -333,7 +329,7 @@ export function useCodexAccountsBaseController() {
       useState<CodexCliLaunchModalState | null>(null);
     const codexCliInstanceDefaultsRef = useRef<InstanceDefaults | null>(null);
     const { terminalOptions, selectedTerminal, setSelectedTerminal } =
-      useLaunchTerminalOptions(isCliLaunchSupported);
+      useLaunchTerminalOptions();
     const closeCliLaunchModal = useCallback(() => {
       setCliLaunchModal(null);
       setCliLaunchingAccountId(null);
@@ -2631,7 +2627,6 @@ export function useCodexAccountsBaseController() {
     includeExportSensitiveNotes,
     isAllFilteredSelected,
     isAvailableResetCredit,
-    isMacOS,
     isResetCreditConfirmSubmitting,
     loading,
     localAccessAddressKind,

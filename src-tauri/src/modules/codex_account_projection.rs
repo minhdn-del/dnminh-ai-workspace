@@ -202,47 +202,12 @@ fn build_auth_file_value(account: &CodexAccount) -> Result<serde_json::Value, St
     Ok(value)
 }
 
-#[cfg(all(target_os = "macos", not(test)))]
-fn build_codex_keychain_account(base_dir: &Path) -> String {
-    let resolved_home = fs::canonicalize(base_dir).unwrap_or_else(|_| base_dir.to_path_buf());
-    let mut hasher = Sha256::new();
-    hasher.update(resolved_home.to_string_lossy().as_bytes());
-    let digest = hasher.finalize();
-    let digest_hex = format!("{:x}", digest);
-    format!("cli|{}", &digest_hex[..16])
-}
-
 /// 判断指定 profile 是否已有官方安全存储凭据。
 ///
 /// macOS 只查询条目是否存在，不读取密钥。Windows 检查加密文件或直接凭据条目，
 /// 不解密加密文件；仅用于失败后的凭据保留判断。
 pub(crate) fn codex_keychain_entry_exists_for_dir(base_dir: &Path) -> bool {
-    #[cfg(all(target_os = "macos", not(test)))]
-    {
-        let keychain_account = build_codex_keychain_account(base_dir);
-        if let Ok(output) = std::process::Command::new("security")
-            .arg("find-generic-password")
-            .arg("-s")
-            .arg(CODEX_KEYCHAIN_SERVICE)
-            .arg("-a")
-            .arg(&keychain_account)
-            .output()
-        {
-            if output.status.success() {
-                return true;
-            }
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        return windows_auth_store::credentials_present(base_dir);
-    }
-    #[cfg(not(any(target_os = "windows", all(target_os = "macos", not(test)))))]
-    {
-        let _ = base_dir;
-    }
-    false
+    windows_auth_store::credentials_present(base_dir)
 }
 
 /// 删除指定 profile 目录对应的官方钥匙串条目（macOS）。
@@ -250,115 +215,9 @@ pub(crate) fn codex_keychain_entry_exists_for_dir(base_dir: &Path) -> bool {
 /// 返回值表示「本次确实删除了一条」：条目不存在时按“无需删除”处理，
 /// 供临时登录结束后清理使用，避免登录凭据残留在钥匙串里。
 pub(crate) fn delete_codex_keychain_entry_for_dir(base_dir: &Path) -> Result<bool, String> {
-    #[cfg(all(target_os = "macos", not(test)))]
-    {
-        let keychain_account = build_codex_keychain_account(base_dir);
-        let output = std::process::Command::new("security")
-            .arg("delete-generic-password")
-            .arg("-s")
-            .arg(CODEX_KEYCHAIN_SERVICE)
-            .arg("-a")
-            .arg(&keychain_account)
-            .output()
-            .map_err(|e| format!("执行 security 命令失败: {}", e))?;
-        if output.status.success() {
-            logger::log_info(&format!(
-                "[Codex临时登录] 已清理 keychain 登录信息: service={}, account={}",
-                CODEX_KEYCHAIN_SERVICE, keychain_account
-            ));
-            return Ok(true);
-        }
-
-        let stderr = String::from_utf8_lossy(&output.stderr).to_ascii_lowercase();
-        if stderr.contains("could not be found")
-            || stderr.contains("item not found")
-            || stderr.contains("secitemnotfound")
-        {
-            return Ok(false);
-        }
-        return Err(format!(
-            "删除 Codex keychain 失败: status={}, stderr={}",
-            output.status,
-            String::from_utf8_lossy(&output.stderr).trim()
-        ));
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        return windows_auth_store::delete(base_dir);
-    }
-    #[cfg(not(any(target_os = "windows", all(target_os = "macos", not(test)))))]
-    {
-        let _ = base_dir;
-    }
-    #[allow(unreachable_code)]
-    Ok(false)
+    windows_auth_store::delete(base_dir)
 }
 
-#[cfg(all(target_os = "macos", not(test)))]
-fn write_codex_keychain_value_to_dir(
-    base_dir: &Path,
-    payload: &serde_json::Value,
-) -> Result<(), String> {
-    let secret = serde_json::to_string(&payload)
-        .map_err(|e| format!("序列化 Codex keychain 数据失败: {}", e))?;
-    let keychain_account = build_codex_keychain_account(base_dir);
-
-    let output = std::process::Command::new("security")
-        .arg("add-generic-password")
-        .arg("-U")
-        .arg("-s")
-        .arg(CODEX_KEYCHAIN_SERVICE)
-        .arg("-a")
-        .arg(&keychain_account)
-        .arg("-w")
-        .arg(&secret)
-        .output()
-        .map_err(|e| format!("执行 security 命令失败: {}", e))?;
-
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        return Err(format!(
-            "写入 Codex keychain 失败: status={}, stderr={}, stdout={}",
-            output.status,
-            if stderr.trim().is_empty() {
-                "<empty>"
-            } else {
-                stderr.trim()
-            },
-            if stdout.trim().is_empty() {
-                "<empty>"
-            } else {
-                stdout.trim()
-            }
-        ));
-    }
-
-    logger::log_info(&format!(
-        "[Codex切号] 已更新 keychain 登录信息: service={}, account={}",
-        CODEX_KEYCHAIN_SERVICE, keychain_account
-    ));
-    Ok(())
-}
-
-#[cfg(all(target_os = "macos", test))]
-fn write_codex_keychain_value_to_dir(
-    _base_dir: &Path,
-    _payload: &serde_json::Value,
-) -> Result<(), String> {
-    Err("测试环境不写入 macOS keychain".to_string())
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
-fn write_codex_keychain_value_to_dir(
-    _base_dir: &Path,
-    _payload: &serde_json::Value,
-) -> Result<(), String> {
-    Err("当前平台尚未实现 Codex keyring 写入".to_string())
-}
-
-#[cfg(target_os = "windows")]
 fn write_codex_keychain_value_to_dir(
     base_dir: &Path,
     payload: &serde_json::Value,
@@ -676,37 +535,6 @@ fn write_auth_json_value(auth_path: &Path, auth_value: &serde_json::Value) -> Re
     Ok(())
 }
 
-/// 官方 codex 以 0600 创建 `auth.json`（含 keyring 兜底文件），这里保持同等权限。
-///
-/// 原子写先落临时文件再 rename，权限受 umask 影响，因此写完必须显式收敛；
-/// 备份文件保存同一份凭据，一并收敛。权限收敛失败只告警，不回滚已写入的凭据。
-#[cfg(unix)]
-fn restrict_auth_file_permissions(auth_path: &Path) {
-    use std::os::unix::fs::PermissionsExt;
-
-    let backup_path = auth_path
-        .file_name()
-        .and_then(|name| name.to_str())
-        .map(|name| auth_path.with_file_name(format!("{}.bak", name)));
-
-    for path in [Some(auth_path.to_path_buf()), backup_path]
-        .into_iter()
-        .flatten()
-    {
-        if !path.exists() {
-            continue;
-        }
-        if let Err(error) = fs::set_permissions(&path, fs::Permissions::from_mode(0o600)) {
-            logger::log_warn(&format!(
-                "[Codex切号] 收敛凭据文件权限失败: path={}, error={}",
-                path.display(),
-                error
-            ));
-        }
-    }
-}
-
-#[cfg(not(unix))]
 fn restrict_auth_file_permissions(_auth_path: &Path) {}
 
 fn remove_auth_json_after_keyring_write(auth_path: &Path) {
@@ -1212,23 +1040,15 @@ pub(crate) fn build_projection_bundle_for_remote(
 }
 
 fn configured_codex_wsl_config_dir() -> Option<PathBuf> {
-    #[cfg(not(target_os = "windows"))]
-    {
-        None
+    let cfg = crate::modules::config::get_user_config();
+    if !cfg.codex_sync_wsl {
+        return None;
     }
-
-    #[cfg(target_os = "windows")]
-    {
-        let cfg = crate::modules::config::get_user_config();
-        if !cfg.codex_sync_wsl {
-            return None;
-        }
-        let trimmed = cfg.codex_wsl_config_dir.trim();
-        if trimmed.is_empty() {
-            return None;
-        }
-        Some(PathBuf::from(trimmed))
+    let trimmed = cfg.codex_wsl_config_dir.trim();
+    if trimmed.is_empty() {
+        return None;
     }
+    Some(PathBuf::from(trimmed))
 }
 
 fn sync_default_codex_account_to_wsl<F>(account_id: &str, write_bundle: F)

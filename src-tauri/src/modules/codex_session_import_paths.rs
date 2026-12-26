@@ -341,13 +341,6 @@ mod tests {
         assert!(rewrite_rollout_workspace_paths(&source, &target, "/old", "/new").is_err());
         assert_eq!(fs::read(&target).unwrap(), b"concurrent data");
         assert_eq!(fs::read(&source).unwrap(), source_bytes);
-        #[cfg(unix)]
-        {
-            let alias = dir.join("alias.jsonl");
-            std::os::unix::fs::symlink(&source, &alias).unwrap();
-            assert!(rewrite_rollout_workspace_paths(&source, &alias, "/old", "/new").is_err());
-            assert_eq!(fs::read(&source).unwrap(), source_bytes);
-        }
         fs::remove_dir_all(dir).unwrap();
     }
 

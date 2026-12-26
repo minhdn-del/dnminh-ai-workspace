@@ -148,7 +148,6 @@ fn same_provider_path(left: &Path, right: &Path) -> bool {
     }
     // Windows can resolve differently cased IDs to the same existing file.
     // Compare resolved paths without changing the paths used for writes/deletes.
-    #[cfg(windows)]
     {
         if let (Ok(left), Ok(right)) = (fs::canonicalize(left), fs::canonicalize(right)) {
             return left == right;

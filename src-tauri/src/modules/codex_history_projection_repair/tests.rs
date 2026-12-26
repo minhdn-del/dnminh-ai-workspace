@@ -172,18 +172,6 @@ fn history_projection_repair_zstd_ancestor_uses_physical_ids_and_keeps_original_
         1
     );
     assert!(backup.join("history-projection.sqlite.sha256").is_file());
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            fs::metadata(backup.join("history-projection.sqlite"))
-                .unwrap()
-                .permissions()
-                .mode()
-                & 0o777,
-            0o600
-        );
-    }
     let again = f.plan();
     assert_eq!(again.candidate_count(), 0);
     assert_eq!(

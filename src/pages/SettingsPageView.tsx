@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react';
 import { SettingsAccountTransferSection } from '../components/SettingsAccountTransferSection';
 import { SettingsInstanceCleanupSection } from '../components/SettingsInstanceCleanupSection';
-import { AntigravityMenuBarQuotaSelect } from '../components/AntigravityMenuBarQuotaSelect';
 import { CodexProxyDirectHosts } from '../components/codex/CodexProxyDirectHosts';
-import { SingleSelectDropdown } from '../components/SingleSelectDropdown';
 import './settings/Settings.css';
 import { Github, User, Save, AlertCircle, RefreshCw, MessageSquare, FileText, Download, X } from 'lucide-react';
-import type { MenuBarQuotaPlatform, useSettingsPageController } from "./SettingsPage";
+import type { useSettingsPageController } from "./SettingsPage";
 import { SettingsGeneralPanel } from "./SettingsGeneralPanel";
 
 
@@ -23,19 +21,9 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     globalProxyNoProxy,
     globalProxyUrl,
     handleAboutAvatarTap,
-    handleCloseMenuBarQuotaModal,
     handleCloseReleaseHistory,
-    handleConfirmMenuBarQuotaModal,
     handleOpenReleaseHistory,
     handleSaveNetworkConfig,
-    menuBarQuotaDraftLayout,
-    menuBarQuotaDraftPlatform,
-    menuBarAntigravityAccounts,
-    menuBarAntigravityMetricDraft,
-    menuBarQuotaDraftShowPrefix,
-    menuBarQuotaModalMode,
-    menuBarQuotaModalOpen,
-    menuBarQuotaPlatformOptions,
     needsRestart,
     networkSaving,
     openLink,
@@ -49,10 +37,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     setGlobalProxyEnabled,
     setGlobalProxyNoProxy,
     setGlobalProxyUrl,
-    setMenuBarQuotaDraftLayout,
-    setMenuBarQuotaDraftPlatform,
-    setMenuBarAntigravityMetricDraft,
-    setMenuBarQuotaDraftShowPrefix,
     setWsEnabled,
     setWsPort,
     t,
@@ -336,161 +320,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
         )}
         </div>
       </div>
-      {menuBarQuotaModalOpen && (
-        <div className="modal-overlay">
-          <div
-            className="modal settings-menu-bar-quota-modal"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="modal-header">
-              <h2>
-                {t('settings.general.menuBarQuotaModalTitle', '菜单栏额度')}
-              </h2>
-              <button
-                type="button"
-                className="modal-close"
-                onClick={handleCloseMenuBarQuotaModal}
-                aria-label={t('common.close', '关闭')}
-              >
-                <X size={16} />
-              </button>
-            </div>
-            <div className="modal-body">
-              <p className="settings-menu-bar-quota-modal-desc">
-                {t(
-                  'settings.general.menuBarQuotaModalDesc',
-                  '跟随所选平台当前账号，显示可用窗口期的剩余额度；颜色由最低剩余额度决定。Codex API 服务 / API Key 账号始终显示 API 标签。'
-                )}
-              </p>
-              <div className="settings-menu-bar-quota-modal-field">
-                <span className="settings-menu-bar-quota-modal-label">
-                  {t('settings.general.menuBarQuotaPlatform', '额度账号平台')}
-                </span>
-                <p className="settings-menu-bar-quota-modal-field-desc">
-                  {t(
-                    'settings.general.menuBarQuotaPlatformDesc',
-                    '跟随该平台当前正在使用的账号，刷新或切换后自动更新'
-                  )}
-                </p>
-                <SingleSelectDropdown
-                  className="settings-dropdown settings-menu-bar-quota-modal-select"
-                  value={menuBarQuotaDraftPlatform}
-                  options={menuBarQuotaPlatformOptions.map((option) => ({
-                    value: option.value,
-                    label: option.label,
-                  }))}
-                  onChange={(nextValue) =>
-                    setMenuBarQuotaDraftPlatform(nextValue as MenuBarQuotaPlatform)
-                  }
-                  ariaLabel={t('settings.general.menuBarQuotaPlatform', '额度账号平台')}
-                />
-              </div>
-              <div className="settings-menu-bar-quota-modal-field">
-                <span className="settings-menu-bar-quota-modal-label">
-                  {t('settings.general.menuBarQuotaLayout', '额度布局')}
-                </span>
-                <p className="settings-menu-bar-quota-modal-field-desc">
-                  {t(
-                    'settings.general.menuBarQuotaLayoutDesc',
-                    '横向单行使用较大字体；紧凑双行同时展示两种窗口期剩余额度，节省菜单栏占用空间，仅有一个窗口期时回落为横向单行。'
-                  )}
-                </p>
-                <SingleSelectDropdown
-                  className="settings-dropdown settings-menu-bar-quota-modal-select"
-                  value={menuBarQuotaDraftLayout}
-                  options={[
-                    { value: 'horizontal', label: t('settings.general.menuBarQuotaLayoutHorizontal', '横向单行') },
-                    { value: 'stacked', label: t('settings.general.menuBarQuotaLayoutStacked', '紧凑双行') },
-                  ]}
-                  onChange={(value) => setMenuBarQuotaDraftLayout(value === 'stacked' ? 'stacked' : 'horizontal')}
-                  ariaLabel={t('settings.general.menuBarQuotaLayout', '额度布局')}
-                />
-                <div className="settings-menu-bar-quota-previews">
-                  {(['horizontal', 'stacked'] as const).map((layout) => (
-                    <label
-                      key={layout}
-                      className={`settings-menu-bar-quota-preview${menuBarQuotaDraftLayout === layout ? ' is-selected' : ''}`}
-                    >
-                      <input
-                        type="radio"
-                        name="menu-bar-quota-layout"
-                        value={layout}
-                        checked={menuBarQuotaDraftLayout === layout}
-                        onChange={() => setMenuBarQuotaDraftLayout(layout)}
-                        aria-label={layout === 'horizontal'
-                          ? t('settings.general.menuBarQuotaLayoutHorizontal', '横向单行')
-                          : t('settings.general.menuBarQuotaLayoutStacked', '紧凑双行')}
-                      />
-                      <div className="settings-menu-bar-quota-preview-bar" aria-hidden="true">
-                        <span className="settings-menu-bar-quota-preview-icon" />
-                        <span className={`settings-menu-bar-quota-preview-values ${layout}`}>
-                          <span className="settings-menu-bar-quota-preview-window"><span>5h</span> <span>36%</span></span>
-                          {layout === 'horizontal' && <span> · </span>}
-                          <span className="settings-menu-bar-quota-preview-window"><span>{t('codex.localAccess.quotaPool.weeklyShort', '周')}</span> <span>64%</span></span>
-                        </span>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-                <p className="settings-menu-bar-quota-modal-field-desc">
-                  {t('settings.general.menuBarQuotaLayoutPreview', '布局示意，额度为示例数据')}
-                </p>
-              </div>
-              {menuBarQuotaDraftPlatform === 'antigravity' && (
-                <div className="settings-menu-bar-quota-modal-field">
-                  <span className="settings-menu-bar-quota-modal-label">
-                    {t('settings.general.menuBarAntigravityMetric')}
-                  </span>
-                  <AntigravityMenuBarQuotaSelect
-                    accounts={menuBarAntigravityAccounts}
-                    value={menuBarAntigravityMetricDraft}
-                    onChange={setMenuBarAntigravityMetricDraft}
-                  />
-                </div>
-              )}
-              <div className="settings-menu-bar-quota-modal-field">
-                <span className="settings-menu-bar-quota-modal-label">
-                  {t('settings.general.menuBarAccountPrefix', '显示账号邮箱前 4 位')}
-                </span>
-                <p className="settings-menu-bar-quota-modal-field-desc">
-                  {t(
-                    'settings.general.menuBarAccountPrefixDesc',
-                    '仅普通账号：关闭后不显示邮箱前缀。Codex API 服务 / API Key 仍会显示 API 标签'
-                  )}
-                </p>
-                <SingleSelectDropdown
-                  className="settings-dropdown settings-menu-bar-quota-modal-select"
-                  value={menuBarQuotaDraftShowPrefix ? 'true' : 'false'}
-                  options={[
-                    { value: 'true', label: t('common.enable', '启用') },
-                    { value: 'false', label: t('common.disable', '停用') },
-                  ]}
-                  onChange={(nextValue) => setMenuBarQuotaDraftShowPrefix(nextValue === 'true')}
-                  ariaLabel={t('settings.general.menuBarAccountPrefix', '显示账号邮箱前 4 位')}
-                />
-              </div>
-            </div>
-            <div className="modal-footer">
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={handleCloseMenuBarQuotaModal}
-              >
-                {t('common.cancel', '取消')}
-              </button>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={handleConfirmMenuBarQuotaModal}
-              >
-                {menuBarQuotaModalMode === 'enable'
-                  ? t('settings.general.menuBarQuotaConfirmEnable', '启用')
-                  : t('common.save', '保存')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
       {releaseHistoryOpen && (
         <div className="modal-overlay">
           <div className="modal settings-release-history-modal" onClick={(event) => event.stopPropagation()}>

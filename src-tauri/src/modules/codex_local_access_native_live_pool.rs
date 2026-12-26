@@ -290,11 +290,6 @@ fn private_file(path: &Path, append: bool) -> std::io::Result<std::fs::File> {
         .write(true)
         .append(append)
         .truncate(!append);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
     options.open(path)
 }
 
@@ -306,13 +301,6 @@ fn read_private_config() -> Result<Config, Box<dyn std::error::Error>> {
     let metadata = std::fs::symlink_metadata(&path)?;
     if !metadata.is_file() || metadata.file_type().is_symlink() || metadata.len() > 1 << 20 {
         return Err("Invalid pool acceptance configuration".into());
-    }
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        if metadata.permissions().mode() & 0o077 != 0 {
-            return Err("Pool acceptance configuration must be private".into());
-        }
     }
     Ok(serde_json::from_slice(&std::fs::read(path)?)?)
 }
@@ -334,11 +322,6 @@ async fn native_pool_process_driver() -> Result<(), Box<dyn std::error::Error>> 
         return Err("Pool acceptance snapshot guard failed".into());
     }
     std::fs::create_dir_all(&config.output_dir)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(&config.output_dir, std::fs::Permissions::from_mode(0o700))?;
-    }
     let identity = config.output_dir.join("history.sqlite");
     if identity.exists() {
         return Err("Pool acceptance requires a new private history database".into());

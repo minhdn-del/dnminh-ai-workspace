@@ -12,7 +12,6 @@ mod frontend_smoke;
 #[cfg(test)]
 mod dependency_tls_tests;
 
-#[cfg(target_os = "windows")]
 pub fn try_run_codex_package_launcher() -> Option<i32> {
     modules::process::codex_package_launcher::try_run()
 }
@@ -61,75 +60,8 @@ pub fn get_app_handle() -> Option<&'static tauri::AppHandle> {
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        configure_main_window_decorations,
-        has_enabled_periodic_account_refresh, should_hide_startup_minimized_window,
-        should_preserve_main_window_for_background_refresh,
-        should_preserve_main_window_for_menu_bar_refresh,
-    };
+    use super::has_enabled_periodic_account_refresh;
     use crate::modules::config::UserConfig;
-
-    #[test]
-    fn linux_main_window_uses_client_decorations_for_startup_and_recreation() {
-        let mut config = tauri::Config::default();
-        config.app.windows = vec![
-            tauri::utils::config::WindowConfig {
-                label: "main".into(),
-                decorations: true,
-                resizable: true,
-                ..Default::default()
-            },
-            tauri::utils::config::WindowConfig {
-                label: "other".into(),
-                decorations: true,
-                ..Default::default()
-            },
-        ];
-        configure_main_window_decorations(&mut config, false);
-        assert!(config.app.windows[0].decorations);
-        configure_main_window_decorations(&mut config, true);
-        let recreated = config.app.windows[0].clone();
-        assert!(!recreated.decorations);
-        assert!(recreated.resizable);
-        assert!(config.app.windows[1].decorations);
-    }
-
-    #[test]
-    fn startup_minimized_does_not_hide_when_disabled() {
-        let mut config = UserConfig::default();
-        config.startup_minimized = false;
-        config.hide_dock_icon = true;
-
-        assert!(!should_hide_startup_minimized_window(&config, true));
-    }
-
-    #[test]
-    fn startup_minimized_hides_on_macos_when_dock_icon_is_hidden() {
-        let mut config = UserConfig::default();
-        config.startup_minimized = true;
-        config.hide_dock_icon = true;
-
-        assert!(should_hide_startup_minimized_window(&config, true));
-    }
-
-    #[test]
-    fn startup_minimized_does_not_hide_when_dock_icon_is_available() {
-        let mut config = UserConfig::default();
-        config.startup_minimized = true;
-        config.hide_dock_icon = false;
-
-        assert!(!should_hide_startup_minimized_window(&config, true));
-    }
-
-    #[test]
-    fn startup_minimized_hides_even_without_tray_when_dock_icon_is_hidden() {
-        let mut config = UserConfig::default();
-        config.startup_minimized = true;
-        config.hide_dock_icon = true;
-        config.show_tray_icon = false;
-
-        assert!(should_hide_startup_minimized_window(&config, true));
-    }
 
     #[test]
     fn startup_minimized_does_not_wait_before_hiding_window() {
@@ -142,21 +74,6 @@ mod tests {
         assert!(!source.contains(delayed_startup_hide));
     }
 
-    #[test]
-    fn menu_bar_refresh_keeps_macos_main_webview_alive() {
-        assert!(should_preserve_main_window_for_menu_bar_refresh(true, true));
-        assert!(!should_preserve_main_window_for_menu_bar_refresh(
-            true, false
-        ));
-    }
-
-    #[test]
-    fn menu_bar_refresh_does_not_change_non_macos_close_behavior() {
-        assert!(!should_preserve_main_window_for_menu_bar_refresh(
-            false, true
-        ));
-    }
-
     fn disable_all_periodic_refresh(config: &mut UserConfig) {
         config.auto_refresh_minutes = -1;
         config.codex_auto_refresh_minutes = -1;
@@ -167,9 +84,6 @@ mod tests {
     fn windows_periodic_refresh_keeps_main_webview_alive() {
         let config = UserConfig::default();
         assert!(has_enabled_periodic_account_refresh(&config));
-        assert!(should_preserve_main_window_for_background_refresh(
-            false, true, false, &config
-        ));
     }
 
     #[test]
@@ -177,9 +91,6 @@ mod tests {
         let mut config = UserConfig::default();
         disable_all_periodic_refresh(&mut config);
         assert!(!has_enabled_periodic_account_refresh(&config));
-        assert!(!should_preserve_main_window_for_background_refresh(
-            false, true, false, &config
-        ));
     }
 
     #[test]
@@ -187,79 +98,8 @@ mod tests {
         let mut config = UserConfig::default();
         disable_all_periodic_refresh(&mut config);
         config.auto_refresh_minutes = 10;
-        assert!(!should_preserve_main_window_for_background_refresh(
-            false, true, false, &config
-        ));
+        assert!(!has_enabled_periodic_account_refresh(&config));
     }
-
-    #[test]
-    fn periodic_refresh_does_not_change_non_windows_close_behavior() {
-        let config = UserConfig::default();
-        assert!(!should_preserve_main_window_for_background_refresh(
-            false, false, false, &config
-        ));
-    }
-}
-
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-fn raise_process_file_descriptor_limit() {
-    const TARGET_NOFILE_LIMIT: libc::rlim_t = 4096;
-
-    unsafe {
-        let mut limit = libc::rlimit {
-            rlim_cur: 0,
-            rlim_max: 0,
-        };
-        if libc::getrlimit(libc::RLIMIT_NOFILE, &mut limit) != 0 {
-            logger::log_warn(&format!(
-                "[Startup] 读取进程文件句柄上限失败: {}",
-                std::io::Error::last_os_error()
-            ));
-            return;
-        }
-
-        let target = if limit.rlim_max == libc::RLIM_INFINITY {
-            TARGET_NOFILE_LIMIT
-        } else {
-            TARGET_NOFILE_LIMIT.min(limit.rlim_max)
-        };
-        if target <= limit.rlim_cur || target == 0 {
-            return;
-        }
-
-        let previous = limit.rlim_cur;
-        limit.rlim_cur = target;
-        if libc::setrlimit(libc::RLIMIT_NOFILE, &limit) == 0 {
-            logger::log_info(&format!(
-                "[Startup] 已提升进程文件句柄软限制: {} -> {}",
-                previous, target
-            ));
-        } else {
-            logger::log_warn(&format!(
-                "[Startup] 提升进程文件句柄软限制失败: {} -> {}, error={}",
-                previous,
-                target,
-                std::io::Error::last_os_error()
-            ));
-        }
-    }
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
-fn raise_process_file_descriptor_limit() {}
-
-fn should_hide_startup_minimized_window(
-    config: &modules::config::UserConfig,
-    is_macos: bool,
-) -> bool {
-    config.startup_minimized && is_macos && config.hide_dock_icon
-}
-
-fn should_preserve_main_window_for_menu_bar_refresh(
-    is_macos: bool,
-    menu_bar_quota_enabled: bool,
-) -> bool {
-    is_macos && menu_bar_quota_enabled
 }
 
 fn has_enabled_periodic_account_refresh(config: &modules::config::UserConfig) -> bool {
@@ -271,36 +111,19 @@ fn has_enabled_periodic_account_refresh(config: &modules::config::UserConfig) ->
     .any(|minutes| minutes > 0)
 }
 
-fn should_preserve_main_window_for_background_refresh(
-    is_macos: bool,
-    is_windows: bool,
-    menu_bar_quota_enabled: bool,
-    config: &modules::config::UserConfig,
-) -> bool {
-    should_preserve_main_window_for_menu_bar_refresh(is_macos, menu_bar_quota_enabled)
-        || (is_windows && has_enabled_periodic_account_refresh(config))
-}
-
 fn apply_startup_minimized(app: &tauri::AppHandle) {
     let config = modules::config::get_user_config();
     if !config.startup_minimized {
         return;
     }
 
-    let should_hide = should_hide_startup_minimized_window(&config, cfg!(target_os = "macos"));
     let Some(window) = app.get_webview_window("main") else {
         logger::log_warn("[Window] 启动后自动最小化失败: main window not found");
         return;
     };
 
-    let (result, action_label) = if should_hide {
-        (window.hide(), "隐藏")
-    } else {
-        (window.minimize(), "最小化")
-    };
-
-    match result {
-        Ok(()) => logger::log_info(&format!("[Window] 启动后已自动{}主窗口", action_label)),
+    match window.minimize() {
+        Ok(()) => logger::log_info("[Window] 启动后已自动最小化主窗口"),
         Err(err) => logger::log_warn(&format!("[Window] 启动后自动最小化失败: {}", err)),
     }
 }
@@ -309,16 +132,7 @@ fn apply_tray_visibility(app: &tauri::AppHandle, visible: bool) -> Result<(), St
     modules::tray::set_tray_visibility(app, visible)
 }
 
-fn configure_main_window_decorations(config: &mut tauri::Config, is_linux: bool) {
-    if is_linux {
-        if let Some(main) = config.app.windows.iter_mut().find(|window| window.label == "main") {
-            main.decorations = false;
-        }
-    }
-}
-
 fn create_app_context() -> tauri::Context<tauri::Wry> {
-    // A single expansion embeds the macOS Info.plist symbol once.
     tauri::generate_context!()
 }
 
@@ -333,21 +147,11 @@ pub fn run() {
     logger::init_logger();
     modules::diagnostics::install_panic_hook();
     modules::diagnostics::start_frontend_ready_watchdog();
-    raise_process_file_descriptor_limit();
     // 启动时先加载一次配置，确保进程级代理环境与用户设置同步。
     let _ = modules::config::get_user_config();
 
-    #[cfg(target_os = "linux")]
-    {
-        if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
-            std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
-            logger::log_info("[Linux] 设置 WEBKIT_DISABLE_DMABUF_RENDERER=1");
-        }
-    }
-
     // Tauri and the tray's window recreation both read this configuration.
     let mut context = create_app_context();
-    configure_main_window_decorations(context.config_mut(), cfg!(target_os = "linux"));
     let startup_main_window_state = context
         .config_mut()
         .app
@@ -424,21 +228,6 @@ pub fn run() {
                     if let Err(error) = result {
                         logger::log_warn(&format!("[LocalHistory] 无法启动历史迁移: {error}"));
                     }
-                }
-            });
-
-            // 当前主线不再使用 platform-packages；启动时回收旧版本遗留的孤儿 adapter。
-            std::thread::spawn(|| {
-                match modules::process::close_orphaned_legacy_platform_adapter_processes(5) {
-                    Ok(0) => {}
-                    Ok(count) => logger::log_info(&format!(
-                        "[LegacyAdapterCleanup] 已清理旧平台 adapter 进程: count={}",
-                        count
-                    )),
-                    Err(err) => logger::log_warn(&format!(
-                        "[LegacyAdapterCleanup] 清理旧平台 adapter 进程失败: {}",
-                        err
-                    )),
                 }
             });
 
@@ -580,12 +369,8 @@ pub fn run() {
             modules::codex_temp_login::ensure_cleanup_loop_started();
             modules::codex_quota_sync::ensure_started();
 
-            #[cfg(target_os = "macos")]
-            modules::app_presence::apply_configured_policy(&app.handle());
-
             // Deep Link registration can hit disk or OS APIs — never block setup
             // (window + skeleton tray first).
-            #[cfg(any(windows, target_os = "linux"))]
             {
                 let app_handle = app.handle().clone();
                 std::thread::spawn(move || {
@@ -652,19 +437,6 @@ pub fn run() {
                     logger::log_error(&format!("[Tray] 创建骨架托盘失败: {}", err));
                 }
 
-                #[cfg(target_os = "macos")]
-                {
-                    let tray_app_handle = app.handle().clone();
-                    std::thread::spawn(move || {
-                        std::thread::sleep(std::time::Duration::from_millis(800));
-                        if let Err(err) = modules::tray::apply_tray_icon_style(&tray_app_handle) {
-                            logger::log_warn(&format!(
-                                "[Tray] macOS 启动后重应用菜单栏图标样式失败: {}",
-                                err
-                            ));
-                        }
-                    });
-                }
             }
 
             let startup_args: Vec<String> = std::env::args().collect();
@@ -709,21 +481,13 @@ pub fn run() {
                             }
                             return;
                         }
-                        let preserve_for_menu_bar =
-                            should_preserve_main_window_for_menu_bar_refresh(
-                                cfg!(target_os = "macos"),
-                                config.menu_bar_quota_enabled,
-                            );
-                        let preserve_for_background_refresh = cfg!(target_os = "windows")
-                            && has_enabled_periodic_account_refresh(&config);
-                        if should_preserve_main_window_for_background_refresh(
-                            cfg!(target_os = "macos"),
-                            cfg!(target_os = "windows"),
-                            config.menu_bar_quota_enabled,
-                            &config,
-                        ) || modules::ai_browser_embedded::has_open_sessions() {
+                        let preserve_for_background_refresh =
+                            has_enabled_periodic_account_refresh(&config);
+                        if preserve_for_background_refresh
+                            || modules::ai_browser_embedded::has_open_sessions()
+                        {
                             // Keep the WebView alive so its configured quota refresh
-                            // scheduler can continue updating the native menu bar.
+                            // scheduler can continue.
                             if let Err(err) = window.hide() {
                                 modules::logger::log_warn(&format!(
                                     "[Window] 隐藏主窗口失败，回退为销毁 WebView: {}",
@@ -741,9 +505,7 @@ pub fn run() {
                                 }
                             } else {
                                 let _ = modules::tray::update_tray_menu(window.app_handle());
-                                if preserve_for_menu_bar {
-                                    info!("[Window] 主窗口已隐藏到托盘，保留 WebView 以刷新菜单栏额度");
-                                } else if preserve_for_background_refresh {
+                                if preserve_for_background_refresh {
                                     info!("[Window] 主窗口已隐藏到托盘，保留 WebView 以继续后台额度刷新");
                                 } else {
                                     info!("[Window] 主窗口已隐藏到托盘");
@@ -1149,7 +911,6 @@ pub fn run() {
             commands::codex::create_pending_codex_oauth_account,
             commands::codex::fetch_codex_account_note_mail_url,
             commands::codex::codex_get_cli_runtime_config,
-            #[cfg(any(unix, windows))]
             modules::codex_cli_daemon::codex_restart_cli_daemon,
             commands::codex::codex_save_cli_runtime_config,
             commands::codex::codex_resolve_cli_path,
@@ -1402,36 +1163,6 @@ pub fn run() {
             _ => {}
         }
 
-        #[cfg(target_os = "macos")]
-        {
-            match event {
-                RunEvent::Reopen { .. } => {
-                    if let Err(err) = modules::main_window::show_main_window(app_handle) {
-                        logger::log_warn(&format!("[Window] Dock 重新打开主窗口失败: {}", err));
-                    }
-                }
-                RunEvent::Opened { urls } => {
-                    let args: Vec<String> = urls.iter().map(|url| url.to_string()).collect();
-                    logger::log_info(&format!(
-                        "[RunEvent] 收到 Opened 事件: url_count={}",
-                        args.len()
-                    ));
-                    let handled = modules::external_import::handle_external_import_args(
-                        app_handle,
-                        &args,
-                        "run-event-opened",
-                    );
-                    logger::log_info(&format!(
-                        "[RunEvent] Opened 外部导入处理结果: handled={}",
-                        handled
-                    ));
-                }
-                _ => {}
-            }
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            let _ = (app_handle, event);
-        }
+        let _ = (app_handle, event);
     });
 }

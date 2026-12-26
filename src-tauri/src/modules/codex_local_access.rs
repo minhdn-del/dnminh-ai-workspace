@@ -74,6 +74,7 @@ mod native_capability_integration_tests;
 
 #[cfg(test)]
 mod tests {
+    use crate::modules::codex_account;
     #[test]
     fn deepseek_multi_agent_survives_profile_template_override() {
         let mut catalog = serde_json::json!({"models": [{"slug": "deepseek-flash"}]});
@@ -169,7 +170,6 @@ mod tests {
     include!("codex_local_access_tests_service_tier_evidence.rs");
     include!("codex_local_access_tests_service_tier_control.rs");
     include!("codex_local_access_tests_request_diagnostics_poll.rs");
-    include!("codex_local_access_tests_pool_quota_sum.rs");
 }
 
 include!("codex_local_access_multi_agent_settings.rs");

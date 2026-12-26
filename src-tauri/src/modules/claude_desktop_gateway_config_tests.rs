@@ -350,7 +350,6 @@ fn reapply_preserves_entry_extensions_and_is_idempotent() {
     assert_eq!(f.snapshot(), snapshot);
 }
 
-#[cfg(windows)]
 #[test]
 fn differently_cased_owned_ids_do_not_retire_the_selected_file() {
     let mut f = Fixture::new();
@@ -501,7 +500,6 @@ fn write_failure_rolls_back_provider_metadata_and_deployment_files() {
     }
 }
 
-#[cfg(windows)]
 #[test]
 fn locked_old_provider_causes_switch_to_roll_back_instead_of_leaving_stale_credentials() {
     use std::os::windows::fs::OpenOptionsExt;

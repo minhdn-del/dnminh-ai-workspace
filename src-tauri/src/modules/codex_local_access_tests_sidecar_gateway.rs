@@ -780,7 +780,7 @@
         is_stream_incomplete_error_message, is_upstream_response_failed_error_message,
         legacy_stream_error_category, local_access_chat_completions_url,
         local_access_ineligible_reason, lookup_codex_model_provider_base_url_in_dir,
-        macos_proxy_url_from_scutil_map, max_credential_attempts_for_strategy,
+        max_credential_attempts_for_strategy,
         merge_collection_and_account_excluded_models, model_pricing,
         model_provider_direct_test_client_model, model_provider_test_uses_provider_gateway,
         normalize_account_id_list, normalize_account_model_rules, normalize_collection_api_keys,
@@ -806,7 +806,7 @@
         resolve_sidecar_upstream_base_url, resolve_sidecar_upstream_base_url_with,
         resolve_supported_model_alias, resolve_upstream_target,
         restore_config_toml_from_takeover_backup, sanitize_collection_with_accounts,
-        scutil_proxy_map, selected_account_ids_have_image_generation_capacity,
+        selected_account_ids_have_image_generation_capacity,
         should_retry_single_account_upstream_status, should_treat_response_as_stream,
         should_try_next_account, sidecar_account_manifest_value,
         sidecar_account_needs_background_refresh, sidecar_api_key_account_scope_values,
@@ -1460,50 +1460,6 @@
             "https"
         );
         assert_eq!(system_proxy_target_scheme("not a url"), "https");
-    }
-
-    #[test]
-    fn macos_scutil_proxy_prefers_https_static_proxy() {
-        let output = r#"
-<dictionary> {
-  HTTPEnable : 1
-  HTTPPort : 7890
-  HTTPProxy : 127.0.0.1
-  HTTPSEnable : 1
-  HTTPSPort : 7891
-  HTTPSProxy : proxy.local
-  SOCKSEnable : 1
-  SOCKSPort : 7892
-  SOCKSProxy : socks.local
-}
-"#;
-
-        let values = scutil_proxy_map(output);
-
-        assert_eq!(
-            macos_proxy_url_from_scutil_map(&values, "https").as_deref(),
-            Some("http://proxy.local:7891")
-        );
-    }
-
-    #[test]
-    fn macos_scutil_proxy_falls_back_to_socks() {
-        let output = r#"
-<dictionary> {
-  HTTPEnable : 0
-  HTTPSEnable : 0
-  SOCKSEnable : 1
-  SOCKSPort : 7892
-  SOCKSProxy : 127.0.0.1
-}
-"#;
-
-        let values = scutil_proxy_map(output);
-
-        assert_eq!(
-            macos_proxy_url_from_scutil_map(&values, "https").as_deref(),
-            Some("socks5://127.0.0.1:7892")
-        );
     }
 
     #[test]

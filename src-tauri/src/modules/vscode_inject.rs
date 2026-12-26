@@ -1,54 +1,21 @@
 //! Encrypted secret storage shared by VS Code based clients.
 //!
-//! ## Platform crypto model
-//!
-//! - Windows: Local State `os_crypt.encrypted_key` + DPAPI, payload is `v10` + AES-256-GCM
-//! - macOS: Keychain safe storage password, payload is `v10` + AES-128-CBC
-//! - Linux: Secret Service password for `v11` + AES-128-CBC, fallback `v10` fixed key
+//! The key is Local State `os_crypt.encrypted_key`, protected with DPAPI. The
+//! payload is `v10` + AES-256-GCM.
 
-#[cfg(target_os = "macos")]
-use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
-#[cfg(any(target_os = "macos", target_os = "linux"))]
-use std::process::Command;
-#[cfg(target_os = "macos")]
-use std::sync::{LazyLock, Mutex};
-#[cfg(target_os = "macos")]
-use std::time::{Duration, Instant};
 
-#[cfg(not(target_os = "windows"))]
-use aes::Aes128;
-#[cfg(target_os = "windows")]
 use aes_gcm::aead::generic_array::GenericArray;
-#[cfg(target_os = "windows")]
 use aes_gcm::aead::Aead;
-#[cfg(target_os = "windows")]
 use aes_gcm::{Aes256Gcm, KeyInit, Nonce};
 use base64::{engine::general_purpose, Engine as _};
-#[cfg(not(target_os = "windows"))]
-use cbc::cipher::block_padding::Pkcs7;
-#[cfg(not(target_os = "windows"))]
-use cbc::cipher::{BlockDecryptMut, KeyIvInit};
-#[cfg(not(target_os = "windows"))]
-use pbkdf2::pbkdf2_hmac;
 use rusqlite::Connection;
-#[cfg(not(target_os = "windows"))]
-use sha1::Sha1;
 
-#[cfg(target_os = "windows")]
 use windows::Win32::Foundation::{LocalFree, HLOCAL};
-#[cfg(target_os = "windows")]
 use windows::Win32::Security::Cryptography::{CryptUnprotectData, CRYPT_INTEGER_BLOB};
-
-#[cfg(not(target_os = "windows"))]
-type Aes128CbcDec = cbc::Decryptor<Aes128>;
 
 const V10_PREFIX: &[u8] = b"v10";
 const V11_PREFIX: &[u8] = b"v11";
-#[cfg(not(target_os = "windows"))]
-const CBC_IV: [u8; 16] = [b' '; 16];
-#[cfg(not(target_os = "windows"))]
-const SALT: &[u8] = b"saltysalt";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 enum SafeStorageReadMode {
@@ -56,26 +23,8 @@ enum SafeStorageReadMode {
     AntigravityOnly,
 }
 
-// PBKDF2-HMAC-SHA1(1 iteration, key = "peanuts", salt = "saltysalt")
-#[cfg(target_os = "linux")]
-const LINUX_V10_KEY: [u8; 16] = [
-    0xfd, 0x62, 0x1f, 0xe5, 0xa2, 0xb4, 0x02, 0x53, 0x9d, 0xfa, 0x14, 0x7c, 0xa9, 0x27, 0x27, 0x78,
-];
-
-// PBKDF2-HMAC-SHA1(1 iteration, key = "", salt = "saltysalt")
-#[cfg(target_os = "linux")]
-const LINUX_EMPTY_KEY: [u8; 16] = [
-    0xd0, 0xd0, 0xec, 0x9c, 0x7d, 0x77, 0xd4, 0x3a, 0xc5, 0x41, 0x87, 0xfa, 0x48, 0x18, 0xd1, 0x7f,
-];
-
 fn resolve_vscode_data_root(user_data_dir: Option<&str>) -> Result<PathBuf, String> {
-    crate::modules::vscode_paths::resolve_vscode_data_root(user_data_dir).map_err(|err| {
-        if err == "VS Code 仅支持 macOS、Windows 和 Linux" {
-            "Unsupported platform".to_string()
-        } else {
-            err
-        }
-    })
+    crate::modules::vscode_paths::resolve_vscode_data_root(user_data_dir)
 }
 
 fn build_secret_storage_item_key(extension_id: &str, key: &str) -> String {
@@ -85,7 +34,6 @@ fn build_secret_storage_item_key(extension_id: &str, key: &str) -> String {
     )
 }
 
-#[cfg(target_os = "windows")]
 fn get_local_state_path(data_root: &Path) -> Result<PathBuf, String> {
     let path = crate::modules::vscode_paths::vscode_local_state_path(data_root);
     if path.exists() {
@@ -113,20 +61,12 @@ fn get_local_state_path(data_root: &Path) -> Result<PathBuf, String> {
     }
 }
 
-#[cfg(target_os = "windows")]
 fn get_windows_encryption_key(data_root: Option<&Path>) -> Result<Vec<u8>, String> {
     let owned_root;
     let root = if let Some(path) = data_root {
         path
     } else {
-        owned_root = crate::modules::vscode_paths::resolve_vscode_data_root_for_state_db()
-            .map_err(|err| {
-                if err == "VS Code 仅支持 macOS、Windows 和 Linux" {
-                    "Unsupported platform".to_string()
-                } else {
-                    err
-                }
-            })?;
+        owned_root = crate::modules::vscode_paths::resolve_vscode_data_root_for_state_db()?;
         owned_root.as_path()
     };
     let path = get_local_state_path(root)?;
@@ -167,7 +107,6 @@ fn get_windows_encryption_key(data_root: Option<&Path>) -> Result<Vec<u8>, Strin
     Ok(key)
 }
 
-#[cfg(target_os = "windows")]
 fn dpapi_decrypt(encrypted: &[u8]) -> Result<Vec<u8>, String> {
     unsafe {
         let mut input = CRYPT_INTEGER_BLOB {
@@ -188,7 +127,6 @@ fn dpapi_decrypt(encrypted: &[u8]) -> Result<Vec<u8>, String> {
     }
 }
 
-#[cfg(target_os = "windows")]
 fn decrypt_windows_gcm_v10(key: &[u8], encrypted: &[u8]) -> Result<Vec<u8>, String> {
     if encrypted.len() < 31 {
         return Err("Encrypted data too short".to_string());
@@ -211,36 +149,6 @@ fn decrypt_windows_gcm_v10(key: &[u8], encrypted: &[u8]) -> Result<Vec<u8>, Stri
         .map_err(|e| format!("AES-GCM decryption failed: {}", e))
 }
 
-#[cfg(not(target_os = "windows"))]
-fn decrypt_cbc_prefixed(
-    encrypted: &[u8],
-    expected_prefix: &[u8],
-    key: &[u8; 16],
-) -> Result<Vec<u8>, String> {
-    if !encrypted.starts_with(expected_prefix) {
-        return Err(format!(
-            "Unexpected ciphertext prefix: {:?}",
-            &encrypted[..encrypted.len().min(3)]
-        ));
-    }
-    let raw = &encrypted[expected_prefix.len()..];
-    let mut buf = raw.to_vec();
-    let cipher = Aes128CbcDec::new_from_slices(key, &CBC_IV)
-        .map_err(|e| format!("Failed to init AES-CBC decryptor: {}", e))?;
-    let plaintext = cipher
-        .decrypt_padded_mut::<Pkcs7>(&mut buf)
-        .map_err(|e| format!("AES-CBC decryption failed: {}", e))?
-        .to_vec();
-    Ok(plaintext)
-}
-
-#[cfg(not(target_os = "windows"))]
-fn pbkdf2_sha1_key(password: &str, iterations: u32) -> [u8; 16] {
-    let mut key = [0u8; 16];
-    pbkdf2_hmac::<Sha1>(password.as_bytes(), SALT, iterations, &mut key);
-    key
-}
-
 fn detect_prefix(encrypted: &[u8]) -> Option<&'static str> {
     if encrypted.starts_with(V10_PREFIX) {
         Some("v10")
@@ -251,512 +159,6 @@ fn detect_prefix(encrypted: &[u8]) -> Option<&'static str> {
     }
 }
 
-#[cfg(target_os = "macos")]
-const MACOS_KEYCHAIN_PROMPT_TIMEOUT: Duration = Duration::from_secs(45);
-#[cfg(target_os = "macos")]
-const MACOS_KEYCHAIN_INTERACTIVE_COOLDOWN: Duration = Duration::from_secs(15);
-#[cfg(target_os = "macos")]
-const MACOS_KEYCHAIN_PASSIVE_COOLDOWN: Duration = Duration::from_secs(600);
-
-#[cfg(target_os = "macos")]
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
-struct SafeStorageCacheKey {
-    mode: SafeStorageReadMode,
-    data_root_app_name: Option<String>,
-}
-
-#[cfg(target_os = "macos")]
-#[derive(Debug, Clone)]
-enum SafeStorageCacheEntry {
-    Password {
-        password: String,
-        service: String,
-    },
-    Cooldown {
-        failed_at: Instant,
-        reason: String,
-    },
-}
-
-#[cfg(target_os = "macos")]
-#[derive(Debug, Clone, PartialEq, Eq)]
-enum MacosKeychainReadOutcome {
-    Found(String),
-    NotFound,
-    EmptyPassword,
-    AccessBlocked(String),
-}
-
-#[cfg(target_os = "macos")]
-static MACOS_SAFE_STORAGE_CACHE: LazyLock<Mutex<HashMap<SafeStorageCacheKey, SafeStorageCacheEntry>>> =
-    LazyLock::new(|| Mutex::new(HashMap::new()));
-
-#[cfg(target_os = "macos")]
-static MACOS_KEYCHAIN_PROBE_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
-
-#[cfg(target_os = "macos")]
-static MACOS_FALLBACK_SERVICE_ATTEMPTS: LazyLock<Mutex<HashSet<(SafeStorageCacheKey, String)>>> =
-    LazyLock::new(|| Mutex::new(HashSet::new()));
-
-#[cfg(target_os = "macos")]
-fn build_macos_safe_storage_cache_key(
-    data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-) -> SafeStorageCacheKey {
-    let data_root_app_name = if matches!(mode, SafeStorageReadMode::Default) {
-        data_root
-            .and_then(|root| root.file_name())
-            .and_then(|name| name.to_str())
-            .map(str::trim)
-            .filter(|name| !name.is_empty())
-            .map(str::to_string)
-    } else {
-        None
-    };
-    SafeStorageCacheKey {
-        mode,
-        data_root_app_name,
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn classify_macos_security_result(
-    result: std::io::Result<std::process::Output>,
-) -> MacosKeychainReadOutcome {
-    match result {
-        Ok(output) => {
-            if output.status.success() {
-                let password = String::from_utf8_lossy(&output.stdout)
-                    .trim_end_matches(['\r', '\n'])
-                    .to_string();
-                if password.is_empty() {
-                    MacosKeychainReadOutcome::EmptyPassword
-                } else {
-                    MacosKeychainReadOutcome::Found(password)
-                }
-            } else {
-                let code = output.status.code();
-                let stderr = String::from_utf8_lossy(&output.stderr).trim().to_string();
-                let lower = stderr.to_ascii_lowercase();
-                if code == Some(44)
-                    || lower.contains("could not be found")
-                    || lower.contains("errsecitemnotfound")
-                {
-                    MacosKeychainReadOutcome::NotFound
-                } else if code == Some(128)
-                    || lower.contains("user canceled")
-                    || lower.contains("user cancelled")
-                    || lower.contains("-128")
-                {
-                    MacosKeychainReadOutcome::AccessBlocked(
-                        "Keychain access was canceled by user".to_string(),
-                    )
-                } else if code == Some(36)
-                    || lower.contains("interaction is not allowed")
-                    || lower.contains("-25308")
-                {
-                    MacosKeychainReadOutcome::AccessBlocked(
-                        "Keychain user interaction is not allowed or keychain is locked"
-                            .to_string(),
-                    )
-                } else if code == Some(51)
-                    || lower.contains("passphrase")
-                    || lower.contains("auth")
-                    || lower.contains("denied")
-                    || lower.contains("-25293")
-                {
-                    MacosKeychainReadOutcome::AccessBlocked(
-                        "Keychain authorization failed or was denied".to_string(),
-                    )
-                } else if stderr.is_empty() {
-                    MacosKeychainReadOutcome::AccessBlocked(format!(
-                        "Keychain lookup failed with status {:?}",
-                        code
-                    ))
-                } else {
-                    MacosKeychainReadOutcome::AccessBlocked(format!(
-                        "Keychain lookup failed: {}",
-                        stderr
-                    ))
-                }
-            }
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::TimedOut => {
-            MacosKeychainReadOutcome::AccessBlocked("Keychain authorization timed out".to_string())
-        }
-        Err(error) => MacosKeychainReadOutcome::AccessBlocked(format!(
-            "Failed to execute security CLI: {}",
-            error
-        )),
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn probe_macos_security_password(
-    service: &str,
-    account: Option<&str>,
-) -> MacosKeychainReadOutcome {
-    let mut cmd = Command::new("security");
-    cmd.args(["find-generic-password", "-w", "-s", service]);
-    if let Some(account_value) = account {
-        cmd.args(["-a", account_value]);
-    }
-    let result =
-        crate::modules::process_timeout::output_with_timeout(&mut cmd, MACOS_KEYCHAIN_PROMPT_TIMEOUT);
-    classify_macos_security_result(result)
-}
-
-#[cfg(target_os = "macos")]
-fn deduplicate_candidates(
-    raw_candidates: Vec<(String, Option<String>)>,
-) -> Vec<(String, Option<String>)> {
-    let mut seen = HashSet::new();
-    let mut deduped = Vec::with_capacity(raw_candidates.len());
-    for candidate in raw_candidates {
-        if seen.insert(candidate.clone()) {
-            deduped.push(candidate);
-        }
-    }
-    deduped
-}
-
-#[cfg(target_os = "macos")]
-fn build_macos_safe_storage_candidates(
-    data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-) -> Vec<(String, Option<String>)> {
-    if matches!(mode, SafeStorageReadMode::AntigravityOnly) {
-        return deduplicate_candidates(vec![
-            (
-                "Antigravity Safe Storage".to_string(),
-                Some("Antigravity Key".to_string()),
-            ),
-            (
-                "Antigravity Safe Storage".to_string(),
-                Some("Antigravity Safe Storage".to_string()),
-            ),
-            ("Antigravity Safe Storage".to_string(), None),
-        ]);
-    }
-
-    let mut app_names: Vec<String> = Vec::new();
-    if let Some(root) = data_root {
-        if let Some(name) = root.file_name().and_then(|value| value.to_str()) {
-            let trimmed = name.trim();
-            if !trimmed.is_empty() {
-                app_names.push(trimmed.to_string());
-            }
-        }
-    }
-
-    // Default mode is used by VS Code / GitHub Copilot injection path.
-    // Keep this list strictly VS Code-family to avoid cross-platform key probing.
-    app_names.extend(
-        [
-            "Code",
-            "Code - Insiders",
-            "Visual Studio Code",
-            "Visual Studio Code - Insiders",
-            "Code - OSS",
-            "VSCodium",
-        ]
-        .iter()
-        .map(|value| value.to_string()),
-    );
-
-    let mut candidates: Vec<(String, Option<String>)> = Vec::new();
-    for app_name in app_names {
-        let service = format!("{} Safe Storage", app_name);
-        candidates.push((service.clone(), Some(app_name.clone())));
-        candidates.push((service.clone(), Some(service.clone())));
-        candidates.push((service, None));
-    }
-
-    deduplicate_candidates(candidates)
-}
-
-#[cfg(target_os = "macos")]
-fn probe_macos_keychain_candidates_with<F>(
-    candidates: &[(String, Option<String>)],
-    mut probe_fn: F,
-) -> Result<(String, String), (bool, String)>
-where
-    F: FnMut(&str, Option<&str>) -> MacosKeychainReadOutcome,
-{
-    let mut missing_services = HashSet::new();
-    for (service, account) in candidates {
-        if missing_services.contains(service) {
-            continue;
-        }
-        match probe_fn(service, account.as_deref()) {
-            MacosKeychainReadOutcome::Found(password) => {
-                return Ok((password, service.clone()));
-            }
-            MacosKeychainReadOutcome::NotFound => {
-                if account.is_none() {
-                    missing_services.insert(service.clone());
-                }
-            }
-            MacosKeychainReadOutcome::EmptyPassword => {}
-            MacosKeychainReadOutcome::AccessBlocked(reason) => {
-                return Err((true, reason));
-            }
-        }
-    }
-    Err((
-        false,
-        "Failed to read Safe Storage password from Keychain".to_string(),
-    ))
-}
-
-#[cfg(target_os = "macos")]
-fn resolve_macos_safe_storage_password_with<F, N>(
-    cache: &Mutex<HashMap<SafeStorageCacheKey, SafeStorageCacheEntry>>,
-    probe_lock: &Mutex<()>,
-    key: SafeStorageCacheKey,
-    candidates: &[(String, Option<String>)],
-    cooldown: Duration,
-    now: N,
-    probe_fn: F,
-) -> Result<String, String>
-where
-    F: FnMut(&str, Option<&str>) -> MacosKeychainReadOutcome,
-    N: Fn() -> Instant,
-{
-    {
-        let guard = cache
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        match guard.get(&key) {
-            Some(SafeStorageCacheEntry::Password { password, .. }) => {
-                return Ok(password.clone());
-            }
-            Some(SafeStorageCacheEntry::Cooldown { failed_at, reason })
-                if now().saturating_duration_since(*failed_at) < cooldown =>
-            {
-                return Err(reason.clone());
-            }
-            _ => {}
-        }
-    }
-
-    let _probe_guard = probe_lock
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-    {
-        let guard = cache
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        match guard.get(&key) {
-            Some(SafeStorageCacheEntry::Password { password, .. }) => {
-                return Ok(password.clone());
-            }
-            Some(SafeStorageCacheEntry::Cooldown { failed_at, reason })
-                if now().saturating_duration_since(*failed_at) < cooldown =>
-            {
-                return Err(reason.clone());
-            }
-            _ => {}
-        }
-    }
-
-    match probe_macos_keychain_candidates_with(candidates, probe_fn) {
-        Ok((password, service)) => {
-            let mut guard = cache
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            guard.insert(
-                key,
-                SafeStorageCacheEntry::Password {
-                    password: password.clone(),
-                    service,
-                },
-            );
-            Ok(password)
-        }
-        Err((enter_cooldown, reason)) => {
-            if enter_cooldown {
-                let mut guard = cache
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                guard.insert(
-                    key,
-                    SafeStorageCacheEntry::Cooldown {
-                        failed_at: now(),
-                        reason: reason.clone(),
-                    },
-                );
-            }
-            Err(reason)
-        }
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn get_macos_safe_storage_password_with_cooldown(
-    data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-    cooldown: Duration,
-) -> Result<String, String> {
-    let key = build_macos_safe_storage_cache_key(data_root, mode);
-    let candidates = build_macos_safe_storage_candidates(data_root, mode);
-    resolve_macos_safe_storage_password_with(
-        &MACOS_SAFE_STORAGE_CACHE,
-        &MACOS_KEYCHAIN_PROBE_LOCK,
-        key,
-        &candidates,
-        cooldown,
-        Instant::now,
-        probe_macos_security_password,
-    )
-}
-
-#[cfg(target_os = "macos")]
-fn try_decrypt_with_fallback_macos_services(
-    encrypted: &[u8],
-    prefix: &[u8],
-    data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-    cooldown: Duration,
-) -> Option<Vec<u8>> {
-    let key = build_macos_safe_storage_cache_key(data_root, mode);
-    let primary_service = {
-        let guard = MACOS_SAFE_STORAGE_CACHE
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
-        match guard.get(&key) {
-            Some(SafeStorageCacheEntry::Password { service, .. }) => service.clone(),
-            Some(SafeStorageCacheEntry::Cooldown { failed_at, .. })
-                if Instant::now().saturating_duration_since(*failed_at) < cooldown =>
-            {
-                return None;
-            }
-            _ => return None,
-        }
-    };
-
-    let candidates: Vec<(String, Option<String>)> =
-        build_macos_safe_storage_candidates(data_root, mode)
-            .into_iter()
-            .filter(|(service, _)| service != &primary_service)
-            .collect();
-    if candidates.is_empty() {
-        return None;
-    }
-
-    let _probe_guard = MACOS_KEYCHAIN_PROBE_LOCK
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner());
-
-    let mut missing_services = HashSet::new();
-    for (service, account) in candidates {
-        if missing_services.contains(&service) {
-            continue;
-        }
-        {
-            let mut attempted = MACOS_FALLBACK_SERVICE_ATTEMPTS
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
-            if !attempted.insert((key.clone(), format!("{}:{:?}", service, account))) {
-                continue;
-            }
-        }
-        match probe_macos_security_password(&service, account.as_deref()) {
-            MacosKeychainReadOutcome::Found(password) => {
-                let derived_1003 = pbkdf2_sha1_key(&password, 1003);
-                if let Ok(plaintext) = decrypt_cbc_prefixed(encrypted, prefix, &derived_1003) {
-                    let mut guard = MACOS_SAFE_STORAGE_CACHE
-                        .lock()
-                        .unwrap_or_else(|poisoned| poisoned.into_inner());
-                    guard.insert(
-                        key,
-                        SafeStorageCacheEntry::Password {
-                            password,
-                            service,
-                        },
-                    );
-                    return Some(plaintext);
-                }
-                if prefix == V11_PREFIX {
-                    let derived_1 = pbkdf2_sha1_key(&password, 1);
-                    if let Ok(plaintext) = decrypt_cbc_prefixed(encrypted, prefix, &derived_1) {
-                        let mut guard = MACOS_SAFE_STORAGE_CACHE
-                            .lock()
-                            .unwrap_or_else(|poisoned| poisoned.into_inner());
-                        guard.insert(
-                            key,
-                            SafeStorageCacheEntry::Password {
-                                password,
-                                service,
-                            },
-                        );
-                        return Some(plaintext);
-                    }
-                }
-            }
-            MacosKeychainReadOutcome::NotFound => {
-                if account.is_none() {
-                    missing_services.insert(service);
-                }
-            }
-            MacosKeychainReadOutcome::EmptyPassword => {}
-            MacosKeychainReadOutcome::AccessBlocked(reason) => {
-                let mut guard = MACOS_SAFE_STORAGE_CACHE
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                guard.insert(
-                    key,
-                    SafeStorageCacheEntry::Cooldown {
-                        failed_at: Instant::now(),
-                        reason,
-                    },
-                );
-                return None;
-            }
-        }
-    }
-
-    None
-}
-
-#[cfg(target_os = "linux")]
-fn run_command_get_trimmed(program: &str, args: &[&str]) -> Option<String> {
-    let output = Command::new(program).args(args).output().ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let value = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if value.is_empty() {
-        None
-    } else {
-        Some(value)
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn get_linux_v11_key(mode: SafeStorageReadMode) -> Option<[u8; 16]> {
-    let app_names: &[&str] = match mode {
-        _ => &[
-            "code",
-            "Code",
-            "code-insiders",
-            "Code - Insiders",
-            "code-oss",
-            "Code - OSS",
-            "VSCodium",
-        ],
-    };
-
-    for app in app_names {
-        if let Some(password) =
-            run_command_get_trimmed("secret-tool", &["lookup", "application", app])
-        {
-            return Some(pbkdf2_sha1_key(&password, 1));
-        }
-    }
-
-    None
-}
 
 fn decrypt_secret_payload_with_mode_and_cooldown(
     encrypted: &[u8],
@@ -764,87 +166,12 @@ fn decrypt_secret_payload_with_mode_and_cooldown(
     mode: SafeStorageReadMode,
     passive_cooldown: bool,
 ) -> Result<Vec<u8>, String> {
-    #[cfg(not(target_os = "windows"))]
-    let _ = (data_root, mode);
-    #[cfg(not(target_os = "macos"))]
     let _ = passive_cooldown;
 
-    #[cfg(target_os = "windows")]
-    {
-        let _ = mode;
-        let key = get_windows_encryption_key(data_root)?;
-        return decrypt_windows_gcm_v10(&key, encrypted);
-    }
+    let _ = mode;
+    let key = get_windows_encryption_key(data_root)?;
+    return decrypt_windows_gcm_v10(&key, encrypted);
 
-    #[cfg(target_os = "macos")]
-    {
-        let prefix = match detect_prefix(encrypted) {
-            Some("v10") => V10_PREFIX,
-            Some("v11") => V11_PREFIX,
-            _ => {
-                return Err(format!(
-                    "Unexpected ciphertext prefix: {:?}",
-                    &encrypted[..encrypted.len().min(3)]
-                ));
-            }
-        };
-        let cooldown = if passive_cooldown {
-            MACOS_KEYCHAIN_PASSIVE_COOLDOWN
-        } else {
-            MACOS_KEYCHAIN_INTERACTIVE_COOLDOWN
-        };
-        let password =
-            get_macos_safe_storage_password_with_cooldown(data_root, mode, cooldown)?;
-        let key = pbkdf2_sha1_key(&password, 1003);
-        match decrypt_cbc_prefixed(encrypted, prefix, &key) {
-            Ok(plaintext) => return Ok(plaintext),
-            Err(primary_err) => {
-                if prefix == V11_PREFIX {
-                    let linux_style_key = pbkdf2_sha1_key(&password, 1);
-                    if let Ok(plaintext) = decrypt_cbc_prefixed(encrypted, prefix, &linux_style_key)
-                    {
-                        return Ok(plaintext);
-                    }
-                }
-                if let Some(plaintext) = try_decrypt_with_fallback_macos_services(
-                    encrypted, prefix, data_root, mode, cooldown,
-                ) {
-                    return Ok(plaintext);
-                }
-                return Err(primary_err);
-            }
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        match detect_prefix(encrypted) {
-            Some("v11") => {
-                let key = get_linux_v11_key(mode).ok_or(
-                    "Cannot load Linux secret storage key for VS Code (v11 payload)".to_string(),
-                )?;
-                match decrypt_cbc_prefixed(encrypted, V11_PREFIX, &key) {
-                    Ok(value) => Ok(value),
-                    Err(_) => decrypt_cbc_prefixed(encrypted, V11_PREFIX, &LINUX_EMPTY_KEY),
-                }
-            }
-            Some("v10") => match decrypt_cbc_prefixed(encrypted, V10_PREFIX, &LINUX_V10_KEY) {
-                Ok(value) => Ok(value),
-                Err(_) => decrypt_cbc_prefixed(encrypted, V10_PREFIX, &LINUX_EMPTY_KEY),
-            },
-            _ => Err(format!(
-                "Unsupported Linux ciphertext prefix: {:?}",
-                &encrypted[..encrypted.len().min(3)]
-            )),
-        }
-    }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    {
-        let _ = encrypted;
-        let _ = (data_root, mode);
-        Err("Unsupported platform".to_string())
-    }
 }
 
 fn decode_buffer_data(buffer: &serde_json::Value) -> Result<Vec<u8>, String> {
@@ -1090,48 +417,6 @@ pub fn read_antigravity_secret_storage_value(
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn macos_security_output_classification_distinguishes_not_found_and_blocked() {
-        use std::os::unix::process::ExitStatusExt;
-
-        let ok_output = std::process::Output {
-            status: std::process::ExitStatus::from_raw(0),
-            stdout: b"base64pass==\n".to_vec(),
-            stderr: Vec::new(),
-        };
-        assert_eq!(
-            classify_macos_security_result(Ok(ok_output)),
-            MacosKeychainReadOutcome::Found("base64pass==".to_string())
-        );
-
-        let not_found_output = std::process::Output {
-            status: std::process::ExitStatus::from_raw(44 << 8),
-            stdout: Vec::new(),
-            stderr: b"security: SecKeychainSearchCopyNext: The specified item could not be found in the keychain.\n".to_vec(),
-        };
-        assert_eq!(
-            classify_macos_security_result(Ok(not_found_output)),
-            MacosKeychainReadOutcome::NotFound
-        );
-
-        let canceled_output = std::process::Output {
-            status: std::process::ExitStatus::from_raw(128 << 8),
-            stdout: Vec::new(),
-            stderr: b"User canceled the operation.\n".to_vec(),
-        };
-        assert!(matches!(
-            classify_macos_security_result(Ok(canceled_output)),
-            MacosKeychainReadOutcome::AccessBlocked(_)
-        ));
-
-        let timed_out = std::io::Error::new(std::io::ErrorKind::TimedOut, "timed out");
-        assert!(matches!(
-            classify_macos_security_result(Err(timed_out)),
-            MacosKeychainReadOutcome::AccessBlocked(_)
-        ));
-    }
 
     #[test]
     fn decode_secret_storage_value_handles_plaintext_json_with_data_and_unencrypted_buffer() {

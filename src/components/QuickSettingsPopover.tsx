@@ -7,7 +7,6 @@ import { CodexQuotaHistorySettings } from './codex/CodexQuotaHistorySettings';
 import { CodexProxyDirectHosts } from './codex/CodexProxyDirectHosts';
 import { SingleSelectDropdown } from './SingleSelectDropdown';
 import { AntigravityDesktopSettingsFields, readAntigravityDesktopSettings, type AntigravityDesktopSettings } from './antigravity/AntigravityDesktopSettings';
-import { MenuBarLeftClickSetting } from './MenuBarLeftClickSetting';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { createPortal } from 'react-dom';
@@ -75,8 +74,6 @@ import type {
 } from '../types/codex';
 import { getDisplayGroups, type DisplayGroup } from '../services/groupService';
 import { DEFAULT_CODEX_OAUTH_APP_VERSION } from '../utils/codexOAuthClientVersion';
-import { usePlatformRuntimeSupport } from '../hooks/usePlatformRuntimeSupport';
-import { AntigravityMenuBarQuotaSelect } from './AntigravityMenuBarQuotaSelect';
 import {
   readAccountsOverviewFilterPersistenceEnabled,
   resolveAccountsOverviewScopeFromQuickSettingsType,
@@ -102,12 +99,7 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   codex_oauth_app_version?: string;
   codex_wsl_config_dir: string;
   close_behavior: string;
-  minimize_behavior?: 'dock_and_tray' | 'tray_only';
-  hide_dock_icon?: boolean;
   show_tray_icon?: boolean;
-  tray_icon_style?: 'template' | 'color';
-  menu_bar_left_click_opens_main_window?: boolean;
-  menu_bar_antigravity_metric?: string;
   antigravity_app_path: string;
   antigravity_legacy_app_path: string;
   codex_app_path: string;
@@ -146,7 +138,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   claude_quota_alert_enabled: boolean;
   claude_quota_alert_threshold: number;
   claude_quota_display_remaining?: boolean;
-  claude_share_code_sessions_on_switch?: boolean;
 }
 
 export type QuickSettingsType =
@@ -230,8 +221,6 @@ export function QuickSettingsPopover({
   antigravityRuntimeTarget = DEFAULT_ANTIGRAVITY_RUNTIME_TARGET,
 }: QuickSettingsPopoverProps) {
   const { t } = useTranslation();
-  const isWindows = usePlatformRuntimeSupport('windows-only');
-  const isMacOS = usePlatformRuntimeSupport('macos-only');
   const overviewFilterScope = useMemo(
     () => resolveAccountsOverviewScopeFromQuickSettingsType(type),
     [type],
@@ -702,38 +691,20 @@ export function QuickSettingsPopover({
 
   const handleResetAppPath = async (target: AppPathTarget) => {
     if (pathDetecting) return;
-    if (isWindows) {
-      setPathDetecting(true);
-      setError(null);
-      try {
-        const candidates = await invoke<AppLaunchCandidate[]>('scan_app_launch_targets', {
-          app: target,
-        });
-        setAppLaunchCandidates(candidates);
-        if (candidates.length === 0) {
-          setError(
-            t('appPath.missing.scanEmpty'),
-          );
-        }
-      } catch (err) {
-        console.error('Failed to scan app launch targets:', err);
-        setError(t('quickSettings.error.resetPathFailed', {
-          error: String(err),
-          defaultValue: '重置路径失败：{{error}}',
-        }));
-      } finally {
-        setPathDetecting(false);
-      }
-      return;
-    }
     setPathDetecting(true);
     setError(null);
     try {
-      const detected = await invoke<string | null>('detect_app_path', { app: target, force: true });
-      setAppLaunchCandidates([]);
-      saveConfig({ [getAppPathKeyForTarget(target)]: detected || '' });
+      const candidates = await invoke<AppLaunchCandidate[]>('scan_app_launch_targets', {
+        app: target,
+      });
+      setAppLaunchCandidates(candidates);
+      if (candidates.length === 0) {
+        setError(
+          t('appPath.missing.scanEmpty'),
+        );
+      }
     } catch (err) {
-      console.error('Failed to reset path:', err);
+      console.error('Failed to scan app launch targets:', err);
       setError(t('quickSettings.error.resetPathFailed', {
         error: String(err),
         defaultValue: '重置路径失败：{{error}}',
@@ -1575,49 +1546,45 @@ export function QuickSettingsPopover({
                     </div>
                   )}
                 </div>
-                {isWindows && (
-                  <>
-                    <div className="qs-row" style={{ marginTop: 8 }}>
-                      <div className="qs-row-label">
-                        <Terminal size={15} />
-                        <span>{t('settings.general.codexSyncWsl', '同步 Codex 到 WSL')}</span>
-                      </div>
-                      <div className="qs-row-control">
-                        <label className="qs-switch">
-                          <input
-                            type="checkbox"
-                            checked={config.codex_sync_wsl}
-                            onChange={(e) =>
-                              saveConfig({ codex_sync_wsl: e.target.checked })
-                            }
-                          />
-                          <span className="qs-switch-slider"></span>
-                        </label>
-                      </div>
-                    </div>
-                    <div className="qs-hint">
-                      {t(
-                        'settings.general.codexSyncWslDesc',
-                        '切换默认 Codex 账号后，同时写入 WSL 的 Codex 配置目录。',
+                <div className="qs-row" style={{ marginTop: 8 }}>
+                  <div className="qs-row-label">
+                    <Terminal size={15} />
+                    <span>{t('settings.general.codexSyncWsl', '同步 Codex 到 WSL')}</span>
+                  </div>
+                  <div className="qs-row-control">
+                    <label className="qs-switch">
+                      <input
+                        type="checkbox"
+                        checked={config.codex_sync_wsl}
+                        onChange={(e) =>
+                          saveConfig({ codex_sync_wsl: e.target.checked })
+                        }
+                      />
+                      <span className="qs-switch-slider"></span>
+                    </label>
+                  </div>
+                </div>
+                <div className="qs-hint">
+                  {t(
+                    'settings.general.codexSyncWslDesc',
+                    '切换默认 Codex 账号后，同时写入 WSL 的 Codex 配置目录。',
+                  )}
+                </div>
+                {config.codex_sync_wsl && (
+                  <div className="qs-path-control" style={{ marginTop: 8 }}>
+                    <input
+                      type="text"
+                      className="qs-path-input"
+                      value={config.codex_wsl_config_dir}
+                      placeholder={t(
+                        'settings.general.codexWslConfigDirPlaceholder',
+                        '\\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex',
                       )}
-                    </div>
-                    {config.codex_sync_wsl && (
-                      <div className="qs-path-control" style={{ marginTop: 8 }}>
-                        <input
-                          type="text"
-                          className="qs-path-input"
-                          value={config.codex_wsl_config_dir}
-                          placeholder={t(
-                            'settings.general.codexWslConfigDirPlaceholder',
-                            '\\\\wsl.localhost\\Ubuntu-24.04\\home\\user\\.codex',
-                          )}
-                          onChange={(e) =>
-                            saveConfig({ codex_wsl_config_dir: e.target.value })
-                          }
-                        />
-                      </div>
-                    )}
-                  </>
+                      onChange={(e) =>
+                        saveConfig({ codex_wsl_config_dir: e.target.value })
+                      }
+                    />
+                  </div>
                 )}
                 <CodexSshSyncSettingsControl variant="quick" />
                 <CodexContextManagementControl variant="quick" active={isOpen && type === 'codex'} />
@@ -1945,18 +1912,12 @@ export function QuickSettingsPopover({
                       title={
                         pathDetecting
                           ? t('common.loading', '加载中...')
-                          : isWindows
-                            ? t('appPath.missing.scanApps', '检测运行中应用')
-                            : t('settings.general.codexPathReset', '恢复默认')
+                          : t('appPath.missing.scanApps', '检测运行中应用')
                       }
                     >
-                      {isWindows ? (
-                        pathDetecting
-                          ? t('common.loading', '加载中...')
-                          : t('appPath.missing.scanApps', '检测运行中应用')
-                      ) : (
-                        <RefreshCw size={12} className={pathDetecting ? 'spin' : undefined} />
-                      )}
+                      {pathDetecting
+                        ? t('common.loading', '加载中...')
+                        : t('appPath.missing.scanApps', '检测运行中应用')}
                     </button>
 	                  </div>
 	                </div>
@@ -1964,7 +1925,7 @@ export function QuickSettingsPopover({
 
                 {type === 'claude' && <PlatformLaunchPathField target="claude_cli" />}
 
-	                {isWindows && config && (
+	                {config && (
                   <>
                     {appLaunchCandidates.length > 0 && (
                       <div className="qs-claude-candidate-list">
@@ -2064,34 +2025,6 @@ export function QuickSettingsPopover({
               </div>
             )}
 
-            {type === 'claude' && isMacOS && (
-              <div className="qs-section">
-                <div className="qs-row qs-row--top">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>{t('settings.general.claudeShareCodeSessionsOnSwitch')}</span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        aria-label={t('settings.general.claudeShareCodeSessionsOnSwitch')}
-                        checked={config.claude_share_code_sessions_on_switch ?? false}
-                        onChange={(event) =>
-                          saveConfig({
-                            claude_share_code_sessions_on_switch: event.target.checked,
-                          })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-                <div className="qs-hint">
-                  {t('settings.general.claudeShareCodeSessionsOnSwitchDesc')}
-                </div>
-              </div>
-            )}
 
             {/* ─── Codex: config file and quota display ─── */}
             {type === 'codex' && (
@@ -2687,20 +2620,6 @@ export function QuickSettingsPopover({
                   )}
                 </div>
 
-                {isMacOS && config && (
-                  <div className="qs-row">
-                    <div className="qs-row-label">
-                      <span>{t('settings.general.menuBarAntigravityMetric')}</span>
-                    </div>
-                    <div className="qs-row-control qs-row-control--fill">
-                      <AntigravityMenuBarQuotaSelect
-                        accounts={antigravityAccounts}
-                        value={config.menu_bar_antigravity_metric ?? ''}
-                        onChange={(value) => void saveConfig({ menu_bar_antigravity_metric: value })}
-                      />
-                    </div>
-                  </div>
-                )}
                 {renderQuotaAlertControls()}
               </div>
             )}
@@ -2769,14 +2688,6 @@ export function QuickSettingsPopover({
                   )}
                 </div>
               </div>
-            )}
-            {isMacOS && (
-              <MenuBarLeftClickSetting
-                variant="quick-settings"
-                opensMainWindow={config.menu_bar_left_click_opens_main_window ?? false}
-                disabled={config.show_tray_icon === false}
-                onChange={(value) => void saveConfig({ menu_bar_left_click_opens_main_window: value })}
-              />
             )}
           </div>
         )}

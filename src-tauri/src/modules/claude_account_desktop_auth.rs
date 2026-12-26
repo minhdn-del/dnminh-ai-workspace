@@ -7,12 +7,8 @@ mod electron_runtime_tests {
     #[test]
     fn electron_runtime_assets_are_pinned_with_sha256() {
         for (os, arch, platform_key) in [
-            ("macos", "aarch64", "darwin-arm64"),
-            ("macos", "x86_64", "darwin-x64"),
             ("windows", "x86_64", "win32-x64"),
             ("windows", "aarch64", "win32-arm64"),
-            ("linux", "x86_64", "linux-x64"),
-            ("linux", "aarch64", "linux-arm64"),
         ] {
             let asset = test_electron_runtime_asset_for(os, arch).expect("asset should exist");
             assert_eq!(asset.platform_key, platform_key);
@@ -23,77 +19,8 @@ mod electron_runtime_tests {
         }
     }
 
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn incomplete_macos_electron_archive_does_not_replace_the_runtime() {
-        use super::extract_electron_runtime_zip;
-        use std::{fs, io::Write};
-        use zip::{write::SimpleFileOptions, ZipWriter};
-
-        let asset = test_electron_runtime_asset_for("macos", "aarch64").unwrap();
-        let directory = tempfile::tempdir().unwrap();
-        let archive_path = directory.path().join("electron.zip");
-        let mut archive = ZipWriter::new(fs::File::create(&archive_path).unwrap());
-        archive
-            .start_file(asset.executable_relative, SimpleFileOptions::default())
-            .unwrap();
-        archive.write_all(b"exe").unwrap();
-        archive
-            .start_file(
-                "Electron.app/Contents/Frameworks/Electron Framework.framework/Electron Framework",
-                SimpleFileOptions::default(),
-            )
-            .unwrap();
-        archive.write_all(b"framework binary").unwrap();
-        archive.finish().unwrap();
-
-        let destination = directory.path().join(asset.platform_key);
-        fs::create_dir(&destination).unwrap();
-        fs::write(destination.join("existing-runtime"), b"keep").unwrap();
-        let error = extract_electron_runtime_zip(&asset, &archive_path, &destination, None)
-            .unwrap_err();
-        assert!(error.contains("libffmpeg.dylib"), "{error}");
-        assert!(destination.join("existing-runtime").is_file());
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    #[ignore = "requires COCKPIT_TEST_ELECTRON_ARCHIVE, the pinned macOS Electron archive"]
-    fn macos_electron_runtime_rebuilds_missing_library_and_launches() {
-        use super::{electron_runtime_asset_for_current_platform, ensure_electron_runtime_in_root};
-        use std::{fs, path::PathBuf, process::Command};
-
-        let asset = electron_runtime_asset_for_current_platform().unwrap();
-        let archive = PathBuf::from(std::env::var_os("COCKPIT_TEST_ELECTRON_ARCHIVE").unwrap());
-        let directory = tempfile::tempdir().unwrap();
-        let cached_archive = directory.path().join(asset.file_name);
-        if fs::hard_link(&archive, &cached_archive).is_err() {
-            fs::copy(&archive, &cached_archive).unwrap();
-        }
-
-        let executable = ensure_electron_runtime_in_root(&asset, directory.path(), None).unwrap();
-        let ffmpeg = executable.parent().unwrap().parent().unwrap().join(
-            "Frameworks/Electron Framework.framework/Libraries/libffmpeg.dylib",
-        );
-        fs::remove_file(&ffmpeg).unwrap();
-        assert!(executable.is_file());
-        assert!(!ffmpeg.exists());
-        assert_eq!(
-            ensure_electron_runtime_in_root(&asset, directory.path(), None).unwrap(),
-            executable
-        );
-        assert!(ffmpeg.is_file());
-        let result = Command::new(executable)
-            .env("ELECTRON_RUN_AS_NODE", "1")
-            .arg("--version")
-            .output()
-            .unwrap();
-        assert!(result.status.success(), "{}", String::from_utf8_lossy(&result.stderr));
-        assert!(result.stdout.starts_with(b"v"));
-    }
 }
 
-#[cfg(target_os = "windows")]
 fn electron_cli_path_arg(path: &Path) -> String {
     let value = path.display().to_string();
     value
@@ -101,11 +28,6 @@ fn electron_cli_path_arg(path: &Path) -> String {
         .map(|rest| format!(r"\\{}", rest))
         .or_else(|| value.strip_prefix(r"\\?\").map(|rest| rest.to_string()))
         .unwrap_or(value)
-}
-
-#[cfg(not(target_os = "windows"))]
-fn electron_cli_path_arg(path: &Path) -> String {
-    path.display().to_string()
 }
 
 fn launch_platform_desktop_auth_helper(
@@ -215,7 +137,6 @@ fn launch_platform_desktop_auth_helper_with_args_and_progress(
         } else {
             "https://claude.ai/"
         });
-    #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);
@@ -256,18 +177,6 @@ fn launch_platform_desktop_auth_helper_with_args_and_progress(
     Ok(child_id)
 }
 
-#[cfg(target_os = "macos")]
-fn terminate_desktop_auth_helper(pid: Option<u32>) {
-    let Some(pid) = pid else {
-        return;
-    };
-    let _ = std::process::Command::new("kill")
-        .arg("-TERM")
-        .arg(pid.to_string())
-        .status();
-}
-
-#[cfg(target_os = "windows")]
 fn terminate_desktop_auth_helper(pid: Option<u32>) {
     let Some(pid) = pid else {
         return;
@@ -282,153 +191,10 @@ fn terminate_desktop_auth_helper(pid: Option<u32>) {
         .status();
 }
 
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-fn terminate_desktop_auth_helper(pid: Option<u32>) {
-    let Some(pid) = pid else {
-        return;
-    };
-    let _ = std::process::Command::new("kill")
-        .arg("-TERM")
-        .arg(pid.to_string())
-        .status();
-}
-
-#[cfg(target_os = "macos")]
-fn collect_claude_desktop_main_pids() -> Result<Vec<u32>, String> {
-    use crate::modules::process::macos_process_executable;
-    use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
-
-    let output = std::process::Command::new("ps")
-        .args(["-axo", "pid="])
-        .output()
-        .map_err(|error| error.to_string())?;
-    if !output.status.success() {
-        return Err(format!("ps: {}", output.status));
-    }
-    let candidates: Vec<_> = String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .filter_map(|line| line.trim().parse::<u32>().ok())
-        .filter(|pid| {
-            macos_process_executable(*pid)
-                .is_some_and(|exe| exe.to_ascii_lowercase().ends_with(".app/contents/macos/claude"))
-        })
-        .map(Pid::from_u32)
-        .collect();
-    if candidates.is_empty() {
-        return Ok(Vec::new());
-    }
-
-    let default_dir = get_default_claude_desktop_user_data_dir()?;
-    let default_dir = std::fs::canonicalize(&default_dir).unwrap_or(default_dir);
-    let mut system = System::new();
-    system.refresh_processes_specifics(
-        ProcessesToUpdate::Some(&candidates),
-        true,
-        ProcessRefreshKind::nothing().with_cmd(UpdateKind::Always),
-    );
-
-    let mut pids = Vec::new();
-    for pid in candidates {
-        let Some(process) = system.process(pid) else {
-            continue;
-        };
-        let cmd = process.cmd();
-        if cmd.is_empty() {
-            return Err(format!("[Claude] unable to read arguments for PID {pid}"));
-        }
-        let mut args = cmd.iter().skip(1).map(|arg| arg.to_string_lossy());
-        let mut profile = None;
-        let mut helper = false;
-        while let Some(arg) = args.next() {
-            match arg.as_ref() {
-                "--" => break,
-                "--type" => helper = true,
-                "--user-data-dir" => profile = args.next().map(|dir| dir.into_owned()),
-                _ if arg.starts_with("--type=") => helper = true,
-                _ => {
-                    if let Some(dir) = arg.strip_prefix("--user-data-dir=") {
-                        profile = Some(dir.to_owned());
-                    }
-                }
-            }
-        }
-        if helper {
-            continue;
-        }
-        if let Some(dir) = profile.filter(|dir| !dir.is_empty()) {
-            let dir = std::path::PathBuf::from(dir);
-            if std::fs::canonicalize(&dir).unwrap_or(dir) != default_dir {
-                continue;
-            }
-        }
-        pids.push(pid.as_u32());
-    }
-    Ok(pids)
-}
-
-#[cfg(target_os = "windows")]
 fn is_claude_desktop_running() -> bool {
     crate::modules::claude_instance::resolve_claude_pid(None, None).is_some()
 }
 
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-fn is_claude_desktop_running() -> bool {
-    std::process::Command::new("pgrep")
-        .args(["-x", "claude"])
-        .output()
-        .map(|output| output.status.success())
-        .unwrap_or(false)
-}
-
-#[cfg(target_os = "macos")]
-fn quit_claude_desktop_for_profile_write() -> Result<(), String> {
-    let pids = collect_claude_desktop_main_pids()?;
-    if pids.is_empty() {
-        return Ok(());
-    }
-    logger::log_info("[Claude] closing Claude before profile write");
-    for pid in pids {
-        if !crate::modules::process::request_desktop_graceful_close(pid, "Claude") {
-            let _ = std::process::Command::new("kill")
-                .args(["-TERM", &pid.to_string()])
-                .output();
-        }
-    }
-    for _ in 0..40 {
-        if collect_claude_desktop_main_pids()?.is_empty() {
-            std::thread::sleep(std::time::Duration::from_millis(300));
-            return Ok(());
-        }
-        std::thread::sleep(std::time::Duration::from_millis(250));
-    }
-
-    for pid in collect_claude_desktop_main_pids()? {
-        let _ = crate::modules::process::close_pid(pid, 8);
-    }
-    let remaining_pids = collect_claude_desktop_main_pids()?;
-    if !remaining_pids.is_empty() {
-        logger::log_warn(&format!(
-            "[Claude] force killing default main processes before profile write: {}",
-            crate::modules::process::summarize_pid_list_for_log(&remaining_pids)
-        ));
-        for pid in remaining_pids {
-            let _ = std::process::Command::new("kill")
-                .args(["-9", &pid.to_string()])
-                .output();
-        }
-    }
-    for _ in 0..20 {
-        if collect_claude_desktop_main_pids()?.is_empty() {
-            std::thread::sleep(std::time::Duration::from_millis(500));
-            return Ok(());
-        }
-        std::thread::sleep(std::time::Duration::from_millis(250));
-    }
-
-    Err("Claude 仍在运行，无法安全写入登录态。请先退出 Claude 后重试。".to_string())
-}
-
-#[cfg(target_os = "windows")]
 fn quit_claude_desktop_for_profile_write() -> Result<(), String> {
     let target_dir = get_default_claude_desktop_user_data_dir()?;
     let target_dir_arg = target_dir.to_string_lossy().to_string();
@@ -462,24 +228,6 @@ fn quit_claude_desktop_for_profile_write() -> Result<(), String> {
     Err("Claude 仍在运行或登录态文件被占用，无法安全写入登录态。请完全退出 Claude Desktop（含托盘与后台进程）后重试。".to_string())
 }
 
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-fn quit_claude_desktop_for_profile_write() -> Result<(), String> {
-    if !is_claude_desktop_running() {
-        return Ok(());
-    }
-    Err("Claude 仍在运行，无法安全写入登录态。请先退出 Claude 后重试。".to_string())
-}
-
-#[cfg(target_os = "macos")]
-fn launch_default_claude_desktop() -> Result<(), String> {
-    std::process::Command::new("open")
-        .args(["-b", CLAUDE_DESKTOP_BUNDLE_ID_MACOS])
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| format!("Failed to launch Claude Desktop: {}", e))
-}
-
-#[cfg(any(target_os = "windows", target_os = "linux"))]
 fn launch_default_claude_desktop() -> Result<(), String> {
     let pid = crate::modules::claude_instance::start_claude_default_with_args_with_new_window(
         &[],
@@ -490,11 +238,6 @@ fn launch_default_claude_desktop() -> Result<(), String> {
         pid
     ));
     Ok(())
-}
-
-#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
-fn launch_default_claude_desktop() -> Result<(), String> {
-    Err("APP_PATH_NOT_FOUND:claude".to_string())
 }
 
 fn import_desktop_profile_snapshot(
@@ -2548,11 +2291,6 @@ fn write_config_file(path: &Path, config: &Value) -> Result<(), String> {
     let content = serde_json::to_string_pretty(config)
         .map_err(|e| format!("序列化 Claude config 失败: {}", e))?;
     atomic_write::write_string_atomic(path, &content)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        let _ = fs::set_permissions(path, fs::Permissions::from_mode(0o600));
-    }
     Ok(())
 }
 
@@ -2746,125 +2484,6 @@ fn inject_api_key_to_claude_code_settings(
     record_settings_managed_env_keys(&settings_path, managed_keys)
 }
 
-#[cfg(target_os = "macos")]
-fn claude_code_keychain_service_name(config_dir: &Path) -> String {
-    let env_config_dir = std::env::var("CLAUDE_CONFIG_DIR")
-        .ok()
-        .and_then(|value| normalize_non_empty(Some(&value)));
-    let default_unscoped_dir = env_config_dir.is_none()
-        && dirs::home_dir()
-            .map(|home| home.join(".claude") == config_dir)
-            .unwrap_or(false);
-    let hash_suffix = if default_unscoped_dir {
-        String::new()
-    } else {
-        let value = config_dir.to_string_lossy();
-        let digest = Sha256::digest(value.as_bytes());
-        let hex = hex_encode(&digest);
-        format!("-{}", &hex[..8])
-    };
-    format!(
-        "{}{}{}",
-        CLAUDE_CODE_KEYCHAIN_SERVICE_PREFIX, CLAUDE_CODE_KEYCHAIN_CREDENTIALS_SUFFIX, hash_suffix
-    )
-}
-
-#[cfg(target_os = "macos")]
-fn claude_code_keychain_account_name() -> String {
-    std::env::var("USER")
-        .ok()
-        .and_then(|value| normalize_non_empty(Some(&value)))
-        .or_else(|| {
-            std::env::var("LOGNAME")
-                .ok()
-                .and_then(|value| normalize_non_empty(Some(&value)))
-        })
-        .unwrap_or_else(|| "claude-code-user".to_string())
-}
-
-#[cfg(target_os = "macos")]
-fn read_claude_code_keychain_credentials(config_dir: &Path) -> Result<Option<Value>, String> {
-    let service = claude_code_keychain_service_name(config_dir);
-    let account = claude_code_keychain_account_name();
-    let output = crate::modules::process_timeout::output_with_timeout(
-        std::process::Command::new("security").args([
-            "find-generic-password",
-            "-a",
-            account.as_str(),
-            "-w",
-            "-s",
-            service.as_str(),
-        ]),
-        Duration::from_secs(3),
-    )
-    .map_err(|error| format!("读取 Claude Code Keychain 失败: {}", error))?;
-    if output.status.code() == Some(44) {
-        return Ok(None);
-    }
-    if !output.status.success() {
-        return Err(format!("读取 Claude Code Keychain 失败: {}", output.status));
-    }
-    let text = String::from_utf8_lossy(&output.stdout);
-    serde_json::from_str(text.trim())
-        .map(Some)
-        .map_err(|error| format!("解析 Claude Code Keychain 失败: {}", error))
-}
-
-#[cfg(target_os = "macos")]
-fn write_claude_code_keychain_credentials(
-    config_dir: &Path,
-    credentials: &Value,
-) -> Result<(), String> {
-    let service = claude_code_keychain_service_name(config_dir);
-    let account = claude_code_keychain_account_name();
-    let content = serde_json::to_string(credentials)
-        .map_err(|e| format!("序列化 Claude Code Keychain credentials 失败: {}", e))?;
-    let hex_content = hex_encode(content.as_bytes());
-    let output = crate::modules::process_timeout::output_with_timeout(
-        std::process::Command::new("security").args([
-            "add-generic-password",
-            "-U",
-            "-a",
-            account.as_str(),
-            "-s",
-            service.as_str(),
-            "-X",
-            hex_content.as_str(),
-        ]),
-        Duration::from_secs(3),
-    )
-    .map_err(|e| format!("调用 macOS Keychain 失败: {}", e))?;
-    if output.status.success() {
-        return Ok(());
-    }
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    let message = stderr.trim();
-    Err(format!(
-        "写入 macOS Keychain 失败: {}",
-        if message.is_empty() {
-            "unknown error"
-        } else {
-            message
-        }
-    ))
-}
-
-#[cfg(target_os = "macos")]
-fn delete_claude_code_keychain_credentials(config_dir: &Path) {
-    let service = claude_code_keychain_service_name(config_dir);
-    let account = claude_code_keychain_account_name();
-    let _ = crate::modules::process_timeout::output_with_timeout(
-        std::process::Command::new("security").args([
-            "delete-generic-password",
-            "-a",
-            account.as_str(),
-            "-s",
-            service.as_str(),
-        ]),
-        Duration::from_secs(3),
-    );
-}
-
 fn read_plaintext_claude_code_credentials(config_dir: &Path) -> Option<Value> {
     read_config_file(&get_claude_code_credentials_path(config_dir))
         .ok()
@@ -2872,10 +2491,6 @@ fn read_plaintext_claude_code_credentials(config_dir: &Path) -> Option<Value> {
 }
 
 fn read_claude_code_credentials(config_dir: &Path) -> Value {
-    #[cfg(target_os = "macos")]
-    if let Ok(Some(value)) = read_claude_code_keychain_credentials(config_dir) {
-        return value;
-    }
     read_plaintext_claude_code_credentials(config_dir).unwrap_or_else(|| json!({}))
 }
 
@@ -2887,29 +2502,7 @@ fn write_plaintext_claude_code_credentials(
 }
 
 fn write_claude_code_credentials(config_dir: &Path, credentials: &Value) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        match write_claude_code_keychain_credentials(config_dir, credentials) {
-            Ok(()) => {
-                let _ = remove_path_if_exists(&get_claude_code_credentials_path(config_dir));
-                return Ok(());
-            }
-            Err(error) => {
-                logger::log_warn(&format!(
-                    "[Claude Code] Keychain 写入失败，回退到 .credentials.json: {}",
-                    error
-                ));
-                write_plaintext_claude_code_credentials(config_dir, credentials)?;
-                delete_claude_code_keychain_credentials(config_dir);
-                return Ok(());
-            }
-        }
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        write_plaintext_claude_code_credentials(config_dir, credentials)
-    }
+    write_plaintext_claude_code_credentials(config_dir, credentials)
 }
 
 fn merge_claude_code_oauth_config(mut target: Value, snapshot: &Value) -> Value {
@@ -2973,12 +2566,6 @@ pub fn inject_to_claude_config(
             return Ok(None);
         }
         quit_claude_desktop_for_profile_write()?;
-        #[cfg(target_os = "macos")]
-        if let Err(error) = get_default_claude_desktop_user_data_dir()
-            .and_then(|target_dir| write_back_default_desktop_login(&target_dir, None))
-        {
-            logger::log_warn(&format!("[Claude Switch] 回写原账号登录态失败: {error}"));
-        }
         write_default_desktop_gateway_profile(&account)?;
         crate::modules::claude_instance::ensure_claude_launch_path_configured()?;
         launch_default_claude_desktop()?;
@@ -3001,31 +2588,10 @@ pub fn inject_to_claude_config(
         let target_dir = get_default_claude_desktop_user_data_dir()?;
         quit_claude_desktop_for_profile_write()?;
         let backup = backup_current_desktop_profile(&target_dir)?;
-        #[cfg(target_os = "macos")]
-        if let Some(backup) = backup {
-            if let Err(error) = write_back_default_desktop_login(&target_dir, Some(&backup)) {
-                logger::log_warn(&format!(
-                    "[Claude Switch] 回写原账号登录态失败，已保留切换前备份: {error}"
-                ));
-            }
-        }
-        #[cfg(not(target_os = "macos"))]
         let _ = backup;
         restore_default_desktop_gateway_official_config()?;
         restore_desktop_profile_snapshot(&snapshot_dir, &target_dir, account.account_uuid.as_deref())?;
         restore_default_desktop_gateway_official_config()?;
-        #[cfg(target_os = "macos")]
-        let sync_warning = if crate::modules::config::get_user_config().claude_share_code_sessions_on_switch {
-            desktop_code_sessions::sync_before_launch(&target_dir, &account).err()
-                .map(|error| {
-                    let message = format!("同步 Code 会话列表失败：{error}");
-                    logger::log_warn(&format!("[Claude Switch] {message}"));
-                    message
-                })
-        } else {
-            None
-        };
-        #[cfg(not(target_os = "macos"))]
         let sync_warning = None;
 
         let mut updated = account.clone();

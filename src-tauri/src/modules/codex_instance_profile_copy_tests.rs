@@ -233,46 +233,6 @@ mod profile_copy_integration_tests {
         assert!(!target.join("state_5.sqlite").exists());
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn codex_profile_copy_preserves_dangling_vendor_skills_link() {
-        let _lock = crate::modules::test_support::env_lock().lock().unwrap();
-        let env = TestEnvironment::new();
-        let source = env.root.join("source");
-        let target = env.root.join("target");
-        let vendor_skills = Path::new(CODEX_SHARED_VENDOR_IMPORTS_SKILLS_DIR);
-        let global_vendor_skills = source.join(vendor_skills);
-        let missing = env.root.join("vendor-skills");
-        fs::create_dir_all(global_vendor_skills.parent().unwrap()).unwrap();
-        std::os::unix::fs::symlink(&missing, &global_vendor_skills).unwrap();
-        fs::write(source.join("AGENTS.md"), b"shared instructions").unwrap();
-
-        let mut create = params("CLI copy with dangling link", &target, "copy");
-        create.launch_mode = Some(InstanceLaunchMode::Cli);
-        let profile = create_instance(create).unwrap();
-        assert_eq!(profile.launch_mode, InstanceLaunchMode::Cli);
-        assert!(load_instance_store()
-            .unwrap()
-            .instances
-            .iter()
-            .any(|item| item.id == profile.id));
-        assert_eq!(fs::read_link(&global_vendor_skills).unwrap(), missing);
-        assert!(fs::symlink_metadata(target.join(vendor_skills)).is_err());
-        assert!(target.join("skills").is_dir());
-        assert!(target.join("rules").is_dir());
-        assert_eq!(
-            fs::read(target.join("AGENTS.md")).unwrap(),
-            b"shared instructions"
-        );
-
-        fs::create_dir(&missing).unwrap();
-        ensure_instance_shared_skills(&target).unwrap();
-        assert_eq!(
-            fs::canonicalize(target.join(vendor_skills)).unwrap(),
-            missing
-        );
-    }
-
     #[test]
     fn codex_profile_copy_preserves_file_at_vendor_skills_path() {
         let _lock = crate::modules::test_support::env_lock().lock().unwrap();

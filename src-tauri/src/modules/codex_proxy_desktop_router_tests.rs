@@ -5,10 +5,6 @@ use crate::modules::{codex_account, codex_unified_proxy};
 #[path = "codex_proxy_desktop_router_startup_tests.rs"]
 mod startup;
 
-#[cfg(unix)]
-#[path = "codex_proxy_runtime_unified_tests.rs"]
-mod unified_runtime;
-
 #[path = "codex_proxy_desktop_router_mode_tests.rs"]
 mod mode_tests;
 

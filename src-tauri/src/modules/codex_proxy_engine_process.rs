@@ -2,10 +2,6 @@
 use std::io;
 use tokio::process::{Child, Command};
 
-#[cfg(not(windows))]
-pub(super) struct ProcessLifetime;
-
-#[cfg(windows)]
 pub(super) use windows_job::ProcessLifetime;
 
 /// The caller must send the `-f -` configuration only after this returns. Stable
@@ -15,29 +11,21 @@ pub(super) use windows_job::ProcessLifetime;
 /// to a config.yaml inherited from the host's directory. Closing the host also
 /// closes stdin if it exits before job assignment.
 pub(super) fn spawn(command: &mut Command) -> io::Result<(Child, ProcessLifetime)> {
-    #[cfg(not(windows))]
-    {
-        command.spawn().map(|child| (child, ProcessLifetime))
-    }
-    #[cfg(windows)]
-    {
-        let lifetime = ProcessLifetime::new()?;
-        command.creation_flags(0x08000000); // CREATE_NO_WINDOW
-        let mut child = command.spawn()?;
-        if let Err(error) = lifetime.attach(&child) {
-            // A short-lived version probe may exit before assignment. It cannot
-            // leave a running process behind, and its output remains readable.
-            if !matches!(child.try_wait(), Ok(Some(_))) {
-                // Fail closed: never return a live engine without its job.
-                let _ = child.start_kill();
-                return Err(error);
-            }
+    let lifetime = ProcessLifetime::new()?;
+    command.creation_flags(0x08000000); // CREATE_NO_WINDOW
+    let mut child = command.spawn()?;
+    if let Err(error) = lifetime.attach(&child) {
+        // A short-lived version probe may exit before assignment. It cannot
+        // leave a running process behind, and its output remains readable.
+        if !matches!(child.try_wait(), Ok(Some(_))) {
+            // Fail closed: never return a live engine without its job.
+            let _ = child.start_kill();
+            return Err(error);
         }
-        Ok((child, lifetime))
     }
+    Ok((child, lifetime))
 }
 
-#[cfg(windows)]
 mod windows_job {
     use std::{
         io,
@@ -92,6 +80,6 @@ mod windows_job {
     }
 }
 
-#[cfg(all(test, windows))]
+#[cfg(test)]
 #[path = "codex_proxy_engine_process_tests.rs"]
 mod tests;

@@ -5,7 +5,6 @@ import { PlatformInstancesContent } from '../components/platform/PlatformInstanc
 import { SingleSelectDropdown } from '../components/SingleSelectDropdown';
 import { useEscClose } from '../hooks/useEscClose';
 import { useLaunchTerminalOptions } from '../hooks/useLaunchTerminalOptions';
-import { usePlatformRuntimeSupport } from '../hooks/usePlatformRuntimeSupport';
 import * as claudeInstanceService from '../services/claudeInstanceService';
 import { useClaudeAccountStore } from '../stores/useClaudeAccountStore';
 import { useClaudeInstanceStore } from '../stores/useClaudeInstanceStore';
@@ -94,7 +93,6 @@ export function ClaudeInstancesContent({
   const instanceStore = useClaudeInstanceStore();
   const { accounts: storeAccounts, fetchAccounts } = useClaudeAccountStore();
   const accounts = accountsForSelect ?? storeAccounts;
-  const isSupportedPlatform = usePlatformRuntimeSupport('desktop');
   const [launchModal, setLaunchModal] = useState<ClaudeLaunchModalState | null>(null);
   const { terminalOptions, selectedTerminal, setSelectedTerminal } =
     useLaunchTerminalOptions();
@@ -220,7 +218,7 @@ export function ClaudeInstancesContent({
           `${getClaudeAccountDisplayEmail(account)} ${getClaudePlanBadge(account)} ${account.organization_name ?? ''}`
         }
         appType="claude"
-        isSupported={isSupportedPlatform}
+        isSupported
         unsupportedTitleKey="common.shared.instances.unsupported.title"
         unsupportedTitleDefault="Chưa hỗ trợ hệ điều hành này"
         unsupportedDescKey="claude.instances.unsupportedDescPlatform"

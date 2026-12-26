@@ -64,14 +64,6 @@ fn installation_survives_restart_refresh_and_engine_projection() {
     assert!(!raw
         .windows("fixture-principal".len())
         .any(|bytes| bytes == b"fixture-principal"));
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            std::fs::metadata(&store.0).unwrap().permissions().mode() & 0o777,
-            0o600
-        );
-    }
 }
 
 #[test]

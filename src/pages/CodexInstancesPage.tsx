@@ -20,7 +20,6 @@ import {
   CODEX_PROVIDER_GATEWAY_BIND_PREFIX,
   type InstanceProfile,
 } from "../types/instance";
-import { usePlatformRuntimeSupport } from "../hooks/usePlatformRuntimeSupport";
 import {
   buildCodexAccountPresentation,
   buildQuotaPreviewLines,
@@ -109,9 +108,6 @@ export function CodexInstancesContent({
   } = useCodexAccountStore();
   const accounts = accountsForSelect ?? storeAccounts;
   const remoteUsage = useCodexRemoteUsageCache();
-  const isMacOS = usePlatformRuntimeSupport("macos-only");
-  const isWindows = usePlatformRuntimeSupport("windows-only");
-  const isSupportedPlatform = isMacOS || isWindows;
   const [showCodeReviewQuota, setShowCodeReviewQuota] = useState<boolean>(
     isCodexCodeReviewQuotaVisibleByDefault,
   );
@@ -147,7 +143,7 @@ export function CodexInstancesContent({
     [],
   );
   const { terminalOptions, selectedTerminal, setSelectedTerminal } =
-    useLaunchTerminalOptions(isSupportedPlatform);
+    useLaunchTerminalOptions();
 
   useEffect(() => {
     const syncCodeReviewVisibility = () => {
@@ -683,7 +679,7 @@ export function CodexInstancesContent({
             return `${presentation.displayName} ${presentation.planLabel} ${providerText} ${account.api_base_url || ''}`;
           }}
           appType="codex"
-          isSupported={isSupportedPlatform}
+          isSupported
           unsupportedTitleKey="common.shared.instances.unsupported.title"
           unsupportedTitleDefault="Chưa hỗ trợ hệ điều hành này"
           unsupportedDescKey="codex.instances.unsupported.desc"

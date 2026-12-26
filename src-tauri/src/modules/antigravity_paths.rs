@@ -1,8 +1,6 @@
-#[cfg(target_os = "windows")]
 use std::path::Path;
 use std::path::PathBuf;
 
-#[cfg(target_os = "windows")]
 fn roaming_app_data_dir() -> Result<PathBuf, String> {
     use std::ffi::c_void;
     use windows::Win32::Foundation::HANDLE;
@@ -24,7 +22,6 @@ fn roaming_app_data_dir() -> Result<PathBuf, String> {
 }
 
 /// Windows 下可能同时存在 `Antigravity IDE` 与 `Antigravity` 目录。
-#[cfg(target_os = "windows")]
 fn windows_user_data_candidates(roaming_dir: &Path) -> Vec<PathBuf> {
     vec![
         roaming_dir.join("Antigravity IDE"),
@@ -52,88 +49,29 @@ pub fn prefer_user_data_dir_with_state_db(candidates: &[PathBuf], fallback: Path
 }
 
 pub fn default_user_data_dir() -> Result<PathBuf, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取 Home 目录")?;
-        return Ok(home.join("Library/Application Support/Antigravity IDE"));
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let roaming_dir = roaming_app_data_dir()?;
-        let candidates = windows_user_data_candidates(&roaming_dir);
-        let fallback = candidates
-            .first()
-            .cloned()
-            .unwrap_or_else(|| roaming_dir.join("Antigravity IDE"));
-        return Ok(prefer_user_data_dir_with_state_db(&candidates, fallback));
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取 Home 目录")?;
-        return Ok(home.join(".config/Antigravity IDE"));
-    }
-
-    #[allow(unreachable_code)]
-    Err("无法确定 Antigravity IDE 默认目录".to_string())
+    let roaming_dir = roaming_app_data_dir()?;
+    let candidates = windows_user_data_candidates(&roaming_dir);
+    let fallback = candidates
+        .first()
+        .cloned()
+        .unwrap_or_else(|| roaming_dir.join("Antigravity IDE"));
+    Ok(prefer_user_data_dir_with_state_db(&candidates, fallback))
 }
 
 pub fn legacy_default_user_data_dir() -> Result<PathBuf, String> {
-    #[cfg(target_os = "macos")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取 Home 目录")?;
-        return Ok(home.join("Library/Application Support/Antigravity"));
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let roaming_dir = roaming_app_data_dir()?;
-        return Ok(roaming_dir.join("Antigravity"));
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let home = dirs::home_dir().ok_or("无法获取 Home 目录")?;
-        return Ok(home.join(".config/Antigravity"));
-    }
-
-    #[allow(unreachable_code)]
-    Err("无法确定 Antigravity 默认目录".to_string())
+    let roaming_dir = roaming_app_data_dir()?;
+    Ok(roaming_dir.join("Antigravity"))
 }
 
 /// 获取所有存在的 Antigravity 用户数据目录（同时包含 `Antigravity` 与 `Antigravity IDE`）。
 /// 在切号时同步注入所有存在的目录，确保不同版本客户端均能识别新账号。
 pub fn all_antigravity_user_data_dirs() -> Vec<PathBuf> {
     let mut results = Vec::new();
-    #[cfg(target_os = "windows")]
     if let Ok(roaming_dir) = roaming_app_data_dir() {
         for candidate in windows_user_data_candidates(&roaming_dir) {
             if candidate.exists() {
                 results.push(candidate);
             }
-        }
-    }
-    #[cfg(target_os = "macos")]
-    if let Some(home) = dirs::home_dir() {
-        let ide_dir = home.join("Library/Application Support/Antigravity IDE");
-        let app_dir = home.join("Library/Application Support/Antigravity");
-        if ide_dir.exists() {
-            results.push(ide_dir);
-        }
-        if app_dir.exists() {
-            results.push(app_dir);
-        }
-    }
-    #[cfg(target_os = "linux")]
-    if let Some(home) = dirs::home_dir() {
-        let ide_dir = home.join(".config/Antigravity IDE");
-        let app_dir = home.join(".config/Antigravity");
-        if ide_dir.exists() {
-            results.push(ide_dir);
-        }
-        if app_dir.exists() {
-            results.push(app_dir);
         }
     }
     if results.is_empty() {

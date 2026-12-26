@@ -26,7 +26,6 @@ pub(super) fn resources() -> (usize,Value) {
 }
 
 async fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
-    #[cfg(windows)]
     let exe = ["ProgramFiles", "LOCALAPPDATA"]
         .iter()
         .filter_map(std::env::var_os)
@@ -38,8 +37,6 @@ async fn git(dir: &Path, args: &[&str]) -> Result<String, String> {
         })
         .find(|p| p.is_file())
         .ok_or("Chưa tìm thấy Git cho Windows.")?;
-    #[cfg(not(windows))]
-    let exe = "git";
     let mut cmd = Command::new(exe);
     cmd.current_dir(dir)
         .env("GIT_TERMINAL_PROMPT", "0")
@@ -153,7 +150,7 @@ fn worktree_rows(raw:&str)->Vec<Value>{
                 _=>{}
             }
         }
-        let path=if cfg!(windows){path.replace('/',"\\")}else{path.to_string()};
+        let path=path.replace('/',"\\");
         Some(json!({"path":path,"branch":branch,"head":head,"locked":locked,"stale":stale,"bare":bare}))
     }).collect()
 }

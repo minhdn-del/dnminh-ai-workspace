@@ -213,11 +213,6 @@ fn write_synced_temp_file(temp_path: &Path, content: &str) -> Result<(), String>
 fn write_secret_temp_file(temp_path: &Path, content: &str) -> Result<(), String> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
     let mut file = options
         .open(temp_path)
         .map_err(|e| format_io_error("创建私有临时文件", temp_path, &e))?;
@@ -331,9 +326,7 @@ pub(crate) fn write_string_atomic_defer_windows_replace_denial(
 ) -> Result<bool, String> {
     let lock = path_write_lock(path)?;
     let _guard = lock.lock().map_err(|_| "文件写入锁已损坏".to_string())?;
-    write_string_atomic_with_replace_filter(path, content, false, |error| {
-        cfg!(target_os = "windows") && is_windows_replace_denial(error)
-    })
+    write_string_atomic_with_replace_filter(path, content, false, is_windows_replace_denial)
 }
 
 fn is_windows_replace_denial(error: &std::io::Error) -> bool {
@@ -613,14 +606,6 @@ mod tests {
             .expect("replace secret value without backup");
         assert_eq!(fs::read_to_string(&path).unwrap(), "{\"token\":\"new\"}");
         assert!(!dir.join("oauth.json.bak").exists());
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(
-                fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-                0o600
-            );
-        }
         let _ = fs::remove_dir_all(dir);
     }
 

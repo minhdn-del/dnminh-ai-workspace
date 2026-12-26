@@ -53,15 +53,6 @@ fn normalize_antigravity_credential_secret(secret: &str) -> Result<String, Strin
     if trimmed.is_empty() {
         return Err("Antigravity 系统凭据为空".to_string());
     }
-    #[cfg(target_os = "macos")]
-    if let Some(encoded) = trimmed.strip_prefix("go-keyring-base64:") {
-        use base64::{engine::general_purpose::STANDARD, Engine as _};
-        let decoded = STANDARD
-            .decode(encoded)
-            .map_err(|_| "Antigravity Keychain 凭据编码无效".to_string())?;
-        return String::from_utf8(decoded)
-            .map_err(|_| "Antigravity Keychain 凭据不是有效 UTF-8".to_string());
-    }
     Ok(trimmed.to_string())
 }
 
@@ -182,7 +173,6 @@ fn write_antigravity_credential_payload(
     Ok(())
 }
 
-#[cfg(any(target_os = "windows", test))]
 fn validate_windows_credential_size(size: usize) -> Result<(), String> {
     const CRED_MAX_CREDENTIAL_BLOB_SIZE: usize = 5 * 512;
     if size > CRED_MAX_CREDENTIAL_BLOB_SIZE {
@@ -191,7 +181,6 @@ fn validate_windows_credential_size(size: usize) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(any(target_os = "windows", test))]
 fn windows_credential_write_error(error: std::io::Error) -> String {
     const ERROR_NOT_ENOUGH_MEMORY: i32 = 8;
     if error.raw_os_error() == Some(ERROR_NOT_ENOUGH_MEMORY) {
@@ -201,14 +190,6 @@ fn windows_credential_write_error(error: std::io::Error) -> String {
 }
 
 fn write_antigravity_system_payload(payload_json: &str) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    write_antigravity_keychain_payload(
-        payload_json,
-        std::ffi::OsStr::new("security"),
-        std::time::Duration::from_secs(15),
-    )?;
-
-    #[cfg(target_os = "windows")]
     {
         use std::ffi::OsStr;
         use std::os::windows::ffi::OsStrExt;
@@ -281,68 +262,9 @@ fn write_antigravity_system_payload(payload_json: &str) -> Result<(), String> {
         }
     }
 
-    #[cfg(target_os = "linux")]
-    {
-        use std::process::Command;
-
-        let mut command = Command::new("secret-tool");
-        command.args([
-            "store",
-            "--label=gemini",
-            "service",
-            "gemini",
-            "username",
-            "antigravity",
-        ]);
-        let output = crate::modules::process_timeout::output_with_input_timeout(
-            &mut command,
-            payload_json.as_bytes(),
-            std::time::Duration::from_secs(15),
-        )
-        .map_err(|e| format!("执行 Linux secret-tool 写入命令失败: {}", e))?;
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(format!("Linux secret-tool 写入失败: {}", stderr.trim()));
-        }
-    }
-
     Ok(())
 }
 
-#[cfg(target_os = "macos")]
-fn write_antigravity_keychain_payload(
-    payload_json: &str,
-    program: &std::ffi::OsStr,
-    timeout: std::time::Duration,
-) -> Result<(), String> {
-    use base64::{engine::general_purpose::STANDARD, Engine as _};
-    use std::process::Command;
-
-    let keychain_value = format!("go-keyring-base64:{}", STANDARD.encode(payload_json));
-    // Update the credential in place and preserve its existing access policy.
-    // Passing -A (or -T) also calls SecKeychainItemSetAccess, which prompts for
-    // authorization on every switch even when the password update is allowed.
-    let mut command = Command::new(program);
-    command.args([
-        "add-generic-password",
-        "-U",
-        "-s",
-        "gemini",
-        "-a",
-        "antigravity",
-        "-w",
-        &keychain_value,
-    ]);
-    let output = crate::modules::process_timeout::output_with_timeout(&mut command, timeout)
-        .map_err(|e| format!("执行 macOS Keychain 写入命令失败: {}", e))?;
-    if !output.status.success() {
-        let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(format!("写入 macOS Keychain 失败: {}", stderr.trim()));
-    }
-    Ok(())
-}
-
-#[cfg(target_os = "windows")]
 fn read_antigravity_system_credential_secret() -> Result<Option<String>, String> {
     use std::ffi::OsStr;
     use std::os::windows::ffi::OsStrExt;
@@ -431,49 +353,6 @@ fn read_antigravity_system_credential_secret() -> Result<Option<String>, String>
             Ok(Some(secret))
         }
     }
-}
-
-#[cfg(target_os = "macos")]
-fn read_antigravity_system_credential_secret() -> Result<Option<String>, String> {
-    let mut command = std::process::Command::new("/usr/bin/security");
-    command.args(["find-generic-password", "-s", "gemini", "-a", "antigravity", "-w"]);
-    let output = crate::modules::process_timeout::output_with_timeout(
-        &mut command,
-        std::time::Duration::from_secs(15),
-    )
-    .map_err(|error| format!("执行 macOS Keychain 读取失败: {error}"))?;
-    if output.status.success() {
-        return String::from_utf8(output.stdout)
-            .map(Some)
-            .map_err(|_| "Antigravity Keychain 凭据不是有效 UTF-8".to_string());
-    }
-    if output.status.code() == Some(44) {
-        return Ok(None);
-    }
-    Err(format!("读取 Antigravity Keychain 凭据失败: {}", output.status))
-}
-
-#[cfg(target_os = "linux")]
-fn read_antigravity_system_credential_secret() -> Result<Option<String>, String> {
-    let mut command = std::process::Command::new("secret-tool");
-    command.args(["lookup", "service", "gemini", "username", "antigravity"]);
-    let output = match crate::modules::process_timeout::output_with_timeout(
-        &mut command,
-        std::time::Duration::from_secs(15),
-    ) {
-        Ok(output) => output,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(None),
-        Err(error) => return Err(format!("执行 Linux secret-tool 读取失败: {error}")),
-    };
-    if output.status.success() {
-        return String::from_utf8(output.stdout)
-            .map(Some)
-            .map_err(|_| "Antigravity Linux 系统凭据不是有效 UTF-8".to_string());
-    }
-    if output.status.code() == Some(1) && output.stderr.is_empty() {
-        return Ok(None);
-    }
-    Err(format!("读取 Antigravity Linux 系统凭据失败: {}", output.status))
 }
 
 pub fn read_antigravity_system_credential() -> Result<Option<AntigravitySystemCredential>, String> {

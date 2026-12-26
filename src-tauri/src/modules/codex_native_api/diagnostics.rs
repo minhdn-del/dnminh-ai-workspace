@@ -689,10 +689,7 @@ mod connection_metadata_tests {
         assert_eq!(ConnectFailureMetadata::typed_io_metadata(&outer),
             (Some(ConnectIoErrorKind::ConnectionRefused), None));
 
-        #[cfg(windows)]
         let code = 10061;
-        #[cfg(not(windows))]
-        let code = 111;
         let inner = std::io::Error::from_raw_os_error(code);
         let expected_kind = inner.kind();
         let outer = std::io::Error::other(inner);

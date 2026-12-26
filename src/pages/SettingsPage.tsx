@@ -16,7 +16,6 @@ import {
   getCodexAccountGroups,
   type CodexAccountGroup,
 } from '../services/codexAccountGroupService';
-import { usePlatformRuntimeSupport } from '../hooks/usePlatformRuntimeSupport';
 import { usePlatformLayoutStore } from '../stores/usePlatformLayoutStore';
 import { useSideNavLayoutStore } from '../stores/useSideNavLayoutStore';
 import {
@@ -97,16 +96,7 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   codex_oauth_app_version?: string;
   codex_wsl_config_dir: string;
   close_behavior: 'ask' | 'minimize' | 'quit';
-  minimize_behavior?: 'dock_and_tray' | 'tray_only';
-  hide_dock_icon?: boolean;
   show_tray_icon?: boolean;
-  tray_icon_style?: 'template' | 'color';
-  menu_bar_left_click_opens_main_window?: boolean;
-  menu_bar_quota_enabled?: boolean;
-  menu_bar_quota_layout?: 'horizontal' | 'stacked';
-  menu_bar_show_account_prefix?: boolean;
-  menu_bar_quota_platform?: MenuBarQuotaPlatform;
-  menu_bar_antigravity_metric?: string;
   startup_minimized?: boolean;
   remember_main_window_state?: boolean;
   /** `last` = restore previous page; otherwise a page id like `dashboard` / `codex` */
@@ -119,10 +109,8 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   codex_app_path: string;
   claude_app_path: string;
   claude_app_scan_roots: string;
-  claude_share_code_sessions_on_switch: boolean;
   codex_specified_app_path: string;
   codex_launch_on_switch: boolean;
-  codex_cli_auto_refresh_on_switch?: boolean;
   codex_automatic_session_repair?: CodexAutomaticSessionRepair;
   codex_auto_restore_takeover_on_launch?: boolean;
   antigravity_launch_on_switch: boolean;
@@ -177,7 +165,6 @@ const ANTIGRAVITY_SEAMLESS_SWITCH_UNLOCK_REQUIRED_TAPS = 10;
 const AUTO_SWITCH_SCOPE_ALL_ACCOUNTS: AutoSwitchAccountScopeMode = 'all_accounts';
 const AUTO_SWITCH_SCOPE_SELECTED_ACCOUNTS: AutoSwitchAccountScopeMode = 'selected_accounts';
 const SETTINGS_PAGE_CONFIG_UPDATE_SOURCE_PREFIX = 'settings-page';
-export type MenuBarQuotaPlatform = PlatformId | "claude_cli";
 
 const FALLBACK_PLATFORM_SETTINGS_ORDER: Record<PlatformId, number> = {
   antigravity: 0,
@@ -256,9 +243,6 @@ export function useSettingsPageController() {
     () => `${SETTINGS_PAGE_CONFIG_UPDATE_SOURCE_PREFIX}:${createRandomId()}`,
     [],
   );
-  const isMacOS = usePlatformRuntimeSupport('macos-only');
-  const isWindows = usePlatformRuntimeSupport('windows-only');
-  const isLinux = usePlatformRuntimeSupport('linux-only');
   const sideNavLayoutMode = useSideNavLayoutStore((state) => state.mode);
   const setSideNavLayoutMode = useSideNavLayoutStore((state) => state.setMode);
   const [activeTab, setActiveTab] = useState<'general' | 'network' | 'data' | 'about'>('general');
@@ -273,41 +257,23 @@ export function useSettingsPageController() {
   const terminalOptions = useMemo(() => {
     const common = [{
       value: 'system',
-      label: isWindows
-        ? t(
-            'settings.general.terminalSystemWindowsCompatibility',
-            '系统兼容（PowerShell）',
-          )
-        : t('settings.general.terminalSystem', '系统默认'),
+      label: t(
+          'settings.general.terminalSystemWindowsCompatibility',
+          '系统兼容（PowerShell）',
+        ),
     }];
-    const allOptions = isMacOS ? [
-      { value: 'Terminal', label: 'Terminal.app' },
-      { value: 'iTerm2', label: 'iTerm2' },
-      { value: 'Warp', label: 'Warp' },
-      { value: 'Ghostty', label: 'Ghostty' },
-      { value: 'WezTerm', label: 'WezTerm' },
-      { value: 'Kitty', label: 'Kitty' },
-      { value: 'Alacritty', label: 'Alacritty' },
-    ] : isWindows ? [
+    const allOptions = [
       { value: 'cmd', label: 'Command Prompt (cmd)' },
       { value: 'PowerShell', label: 'PowerShell' },
       { value: 'pwsh', label: 'PowerShell Core (pwsh)' },
       { value: 'wt', label: 'Windows Terminal (wt)' },
-    ] : isLinux ? [
-      { value: 'x-terminal-emulator', label: 'x-terminal-emulator' },
-      { value: 'gnome-terminal', label: 'gnome-terminal' },
-      { value: 'konsole', label: 'konsole' },
-      { value: 'xfce4-terminal', label: 'xfce4-terminal' },
-      { value: 'xterm', label: 'xterm' },
-      { value: 'alacritty', label: 'Alacritty' },
-      { value: 'kitty', label: 'Kitty' },
-    ] : [];
+    ];
 
     return [
       ...common,
       ...allOptions.filter(opt => availableTerminals.includes(opt.value))
     ];
-  }, [isMacOS, isWindows, isLinux, availableTerminals, t]);
+  }, [availableTerminals, t]);
 
   const orderedPlatformIds = usePlatformLayoutStore((state) => state.orderedPlatformIds);
   const platformSettingsOrder = useMemo<Record<PlatformId, number>>(() => {
@@ -323,13 +289,6 @@ export function useSettingsPageController() {
 
   const languageOptions = [{ value: 'vi', label: 'Tiếng Việt' }];
 
-  const menuBarQuotaPlatformOptions: Array<{ value: MenuBarQuotaPlatform; label: string }> = [
-    { value: 'codex', label: 'Codex' },
-    { value: 'claude_manager', label: t('claude.subPlatform.desktop') },
-    { value: 'claude_cli', label: t('claude.subPlatform.cli') },
-    { value: 'antigravity', label: 'Antigravity' },
-  ];
-  
   // General Settings States
   const [language, setLanguage] = useState(getCurrentLanguage());
   const [defaultTerminal, setDefaultTerminal] = useState('system');
@@ -345,23 +304,7 @@ export function useSettingsPageController() {
   const [codexAppUiInjectionEnabled, setCodexAppUiInjectionEnabled] = useState(true);
   const [codexWslConfigDir, setCodexWslConfigDir] = useState('');
   const [closeBehavior, setCloseBehavior] = useState<'ask' | 'minimize' | 'quit'>('ask');
-  const [minimizeBehavior, setMinimizeBehavior] = useState<'dock_and_tray' | 'tray_only'>('dock_and_tray');
-  const [hideDockIcon, setHideDockIcon] = useState(false);
   const [showTrayIcon, setShowTrayIcon] = useState(true);
-  const [trayIconStyle, setTrayIconStyle] = useState<'template' | 'color'>('template');
-  const [menuBarQuotaEnabled, setMenuBarQuotaEnabled] = useState(false);
-  const [menuBarQuotaLayout, setMenuBarQuotaLayout] = useState<'horizontal' | 'stacked'>('horizontal');
-  const [menuBarQuotaDraftLayout, setMenuBarQuotaDraftLayout] = useState<'horizontal' | 'stacked'>('horizontal');
-  const [menuBarLeftClickOpensMainWindow, setMenuBarLeftClickOpensMainWindow] = useState(false);
-  const [menuBarShowAccountPrefix, setMenuBarShowAccountPrefix] = useState(true);
-  const [menuBarQuotaPlatform, setMenuBarQuotaPlatform] = useState<MenuBarQuotaPlatform>('codex');
-  const [menuBarAntigravityMetric, setMenuBarAntigravityMetric] = useState('');
-  const [menuBarAntigravityMetricDraft, setMenuBarAntigravityMetricDraft] = useState('');
-  const [menuBarQuotaModalOpen, setMenuBarQuotaModalOpen] = useState(false);
-  const [menuBarQuotaModalMode, setMenuBarQuotaModalMode] = useState<'enable' | 'edit'>('enable');
-  const [menuBarQuotaDraftPlatform, setMenuBarQuotaDraftPlatform] =
-    useState<MenuBarQuotaPlatform>('codex');
-  const [menuBarQuotaDraftShowPrefix, setMenuBarQuotaDraftShowPrefix] = useState(true);
   const [startupMinimized, setStartupMinimized] = useState(false);
   const [rememberMainWindowState, setRememberMainWindowState] = useState(false);
   const [startupPage, setStartupPage] = useState('last');
@@ -379,7 +322,6 @@ export function useSettingsPageController() {
   const [codexAppScanError, setCodexAppScanError] = useState('');
   const [claudeAppPath, setClaudeAppPath] = useState('');
   const [claudeAppScanRoots, setClaudeAppScanRoots] = useState('');
-  const [claudeShareCodeSessionsOnSwitch, setClaudeShareCodeSessionsOnSwitch] = useState(false);
   const [codexSpecifiedAppPath, setCodexSpecifiedAppPath] = useState('');
   const [currentAccountRefreshMinutes, setCurrentAccountRefreshMinutes] = useState<
     Record<CurrentAccountRefreshPlatform, string>
@@ -398,7 +340,6 @@ export function useSettingsPageController() {
   const [appPathResetDetectingTargets, setAppPathResetDetectingTargets] = useState<Set<AppPathTarget>>(new Set());
   const [claudeLaunchCandidates, setClaudeLaunchCandidates] = useState<ClaudeDesktopLaunchCandidate[]>([]);
   const [codexLaunchOnSwitch, setCodexLaunchOnSwitch] = useState(true);
-  const [codexCliAutoRefreshOnSwitch, setCodexCliAutoRefreshOnSwitch] = useState(false);
   const [codexAutomaticSessionRepair, setCodexAutomaticSessionRepair] = useState<CodexAutomaticSessionRepair>('quick');
   const [codexAutoRestoreTakeoverOnLaunch, setCodexAutoRestoreTakeoverOnLaunch] = useState(true);
   const [antigravityLaunchOnSwitch, setAntigravityLaunchOnSwitch] = useState(true);
@@ -651,16 +592,7 @@ export function useSettingsPageController() {
       codex_app_ui_injection_enabled: codexAppUiInjectionEnabled,
       codex_wsl_config_dir: codexWslConfigDir,
       close_behavior: closeBehavior,
-      minimize_behavior: minimizeBehavior,
-      hide_dock_icon: hideDockIcon,
       show_tray_icon: showTrayIcon,
-      tray_icon_style: isMacOS ? trayIconStyle : undefined,
-      menu_bar_left_click_opens_main_window: isMacOS ? menuBarLeftClickOpensMainWindow : undefined,
-      menu_bar_quota_enabled: isMacOS ? menuBarQuotaEnabled : undefined,
-      menu_bar_quota_layout: isMacOS ? menuBarQuotaLayout : undefined,
-      menu_bar_show_account_prefix: isMacOS ? menuBarShowAccountPrefix : undefined,
-      menu_bar_quota_platform: isMacOS ? menuBarQuotaPlatform : undefined,
-      menu_bar_antigravity_metric: isMacOS ? menuBarAntigravityMetric : undefined,
       startup_minimized: startupMinimized,
       remember_main_window_state: rememberMainWindowState,
       startup_page: startupPage || 'last',
@@ -673,10 +605,8 @@ export function useSettingsPageController() {
       codex_oauth_app_version: codexOAuthAppVersion.trim(),
       claude_app_path: claudeAppPath,
       claude_app_scan_roots: claudeAppScanRoots,
-      claude_share_code_sessions_on_switch: isMacOS ? claudeShareCodeSessionsOnSwitch : undefined,
       codex_specified_app_path: codexSpecifiedAppPath,
       codex_launch_on_switch: codexLaunchOnSwitch,
-      codex_cli_auto_refresh_on_switch: isMacOS ? codexCliAutoRefreshOnSwitch : undefined,
       codex_automatic_session_repair: codexAutomaticSessionRepair,
       codex_auto_restore_takeover_on_launch: codexAutoRestoreTakeoverOnLaunch,
       antigravity_launch_on_switch: antigravityLaunchOnSwitch,
@@ -787,17 +717,7 @@ export function useSettingsPageController() {
     codexAppUiInjectionEnabled,
     codexWslConfigDir,
     closeBehavior,
-    minimizeBehavior,
-    hideDockIcon,
     showTrayIcon,
-    trayIconStyle,
-    menuBarQuotaEnabled,
-    menuBarQuotaLayout,
-    menuBarLeftClickOpensMainWindow,
-    menuBarShowAccountPrefix,
-    menuBarQuotaPlatform,
-    menuBarAntigravityMetric,
-    isMacOS,
     startupMinimized,
     rememberMainWindowState,
     startupPage,
@@ -817,10 +737,8 @@ export function useSettingsPageController() {
     codexAppPath,
     claudeAppPath,
     claudeAppScanRoots,
-    claudeShareCodeSessionsOnSwitch,
     codexSpecifiedAppPath,
     codexLaunchOnSwitch,
-    codexCliAutoRefreshOnSwitch,
     codexAutomaticSessionRepair,
     codexAutoRestoreTakeoverOnLaunch,
     antigravityLaunchOnSwitch,
@@ -988,16 +906,7 @@ export function useSettingsPageController() {
       setCodexAppUiInjectionEnabled(Boolean(config.codex_app_ui_injection_enabled ?? false));
       setCodexWslConfigDir(config.codex_wsl_config_dir || '');
       setCloseBehavior(config.close_behavior || 'ask');
-      setMinimizeBehavior(config.minimize_behavior || 'dock_and_tray');
-      setHideDockIcon(Boolean(config.hide_dock_icon));
       setShowTrayIcon(config.show_tray_icon ?? true);
-      setMenuBarLeftClickOpensMainWindow(config.menu_bar_left_click_opens_main_window ?? false);
-      setTrayIconStyle(config.tray_icon_style === 'color' ? 'color' : 'template');
-      setMenuBarQuotaEnabled(config.menu_bar_quota_enabled ?? false);
-      setMenuBarQuotaLayout(config.menu_bar_quota_layout === 'stacked' ? 'stacked' : 'horizontal');
-      setMenuBarShowAccountPrefix(config.menu_bar_show_account_prefix ?? true);
-      setMenuBarQuotaPlatform(config.menu_bar_quota_platform ?? 'codex');
-      setMenuBarAntigravityMetric(config.menu_bar_antigravity_metric ?? '');
       setStartupMinimized(config.startup_minimized ?? false);
       setRememberMainWindowState(config.remember_main_window_state ?? false);
       setStartupPage((config.startup_page || 'last').trim() || 'last');
@@ -1010,14 +919,12 @@ export function useSettingsPageController() {
       setCodexOAuthAppVersion(config.codex_oauth_app_version || '');
       setClaudeAppPath(config.claude_app_path || '');
       setClaudeAppScanRoots(config.claude_app_scan_roots || '');
-      setClaudeShareCodeSessionsOnSwitch(config.claude_share_code_sessions_on_switch ?? false);
       setClaudeLaunchCandidates([]);
       setCodexSpecifiedAppPath(config.codex_specified_app_path || '');
       setCurrentAccountRefreshMinutes(
         toCurrentAccountRefreshMinutesStringMap(loadCurrentAccountRefreshMinutesMap()),
       );
       setCodexLaunchOnSwitch(config.codex_launch_on_switch ?? true);
-      setCodexCliAutoRefreshOnSwitch(config.codex_cli_auto_refresh_on_switch ?? false);
       setCodexAutomaticSessionRepair(config.codex_automatic_session_repair ?? 'quick');
       setCodexAutoRestoreTakeoverOnLaunch(config.codex_auto_restore_takeover_on_launch ?? true);
       setAntigravityLaunchOnSwitch(config.antigravity_launch_on_switch ?? true);
@@ -1187,10 +1094,7 @@ export function useSettingsPageController() {
   };
 
   const getPathResetLabel = () => {
-    if (isWindows) {
-      return t('appPath.missing.scanApps', '检测运行中应用');
-    }
-    return t('settings.general.codexPathReset', '重置默认');
+    return t('appPath.missing.scanApps', '检测运行中应用');
   };
 
   const handlePickAppPath = async (target: AppPathTarget) => {
@@ -1231,36 +1135,31 @@ export function useSettingsPageController() {
       return next;
     });
     try {
-      if (isWindows) {
-        const candidates = await invoke<AppLaunchCandidate[]>('scan_app_launch_targets', {
-          app: target,
-        });
-        if (target === 'codex') {
-          setCodexAppScanError('');
-          setCodexLaunchCandidates(candidates);
-        } else if (target === 'claude') {
-          setClaudeLaunchCandidates(candidates);
-        }
-
-        if (candidates.length > 0) {
-          if (target !== 'codex' && target !== 'claude') {
-            setAppPathForTarget(target, candidates[0].target);
-          }
-        } else {
-          const message = t('appPath.missing.scanEmptyGeneric', { app: getAppPathDisplayName(target) });
-          if (target === 'codex') {
-            setCodexAppScanError(message);
-          } else {
-            alert(message);
-          }
-        }
-        return;
+      const candidates = await invoke<AppLaunchCandidate[]>('scan_app_launch_targets', {
+        app: target,
+      });
+      if (target === 'codex') {
+        setCodexAppScanError('');
+        setCodexLaunchCandidates(candidates);
+      } else if (target === 'claude') {
+        setClaudeLaunchCandidates(candidates);
       }
-      const detected = await invoke<string | null>('detect_app_path', { app: target, force: true });
-      setAppPathForTarget(target, detected || '');
+
+      if (candidates.length > 0) {
+        if (target !== 'codex' && target !== 'claude') {
+          setAppPathForTarget(target, candidates[0].target);
+        }
+      } else {
+        const message = t('appPath.missing.scanEmptyGeneric', { app: getAppPathDisplayName(target) });
+        if (target === 'codex') {
+          setCodexAppScanError(message);
+        } else {
+          alert(message);
+        }
+      }
     } catch (err) {
       console.error('重置启动路径失败:', err);
-      if (target === 'codex' && isWindows) {
+      if (target === 'codex') {
         setCodexAppScanError(String(err));
       } else {
         setAppPathForTarget(target, '');
@@ -1855,30 +1754,6 @@ export function useSettingsPageController() {
 
   useEscClose(releaseHistoryOpen, handleCloseReleaseHistory);
 
-  const openMenuBarQuotaModal = (mode: 'enable' | 'edit') => {
-    setMenuBarQuotaDraftLayout(menuBarQuotaLayout);
-    setMenuBarQuotaDraftPlatform(menuBarQuotaPlatform);
-    setMenuBarAntigravityMetricDraft(menuBarAntigravityMetric);
-    setMenuBarQuotaDraftShowPrefix(menuBarShowAccountPrefix);
-    setMenuBarQuotaModalMode(mode);
-    setMenuBarQuotaModalOpen(true);
-  };
-
-  const handleCloseMenuBarQuotaModal = () => {
-    setMenuBarQuotaModalOpen(false);
-  };
-
-  const handleConfirmMenuBarQuotaModal = () => {
-    setMenuBarQuotaLayout(menuBarQuotaDraftLayout);
-    setMenuBarQuotaPlatform(menuBarQuotaDraftPlatform);
-    setMenuBarAntigravityMetric(menuBarAntigravityMetricDraft);
-    setMenuBarShowAccountPrefix(menuBarQuotaDraftShowPrefix);
-    setMenuBarQuotaEnabled(true);
-    setMenuBarQuotaModalOpen(false);
-  };
-
-  useEscClose(menuBarQuotaModalOpen, handleCloseMenuBarQuotaModal);
-
   const renderReleaseHistoryLine = (line: string) => {
     const parts = line.split(/\*\*(.*?)\*\*/g);
     return parts.map((part, index) =>
@@ -1947,8 +1822,6 @@ export function useSettingsPageController() {
     claudeQuotaAlertThresholdCustomMode,
     claudeQuotaAlertThresholdIsPreset,
     claudeQuotaDisplayRemaining,
-    claudeShareCodeSessionsOnSwitch,
-    setClaudeShareCodeSessionsOnSwitch,
     closeBehavior,
     codexAppPath,
     codexOAuthAppVersion,
@@ -1963,7 +1836,6 @@ export function useSettingsPageController() {
     codexAutoSwitchSelectedAccountIds,
     codexGroups,
     codexHideRelayQuota,
-    codexCliAutoRefreshOnSwitch,
     codexLaunchCandidates,
     codexLaunchOnSwitch,
     codexAutomaticSessionRepair,
@@ -1987,9 +1859,7 @@ export function useSettingsPageController() {
     globalProxyNoProxy,
     globalProxyUrl,
     handleAboutAvatarTap,
-    handleCloseMenuBarQuotaModal,
     handleCloseReleaseHistory,
-    handleConfirmMenuBarQuotaModal,
     handleOpenReleaseHistory,
     handlePickAppPath,
     handlePickCodexSpecifiedAppPath,
@@ -1997,30 +1867,14 @@ export function useSettingsPageController() {
     handleSaveNetworkConfig,
     handleSelectClaudeLaunchCandidate,
     handleSelectCodexLaunchCandidate,
-    hideDockIcon,
     isAppPathResetDetecting,
-    isMacOS,
-    isWindows,
     language,
     languageOptions,
     loadGeneralConfig,
-    menuBarQuotaDraftLayout,
-    menuBarQuotaDraftPlatform,
-    menuBarAntigravityAccounts: antigravityAccounts,
-    menuBarAntigravityMetricDraft,
-    menuBarLeftClickOpensMainWindow,
-    setMenuBarLeftClickOpensMainWindow,
-    menuBarQuotaDraftShowPrefix,
-    menuBarQuotaEnabled,
-    menuBarQuotaModalMode,
-    menuBarQuotaModalOpen,
-    menuBarQuotaPlatform,
-    menuBarQuotaPlatformOptions,
     needsRestart,
     networkSaving,
     normalizeNumberInput,
     openLink,
-    openMenuBarQuotaModal,
     platformSettingsOrder,
     quotaAlertEnabled,
     quotaAlertThreshold,
@@ -2084,7 +1938,6 @@ export function useSettingsPageController() {
     setCodexHideRelayQuota,
     setCodexLaunchCandidates,
     setCodexLaunchOnSwitch,
-    setCodexCliAutoRefreshOnSwitch,
     setCodexAutomaticSessionRepair,
     setCodexLocalAccessEntryVisible,
     setCodexQuotaAlertEnabled,
@@ -2098,14 +1951,8 @@ export function useSettingsPageController() {
     setGlobalProxyEnabled,
     setGlobalProxyNoProxy,
     setGlobalProxyUrl,
-    setHideDockIcon,
     setShowTrayIcon,
     setLanguage,
-    setMenuBarQuotaDraftLayout,
-    setMenuBarQuotaDraftPlatform,
-    setMenuBarAntigravityMetricDraft,
-    setMenuBarQuotaDraftShowPrefix,
-    setMenuBarQuotaEnabled,
     setQuotaAlertEnabled,
     setQuotaAlertThreshold,
     setQuotaAlertThresholdCustomMode,
@@ -2117,7 +1964,6 @@ export function useSettingsPageController() {
     setTheme,
     setThemeColor,
     setTokenKeeperEnabled,
-    setTrayIconStyle,
     setUiScale,
     setWsEnabled,
     setWsPort,
@@ -2130,7 +1976,6 @@ export function useSettingsPageController() {
     themeColor,
     THRESHOLD_PRESET_VALUES,
     tokenKeeperEnabled,
-    trayIconStyle,
     showTrayIcon,
     uiScale,
     wsEnabled,

@@ -261,7 +261,6 @@ fn login(kind: &str, slot: &str) -> Answer {
     }
     let mut cmd = command(kind, &selected)?.into_std();
     cmd.arg("login").current_dir(local()?);
-    #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
         cmd.creation_flags(0x10);

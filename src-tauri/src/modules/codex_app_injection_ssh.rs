@@ -25,7 +25,6 @@ async fn resolve_endpoint(
         command.args(["-l", &server.username, "-p", &server.port.to_string()]);
     }
     command.args(["--", host]);
-    #[cfg(target_os = "windows")]
     command.creation_flags(0x0800_0000);
     let output =
         crate::modules::ssh_server::command_output(command, Duration::from_secs(3), None).await?;

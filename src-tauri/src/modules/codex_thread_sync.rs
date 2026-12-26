@@ -1405,7 +1405,6 @@ fn copy_prepared_rollout(
             }
             let mut options = fs::OpenOptions::new();
             options.read(true).append(true);
-            #[cfg(target_os = "windows")]
             {
                 use std::os::windows::fs::OpenOptionsExt;
                 options.share_mode(0);
@@ -1421,21 +1420,6 @@ fn copy_prepared_rollout(
                 ));
             }
             verify_stopped()?;
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::MetadataExt;
-                let opened = file.metadata().map_err(|e| e.to_string())?;
-                let current_path = fs::symlink_metadata(target_path).map_err(|e| e.to_string())?;
-                if opened.dev() != current_path.dev()
-                    || opened.ino() != current_path.ino()
-                    || metadata.dev() != opened.dev()
-                    || metadata.ino() != opened.ino()
-                {
-                    return Err(thread_sync_error(
-                        "codex.instance.errors.threadSyncTargetReplaced",
-                    ));
-                }
-            }
             // Process discovery can take time; revalidate after it, immediately
             // before the append, while retaining the exclusive file lock.
             file.seek(SeekFrom::Start(0)).map_err(|e| e.to_string())?;

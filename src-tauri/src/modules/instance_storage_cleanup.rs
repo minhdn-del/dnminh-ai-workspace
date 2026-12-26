@@ -67,18 +67,13 @@ struct Protection {
 
 fn path_key(path: &Path) -> PathBuf {
     let path = fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
-    #[cfg(windows)]
-    {
-        let value = path.to_string_lossy().replace('/', "\\").to_lowercase();
-        let value = if let Some(value) = value.strip_prefix("\\\\?\\unc\\") {
-            format!("\\\\{}", value)
-        } else {
-            value.strip_prefix("\\\\?\\").unwrap_or(&value).to_string()
-        };
-        return PathBuf::from(value);
-    }
-    #[cfg(not(windows))]
-    path
+    let value = path.to_string_lossy().replace('/', "\\").to_lowercase();
+    let value = if let Some(value) = value.strip_prefix("\\\\?\\unc\\") {
+        format!("\\\\{}", value)
+    } else {
+        value.strip_prefix("\\\\?\\").unwrap_or(&value).to_string()
+    };
+    return PathBuf::from(value);
 }
 
 fn overlaps(left: &Path, right: &Path) -> bool {
@@ -90,7 +85,6 @@ fn app_data_hash(home: &Path) -> String {
     // Windows canonical extended prefix is intentionally retained in this hash.
     let resolved = fs::canonicalize(home).unwrap_or_else(|_| home.to_path_buf());
     let normalized = resolved.to_string_lossy().to_string();
-    #[cfg(windows)]
     let normalized = normalized.replace('/', "\\").to_lowercase();
     format!("{:x}", md5::compute(normalized.as_bytes()))
 }
@@ -303,16 +297,6 @@ fn is_registered_instance_directory_owned(
         if has_link_ancestor(&root.root)? || key.parent() != Some(path_key(&root.root).as_path()) {
             continue;
         }
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::MetadataExt;
-            // A mounted volume is not an instance directory, even if mounted
-            // directly below a managed root.
-            let parent_metadata = fs::metadata(&root.root).map_err(|error| error.to_string())?;
-            if metadata.dev() != parent_metadata.dev() {
-                return Ok(false);
-            }
-        }
         return Ok(true);
     }
     Ok(false)
@@ -384,13 +368,10 @@ fn process_references() -> Result<Vec<String>, String> {
             refs.push(cwd.to_string_lossy().into_owned());
         }
     }
-    #[cfg(windows)]
-    {
-        refs = refs
-            .into_iter()
-            .map(|value| value.replace('/', "\\").to_lowercase())
-            .collect();
-    }
+    refs = refs
+        .into_iter()
+        .map(|value| value.replace('/', "\\").to_lowercase())
+        .collect();
     Ok(refs)
 }
 
@@ -492,16 +473,9 @@ fn protected(path: &Path, protection: &Protection) -> bool {
 }
 
 fn is_link(metadata: &fs::Metadata) -> bool {
-    #[cfg(windows)]
-    {
-        use std::os::windows::fs::MetadataExt;
-        // Junctions and all other reparse points must be excluded too.
-        metadata.file_attributes() & 0x400 != 0
-    }
-    #[cfg(not(windows))]
-    {
-        metadata.file_type().is_symlink()
-    }
+    use std::os::windows::fs::MetadataExt;
+    // Junctions and all other reparse points must be excluded too.
+    metadata.file_attributes() & 0x400 != 0
 }
 
 fn has_link_ancestor(path: &Path) -> Result<bool, String> {
@@ -614,15 +588,7 @@ fn directory_bytes(path: &Path, deadline: Instant) -> Result<u64, String> {
             if metadata.is_dir() {
                 pending.push(entry.path());
             } else {
-                #[cfg(unix)]
-                {
-                    use std::os::unix::fs::MetadataExt;
-                    bytes = bytes.saturating_add(metadata.blocks().saturating_mul(512));
-                }
-                #[cfg(not(unix))]
-                {
-                    bytes = bytes.saturating_add(metadata.len());
-                }
+                bytes = bytes.saturating_add(metadata.len());
             }
             visited += 1;
             if visited > 2_000_000 {
@@ -710,14 +676,11 @@ fn remove_directory_bounded(
             if metadata.is_dir() && !is_link(&metadata) {
                 pending.push((entry.path(), false));
             } else {
-                #[cfg(windows)]
                 let removal = if metadata.is_dir() && is_link(&metadata) {
                     fs::remove_dir(entry.path())
                 } else {
                     fs::remove_file(entry.path())
                 };
-                #[cfg(not(windows))]
-                let removal = fs::remove_file(entry.path());
                 removal.map_err(|error| error.to_string())?;
             }
             if visited % 256 == 0 {
@@ -887,32 +850,6 @@ mod tests {
         }
     }
 
-    #[cfg(unix)]
-    struct PublicHomeGuard(Vec<(&'static str, Option<std::ffi::OsString>)>);
-    #[cfg(unix)]
-    impl PublicHomeGuard {
-        fn new(home: &Path) -> Self {
-            let keys = ["HOME", "COCKPIT_TOOLS_DATA_DIR"];
-            let previous = keys
-                .into_iter()
-                .map(|key| (key, std::env::var_os(key)))
-                .collect();
-            std::env::set_var("HOME", home);
-            std::env::remove_var("COCKPIT_TOOLS_DATA_DIR");
-            Self(previous)
-        }
-    }
-    #[cfg(unix)]
-    impl Drop for PublicHomeGuard {
-        fn drop(&mut self) {
-            for (key, value) in &self.0 {
-                match value {
-                    Some(value) => std::env::set_var(key, value),
-                    None => std::env::remove_var(key),
-                }
-            }
-        }
-    }
 
     #[test]
     fn stability_imported_managed_child_unregisters_and_created_owner_requires_matching_id() {
@@ -1099,196 +1036,6 @@ mod tests {
         assert!(!is_registered_instance_directory_owned(&file, &roots, &[]).unwrap());
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn public_data_alias_preserves_managed_scanning_and_registered_deletion() {
-        let _lock = modules::test_support::env_lock()
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let fixture = Fixture::new();
-        let _home = PublicHomeGuard::new(&fixture.0);
-        let legacy = fixture.0.join(".antigravity_cockpit");
-        let alias = fixture.0.join(".cockpit_tools");
-        let legacy_root = legacy.join("instances/codex");
-        fs::create_dir_all(legacy_root.join("profile")).unwrap();
-        std::os::unix::fs::symlink(&legacy, &alias).unwrap();
-        let root = PlatformRoot {
-            platform: "codex".into(),
-            root: modules::data_paths::without_compatibility_alias(&alias.join("instances/codex")),
-        };
-        let roots = [root];
-        modules::instance_directory_ownership::test_mark_created(&legacy_root.join("profile"));
-        assert!(is_registered_instance_directory_owned(
-            &alias.join("instances/codex/profile"),
-            &roots,
-            &[]
-        )
-        .unwrap());
-        assert!(
-            is_registered_instance_directory_owned(&legacy_root.join("profile"), &roots, &[])
-                .unwrap()
-        );
-        let protection = Protection {
-            paths: vec![],
-            process_text: vec![],
-            runtime_paths: vec![],
-        };
-        let candidates = candidate_paths(&roots, &protection).unwrap();
-        assert_eq!(candidates.len(), 1);
-        assert_eq!(candidates[0].1, legacy_root.join("profile"));
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn public_data_alias_still_rejects_linked_profiles_and_intermediate_directories() {
-        let _lock = modules::test_support::env_lock()
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let fixture = Fixture::new();
-        let _home = PublicHomeGuard::new(&fixture.0);
-        let legacy = fixture.0.join(".antigravity_cockpit");
-        let alias = fixture.0.join(".cockpit_tools");
-        let outside = fixture.0.join("outside");
-        fs::create_dir_all(legacy.join("instances/codex")).unwrap();
-        fs::create_dir_all(outside.join("profile")).unwrap();
-        std::os::unix::fs::symlink(&legacy, &alias).unwrap();
-        std::os::unix::fs::symlink(&outside, legacy.join("instances/codex/linked")).unwrap();
-        let roots = [PlatformRoot {
-            platform: "codex".into(),
-            root: legacy.join("instances/codex"),
-        }];
-        assert!(!is_registered_instance_directory_owned(
-            &alias.join("instances/codex/linked"),
-            &roots,
-            &[]
-        )
-        .unwrap());
-        std::os::unix::fs::symlink(&outside, legacy.join("instances/linked-parent")).unwrap();
-        let roots = [PlatformRoot {
-            platform: "codex".into(),
-            root: legacy.join("instances/linked-parent"),
-        }];
-        assert!(!is_registered_instance_directory_owned(
-            &alias.join("instances/linked-parent/profile"),
-            &roots,
-            &[]
-        )
-        .unwrap());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn public_alias_name_does_not_authorize_arbitrary_link_targets() {
-        let _lock = modules::test_support::env_lock()
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let fixture = Fixture::new();
-        let _home = PublicHomeGuard::new(&fixture.0);
-        let legacy = fixture.0.join(".antigravity_cockpit");
-        let alias = fixture.0.join(".cockpit_tools");
-        let outside = fixture.0.join("outside");
-        fs::create_dir(&legacy).unwrap();
-        fs::create_dir_all(outside.join("instances/codex/profile")).unwrap();
-        std::os::unix::fs::symlink(&outside, &alias).unwrap();
-        let alias_root = alias.join("instances/codex");
-        assert_eq!(
-            modules::data_paths::without_compatibility_alias(&alias_root),
-            alias_root
-        );
-        let roots = [PlatformRoot {
-            platform: "codex".into(),
-            root: alias_root,
-        }];
-        assert!(!is_registered_instance_directory_owned(
-            &alias.join("instances/codex/profile"),
-            &roots,
-            &[]
-        )
-        .unwrap());
-        let protection = Protection {
-            paths: vec![],
-            process_text: vec![],
-            runtime_paths: vec![],
-        };
-        assert!(candidate_paths(&roots, &protection).unwrap().is_empty());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn instance_with_public_alias_name_remains_a_link_and_is_never_owned() {
-        let _lock = modules::test_support::env_lock()
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let fixture = Fixture::new();
-        let _home = PublicHomeGuard::new(&fixture.0);
-        let root = fixture.root();
-        let fake_legacy = root.root.join(".antigravity_cockpit");
-        let fake_alias = root.root.join(".cockpit_tools");
-        fs::create_dir_all(&fake_legacy).unwrap();
-        std::os::unix::fs::symlink(&fake_legacy, &fake_alias).unwrap();
-        assert_eq!(
-            modules::data_paths::without_compatibility_alias(&fake_alias),
-            fake_alias
-        );
-        assert!(!is_registered_instance_directory_owned(&fake_alias, &[root], &[]).unwrap());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn custom_data_root_alias_keeps_its_existing_cleanup_link_policy() {
-        let _lock = modules::test_support::env_lock()
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let fixture = Fixture::new();
-        let _home = PublicHomeGuard::new(&fixture.0);
-        let legacy = fixture.0.join(".antigravity_cockpit");
-        let alias = fixture.0.join(".cockpit_tools");
-        fs::create_dir_all(legacy.join("instances/codex/profile")).unwrap();
-        std::os::unix::fs::symlink(&legacy, &alias).unwrap();
-        std::env::set_var("COCKPIT_TOOLS_DATA_DIR", &alias);
-        let root = alias.join("instances/codex");
-        assert_eq!(
-            modules::data_paths::without_compatibility_alias(&root),
-            root
-        );
-        let roots = [PlatformRoot {
-            platform: "codex".into(),
-            root,
-        }];
-        assert!(!is_registered_instance_directory_owned(
-            &alias.join("instances/codex/profile"),
-            &roots,
-            &[]
-        )
-        .unwrap());
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn registered_instance_deletion_preserves_linked_profiles_and_roots() {
-        let fixture = Fixture::new();
-        let root = fixture.root();
-        let outside = fixture.0.join("outside");
-        fs::create_dir_all(outside.join("codex/profile")).unwrap();
-        fs::create_dir_all(&root.root).unwrap();
-        let linked_profile = root.root.join("linked-profile");
-        std::os::unix::fs::symlink(&outside, &linked_profile).unwrap();
-        assert!(!is_registered_instance_directory_owned(&linked_profile, &[root], &[]).unwrap());
-
-        let linked_parent = fixture.0.join("linked-instances");
-        std::os::unix::fs::symlink(&outside, &linked_parent).unwrap();
-        let linked_root = PlatformRoot {
-            platform: "codex".into(),
-            root: linked_parent.join("codex"),
-        };
-        assert!(!is_registered_instance_directory_owned(
-            &linked_root.root.join("profile"),
-            &[linked_root],
-            &[]
-        )
-        .unwrap());
-    }
-
     #[test]
     fn registered_instance_deletion_removes_imported_record_but_preserves_user_data() {
         let _lock = modules::test_support::env_lock()
@@ -1462,33 +1209,6 @@ mod tests {
             .unwrap()
             .is_empty());
     }
-    #[cfg(unix)]
-    #[test]
-    fn symlinks_are_never_followed_or_counted() {
-        let fixture = Fixture::new();
-        let root = fixture.root();
-        fs::create_dir_all(root.root.join("orphan")).unwrap();
-        let outside = fixture.0.join("outside");
-        fs::create_dir_all(&outside).unwrap();
-        fs::write(outside.join("data"), "secret").unwrap();
-        std::os::unix::fs::symlink(&outside, root.root.join("linked")).unwrap();
-        std::os::unix::fs::symlink(&outside, root.root.join("orphan/link")).unwrap();
-        let rows = candidate_paths(
-            &[root],
-            &Protection {
-                runtime_paths: vec![],
-                paths: vec![],
-                process_text: vec![],
-            },
-        )
-        .unwrap();
-        assert_eq!(rows.len(), 1);
-        assert_eq!(
-            directory_bytes(&rows[0].1, Instant::now() + Duration::from_secs(1)).unwrap(),
-            0
-        );
-        assert!(outside.join("data").exists());
-    }
     #[test]
     fn creation_guard_is_nonblocking_and_exclusive_with_cleanup() {
         let lock = RwLock::new(());
@@ -1550,24 +1270,6 @@ mod tests {
         .unwrap()
         .is_empty());
     }
-    #[cfg(unix)]
-    #[test]
-    fn linked_managed_root_cannot_escape_to_other_data() {
-        let fixture = Fixture::new();
-        let outside = fixture.0.join("outside");
-        fs::create_dir_all(outside.join("codex/profile")).unwrap();
-        std::os::unix::fs::symlink(&outside, fixture.0.join("instances")).unwrap();
-        assert!(candidate_paths(
-            &[fixture.root()],
-            &Protection {
-                runtime_paths: vec![],
-                paths: vec![],
-                process_text: vec![]
-            }
-        )
-        .unwrap()
-        .is_empty());
-    }
     #[test]
     fn desktop_app_data_process_reference_protects_codex_profile() {
         let fixture = Fixture::new();
@@ -1589,28 +1291,6 @@ mod tests {
         )
         .unwrap();
         assert!(candidate_paths(&roots, &protection).unwrap().is_empty());
-    }
-    #[cfg(unix)]
-    #[test]
-    fn runtime_alias_paths_protect_real_profile() {
-        let fixture = Fixture::new();
-        let root = fixture.root();
-        let profile = root.root.join("running");
-        fs::create_dir_all(&profile).unwrap();
-        let alias = fixture.0.join("alias");
-        std::os::unix::fs::symlink(&profile, &alias).unwrap();
-        for reference in [
-            format!("CODEX_HOME={}", alias.display()),
-            format!("CLAUDE_CONFIG_DIR={}", alias.display()),
-            format!("--user-data-dir={}", alias.display()),
-            alias.to_string_lossy().into_owned(),
-        ] {
-            let protection =
-                collect_protection(&fixture.0, &[fixture.root()], vec![], vec![reference]).unwrap();
-            assert!(candidate_paths(&[fixture.root()], &protection)
-                .unwrap()
-                .is_empty());
-        }
     }
     #[test]
     fn invalid_recovery_schema_and_quarantine_fail_closed() {

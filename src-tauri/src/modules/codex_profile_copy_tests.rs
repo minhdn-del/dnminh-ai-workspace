@@ -315,99 +315,6 @@ fn sqlite_snapshot_includes_committed_wal_rows() {
     );
 }
 
-#[cfg(unix)]
-#[test]
-fn preserves_existing_target_directory_permissions() {
-    use std::os::unix::fs::PermissionsExt;
-    for mode in [0o700, 0o750, 0o500] {
-        let f = Fixture::new();
-        fs::create_dir(&f.target).unwrap();
-        fs::set_permissions(&f.target, fs::Permissions::from_mode(mode)).unwrap();
-        let result = copy_profile(&f.source, &f.target);
-        let copied_mode = fs::metadata(&f.target).unwrap().permissions().mode() & 0o777;
-        // Restore owner write permission so the read-only fixture can be removed.
-        fs::set_permissions(&f.target, fs::Permissions::from_mode(0o700)).unwrap();
-        result.unwrap();
-        assert_eq!(copied_mode, mode);
-        assert!(f.target.join(STATE_DB).is_file());
-    }
-}
-
-#[cfg(unix)]
-#[test]
-fn new_target_directory_is_private() {
-    use std::os::unix::fs::PermissionsExt;
-    let f = Fixture::new();
-    fs::set_permissions(&f.source, fs::Permissions::from_mode(0o755)).unwrap();
-    copy_profile(&f.source, &f.target).unwrap();
-    assert_eq!(
-        fs::metadata(&f.target).unwrap().permissions().mode() & 0o777,
-        0o700
-    );
-}
-
-#[cfg(unix)]
-#[test]
-fn staging_directory_is_private_and_cleaned_up_on_publish_failure() {
-    use std::os::unix::fs::PermissionsExt;
-    use std::time::Instant;
-
-    for (mode, conflict) in [(0o755, false), (0o500, true)] {
-        let f = Fixture::new();
-        // Even a shared target must have private staging. A read-only target
-        // additionally exercises cleanup if another writer prevents publishing.
-        fs::create_dir(&f.target).unwrap();
-        fs::set_permissions(&f.target, fs::Permissions::from_mode(mode)).unwrap();
-        let db = Connection::open(f.source.join(STATE_DB)).unwrap();
-        db.execute_batch("BEGIN EXCLUSIVE").unwrap();
-        let (observed_mode, result) = std::thread::scope(|scope| {
-            let copy = scope.spawn(|| copy_profile(&f.source, &f.target));
-            let deadline = Instant::now() + Duration::from_secs(4);
-            let observed = loop {
-                let staging = fs::read_dir(&f.dir).unwrap().find_map(|entry| {
-                    let entry = entry.unwrap();
-                    entry
-                        .file_name()
-                        .to_string_lossy()
-                        .starts_with(".codex-profile-copy-")
-                        .then(|| entry.path())
-                });
-                if let Some(staging) = staging {
-                    break Some(fs::metadata(staging).unwrap().permissions().mode() & 0o777);
-                }
-                if copy.is_finished() || Instant::now() >= deadline {
-                    break None;
-                }
-                std::thread::sleep(Duration::from_millis(10));
-            };
-            if conflict {
-                fs::set_permissions(&f.target, fs::Permissions::from_mode(0o700)).unwrap();
-                fs::write(f.target.join("keep"), b"another writer").unwrap();
-                fs::set_permissions(&f.target, fs::Permissions::from_mode(mode)).unwrap();
-            }
-            // Always release the lock and join before asserting the copy result.
-            db.execute_batch("ROLLBACK").unwrap();
-            (observed, copy.join().unwrap())
-        });
-        let final_mode = fs::metadata(&f.target).unwrap().permissions().mode() & 0o777;
-        fs::set_permissions(&f.target, fs::Permissions::from_mode(0o700)).unwrap();
-        assert_eq!(observed_mode, Some(0o700));
-        assert_eq!(final_mode, mode);
-        if conflict {
-            assert!(result.unwrap_err().contains("目标实例目录已被使用"));
-            assert_eq!(fs::read(f.target.join("keep")).unwrap(), b"another writer");
-            assert_eq!(fs::read_dir(&f.target).unwrap().count(), 1);
-        } else {
-            result.unwrap();
-        }
-        assert_eq!(
-            fs::read_dir(&f.dir).unwrap().count(),
-            2,
-            "no staging remains"
-        );
-    }
-}
-
 #[test]
 fn rejects_truncated_parent_before_publishing_target() {
     let f = Fixture::new();
@@ -417,22 +324,9 @@ fn rejects_truncated_parent_before_publishing_target() {
     )
     .unwrap();
     fs::create_dir(&f.target).unwrap();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(&f.target, fs::Permissions::from_mode(0o700)).unwrap();
-    }
     let error = copy_profile(&f.source, &f.target).unwrap_err();
     assert!(error.contains("字节边界超出"), "{error}");
     assert!(fs::read_dir(&f.target).unwrap().next().is_none());
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            fs::metadata(&f.target).unwrap().permissions().mode() & 0o777,
-            0o700
-        );
-    }
     assert_eq!(
         fs::read_dir(&f.dir).unwrap().count(),
         2,
@@ -556,28 +450,6 @@ fn rejects_overlapping_directories_without_changing_source() {
     assert!(!f.source.join("nested").exists());
 }
 
-#[cfg(unix)]
-#[test]
-fn rejects_aliased_overlap_before_creating_source_directories() {
-    use std::os::unix::fs::symlink;
-    let f = Fixture::new();
-    let alias = f.dir.join("source-alias");
-    symlink(&f.source, &alias).unwrap();
-    let files = [
-        f.source.join(STATE_DB),
-        f.source.join(GLOBAL_STATE),
-        f.root_rollout.clone(),
-        f.child_rollout.clone(),
-    ];
-    let before: Vec<_> = files.iter().map(|path| fs::read(path).unwrap()).collect();
-    let error = copy_profile(&f.source, &alias.join("new-parent/deeper/target")).unwrap_err();
-    assert!(error.contains("不能重叠"), "{error}");
-    assert!(!f.source.join("new-parent").exists());
-    for (path, bytes) in files.iter().zip(before) {
-        assert_eq!(fs::read(path).unwrap(), bytes);
-    }
-}
-
 #[test]
 fn rejects_unresolved_parent_traversal_before_creating_directories() {
     for suffix in [
@@ -587,14 +459,11 @@ fn rejects_unresolved_parent_traversal_before_creating_directories() {
         let f = Fixture::new();
         // PathBuf::join normalizes .. for verbatim Windows bases before the
         // copier sees it. Build the actual unnormalized persisted input instead.
-        #[cfg(windows)]
         let target = PathBuf::from(format!(
             "{}\\{}",
             f.dir.display(),
             suffix.replace('/', "\\")
         ));
-        #[cfg(not(windows))]
-        let target = f.dir.join(suffix);
         assert!(
             copy_profile(&f.source, &target).is_err(),
             "{}",
@@ -606,18 +475,6 @@ fn rejects_unresolved_parent_traversal_before_creating_directories() {
     }
 }
 
-#[cfg(unix)]
-#[test]
-fn rejects_dangling_parent_alias_without_changing_source() {
-    use std::os::unix::fs::symlink;
-    let f = Fixture::new();
-    let alias = f.dir.join("dangling-alias");
-    symlink(f.source.join("missing"), &alias).unwrap();
-    assert!(copy_profile(&f.source, &alias.join("nested/target")).is_err());
-    assert!(!f.source.join("missing").exists());
-    assert!(fs::symlink_metadata(&alias).unwrap().is_symlink());
-}
-
 #[test]
 fn supports_nonoverlapping_nested_destination_parents() {
     for suffix in ["new-parent/deeper/target", "existing/../target"] {
@@ -627,104 +484,6 @@ fn supports_nonoverlapping_nested_destination_parents() {
         copy_profile(&f.source, &target).unwrap();
         assert!(target.join(STATE_DB).is_file());
     }
-}
-
-#[cfg(unix)]
-#[test]
-fn supports_source_directory_alias_and_preserves_database_permissions() {
-    use std::os::unix::fs::{symlink, PermissionsExt};
-    let f = Fixture::new();
-    let alias = f.dir.join("source-alias");
-    symlink(&f.source, &alias).unwrap();
-    let db = Connection::open(f.source.join(STATE_DB)).unwrap();
-    let alias_rollout = alias.join(f.child_rollout.strip_prefix(&f.source).unwrap());
-    db.execute(
-        "UPDATE threads SET rollout_path=?1",
-        [alias_rollout.to_str().unwrap()],
-    )
-    .unwrap();
-    let mut state = read_state(&f.source).unwrap();
-    for key in HOST_MAPS {
-        let old = state[key]
-            .as_object_mut()
-            .unwrap()
-            .remove(&format!("local:{}", f.source.display()))
-            .unwrap();
-        state[key][format!("local:{}", alias.display())] = old;
-    }
-    fs::write(
-        f.source.join(GLOBAL_STATE),
-        serde_json::to_vec(&state).unwrap(),
-    )
-    .unwrap();
-    fs::set_permissions(f.source.join(STATE_DB), fs::Permissions::from_mode(0o600)).unwrap();
-    copy_profile(&alias, &f.target).unwrap();
-    let copied = Connection::open(f.target.join(STATE_DB)).unwrap();
-    assert_eq!(
-        copied
-            .query_row("SELECT rollout_path FROM threads", [], |r| r
-                .get::<_, String>(0))
-            .unwrap(),
-        f.target_path(&f.child_rollout).to_str().unwrap()
-    );
-    assert!(read_state(&f.target).unwrap()[HOST_MAPS[0]]
-        .get(format!("local:{}", f.target.display()))
-        .is_some());
-    assert_eq!(
-        fs::metadata(f.target.join(STATE_DB))
-            .unwrap()
-            .permissions()
-            .mode()
-            & 0o777,
-        0o600
-    );
-}
-
-#[cfg(unix)]
-#[test]
-fn keeps_destination_host_identity_when_parent_is_an_alias() {
-    use std::os::unix::fs::symlink;
-    let f = Fixture::new();
-    let real_parent = f.dir.join("real-parent");
-    let alias_parent = f.dir.join("alias-parent");
-    fs::create_dir(&real_parent).unwrap();
-    symlink(&real_parent, &alias_parent).unwrap();
-    let target = alias_parent.join("new-instance");
-    copy_profile(&f.source, &target).unwrap();
-    let state = read_state(&target).unwrap();
-    assert!(state[HOST_MAPS[0]]
-        .get(format!("local:{}", target.display()))
-        .is_some());
-    let copied = Connection::open(target.join(STATE_DB)).unwrap();
-    let rollout: String = copied
-        .query_row("SELECT rollout_path FROM threads", [], |r| r.get(0))
-        .unwrap();
-    assert!(Path::new(&rollout).starts_with(&target));
-    assert!(Path::new(&rollout).is_file());
-}
-
-#[cfg(unix)]
-#[test]
-fn keeps_destination_host_identity_when_new_parents_follow_an_alias() {
-    use std::os::unix::fs::symlink;
-    let f = Fixture::new();
-    let real_parent = f.dir.join("real-parent");
-    let alias_parent = f.dir.join("alias-parent");
-    fs::create_dir(&real_parent).unwrap();
-    symlink(&real_parent, &alias_parent).unwrap();
-    let target = alias_parent.join("new-parent/deeper/new-instance");
-    copy_profile(&f.source, &target).unwrap();
-    assert!(real_parent.join("new-parent/deeper/new-instance").is_dir());
-    let state = read_state(&target).unwrap();
-    assert!(state[HOST_MAPS[0]]
-        .get(format!("local:{}", target.display()))
-        .is_some());
-    let copied = Connection::open(target.join(STATE_DB)).unwrap();
-    let rollout: String = copied
-        .query_row("SELECT rollout_path FROM threads", [], |r| r.get(0))
-        .unwrap();
-    assert!(Path::new(&rollout).starts_with(&target));
-    assert!(Path::new(&rollout).is_file());
 }
 
 #[test]
@@ -779,7 +538,6 @@ fn cancelled_copy_preserves_source_and_existing_empty_target_for_retry() {
     assert_eq!(fs::read(f.target_path(&f.child_rollout)).unwrap(), original);
 }
 
-#[cfg(windows)]
 #[test]
 fn windows_persisted_path_case_and_slashes_relocate_without_accepting_siblings() {
     let f = Fixture::new();

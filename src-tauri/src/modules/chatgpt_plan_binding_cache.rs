@@ -54,12 +54,6 @@ pub(super) fn job(record: &Registration) -> Result<Job, String> {
             .ok()
             .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
             .map(|time| time.as_nanos());
-        #[cfg(unix)]
-        let inode = {
-            use std::os::unix::fs::MetadataExt;
-            (metadata.dev(), metadata.ino())
-        };
-        #[cfg(not(unix))]
         let inode = (0u64, 0u64);
         (metadata.len(), modified, created, inode)
     });

@@ -1,33 +1,5 @@
-#[cfg(target_os = "macos")]
-use swift_rs::SwiftLinker;
 
-use std::path::PathBuf;
 mod build_frontend;
-
-#[cfg(target_os = "macos")]
-fn link_macos_swift_runtime_rpaths() {
-    println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
-}
-
-#[cfg(target_os = "macos")]
-fn link_swift_package_products(package_name: &str) {
-    // Use the same DEBUG value as swift-rs when choosing SwiftPM configuration.
-    let configuration = if std::env::var("DEBUG").ok().as_deref() == Some("true") {
-        "Debug"
-    } else {
-        "Release"
-    };
-    let products_dir = PathBuf::from(
-        std::env::var("OUT_DIR").expect("OUT_DIR is required for Swift package linking"),
-    )
-    .join("swift-rs")
-    .join(package_name)
-    .join("out/Products")
-    .join(configuration);
-    // Xcode 27 / Swift 6.4 writes here. Keep swift-rs's original search path
-    // as well, since older SwiftPM versions still use the target triple path.
-    println!("cargo:rustc-link-search=native={}", products_dir.display());
-}
 
 /// Label recorded when neither CI nor a git checkout can name the commit.
 const UNKNOWN_SOURCE_COMMIT: &str = "khong-ro";
@@ -98,17 +70,6 @@ fn main() {
     build_frontend::verify_production_frontend(&target);
     println!("cargo:rustc-env=COCKPIT_RUST_TARGET={target}");
     emit_source_commit();
-
-    // The cfg gate selects the build host. Only link Swift for a macOS target,
-    // otherwise macOS-to-Windows builds inherit Darwin-only linker arguments.
-    #[cfg(target_os = "macos")]
-    if target.ends_with("-apple-darwin") {
-        SwiftLinker::new("12.0")
-            .with_package("MacosNativeMenuSwift", "native/macos-native-menu")
-            .link();
-        link_swift_package_products("MacosNativeMenuSwift");
-        link_macos_swift_runtime_rpaths();
-    }
 
     tauri_build::build()
 }

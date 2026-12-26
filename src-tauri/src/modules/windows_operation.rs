@@ -1,10 +1,7 @@
-#[cfg(target_os = "windows")]
 use serde::Serialize;
 
-#[cfg(target_os = "windows")]
 pub const WINDOWS_OPERATION_ERROR_PREFIX: &str = "WINDOWS_OPERATION_ERROR:";
 
-#[cfg(target_os = "windows")]
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 struct WindowsOperationErrorPayload<'a> {
@@ -20,7 +17,6 @@ struct WindowsOperationErrorPayload<'a> {
     attempted_recoveries: &'a [&'a str],
 }
 
-#[cfg(any(target_os = "windows", test))]
 pub fn is_access_denied_message(message: &str) -> bool {
     let normalized = message.trim().to_ascii_lowercase();
     normalized.contains("os error 5")
@@ -41,46 +37,31 @@ pub fn format_error(
     can_elevate: bool,
     manual_action_available: bool,
 ) -> String {
-    #[cfg(target_os = "windows")]
-    {
-        let code = if is_access_denied_message(original_reason) {
-            "access_denied"
-        } else {
-            "operation_failed"
-        };
-        let payload = WindowsOperationErrorPayload {
-            code,
-            operation,
-            summary,
-            original_reason,
-            target,
-            pids,
-            retryable,
-            can_elevate,
-            manual_action_available,
-            attempted_recoveries: match operation {
-                "stop_process" => &["graceful_stop", "taskkill"],
-                "write_file" | "replace_file" => &["atomic_write"],
-                _ => &[],
-            },
-        };
-        return serde_json::to_string(&payload)
-            .map(|json| format!("{}{}", WINDOWS_OPERATION_ERROR_PREFIX, json))
-            .unwrap_or_else(|_| format!("{}: {}", summary, original_reason));
-    }
+    let code = if is_access_denied_message(original_reason) {
+        "access_denied"
+    } else {
+        "operation_failed"
+    };
+    let payload = WindowsOperationErrorPayload {
+        code,
+        operation,
+        summary,
+        original_reason,
+        target,
+        pids,
+        retryable,
+        can_elevate,
+        manual_action_available,
+        attempted_recoveries: match operation {
+            "stop_process" => &["graceful_stop", "taskkill"],
+            "write_file" | "replace_file" => &["atomic_write"],
+            _ => &[],
+        },
+    };
+    return serde_json::to_string(&payload)
+        .map(|json| format!("{}{}", WINDOWS_OPERATION_ERROR_PREFIX, json))
+        .unwrap_or_else(|_| format!("{}: {}", summary, original_reason));
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (
-            operation,
-            target,
-            pids,
-            retryable,
-            can_elevate,
-            manual_action_available,
-        );
-        format!("{}: {}", summary, original_reason)
-    }
 }
 
 pub fn format_permission_io_error(
@@ -89,31 +70,21 @@ pub fn format_permission_io_error(
     target: &str,
     error: &std::io::Error,
 ) -> Option<String> {
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = (operation, summary, target, error);
+    if error.kind() != std::io::ErrorKind::PermissionDenied && error.raw_os_error() != Some(5) {
         return None;
     }
-
-    #[cfg(target_os = "windows")]
-    {
-        if error.kind() != std::io::ErrorKind::PermissionDenied && error.raw_os_error() != Some(5) {
-            return None;
-        }
-        Some(format_error(
-            operation,
-            summary,
-            &error.to_string(),
-            Some(target),
-            &[],
-            true,
-            false,
-            false,
-        ))
-    }
+    Some(format_error(
+        operation,
+        summary,
+        &error.to_string(),
+        Some(target),
+        &[],
+        true,
+        false,
+        false,
+    ))
 }
 
-#[cfg(target_os = "windows")]
 fn supported_elevation_process_name(name: &str) -> bool {
     matches!(
         name.trim().to_ascii_lowercase().as_str(),
@@ -126,14 +97,12 @@ fn supported_elevation_process_name(name: &str) -> bool {
     )
 }
 
-#[cfg(target_os = "windows")]
 #[derive(Default)]
 struct ElevationTargets {
     codex: Vec<u32>,
     other: Vec<u32>,
 }
 
-#[cfg(target_os = "windows")]
 fn validate_elevation_targets(pids: &[u32]) -> Result<ElevationTargets, String> {
     use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
@@ -182,13 +151,11 @@ fn validate_elevation_targets(pids: &[u32]) -> Result<ElevationTargets, String> 
     Ok(running)
 }
 
-#[cfg(target_os = "windows")]
 fn wide(value: &std::ffi::OsStr) -> Vec<u16> {
     use std::os::windows::ffi::OsStrExt;
     value.encode_wide().chain(std::iter::once(0)).collect()
 }
 
-#[cfg(target_os = "windows")]
 fn run_elevated_taskkill(pids: &[u32], include_tree: bool) -> Result<(), String> {
     use std::mem::size_of;
     use std::path::PathBuf;
@@ -263,7 +230,6 @@ fn run_elevated_taskkill(pids: &[u32], include_tree: bool) -> Result<(), String>
     Ok(())
 }
 
-#[cfg(any(target_os = "windows", test))]
 pub(crate) fn taskkill_args(pids: &[u32], force: bool, include_tree: bool) -> Vec<String> {
     let mut args = Vec::new();
     for pid in pids {
@@ -278,7 +244,6 @@ pub(crate) fn taskkill_args(pids: &[u32], force: bool, include_tree: bool) -> Ve
     args
 }
 
-#[cfg(any(target_os = "windows", test))]
 pub(crate) fn taskkill_accepted_or_targets_exited(
     success: bool,
     any_target_running: impl FnOnce() -> bool,
@@ -287,39 +252,31 @@ pub(crate) fn taskkill_accepted_or_targets_exited(
 }
 
 pub fn elevated_close_supported_processes(pids: &[u32]) -> Result<u32, String> {
-    #[cfg(target_os = "windows")]
-    {
-        let ElevationTargets { codex, other } = validate_elevation_targets(pids)?;
-        if !codex.is_empty() {
-            run_elevated_taskkill(&codex, false)?;
-        }
-        if !other.is_empty() {
-            run_elevated_taskkill(&other, true)?;
-        }
-        let targets = codex.into_iter().chain(other).collect::<Vec<_>>();
-        let remaining = targets
-            .iter()
-            .filter(|pid| crate::modules::process::is_pid_running(**pid))
-            .copied()
-            .collect::<Vec<_>>();
-        if !remaining.is_empty() {
-            return Err(format!(
-                "WINDOWS_ELEVATION_TARGET_STILL_RUNNING: pids={}",
-                remaining
-                    .iter()
-                    .map(u32::to_string)
-                    .collect::<Vec<_>>()
-                    .join(",")
-            ));
-        }
-        return Ok(targets.len() as u32);
+    let ElevationTargets { codex, other } = validate_elevation_targets(pids)?;
+    if !codex.is_empty() {
+        run_elevated_taskkill(&codex, false)?;
     }
+    if !other.is_empty() {
+        run_elevated_taskkill(&other, true)?;
+    }
+    let targets = codex.into_iter().chain(other).collect::<Vec<_>>();
+    let remaining = targets
+        .iter()
+        .filter(|pid| crate::modules::process::is_pid_running(**pid))
+        .copied()
+        .collect::<Vec<_>>();
+    if !remaining.is_empty() {
+        return Err(format!(
+            "WINDOWS_ELEVATION_TARGET_STILL_RUNNING: pids={}",
+            remaining
+                .iter()
+                .map(u32::to_string)
+                .collect::<Vec<_>>()
+                .join(",")
+        ));
+    }
+    return Ok(targets.len() as u32);
 
-    #[cfg(not(target_os = "windows"))]
-    {
-        let _ = pids;
-        Err("WINDOWS_ELEVATION_UNSUPPORTED".to_string())
-    }
 }
 
 #[cfg(test)]
@@ -344,7 +301,6 @@ mod tests {
         assert!(!taskkill_accepted_or_targets_exited(exit_128 == 0, || true));
     }
 
-    #[cfg(target_os = "windows")]
     #[test]
     fn elevation_process_allowlist_rejects_generic_electron() {
         assert!(!supported_elevation_process_name("Codex.exe"));

@@ -33,7 +33,6 @@ export function AiBrowserPage() {
   const bookmarkEpoch = useRef(0);
   const selectedIdRef = useRef<string | null>(null);
   const bookmarkFormId = useId();
-  const isWindows = /^win/i.test(navigator.platform);
 
   useEffect(() => {
     void useAiBrowserStore.getState().refreshProfiles();
@@ -120,7 +119,7 @@ export function AiBrowserPage() {
     <header className="ai-browser-header">
       <div className="ai-browser-header-copy"><span className="ai-browser-eyebrow">DNMINH AI WORKSPACE</span>
         <h1>{t('aiBrowser.embedded.title')}</h1><p>{t('aiBrowser.embedded.subtitle')}</p></div>
-      <button type="button" className="btn btn-primary" disabled={state.loading || !isWindows}
+      <button type="button" className="btn btn-primary" disabled={state.loading}
         onClick={() => void embedded.withHiddenSurface(() => setEditor({ profile: null }))}>
         <Plus size={16} />{t('aiBrowser.addProfile')}
       </button>
@@ -191,10 +190,10 @@ export function AiBrowserPage() {
               onClick={() => void removeBookmark(selected, bookmark.id)}><X size={13} /></button>}
           </li>)}</ul> : <p className="ai-browser-bookmarks-empty">{t('aiBrowser.noBookmarks')}</p>}
           {!selected.archived && <footer className="ai-browser-profile-footer">
-            <button type="button" className="ai-browser-text-button" disabled={selectedBusy || !isWindows || !selectedAvailable} onClick={() => void openProfile(selected, 'browser')}><ExternalLink size={13} />{t('aiBrowser.openWithTabs')}</button>
+            <button type="button" className="ai-browser-text-button" disabled={selectedBusy || !selectedAvailable} onClick={() => void openProfile(selected, 'browser')}><ExternalLink size={13} />{t('aiBrowser.openWithTabs')}</button>
             <button type="button" className="ai-browser-text-button" disabled={selectedBusy} onClick={() => void toggleArchived(selected)}><Archive size={13} />{t('aiBrowser.archive')}</button>
           </footer>}
-          {!selectedAvailable && !state.detecting && isWindows && <p className="ai-browser-fallback-note">{t('aiBrowser.browserMissing', { browser: browserName(selected.browser) })}</p>}
+          {!selectedAvailable && !state.detecting && <p className="ai-browser-fallback-note">{t('aiBrowser.browserMissing', { browser: browserName(selected.browser) })}</p>}
           {state.detectionError != null && <p className="ai-browser-form-error" role="status">{t(aiBrowserErrorKey(state.detectionError))}</p>}
         </div>}
         {!collapsed && <div className="ai-browser-sidebar-foot"><ShieldCheck size={15} /><p>{t('aiBrowser.embedded.localSessions')}</p></div>}
@@ -210,7 +209,7 @@ export function AiBrowserPage() {
           </div>
           <div className="ai-browser-current-profile"><span className="ai-browser-profile-indicator" style={{ background: selected?.color ?? 'var(--primary)' }} />
             <h2 id="ai-browser-profile-title">{selected?.name ?? t('aiBrowser.embedded.noSelection')}</h2><span className="ai-browser-site-label" title={embedded.session?.current_origin ?? 'https://chatgpt.com'}>{(embedded.session?.current_origin ?? 'https://chatgpt.com').replace(/^https:\/\//, '')}</span></div>
-          <button type="button" className="btn btn-secondary ai-browser-open" disabled={!selected || selected.archived || selectedBusy || !isWindows || !selectedAvailable}
+          <button type="button" className="btn btn-secondary ai-browser-open" disabled={!selected || selected.archived || selectedBusy || !selectedAvailable}
             onClick={() => selected && void openProfile(selected)} title={t('aiBrowser.embedded.externalHelp')}>
             {selectedBusy ? <Loader2 size={14} className="ai-browser-spin" /> : <ExternalLink size={14} />}<span>{t('aiBrowser.embedded.openExternal')}</span></button>
         </header>
@@ -245,7 +244,7 @@ export function AiBrowserPage() {
               <button type="button" className="btn btn-primary" disabled={selectedBusy} onClick={() => void toggleArchived(selected)}><Undo2 size={15} />{t('aiBrowser.restore')}</button></div>
             : !selected ? <div className="ai-browser-empty"><div className="ai-browser-empty-icon"><Globe2 size={31} /></div><span className="ai-browser-eyebrow">CHATGPT · DNMINH</span>
               <h2>{t('aiBrowser.emptyTitle')}</h2><p>{t(showArchived ? 'aiBrowser.archiveEmptyHelp' : 'aiBrowser.embedded.emptyHelp')}</p>
-              {!showArchived && <button type="button" className="btn btn-primary" disabled={!isWindows || Boolean(state.loadError)} onClick={() => void embedded.withHiddenSurface(() => setEditor({ profile: null }))}><Plus size={16} />{t('aiBrowser.addFirstProfile')}</button>}
+              {!showArchived && <button type="button" className="btn btn-primary" disabled={Boolean(state.loadError)} onClick={() => void embedded.withHiddenSurface(() => setEditor({ profile: null }))}><Plus size={16} />{t('aiBrowser.addFirstProfile')}</button>}
               <div className="ai-browser-empty-features"><span><Monitor size={14} />{t('aiBrowser.embedded.inApp')}</span><span><ShieldCheck size={14} />{t('aiBrowser.embedded.separateSessions')}</span><span><Zap size={14} />{t('aiBrowser.embedded.quickSwitch')}</span></div>
             </div>
             : embedded.supported === false ? <div className="ai-browser-empty"><Monitor size={30} /><h2>{t('aiBrowser.embedded.unsupportedTitle')}</h2><p>{t('aiBrowser.embedded.errors.unsupported')}</p></div>

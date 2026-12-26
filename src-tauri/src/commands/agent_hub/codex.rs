@@ -212,14 +212,12 @@ fn named(req: &Value) -> String {
 fn spellings(folder: &str) -> Vec<String> {
     let bare = folder.trim_end_matches(['/', '\\']);
     let mut all = vec![folder.to_owned(), bare.to_owned()];
-    if cfg!(windows) {
+    {
         all.extend([bare.replace('/', "\\"), bare.replace('\\', "/")]);
         if let Ok(real) = Path::new(folder).canonicalize() {
             let real = real.to_string_lossy().into_owned();
             all.push(real.strip_prefix(r"\\?\").unwrap_or(&real).to_owned());
         }
-    } else if let Ok(real) = Path::new(folder).canonicalize() {
-        all.push(real.to_string_lossy().into_owned());
     }
     all.sort();
     all.dedup();

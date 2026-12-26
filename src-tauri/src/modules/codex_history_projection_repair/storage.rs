@@ -492,11 +492,6 @@ fn hash_table(
 fn create_private(path: &Path) -> Result<fs::File, String> {
     let mut options = fs::OpenOptions::new();
     options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
-    }
     options.open(path).map_err(|e| error("BACKUP", e))
 }
 
@@ -606,9 +601,5 @@ pub(super) fn backup(
     writeln!(checksum, "{:x}  history-projection.sqlite", hash.finalize())
         .map_err(|e| error("BACKUP", e))?;
     checksum.sync_all().map_err(|e| error("BACKUP", e))?;
-    #[cfg(unix)]
-    fs::File::open(directory)
-        .and_then(|f| f.sync_all())
-        .map_err(|e| error("BACKUP", e))?;
     Ok(digest)
 }

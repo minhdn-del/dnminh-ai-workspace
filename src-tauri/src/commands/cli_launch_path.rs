@@ -11,23 +11,13 @@ pub(crate) fn executable_file(path: &Path) -> bool {
             if !metadata.is_file() {
                 return false;
             }
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::PermissionsExt;
-                metadata.permissions().mode() & 0o111 != 0
-            }
-            #[cfg(windows)]
-            {
-                path.extension()
-                    .and_then(|ext| ext.to_str())
-                    .is_some_and(|ext| {
-                        ["exe", "cmd", "bat", "com"]
-                            .iter()
-                            .any(|name| ext.eq_ignore_ascii_case(name))
-                    })
-            }
-            #[cfg(not(any(unix, windows)))]
-            false
+            path.extension()
+                .and_then(|ext| ext.to_str())
+                .is_some_and(|ext| {
+                    ["exe", "cmd", "bat", "com"]
+                        .iter()
+                        .any(|name| ext.eq_ignore_ascii_case(name))
+                })
         })
 }
 
@@ -79,11 +69,7 @@ fn executable_size(path: &Path) -> Option<u64> {
 /// Where Claude Code is looked for when no path is saved: the native
 /// installer's folder first, then PATH and the usual tool folders.
 fn claude_cli_search_candidates() -> Vec<PathBuf> {
-    let names: &[&str] = if cfg!(windows) {
-        &["claude.exe", "claude.cmd"]
-    } else {
-        &["claude"]
-    };
+    let names: &[&str] = &["claude.exe", "claude.cmd"];
     let mut folders = Vec::new();
     if let Some(home) = dirs::home_dir() {
         folders.push(home.join(".local/bin"));
@@ -206,21 +192,19 @@ pub(crate) async fn scan_platform_launch_paths(app: String) -> Result<Vec<String
             .map(path_for_display)
             .into_iter()
             .collect();
-        if cfg!(target_os = "windows") {
-            match process::scan_app_launch_targets(&app, None) {
-                Ok(candidates) => {
-                    for candidate in candidates {
-                        if candidate.target_type == "exe"
-                            && matches_desktop_scan_target(&app, &candidate.target)
-                            && !paths.contains(&candidate.target)
-                        {
-                            paths.push(candidate.target);
-                        }
+        match process::scan_app_launch_targets(&app, None) {
+            Ok(candidates) => {
+                for candidate in candidates {
+                    if candidate.target_type == "exe"
+                        && matches_desktop_scan_target(&app, &candidate.target)
+                        && !paths.contains(&candidate.target)
+                    {
+                        paths.push(candidate.target);
                     }
                 }
-                Err(error) if paths.is_empty() => return Err(error),
-                Err(_) => {}
             }
+            Err(error) if paths.is_empty() => return Err(error),
+            Err(_) => {}
         }
         Ok(paths)
     })

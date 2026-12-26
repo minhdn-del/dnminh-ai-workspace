@@ -228,18 +228,13 @@ fn normalize_comparison_path(path: &Path) -> PathBuf {
         normalized.push(component);
     }
 
-    #[cfg(target_os = "windows")]
-    {
-        return PathBuf::from(
-            normalized
-                .to_string_lossy()
-                .replace('/', "\\")
-                .to_lowercase(),
-        );
-    }
+    return PathBuf::from(
+        normalized
+            .to_string_lossy()
+            .replace('/', "\\")
+            .to_lowercase(),
+    );
 
-    #[cfg(not(target_os = "windows"))]
-    normalized
 }
 
 fn validate_backup_target(target_directory: &str) -> Result<(PathBuf, PathBuf), String> {
@@ -387,7 +382,6 @@ fn build_migration_manifest(
         if metadata.file_type().is_symlink() {
             return Err(format!("无法安全迁移链接备份目录: {}", root.display()));
         }
-        #[cfg(target_os = "windows")]
         {
             use std::os::windows::fs::MetadataExt;
             if metadata.file_attributes() & 0x400 != 0 {
@@ -1088,13 +1082,6 @@ fn legacy_backup_roots() -> Vec<(String, PathBuf)> {
         ));
     }
     if let Some(home) = dirs::home_dir() {
-        #[cfg(target_os = "macos")]
-        {
-        }
-        #[cfg(target_os = "windows")]
-        {
-        }
-        #[cfg(target_os = "linux")]
         {
         }
     }

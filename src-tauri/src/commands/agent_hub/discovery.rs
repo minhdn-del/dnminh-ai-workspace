@@ -18,7 +18,6 @@ fn regular(p: &Path) -> bool {
         return false;
     };
     // A junction or a symlink can loop or lead to another disk.
-    #[cfg(windows)]
     if std::os::windows::fs::MetadataExt::file_attributes(&meta) & 0x400 != 0 {
         return false;
     }
@@ -145,7 +144,6 @@ fn places() -> Vec<(PathBuf, usize)> {
         if let Some(desk) = dirs::desktop_dir() { rows.push((desk, 3)); }
         rows.push((home, 3));
     }
-    #[cfg(windows)]
     for letter in b'C'..=b'Z' {
         let drive = PathBuf::from(format!("{}:\\", letter as char));
         if drive.is_dir() { rows.push((drive, 3)); }

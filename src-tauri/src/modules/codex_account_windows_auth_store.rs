@@ -1,6 +1,5 @@
 // Included by codex_account. Mirrors the official keyring / encrypted local auth format.
 // No independent cache: each operation reads the selected authoritative store.
-#[cfg(target_os = "windows")]
 mod windows_auth_store {
     use super::*;
     use age::secrecy::SecretString;

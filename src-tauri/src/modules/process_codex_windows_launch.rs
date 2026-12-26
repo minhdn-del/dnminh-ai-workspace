@@ -6,7 +6,6 @@
 ///
 /// 这里按文本解析而不是 `Path::parent()`：该函数只处理 Windows 路径，而
 /// `Path::parent()` 在非 Windows 主机（单元测试）上不会把 `\` 当分隔符。
-#[cfg(any(test, target_os = "windows"))]
 fn windowsapps_install_location_from_launch_path(launch_path: &Path) -> Option<String> {
     if !is_windowsapps_launch_path(launch_path) {
         return None;
@@ -21,7 +20,6 @@ fn windowsapps_install_location_from_launch_path(launch_path: &Path) -> Option<S
     Some(text)
 }
 
-#[cfg(any(test, target_os = "windows"))]
 #[derive(Debug, Clone, serde::Deserialize)]
 struct CodexRegisteredLaunch {
     family_name: String,
@@ -29,12 +27,9 @@ struct CodexRegisteredLaunch {
     executable: String,
 }
 
-#[cfg(any(test, target_os = "windows"))]
 const CODEX_REGISTRATION_RESULT_PREFIX: &str = "COCKPIT_CODEX_REGISTRATION:";
-#[cfg(any(test, target_os = "windows"))]
 const CODEX_PACKAGE_CLIENT_NOT_CREATED: &str = "CODEX_PACKAGE_CLIENT_NOT_CREATED: ";
 
-#[cfg(any(test, target_os = "windows"))]
 fn is_codex_package_registration_changed(error: &str) -> bool {
     error == "CODEX_PACKAGE_REGISTRATION_CHANGED"
         || error.starts_with("CODEX_PACKAGE_REGISTRATION_CHANGED:")
@@ -42,7 +37,6 @@ fn is_codex_package_registration_changed(error: &str) -> bool {
 
 /// Local manifest data is a launch hint, never proof of current registration.
 /// The activation script still checks the registered family, application and exe.
-#[cfg(any(test, target_os = "windows"))]
 fn codex_package_hint_from_manifest(path: &Path, text: &str) -> Option<CodexRegisteredLaunch> {
     let family_name = codex_store_package_family_from_path(path)?;
     let root = windowsapps_install_location_from_launch_path(path)?;
@@ -54,7 +48,6 @@ fn codex_package_hint_from_manifest(path: &Path, text: &str) -> Option<CodexRegi
     })
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn codex_manifest_app_id(root: &Path, path: &Path, text: &str) -> Option<String> {
     let root = root.to_string_lossy();
     let expected = normalized_windows_path_text(path);
@@ -65,7 +58,6 @@ fn codex_manifest_app_id(root: &Path, path: &Path, text: &str) -> Option<String>
     .map(|(id, _)| id)
 }
 
-#[cfg(target_os = "windows")]
 fn codex_package_hint_from_path(path: &Path) -> Option<CodexRegisteredLaunch> {
     let root = windowsapps_install_location_from_launch_path(path)?;
     let manifest = Path::new(&root).join("AppxManifest.xml");
@@ -76,7 +68,6 @@ fn codex_package_hint_from_path(path: &Path) -> Option<CodexRegisteredLaunch> {
     codex_package_hint_from_manifest(path, &text)
 }
 
-#[cfg(target_os = "windows")]
 fn prepare_codex_package_launch(path: &Path) -> Result<Option<CodexRegisteredLaunch>, String> {
     let started = Instant::now();
     let hint = codex_package_hint_from_path(path);
@@ -96,7 +87,6 @@ fn prepare_codex_package_launch(path: &Path) -> Result<Option<CodexRegisteredLau
     result
 }
 
-#[cfg(target_os = "windows")]
 fn query_codex_registered_launch(path: &Path) -> Result<Option<CodexRegisteredLaunch>, String> {
     let started = Instant::now();
     let result = codex_launch_powershell_output(&build_codex_registered_launch_probe(path))
@@ -111,7 +101,6 @@ fn query_codex_registered_launch(path: &Path) -> Result<Option<CodexRegisteredLa
 
 /// Retry only registration validation failures emitted BEFORE activation. Never
 /// retry an ambiguous activation failure, which could otherwise launch twice.
-#[cfg(any(test, target_os = "windows"))]
 fn activate_codex_package_with_refresh(
     mut package: CodexRegisteredLaunch,
     mut activate: impl FnMut(&CodexRegisteredLaunch) -> Result<(), String>,
@@ -129,7 +118,6 @@ fn activate_codex_package_with_refresh(
         if !error.starts_with("CODEX_ACTIVATION_UNCERTAIN:") {
             return Err(error);
         }
-        #[cfg(target_os = "windows")]
         crate::modules::logger::log_warn(&format!(
             "[Codex Start] {error}; confirming target process without another activation"
         ));
@@ -138,7 +126,6 @@ fn activate_codex_package_with_refresh(
 }
 
 /// Include the publisher ID when resolving an updated package, not just its name.
-#[cfg(any(test, target_os = "windows"))]
 fn codex_store_package_family_from_path(path: &Path) -> Option<String> {
     let normalized = normalized_windows_path_text(path);
     let directory = normalized
@@ -156,7 +143,6 @@ fn codex_store_package_family_from_path(path: &Path) -> Option<String> {
 
 /// WindowsApps is only a routing hint. Activation itself requires a registered
 /// package AND a manifest Application whose executable matches the selected GUI.
-#[cfg(any(test, target_os = "windows"))]
 fn build_codex_registered_launch_probe(launch_path: &Path) -> String {
     format!(
         r#"$ErrorActionPreference = 'Stop'
@@ -209,7 +195,6 @@ Write-Output ('{result_prefix}' + $payload)"#,
     )
 }
 
-#[cfg(target_os = "windows")]
 fn codex_launch_powershell_output(script: &str) -> Result<String, String> {
     // This helper drains pipes concurrently and bounds both process and pipe waits.
     // Do not log the script: it can contain per-account proxy credentials.
@@ -251,7 +236,6 @@ fn codex_launch_powershell_output(script: &str) -> Result<String, String> {
     Err("PowerShell executable not found".to_string())
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn parse_codex_registered_launch(output: &str) -> Result<Option<CodexRegisteredLaunch>, String> {
     let mut records = output.lines().filter_map(|line| {
         line.trim()
@@ -279,14 +263,12 @@ fn parse_codex_registered_launch(output: &str) -> Result<Option<CodexRegisteredL
     Ok(registered)
 }
 
-#[cfg(any(test, target_os = "windows"))]
 #[derive(Debug, PartialEq)]
 enum CodexManagedLaunchRoute {
     PackageIdentity,
     DirectExe,
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn codex_managed_launch_route(
     configured: &Path,
     registered: Option<&CodexRegisteredLaunch>,
@@ -302,7 +284,6 @@ fn codex_managed_launch_route(
 
 /// Use the selected profile exactly once, even if saved extra arguments contain
 /// an old --user-data-dir. Both direct and packaged launches share this builder.
-#[cfg(any(test, target_os = "windows"))]
 fn build_codex_windows_profile_args(
     extra_args: &[String],
     app_user_data_dir: Option<&Path>,
@@ -325,7 +306,6 @@ fn build_codex_windows_profile_args(
     args
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn codex_package_launch_request(
     package: &CodexRegisteredLaunch,
     codex_home: Option<&str>,
@@ -351,7 +331,6 @@ fn codex_package_launch_request(
 
 /// Invoke only the windowless host helper. Package activation rebuilds the
 /// environment, so carry the payload explicitly; never persist it to a file.
-#[cfg(any(test, target_os = "windows"))]
 fn build_codex_package_activation_script(
     request: &codex_package_launcher::LaunchRequest,
     helper: &Path,
@@ -390,7 +369,6 @@ try {{
     ))
 }
 
-#[cfg(target_os = "windows")]
 fn launch_codex_via_package_identity(
     package: &CodexRegisteredLaunch,
     codex_home: &str,
@@ -416,7 +394,6 @@ fn launch_codex_via_package_identity(
     })
 }
 
-#[cfg(target_os = "windows")]
 fn run_codex_package_activation(
     package: &CodexRegisteredLaunch,
     codex_home: Option<&str>,
@@ -471,7 +448,6 @@ fn run_codex_package_activation(
     result
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn resolve_codex_package_activation_reply(
     reply: Option<codex_package_launcher::LaunchReply>,
     activation: Result<String, String>,
@@ -495,7 +471,6 @@ fn resolve_codex_package_activation_reply(
     }
 }
 
-#[cfg(target_os = "windows")]
 fn read_windows_process_package_family(
     handle: windows::Win32::Foundation::HANDLE,
     pid: u32,
@@ -520,7 +495,6 @@ fn read_windows_process_package_family(
     }
 }
 
-#[cfg(target_os = "windows")]
 fn verify_codex_process_package(pid: u32, expected_family: &str) -> Result<(), String> {
     use windows::Win32::Foundation::CloseHandle;
     use windows::Win32::System::Threading::{
@@ -548,7 +522,6 @@ fn verify_codex_process_package(pid: u32, expected_family: &str) -> Result<(), S
     }
 }
 
-#[cfg(any(test, target_os = "windows"))]
 fn codex_managed_launch_candidate(
     entries: &[(u32, Option<String>)],
     target: &str,
@@ -561,7 +534,6 @@ fn codex_managed_launch_candidate(
         .min()
 }
 
-#[cfg(target_os = "windows")]
 fn launch_windows_codex_managed_instance(
     configured: &Path,
     codex_home: &str,

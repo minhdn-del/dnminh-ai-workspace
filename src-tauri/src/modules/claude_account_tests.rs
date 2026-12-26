@@ -744,29 +744,6 @@ fn desktop_login_component_cleanup_removes_only_owned_cache_dirs() {
         );
     }
 
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn decrypts_chromium_v10_cookie_with_host_digest_prefix() {
-        let encrypted = test_hex_to_bytes(
-            "763130cba8d8b3b813f784aae46dea9258b58b3d19f5f789dc4778df01527afd73e93eaa0590f58c4d6b38d78e1aa843ee5a3cebf07ae55d7ce19bb941b6b37c668fc5",
-        );
-        let value = decrypt_chromium_v10_cookie(".claude.ai", &encrypted, "test-password")
-            .expect("cookie should decrypt");
-        assert_eq!(value, "session-test-value");
-    }
-
-    #[cfg(target_os = "macos")]
-    fn test_hex_to_bytes(value: &str) -> Vec<u8> {
-        value
-            .as_bytes()
-            .chunks(2)
-            .map(|chunk| {
-                let text = std::str::from_utf8(chunk).expect("valid hex");
-                u8::from_str_radix(text, 16).expect("valid hex byte")
-            })
-            .collect()
-    }
-
     #[test]
     fn claude_deduplication_updates_sqlite_before_removing_details() {
         const DATA_ROOT: &str = "COCKPIT_TOOLS_TEST_DATA_DIR";

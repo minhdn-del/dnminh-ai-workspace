@@ -35,12 +35,6 @@ pub fn open(path: &Path) -> Result<Connection, String> {
         std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     }
     let db = Connection::open(path).map_err(|e| e.to_string())?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))
-            .map_err(|e| e.to_string())?;
-    }
     db.busy_timeout(Duration::from_millis(50))
         .map_err(|e| e.to_string())?;
     let version: i64 = db

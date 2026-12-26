@@ -51,7 +51,6 @@ fn cookie_snapshot_recovers_hot_journal_without_writing_original() {
         .arg("cookie_snapshot_hot_journal_child")
         .arg("--nocapture")
         .env("COCKPIT_COOKIE_TEST_CRASH_DB", &path);
-    #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         child.creation_flags(0x08000000);

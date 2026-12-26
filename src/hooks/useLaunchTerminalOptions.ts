@@ -1,7 +1,6 @@
 import { invoke } from "@tauri-apps/api/core";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { usePlatformRuntimeSupport } from "./usePlatformRuntimeSupport";
 
 type GeneralConfig = {
   default_terminal: string;
@@ -14,9 +13,6 @@ export interface LaunchTerminalOption {
 
 export function useLaunchTerminalOptions(enabled = true) {
   const { t } = useTranslation();
-  const isMacOS = usePlatformRuntimeSupport("macos-only");
-  const isWindows = usePlatformRuntimeSupport("windows-only");
-  const isLinux = usePlatformRuntimeSupport("linux-only");
   const [availableTerminals, setAvailableTerminals] = useState<string[]>([
     "system",
   ]);
@@ -64,39 +60,19 @@ export function useLaunchTerminalOptions(enabled = true) {
     const common = [
       {
         value: "system",
-        label: isWindows
-          ? t(
-              "settings.general.terminalSystemWindowsCompatibility",
-              "系统兼容（PowerShell）",
-            )
-          : t("settings.general.terminalSystem", "跟随系统"),
+        label: t(
+            "settings.general.terminalSystemWindowsCompatibility",
+            "系统兼容（PowerShell）",
+          ),
       },
     ];
 
-    const allOptions = isMacOS
-      ? [
-          { value: "Terminal", label: "Terminal.app" },
-          { value: "iTerm2", label: "iTerm2" },
-          { value: "Ghostty", label: "Ghostty" },
-        ]
-      : isWindows
-        ? [
-            { value: "cmd", label: "Command Prompt (cmd)" },
-            { value: "PowerShell", label: "PowerShell" },
-            { value: "pwsh", label: "PowerShell Core (pwsh)" },
-            { value: "wt", label: "Windows Terminal (wt)" },
-          ]
-        : isLinux
-          ? [
-              { value: "x-terminal-emulator", label: "x-terminal-emulator" },
-              { value: "gnome-terminal", label: "gnome-terminal" },
-              { value: "konsole", label: "konsole" },
-              { value: "xfce4-terminal", label: "xfce4-terminal" },
-              { value: "xterm", label: "xterm" },
-              { value: "alacritty", label: "Alacritty" },
-              { value: "kitty", label: "Kitty" },
-            ]
-          : [];
+    const allOptions = [
+        { value: "cmd", label: "Command Prompt (cmd)" },
+        { value: "PowerShell", label: "PowerShell" },
+        { value: "pwsh", label: "PowerShell Core (pwsh)" },
+        { value: "wt", label: "Windows Terminal (wt)" },
+      ];
 
     return [
       ...common,
@@ -104,7 +80,7 @@ export function useLaunchTerminalOptions(enabled = true) {
         availableTerminals.includes(option.value),
       ),
     ];
-  }, [availableTerminals, isLinux, isMacOS, isWindows, t]);
+  }, [availableTerminals, t]);
 
   useEffect(() => {
     if (terminalOptions.some((option) => option.value === selectedTerminal)) {

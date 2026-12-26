@@ -10,7 +10,6 @@ const CODEX_MODEL_CATALOG_JSON_KEY: &str = "model_catalog_json";
 const CODEX_PROJECTS_TABLE_PREFIX: &str = "[projects.";
 const UTF8_BOM: char = '\u{feff}';
 
-#[cfg(target_os = "windows")]
 fn clear_windows_config_file_attributes(path: &Path) -> Result<(), String> {
     if !path.exists() {
         return Ok(());
@@ -56,11 +55,6 @@ fn clear_windows_config_file_attributes(path: &Path) -> Result<(), String> {
             error
         )
     })?;
-    Ok(())
-}
-
-#[cfg(not(target_os = "windows"))]
-fn clear_windows_config_file_attributes(_path: &Path) -> Result<(), String> {
     Ok(())
 }
 

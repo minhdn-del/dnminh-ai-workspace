@@ -358,35 +358,6 @@ mod tests {
         );
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn refuses_dangling_targets_and_retains_original_link_and_setting() {
-        let root = TestRoot::new();
-        let old = root.0.join("old");
-        root.save(&old).unwrap();
-        let missing = root.0.join("missing");
-        let link = root.0.join("dangling");
-        std::os::unix::fs::symlink(&missing, &link).unwrap();
-        assert!(root.save(&link).is_err());
-        assert_eq!(fs::read_link(&link).unwrap(), missing);
-        assert_eq!(read_override_at(&root.preference()).unwrap(), Some(old));
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn explicit_recovery_replaces_dangling_preference_link() {
-        let root = TestRoot::new();
-        let missing = root.0.join("missing-preference");
-        std::os::unix::fs::symlink(&missing, root.preference()).unwrap();
-        assert!(override_exists_at(&root.preference()).unwrap());
-        assert!(read_override_at(&root.preference()).is_err());
-        let target = root.0.join("recovered-backups");
-        root.save(&target).unwrap();
-        assert_eq!(read_override_at(&root.preference()).unwrap(), Some(target));
-        assert!(!missing.exists());
-    }
-
-    #[cfg(target_os = "windows")]
     #[test]
     fn refuses_dangling_junction_targets_without_replacing_them() {
         let root = TestRoot::new();

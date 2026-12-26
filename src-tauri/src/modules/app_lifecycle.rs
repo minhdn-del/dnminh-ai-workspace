@@ -28,7 +28,6 @@ pub fn begin_shutdown() -> bool {
     first
 }
 
-#[cfg(target_os = "windows")]
 fn cancel_system_shutdown() {
     let _spawn_guard = lock_process_spawn();
     SHUTDOWN_STARTED.store(false, Ordering::SeqCst);
@@ -45,7 +44,6 @@ pub fn acquire_process_spawn_guard(program: &str) -> std::io::Result<ProcessSpaw
     Ok(ProcessSpawnGuard { _guard: guard })
 }
 
-#[cfg(target_os = "windows")]
 pub fn install_system_shutdown_listener() -> Result<(), String> {
     use std::sync::mpsc::sync_channel;
 
@@ -79,12 +77,6 @@ pub fn install_system_shutdown_listener() -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(target_os = "windows"))]
-pub fn install_system_shutdown_listener() -> Result<(), String> {
-    Ok(())
-}
-
-#[cfg(target_os = "windows")]
 fn run_windows_shutdown_message_loop(
     shutdown_tx: std::sync::mpsc::SyncSender<()>,
 ) -> Result<(), String> {

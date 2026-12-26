@@ -236,63 +236,6 @@ async fn observe_process_exit(
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[cfg(unix)]
-    #[tokio::test]
-    async fn closed_output_reports_child_exit_without_holding_a_lease() {
-        #[derive(Clone, Default)]
-        struct Capture(Arc<Mutex<Vec<u8>>>);
-        impl std::io::Write for Capture {
-            fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
-                self.0.lock().unwrap().extend_from_slice(bytes);
-                Ok(bytes.len())
-            }
-            fn flush(&mut self) -> std::io::Result<()> {
-                Ok(())
-            }
-        }
-        let capture = Capture::default();
-        let writer = capture.clone();
-        let subscriber = tracing_subscriber::fmt()
-            .without_time()
-            .with_ansi(false)
-            .with_writer(move || writer.clone())
-            .finish();
-        // Avoid caching a thread-local capture's callsite interest from a
-        // different thread that has no subscriber (tracing's single-dispatcher path).
-        let _interest_guard = tracing::Dispatch::new(tracing::subscriber::NoSubscriber::default());
-        let _guard = tracing::subscriber::set_default(subscriber);
-        let mut child = tokio::process::Command::new("/bin/sh")
-            .args([
-                "-c",
-                "printf 'level=warning msg=secret-unknown-error\\n'; exit 7",
-            ])
-            .stdout(std::process::Stdio::piped())
-            .kill_on_drop(true)
-            .spawn()
-            .unwrap();
-        let stdout = child.stdout.take().unwrap();
-        let child = Arc::new(Mutex::new(child));
-        let reader = read(
-            stdout,
-            Arc::new(AtomicU8::new(0)),
-            uuid::Uuid::nil(),
-            "test",
-            Some(Arc::downgrade(&child)),
-        );
-        tokio::time::timeout(std::time::Duration::from_secs(2), reader)
-            .await
-            .unwrap()
-            .unwrap();
-        assert_eq!(Arc::strong_count(&child), 1);
-        assert_eq!(
-            child.lock().unwrap().try_wait().unwrap().unwrap().code(),
-            Some(7)
-        );
-        let logs = String::from_utf8(capture.0.lock().unwrap().clone()).unwrap();
-        assert!(logs.contains("process_exit:") && logs.contains("outcome=eof"));
-        assert!(logs.contains("unclassified_engine_warning"));
-        assert!(!logs.contains("secret-unknown-error"));
-    }
 
     #[tokio::test]
     async fn reader_handles_final_line_and_oversized_input() {

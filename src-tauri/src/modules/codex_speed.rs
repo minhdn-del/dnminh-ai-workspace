@@ -139,7 +139,7 @@ fn write_global_state_json(
     if let Some(parent) = path.parent() {
         fs::create_dir_all(parent).map_err(|err| format!("创建 Codex 配置目录失败: {}", err))?;
     }
-    let written = if defer_replace_denial && cfg!(target_os = "windows") {
+    let written = if defer_replace_denial {
         crate::modules::atomic_write::write_string_atomic_defer_windows_replace_denial(path, &content)
     } else {
         crate::modules::atomic_write::write_string_atomic(path, &content).map(|_| true)
@@ -674,7 +674,6 @@ mod tests {
         fs::remove_dir_all(dir).unwrap();
     }
 
-    #[cfg(target_os = "windows")]
     #[test]
     fn windows_launch_keeps_locked_legacy_state_and_uses_saved_speed() {
         use std::os::windows::fs::OpenOptionsExt;

@@ -104,38 +104,19 @@ pub(super) fn profile_root(path: &Path) -> Result<PathBuf, String> {
 
 pub(super) fn identity(path: &Path) -> Result<Identity, String> {
     regular_file(path)?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        let metadata = fs::metadata(path).map_err(|e| error("IO", e))?;
-        Ok(Identity {
-            volume: metadata.dev(),
-            index: metadata.ino(),
-        })
-    }
-    #[cfg(windows)]
-    {
-        use std::os::windows::io::AsRawHandle;
-        use windows::Win32::{
-            Foundation::HANDLE,
-            Storage::FileSystem::{GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION},
-        };
-        let file = fs::File::open(path).map_err(|e| error("IO", e))?;
-        let mut info = BY_HANDLE_FILE_INFORMATION::default();
-        unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle() as _), &mut info) }
-            .map_err(|e| error("IO", e))?;
-        Ok(Identity {
-            volume: info.dwVolumeSerialNumber.into(),
-            index: ((info.nFileIndexHigh as u64) << 32) | info.nFileIndexLow as u64,
-        })
-    }
-    #[cfg(not(any(unix, windows)))]
-    {
-        Err(error(
-            "UNSUPPORTED",
-            "file identity is unavailable on this platform",
-        ))
-    }
+    use std::os::windows::io::AsRawHandle;
+    use windows::Win32::{
+        Foundation::HANDLE,
+        Storage::FileSystem::{GetFileInformationByHandle, BY_HANDLE_FILE_INFORMATION},
+    };
+    let file = fs::File::open(path).map_err(|e| error("IO", e))?;
+    let mut info = BY_HANDLE_FILE_INFORMATION::default();
+    unsafe { GetFileInformationByHandle(HANDLE(file.as_raw_handle() as _), &mut info) }
+        .map_err(|e| error("IO", e))?;
+    Ok(Identity {
+        volume: info.dwVolumeSerialNumber.into(),
+        index: ((info.nFileIndexHigh as u64) << 32) | info.nFileIndexLow as u64,
+    })
 }
 
 fn stamp(path: &Path) -> Result<Stamp, String> {

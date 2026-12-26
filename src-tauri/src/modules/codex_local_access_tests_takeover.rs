@@ -2078,7 +2078,6 @@ experimental_bearer_token = "agt_codex_test"
         )));
     }
 
-    #[cfg(target_os = "windows")]
     #[test]
     fn provider_gateway_port_probe_rejects_windows_reserved_port_error() {
         let error = std::io::Error::from_raw_os_error(10013);

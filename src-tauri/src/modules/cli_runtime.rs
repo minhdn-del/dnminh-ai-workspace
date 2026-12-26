@@ -180,24 +180,12 @@ pub(crate) fn is_team_like_plan(plan_type: Option<&str>) -> bool {
         || upper.contains("EDU")
 }
 
-#[cfg(target_os = "windows")]
 fn binary_candidates() -> &'static [&'static str] {
     &["codex.exe", "codex.cmd", "codex.bat", "codex"]
 }
 
-#[cfg(not(target_os = "windows"))]
-fn binary_candidates() -> &'static [&'static str] {
-    &["codex"]
-}
-
-#[cfg(target_os = "windows")]
 fn node_binary_candidates() -> &'static [&'static str] {
     &["node.exe", "node.cmd", "node.bat", "node"]
-}
-
-#[cfg(not(target_os = "windows"))]
-fn node_binary_candidates() -> &'static [&'static str] {
-    &["node"]
 }
 
 fn collect_path_dirs() -> Vec<PathBuf> {
@@ -206,97 +194,10 @@ fn collect_path_dirs() -> Vec<PathBuf> {
         .unwrap_or_default()
 }
 
-fn append_home_cli_dirs(dirs: &mut Vec<PathBuf>) {
-    let Some(home) = std::env::var_os("HOME") else {
-        return;
-    };
-
-    let home = PathBuf::from(home);
-    for dir in [
-        home.join(".npm-global/bin"),
-        home.join(".local/bin"),
-        home.join(".cargo/bin"),
-        home.join(".volta/bin"),
-        home.join(".yarn/bin"),
-        home.join("bin"),
-    ] {
-        push_unique_dir(dirs, dir);
-    }
-    append_version_manager_cli_dirs(dirs, &home);
-}
-
-/// Discover CLI bins managed by nvm / fnm / asdf, which GUI apps often miss
-/// because they inherit a minimal PATH without login-shell hooks.
-fn append_version_manager_cli_dirs(dirs: &mut Vec<PathBuf>, home: &Path) {
-    if let Some(nvm_bin) = std::env::var_os("NVM_BIN") {
-        push_unique_dir(dirs, PathBuf::from(nvm_bin));
-    }
-    if let Some(nvm_dir) = std::env::var_os("NVM_DIR") {
-        append_node_version_bin_dirs(dirs, PathBuf::from(nvm_dir).join("versions/node"));
-    } else {
-        append_node_version_bin_dirs(dirs, home.join(".nvm/versions/node"));
-    }
-
-    if let Some(fnm_multishell) = std::env::var_os("FNM_MULTISHELL_PATH") {
-        push_unique_dir(dirs, PathBuf::from(fnm_multishell));
-    }
-    if let Some(fnm_dir) = std::env::var_os("FNM_DIR") {
-        append_node_version_bin_dirs(dirs, PathBuf::from(fnm_dir).join("node-versions"));
-    } else {
-        append_node_version_bin_dirs(dirs, home.join(".local/share/fnm/node-versions"));
-        append_node_version_bin_dirs(dirs, home.join(".fnm/node-versions"));
-    }
-
-    let asdf_data = std::env::var_os("ASDF_DATA_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| home.join(".asdf"));
-    append_node_version_bin_dirs(dirs, asdf_data.join("installs/nodejs"));
-    push_unique_dir(dirs, asdf_data.join("shims"));
-}
-
-fn append_node_version_bin_dirs(dirs: &mut Vec<PathBuf>, versions_root: PathBuf) {
-    let Ok(entries) = std::fs::read_dir(&versions_root) else {
-        return;
-    };
-    let mut version_dirs: Vec<PathBuf> = entries
-        .filter_map(|entry| entry.ok())
-        .map(|entry| entry.path())
-        .filter(|path| path.is_dir())
-        .collect();
-    // Prefer newer versions when multiple nvm installs exist.
-    version_dirs.sort();
-    version_dirs.reverse();
-    for version_dir in version_dirs {
-        // nvm: ~/.nvm/versions/node/v20.x.y/bin
-        push_unique_dir(dirs, version_dir.join("bin"));
-        // fnm: ~/.fnm/node-versions/v20.x.y/installation/bin
-        push_unique_dir(dirs, version_dir.join("installation/bin"));
-    }
-}
-
-#[cfg(target_os = "macos")]
-fn append_platform_cli_dirs(dirs: &mut Vec<PathBuf>) {
-    for dir in [
-        "/opt/homebrew/bin",
-        "/opt/homebrew/sbin",
-        "/usr/local/bin",
-        "/usr/local/sbin",
-    ] {
-        push_unique_dir(dirs, PathBuf::from(dir));
-    }
-    append_home_cli_dirs(dirs);
-}
-
-#[cfg(target_os = "windows")]
 fn append_platform_cli_dirs(dirs: &mut Vec<PathBuf>) {
     if let Some(app_data) = std::env::var_os("APPDATA") {
         push_unique_dir(dirs, PathBuf::from(app_data).join("npm"));
     }
-}
-
-#[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
-fn append_platform_cli_dirs(dirs: &mut Vec<PathBuf>) {
-    append_home_cli_dirs(dirs);
 }
 
 pub(crate) fn collect_runtime_search_dirs() -> Vec<PathBuf> {
@@ -808,7 +709,6 @@ pub fn resolve_cli_runtime() -> Result<CodexCliResolvedRuntime, String> {
     })
 }
 
-#[cfg(any(unix, windows))]
 pub(crate) fn build_resolved_cli_command() -> Result<Command, String> {
     let binary = resolve_binary().map_err(|error| error.message)?;
     Ok(build_binary_command(&binary))
@@ -850,19 +750,15 @@ pub fn save_runtime_config(
     Ok(normalized)
 }
 
-#[cfg(target_os = "windows")]
 fn apply_hidden_window_flags(command: &mut Command) {
     use std::os::windows::process::CommandExt;
     command.creation_flags(0x0800_0000);
 }
 
-#[cfg(not(target_os = "windows"))]
-fn apply_hidden_window_flags(_command: &mut Command) {}
-
 #[cfg(test)]
 mod tests {
     use super::{
-        append_version_manager_cli_dirs, build_usable_resolved_binary, is_codex_model_before_5_5,
+        build_usable_resolved_binary, is_codex_model_before_5_5,
     };
     use std::fs;
     use std::path::PathBuf;
@@ -877,76 +773,4 @@ mod tests {
         }
     }
 
-    #[test]
-    fn version_manager_cli_dirs_include_nvm_node_bins() {
-        let root = std::env::temp_dir().join(format!(
-            "codex-cli-nvm-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_nanos())
-                .unwrap_or(0)
-        ));
-        let _ = fs::remove_dir_all(&root);
-        let nvm_bin = root.join(".nvm/versions/node/v20.19.2/bin");
-        fs::create_dir_all(&nvm_bin).expect("create nvm bin");
-        fs::write(nvm_bin.join("codex"), "#!/bin/sh\n").expect("write codex");
-        fs::write(nvm_bin.join("node"), "#!/bin/sh\n").expect("write node");
-
-        let mut dirs: Vec<PathBuf> = Vec::new();
-        append_version_manager_cli_dirs(&mut dirs, &root);
-
-        assert!(
-            dirs.iter().any(|dir| dir == &nvm_bin),
-            "expected nvm bin dir in search paths: {:?}",
-            dirs
-        );
-        let _ = fs::remove_dir_all(&root);
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn runtime_candidate_probe_rejects_existing_but_unusable_launcher() {
-        use std::os::unix::fs::PermissionsExt;
-
-        let root = std::env::temp_dir().join(format!(
-            "codex-cli-probe-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|duration| duration.as_nanos())
-                .unwrap_or(0)
-        ));
-        let _ = fs::remove_dir_all(&root);
-        fs::create_dir_all(&root).expect("create probe root");
-
-        let broken = root.join("broken-codex");
-        fs::write(
-            &broken,
-            "#!/bin/sh\necho missing-native-binary >&2\nexit 1\n",
-        )
-        .expect("write broken launcher");
-        fs::set_permissions(&broken, fs::Permissions::from_mode(0o755))
-            .expect("make broken launcher executable");
-
-        let error = build_usable_resolved_binary(broken, "test".to_string(), None)
-            .expect_err("an existing launcher that cannot run must be rejected");
-        assert!(
-            error.message.contains("missing-native-binary"),
-            "unexpected launcher probe failure: {}",
-            error.message
-        );
-
-        let working = root.join("working-codex");
-        fs::write(&working, "#!/bin/sh\necho codex-cli-test 1.0\n")
-            .expect("write working launcher");
-        fs::set_permissions(&working, fs::Permissions::from_mode(0o755))
-            .expect("make working launcher executable");
-
-        let resolved = build_usable_resolved_binary(working, "test".to_string(), None)
-            .expect("a runnable launcher should be accepted");
-        assert_eq!(resolved.version, "codex-cli-test 1.0");
-
-        let _ = fs::remove_dir_all(&root);
-    }
 }

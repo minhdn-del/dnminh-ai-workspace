@@ -726,23 +726,7 @@ fn cleanup_profile_artifacts_with_runtime_dir(
 }
 
 fn app_user_data_dir_for_profile(profile_dir: &Path) -> Result<PathBuf, String> {
-    #[cfg(target_os = "macos")]
-    {
-        return codex_instance::get_macos_app_user_data_dir(profile_dir);
-    }
-    #[cfg(target_os = "windows")]
-    {
-        return codex_instance::get_windows_app_user_data_dir(profile_dir);
-    }
-    #[cfg(target_os = "linux")]
-    {
-        return codex_instance::get_linux_app_user_data_dir(profile_dir);
-    }
-    #[allow(unreachable_code)]
-    {
-        let _ = profile_dir;
-        Err("当前平台不支持 Codex 实例运行目录".to_string())
-    }
+    codex_instance::get_windows_app_user_data_dir(profile_dir)
 }
 
 /// 清理所有残留的临时登录 profile（含本次进程之外的遗留目录）。

@@ -1393,8 +1393,6 @@ async fn switch_codex_account_internal(
     }
     ensure_codex_switch_not_cancelled(&account_id)?;
     let _profile_lease = codex_account::try_acquire_profile_mutation_lease(&codex_home, "oauth-account-switch")?;
-    #[cfg(target_os = "macos")]
-    let cli_refresh = crate::modules::codex_cli_daemon::SwitchRefresh::begin(&codex_home);
     let previous_provider = codex_session_visibility::read_target_provider(&codex_home).ok();
     emit_codex_switch_step(
         &app,
@@ -1727,11 +1725,6 @@ async fn switch_codex_account_internal(
         serde_json::json!({}),
     );
 
-    #[cfg(target_os = "macos")]
-    if let Some(refresh) = cli_refresh {
-        ensure_codex_switch_not_cancelled(&account_id)?;
-        refresh.finish().await;
-    }
     if launch_after_switch {
         ensure_codex_switch_not_cancelled(&account_id)?;
         emit_codex_switch_step(
@@ -1743,10 +1736,6 @@ async fn switch_codex_account_internal(
             serde_json::json!({}),
         );
         let launch_started = Instant::now();
-        #[cfg(target_os = "macos")]
-        if process::is_codex_running() {
-            logger::log_info("检测到 Codex 正在运行，将按默认实例 PID 逻辑重启");
-        }
         // 调用统一默认实例启动方法：`codex_start_default_with_prepared_profile` 会继续进入
         // `codex_start_instance_internal`，复用多开实例的 Token 预检、profile 准备和启动流程。
         let launch_error =

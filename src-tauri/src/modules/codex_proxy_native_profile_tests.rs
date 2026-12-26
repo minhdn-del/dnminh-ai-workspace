@@ -49,7 +49,6 @@ fn binary() -> PathBuf {
 fn command(binary: &Path) -> tokio::process::Command {
     let mut command = tokio::process::Command::new(binary);
     command.kill_on_drop(true);
-    #[cfg(windows)]
     command.creation_flags(0x08000000);
     command
 }

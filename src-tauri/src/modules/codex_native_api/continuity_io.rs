@@ -76,11 +76,6 @@ pub(super) fn write_private_atomic<T>(
     let result = (|| {
         let mut options = OpenOptions::new();
         options.write(true).create_new(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::OpenOptionsExt;
-            options.mode(0o600);
-        }
         let mut file = options.open(&temporary).map_err(super::io_failure)?;
         let value = write(&mut file)?;
         file.sync_all().map_err(super::io_failure)?;
@@ -130,13 +125,5 @@ mod tests {
         reader.read_to_end(&mut bytes).unwrap();
         assert_eq!(reader.finish(), expected);
         assert_eq!(expected, format!("{:x}", Sha256::digest(&bytes)));
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(
-                std::fs::metadata(path).unwrap().permissions().mode() & 0o777,
-                0o600
-            );
-        }
     }
 }

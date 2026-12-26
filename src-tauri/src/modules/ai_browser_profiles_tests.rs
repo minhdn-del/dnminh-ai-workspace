@@ -181,28 +181,6 @@ fn unsupported_registry_version_is_not_overwritten() {
     );
 }
 
-#[cfg(unix)]
-#[test]
-fn linked_profile_directories_and_registry_files_are_rejected() {
-    use std::os::unix::fs::symlink;
-    let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join("ai-browser");
-    let outside = temp.path().join("personal-browser");
-    fs::create_dir(&outside).unwrap();
-    let store = ProfileStore::new(root.clone());
-    let profile = create(&store, "Independent");
-    fs::create_dir(root.join("profiles")).unwrap();
-    symlink(&outside, root.join("profiles").join(&profile.id)).unwrap();
-    assert!(store.profile_directory(&profile).is_err());
-    assert!(store.embedded_directory(&profile.id).is_err());
-    let protected = outside.join("do-not-touch");
-    fs::write(&protected, "preserve").unwrap();
-    fs::remove_file(root.join("profiles.json")).unwrap();
-    symlink(&protected, root.join("profiles.json")).unwrap();
-    assert!(store.list().is_err());
-    assert_eq!(fs::read_to_string(protected).unwrap(), "preserve");
-}
-
 #[test]
 fn embedded_storage_is_separate_stable_and_uses_only_canonical_identity() {
     let temp = tempfile::tempdir().unwrap();

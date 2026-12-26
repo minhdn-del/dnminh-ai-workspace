@@ -1,10 +1,6 @@
 // Credential rotation policy and bounded background synchronization for Claude CLI.
 
 fn read_claude_code_credentials_for_sync(config_dir: &Path) -> Result<Value, String> {
-    #[cfg(target_os = "macos")]
-    if let Some(value) = read_claude_code_keychain_credentials(config_dir)? {
-        return Ok(value);
-    }
     // A failed Keychain read must not make an old plaintext fallback authoritative.
     Ok(
         read_config_file(&get_claude_code_credentials_path(config_dir))?
@@ -16,15 +12,6 @@ fn write_claude_code_credentials_for_sync(
     config_dir: &Path,
     credentials: &Value,
 ) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        // Background maintenance must not delete a Keychain item or replace it
-        // with plaintext just because the system Keychain is temporarily unavailable.
-        write_claude_code_keychain_credentials(config_dir, credentials)?;
-        let _ = remove_path_if_exists(&get_claude_code_credentials_path(config_dir));
-        Ok(())
-    }
-    #[cfg(not(target_os = "macos"))]
     write_plaintext_claude_code_credentials(config_dir, credentials)
 }
 

@@ -103,33 +103,12 @@ pub(super) fn dispatch(
     }
 }
 
-#[cfg(not(target_os = "macos"))]
 fn send_native_notification(app: &AppHandle, title: String, body: String) {
     use tauri_plugin_notification::NotificationExt;
 
     if let Err(error) = app.notification().builder().title(title).body(body).show() {
         logger::log_warn(&format!("[AutoSwitch] 原生通知发送失败: {error}"));
     }
-}
-
-#[cfg(target_os = "macos")]
-fn send_native_notification(app: &AppHandle, title: String, body: String) {
-    let bundle_identifier = app.config().identifier.clone();
-    std::thread::spawn(move || {
-        let mut notification = mac_notification_sys::Notification::new();
-        notification
-            .title(&title)
-            .message(&body)
-            .wait_for_click(false)
-            .asynchronous(true);
-
-        if let Err(error) = mac_notification_sys::set_application(&bundle_identifier) {
-            logger::log_warn(&format!("[AutoSwitch] 设置通知应用标识失败: {error}"));
-        }
-        if let Err(error) = notification.send() {
-            logger::log_warn(&format!("[AutoSwitch] 原生通知发送失败: {error}"));
-        }
-    });
 }
 
 #[cfg(test)]

@@ -1033,11 +1033,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
     fn assert_builtin_provider_config(content: &str) {
         let doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(content)
             .expect("parse builtin provider config");
-        let expected = if cfg!(target_os = "windows") {
-            Some("openai")
-        } else {
-            None
-        };
+        let expected = Some("openai");
         assert_eq!(
             doc.get("model_provider").and_then(|item| item.as_str()),
             expected
@@ -1141,13 +1137,7 @@ fn opencode_go_catalog_upgrade_adds_vision_once_and_respects_explicit_settings()
             let content = fs::read_to_string(&config_path).expect("read final config");
             let doc = crate::modules::codex_config_format::read_codex_config_doc_from_str(&content)
                 .expect("parse final config");
-            let expected_provider = manual_provider.or_else(|| {
-                if cfg!(target_os = "windows") {
-                    Some("openai")
-                } else {
-                    None
-                }
-            });
+            let expected_provider = manual_provider.or(Some("openai"));
             assert_eq!(
                 doc.get("model_provider").and_then(|item| item.as_str()),
                 expected_provider
@@ -1405,13 +1395,7 @@ requires_openai_auth = true
                 let doc =
                     crate::modules::codex_config_format::read_codex_config_doc_from_str(&content)
                         .expect("parse oauth config");
-                let expected_provider = manual_provider.or_else(|| {
-                    if cfg!(target_os = "windows") {
-                        Some("openai")
-                    } else {
-                        None
-                    }
-                });
+                let expected_provider = manual_provider.or(Some("openai"));
                 assert_eq!(
                     doc.get("model_provider").and_then(|item| item.as_str()),
                     expected_provider,

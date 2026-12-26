@@ -6,7 +6,6 @@ use futures_util::{SinkExt, StreamExt};
 use rand::RngCore;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-#[cfg(target_os = "windows")]
 use std::net::IpAddr;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -256,7 +255,6 @@ static WS_AUTH_TOKEN: std::sync::LazyLock<String> =
 static PLUGIN_SWITCH_PENDING: std::sync::LazyLock<
     Mutex<HashMap<String, oneshot::Sender<PluginSwitchAccountResponsePayload>>>,
 > = std::sync::LazyLock::new(|| Mutex::new(HashMap::new()));
-#[cfg(target_os = "windows")]
 static WSL_PREFIXES16: std::sync::LazyLock<Vec<(u8, u8)>> =
     std::sync::LazyLock::new(resolve_wsl_network_prefixes16);
 
@@ -282,7 +280,6 @@ fn require_ws_auth(auth_token: Option<&str>, operation: &str) -> Result<(), Stri
     Ok(())
 }
 
-#[cfg(target_os = "windows")]
 fn push_prefix16(prefixes: &mut Vec<(u8, u8)>, ip_str: &str) {
     if let Ok(IpAddr::V4(v4)) = ip_str.parse::<IpAddr>() {
         let octets = v4.octets();
@@ -293,7 +290,6 @@ fn push_prefix16(prefixes: &mut Vec<(u8, u8)>, ip_str: &str) {
     }
 }
 
-#[cfg(target_os = "windows")]
 fn hidden_wsl_output(args: &[&str]) -> std::io::Result<std::process::Output> {
     use std::os::windows::process::CommandExt;
 
@@ -302,7 +298,6 @@ fn hidden_wsl_output(args: &[&str]) -> std::io::Result<std::process::Output> {
     command.args(args).output()
 }
 
-#[cfg(target_os = "windows")]
 fn resolve_wsl_network_prefixes16() -> Vec<(u8, u8)> {
     let mut prefixes = Vec::new();
 
@@ -349,7 +344,6 @@ fn is_allowed_remote_client(addr: &SocketAddr) -> bool {
         return true;
     }
 
-    #[cfg(target_os = "windows")]
     {
         if let IpAddr::V4(peer_v4) = ip {
             let octets = peer_v4.octets();

@@ -840,9 +840,6 @@ pub fn open_incognito_oauth_window(app: &AppHandle, auth_url: &str) -> Result<()
     }
 
     let browser_proxy = if pending.proxy_required {
-        if cfg!(target_os = "macos") {
-            return Err("PROXY_OAUTH_BROWSER_UNSUPPORTED".into());
-        }
         let (_, browser_url, _) = active_proxy(&pending.login_id)?;
         Some(Url::parse(&browser_url).map_err(|_| "PROXY_OAUTH_UNAVAILABLE")?)
     } else {
@@ -878,7 +875,6 @@ pub(crate) fn build_incognito_oauth_window(
     }
     let mut builder = WebviewWindowBuilder::new(app, label, WebviewUrl::External(authorize));
     if let Some(proxy) = browser_proxy {
-        #[cfg(windows)]
         {
             // WebView2 can reuse a browser process for the same data folder,
             // which would ignore new proxy flags or affect the main window.
@@ -1006,10 +1002,8 @@ fn parse_windows_command_executable(command_line: &str) -> Option<std::path::Pat
         .map(std::path::PathBuf::from)
 }
 
-#[cfg(any(target_os = "windows", target_os = "linux"))]
 const PRIVATE_BROWSER_PROBE_TIMEOUT: Duration = Duration::from_secs(2);
 
-#[cfg(target_os = "windows")]
 fn windows_default_browser_prog_id() -> Option<String> {
     let mut command = std::process::Command::new("reg.exe");
     command.args([
@@ -1034,7 +1028,6 @@ fn windows_default_browser_prog_id() -> Option<String> {
     })
 }
 
-#[cfg(target_os = "windows")]
 fn expand_windows_env_vars(raw: &str) -> String {
     let mut out = String::with_capacity(raw.len());
     let mut rest = raw;
@@ -1065,7 +1058,6 @@ fn expand_windows_env_vars(raw: &str) -> String {
     out
 }
 
-#[cfg(target_os = "windows")]
 fn windows_prog_id_executable(prog_id: &str) -> Option<std::path::PathBuf> {
     let trimmed_id = prog_id.trim();
     if trimmed_id.is_empty() {
@@ -1092,7 +1084,6 @@ fn windows_prog_id_executable(prog_id: &str) -> Option<std::path::PathBuf> {
     parse_windows_command_executable(&expanded).filter(|path| path.is_file())
 }
 
-#[cfg(target_os = "windows")]
 fn open_windows_private_browser(
     auth_url: &str,
 ) -> Result<(std::path::PathBuf, PrivateBrowserKind), String> {
@@ -1248,145 +1239,6 @@ fn open_windows_private_browser(
     Ok((browser, kind))
 }
 
-#[cfg(target_os = "macos")]
-fn macos_browser_bundle(kind: PrivateBrowserKind) -> &'static str {
-    match kind {
-        PrivateBrowserKind::Edge => "com.microsoft.edgemac",
-        PrivateBrowserKind::Chrome => "com.google.Chrome",
-        PrivateBrowserKind::Brave => "com.brave.Browser",
-        PrivateBrowserKind::Vivaldi => "com.vivaldi.Vivaldi",
-        PrivateBrowserKind::Opera => "com.operasoftware.Opera",
-        PrivateBrowserKind::Firefox => "org.mozilla.firefox",
-    }
-}
-
-#[cfg(any(target_os = "macos", test))]
-fn macos_open_private_args<'a>(
-    bundle: &'a str,
-    kind: PrivateBrowserKind,
-    auth_url: &'a str,
-) -> Vec<&'a str> {
-    let mut args = vec!["-n", "-b", bundle, "--args"];
-    args.extend(kind.launch_args(auth_url));
-    args
-}
-
-#[cfg(target_os = "macos")]
-fn open_macos_private_browser(auth_url: &str) -> Result<(String, PrivateBrowserKind), String> {
-    use objc2_app_kit::NSWorkspace;
-    use objc2_foundation::{NSBundle, NSString, NSURL};
-
-    let (bundle, kind) = objc2::rc::autoreleasepool(|_| {
-        let workspace = NSWorkspace::sharedWorkspace();
-        let default = NSURL::URLWithString(&NSString::from_str(auth_url))
-            .and_then(|url| workspace.URLForApplicationToOpenURL(&url))
-            .and_then(|url| NSBundle::bundleWithURL(&url))
-            .and_then(|bundle| bundle.bundleIdentifier())
-            .map(|identifier| identifier.to_string())
-            .and_then(|identifier| {
-                PrivateBrowserKind::from_system_identifier(&identifier).map(|kind| (identifier, kind))
-            });
-        default.or_else(|| {
-            [
-                PrivateBrowserKind::Edge,
-                PrivateBrowserKind::Chrome,
-                PrivateBrowserKind::Brave,
-                PrivateBrowserKind::Vivaldi,
-                PrivateBrowserKind::Opera,
-                PrivateBrowserKind::Firefox,
-            ]
-            .into_iter()
-            .find_map(|kind| {
-                let bundle = macos_browser_bundle(kind);
-                workspace.URLForApplicationWithBundleIdentifier(&NSString::from_str(bundle))
-                    .map(|_| (bundle.to_owned(), kind))
-            })
-        })
-    })
-    .ok_or_else(|| "CODEX_PRIVATE_BROWSER_UNAVAILABLE".to_string())?;
-    let mut command = std::process::Command::new("/usr/bin/open");
-    command.args(macos_open_private_args(&bundle, kind, auth_url));
-    let output = super::process_timeout::output_with_timeout(&mut command, Duration::from_secs(5))
-        .map_err(private_browser_launch_error)?;
-    if !output.status.success() {
-        return Err(private_browser_launch_error(output.status));
-    }
-    Ok((bundle, kind))
-}
-
-#[cfg(target_os = "linux")]
-fn linux_default_browser() -> Option<String> {
-    let mut command = std::process::Command::new("xdg-settings");
-    command.args(["get", "default-web-browser"]);
-    let output = super::process_timeout::output_with_timeout(&mut command, PRIVATE_BROWSER_PROBE_TIMEOUT)
-        .ok()?;
-    output.status.success().then(|| String::from_utf8_lossy(&output.stdout).trim().to_owned())
-}
-
-#[cfg(any(target_os = "linux", test))]
-fn linux_browser_names(desktop_id: &str) -> &[&str] {
-    match desktop_id.strip_suffix(".desktop").unwrap_or(desktop_id) {
-        "chromium" | "chromium_chromium" | "org.chromium.Chromium" => &["chromium", "chromium-browser"],
-        "chromium-browser" => &["chromium-browser", "chromium"],
-        "google-chrome" | "com.google.Chrome" => &["google-chrome", "google-chrome-stable"],
-        "google-chrome-stable" => &["google-chrome-stable", "google-chrome"],
-        "microsoft-edge" | "com.microsoft.Edge" => &["microsoft-edge", "microsoft-edge-stable"],
-        "microsoft-edge-stable" => &["microsoft-edge-stable", "microsoft-edge"],
-        "brave-browser" | "com.brave.Browser" => &["brave-browser"],
-        "vivaldi" | "com.vivaldi.Vivaldi" => &["vivaldi", "vivaldi-stable"],
-        "vivaldi-stable" => &["vivaldi-stable", "vivaldi"],
-        "opera" | "com.opera.Opera" => &["opera"],
-        "firefox" | "org.mozilla.firefox" => &["firefox"],
-        _ => &[],
-    }
-}
-
-#[cfg(target_os = "linux")]
-fn find_binary_in_path(name: &str) -> Option<std::path::PathBuf> {
-    let path_var = std::env::var_os("PATH")?;
-    std::env::split_paths(&path_var)
-        .map(|dir| dir.join(name))
-        .find(|candidate| candidate.is_file())
-}
-
-#[cfg(target_os = "linux")]
-fn open_linux_private_browser(
-    auth_url: &str,
-) -> Result<(std::path::PathBuf, PrivateBrowserKind), String> {
-    let candidates = [
-        ("microsoft-edge", PrivateBrowserKind::Edge),
-        ("microsoft-edge-stable", PrivateBrowserKind::Edge),
-        ("google-chrome", PrivateBrowserKind::Chrome),
-        ("google-chrome-stable", PrivateBrowserKind::Chrome),
-        ("chromium", PrivateBrowserKind::Chrome),
-        ("chromium-browser", PrivateBrowserKind::Chrome),
-        ("brave-browser", PrivateBrowserKind::Brave),
-        ("vivaldi", PrivateBrowserKind::Vivaldi),
-        ("vivaldi-stable", PrivateBrowserKind::Vivaldi),
-        ("opera", PrivateBrowserKind::Opera),
-        ("firefox", PrivateBrowserKind::Firefox),
-    ];
-    let selected = linux_default_browser()
-        .and_then(|desktop_id| {
-            linux_browser_names(&desktop_id).iter().find_map(|binary| {
-                let kind = PrivateBrowserKind::from_system_identifier(binary)?;
-                find_binary_in_path(binary).map(|path| (path, kind))
-            })
-        })
-        .or_else(|| {
-            candidates
-                .iter()
-                .find_map(|(binary, kind)| find_binary_in_path(binary).map(|path| (path, *kind)))
-        })
-        .ok_or_else(|| "CODEX_PRIVATE_BROWSER_UNAVAILABLE".to_string())?;
-
-    std::process::Command::new(&selected.0)
-        .args(selected.1.launch_args(auth_url))
-        .spawn()
-        .map_err(private_browser_launch_error)?;
-    Ok(selected)
-}
-
 fn private_browser_launch_error(error: impl std::fmt::Display) -> String {
     logger::log_warn(&format!("Codex private browser launch failed: {error}"));
     "CODEX_PRIVATE_BROWSER_LAUNCH_FAILED".to_string()
@@ -1409,35 +1261,16 @@ pub fn open_incognito_oauth_browser(auth_url: &str) -> Result<(), String> {
         return Err("PROXY_OAUTH_BROWSER_UNSUPPORTED".to_string());
     }
 
-    #[cfg(target_os = "windows")]
     let kind = {
         let (_browser, kind) = open_windows_private_browser(parsed.as_str())?;
         kind
     };
 
-    #[cfg(target_os = "macos")]
-    let kind = {
-        let (_bundle, kind) = open_macos_private_browser(parsed.as_str())?;
-        kind
-    };
-
-    #[cfg(target_os = "linux")]
-    let kind = {
-        let (_binary, kind) = open_linux_private_browser(parsed.as_str())?;
-        kind
-    };
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos", target_os = "linux")))]
-    return Err("CODEX_PRIVATE_BROWSER_UNAVAILABLE".to_string());
-
-    #[cfg(any(target_os = "windows", target_os = "macos", target_os = "linux"))]
-    {
-        logger::log_info(&format!(
-            "Codex OAuth 系统无痕浏览器已打开: kind={:?}, login_id={}, port={}",
-            kind, pending.login_id, pending.port
-        ));
-        Ok(())
-    }
+    logger::log_info(&format!(
+        "Codex OAuth 系统无痕浏览器已打开: kind={:?}, login_id={}, port={}",
+        kind, pending.login_id, pending.port
+    ));
+    Ok(())
 }
 
 fn to_start_response(
@@ -1503,11 +1336,6 @@ pub async fn start_oauth_login(
     let proxy_use = requested_proxy
         .as_deref()
         .map(|value| oauth_proxy_use(proxy_source.unwrap_or("explicit"), value));
-    if requested_proxy.is_some() && cfg!(target_os = "macos") {
-        // The current macOS build lacks Tauri's macos-proxy feature. Using its
-        // WebView would silently bypass the selected route.
-        return Err("PROXY_OAUTH_BROWSER_UNSUPPORTED".into());
-    }
     hydrate_oauth_state_if_missing();
     {
         let oauth_state = OAUTH_STATE.lock().unwrap();
@@ -2377,9 +2205,8 @@ pub async fn refresh_access_token_with_account_proxy(
 mod tests {
     use super::{
         authorize_url_matches_pending, bind_callback_listener, build_auth_url, is_callback_navigation,
-        is_id_token_expired, is_id_token_refresh_due, is_token_expired, macos_open_private_args,
-        parse_device_poll_interval, parse_windows_command_executable,
-        resolve_exchange_redirect_uri, resolve_refreshed_id_token, OAuthState, PrivateBrowserKind,
+        is_id_token_expired, is_id_token_refresh_due, is_token_expired, parse_device_poll_interval,
+        parse_windows_command_executable, resolve_exchange_redirect_uri, resolve_refreshed_id_token, OAuthState, PrivateBrowserKind,
         DEVICE_DEFAULT_POLL_SECONDS, DEVICE_EXCHANGE_REDIRECT_URI, ID_TOKEN_REFRESH_LEAD_SECONDS,
         OAUTH_CALLBACK_PORT, OAUTH_FALLBACK_CALLBACK_PORT, OAUTH_PORT_IN_USE_CODE, ORIGINATOR,
         TOKEN_REFRESH_SKEW_SECONDS,
@@ -2753,12 +2580,6 @@ mod tests {
     }
 
     #[test]
-    fn linux_private_browser_keeps_chromium_distinct_from_chrome() {
-        assert_eq!(super::linux_browser_names("chromium-browser.desktop"), ["chromium-browser", "chromium"]);
-        assert_eq!(super::linux_browser_names("com.google.Chrome.desktop"), ["google-chrome", "google-chrome-stable"]);
-    }
-
-    #[test]
     fn parse_windows_command_executable_handles_quoted_and_unquoted_paths() {
         assert_eq!(parse_windows_command_executable("   "), None);
         assert_eq!(parse_windows_command_executable(r#""""#), None);
@@ -2785,19 +2606,6 @@ mod tests {
         assert_eq!(
             parse_windows_command_executable("/usr/bin/google-chrome %U"),
             Some(std::path::PathBuf::from("/usr/bin/google-chrome"))
-        );
-    }
-
-    #[test]
-    fn macos_open_args_include_new_instance_flag() {
-        let url = "https://auth.openai.com/oauth/authorize?state=abc";
-        assert_eq!(
-            macos_open_private_args("com.google.Chrome", PrivateBrowserKind::Chrome, url),
-            vec!["-n", "-b", "com.google.Chrome", "--args", "--incognito", "--new-window", url]
-        );
-        assert_eq!(
-            macos_open_private_args("org.mozilla.firefox", PrivateBrowserKind::Firefox, url),
-            vec!["-n", "-b", "org.mozilla.firefox", "--args", "-private-window", url]
         );
     }
 

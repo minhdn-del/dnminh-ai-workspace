@@ -740,6 +740,3 @@ async fn multi_agent_lifecycle_native_json_sse_and_websocket_keep_opaque_agent_i
     }
 }
 
-#[cfg(target_os = "macos")]
-#[path = "multi_agent_lifecycle_cli_tests.rs"]
-mod real_cli;

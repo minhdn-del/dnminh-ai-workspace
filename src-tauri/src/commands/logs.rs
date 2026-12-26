@@ -35,32 +35,11 @@ fn to_unix_millis(time: std::time::SystemTime) -> Option<i64> {
 }
 
 fn open_directory(path: &Path) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
-    {
-        std::process::Command::new("open")
-            .arg(path)
-            .spawn()
-            .map(crate::modules::process::background_child_pid)
-            .map_err(|e| format!("打开目录失败: {}", e))?;
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        std::process::Command::new("explorer")
-            .arg(path)
-            .spawn()
-            .map(crate::modules::process::background_child_pid)
-            .map_err(|e| format!("打开目录失败: {}", e))?;
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        std::process::Command::new("xdg-open")
-            .arg(path)
-            .spawn()
-            .map(crate::modules::process::background_child_pid)
-            .map_err(|e| format!("打开目录失败: {}", e))?;
-    }
+    std::process::Command::new("explorer")
+        .arg(path)
+        .spawn()
+        .map(crate::modules::process::background_child_pid)
+        .map_err(|e| format!("打开目录失败: {}", e))?;
 
     Ok(())
 }
@@ -97,17 +76,6 @@ fn log_content_revision(
 ) -> Option<String> {
     let mut hash = DefaultHasher::new();
     (path, line_limit, metadata.len(), metadata.modified().ok()?).hash(&mut hash);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        (
-            metadata.dev(),
-            metadata.ino(),
-            metadata.ctime(),
-            metadata.ctime_nsec(),
-        ).hash(&mut hash);
-    }
-    #[cfg(windows)]
     {
         use std::os::windows::io::AsRawHandle;
         use windows::Win32::{

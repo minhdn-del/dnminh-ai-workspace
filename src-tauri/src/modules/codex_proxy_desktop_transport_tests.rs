@@ -124,7 +124,6 @@ fn managed_direct_hosts_route_local_requests_and_keep_unmatched_proxying() {
     let directory = tempfile::tempdir().unwrap();
     let proof = directory.path().join("verified");
     let mut command = std::process::Command::new(std::env::current_exe().unwrap());
-    #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
         command.creation_flags(0x08000000);

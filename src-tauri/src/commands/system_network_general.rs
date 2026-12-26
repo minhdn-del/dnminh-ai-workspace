@@ -80,72 +80,6 @@ pub async fn get_available_terminals() -> Result<Vec<String>, String> {
     let mut available = Vec::new();
     available.push("system".to_string());
 
-    #[cfg(target_os = "macos")]
-    {
-        let home = std::env::var("HOME").unwrap_or_default();
-        let terminals = [
-            (
-                "Terminal",
-                vec![
-                    "/System/Applications/Utilities/Terminal.app".to_string(),
-                    "/Applications/Utilities/Terminal.app".to_string(),
-                ],
-            ),
-            (
-                "iTerm2",
-                vec![
-                    "/Applications/iTerm.app".to_string(),
-                    "/Applications/iTerm 2.app".to_string(),
-                    format!("{}/Applications/iTerm.app", home),
-                ],
-            ),
-            (
-                "Warp",
-                vec![
-                    "/Applications/Warp.app".to_string(),
-                    format!("{}/Applications/Warp.app", home),
-                ],
-            ),
-            (
-                "Ghostty",
-                vec![
-                    "/Applications/Ghostty.app".to_string(),
-                    format!("{}/Applications/Ghostty.app", home),
-                ],
-            ),
-            (
-                "WezTerm",
-                vec![
-                    "/Applications/WezTerm.app".to_string(),
-                    format!("{}/Applications/WezTerm.app", home),
-                ],
-            ),
-            (
-                "Kitty",
-                vec![
-                    "/Applications/Kitty.app".to_string(),
-                    format!("{}/Applications/Kitty.app", home),
-                ],
-            ),
-            (
-                "Alacritty",
-                vec![
-                    "/Applications/Alacritty.app".to_string(),
-                    format!("{}/Applications/Alacritty.app", home),
-                ],
-            ),
-        ];
-        for (name, paths) in terminals {
-            for path in paths {
-                if !path.is_empty() && std::path::Path::new(&path).exists() {
-                    available.push(name.to_string());
-                    break;
-                }
-            }
-        }
-    }
-
-    #[cfg(target_os = "windows")]
     {
         // Windows 下检查可执行文件是否在 PATH 中；pwsh 同时接受商店版执行别名。
         let terminals = ["cmd", "PowerShell", "pwsh", "wt"];
@@ -161,33 +95,11 @@ pub async fn get_available_terminals() -> Result<Vec<String>, String> {
         }
     }
 
-    #[cfg(target_os = "linux")]
-    {
-        let terminals = [
-            "x-terminal-emulator",
-            "gnome-terminal",
-            "konsole",
-            "xfce4-terminal",
-            "xterm",
-            "alacritty",
-            "kitty",
-        ];
-        for name in terminals {
-            if is_command_available(name) {
-                available.push(name.to_string());
-            }
-        }
-    }
-
     Ok(available)
 }
 
-#[cfg(any(target_os = "windows", target_os = "linux"))]
 fn is_command_available(cmd: &str) -> bool {
-    #[cfg(target_os = "windows")]
     let check_cmd = "where";
-    #[cfg(target_os = "linux")]
-    let check_cmd = "which";
 
     let mut command = std::process::Command::new(check_cmd);
     command
@@ -196,7 +108,6 @@ fn is_command_available(cmd: &str) -> bool {
         .stdout(std::process::Stdio::null())
         .stderr(std::process::Stdio::null());
 
-    #[cfg(target_os = "windows")]
     {
         use std::os::windows::process::CommandExt;
 
@@ -237,10 +148,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         CloseWindowBehavior::Minimize => "minimize",
         CloseWindowBehavior::Quit => "quit",
     };
-    let minimize_behavior_str = match user_config.minimize_behavior {
-        MinimizeWindowBehavior::DockAndTray => "dock_and_tray",
-        MinimizeWindowBehavior::TrayOnly => "tray_only",
-    };
 
     let result = GeneralConfig {
         language: user_config.language,
@@ -260,16 +167,7 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         codex_wsl_config_dir: user_config.codex_wsl_config_dir,
         claude_auto_refresh_minutes: user_config.claude_auto_refresh_minutes,
         close_behavior: close_behavior_str.to_string(),
-        minimize_behavior: minimize_behavior_str.to_string(),
-        hide_dock_icon: user_config.hide_dock_icon,
         show_tray_icon: user_config.show_tray_icon,
-        tray_icon_style: user_config.tray_icon_style.as_str().to_string(),
-        menu_bar_left_click_opens_main_window: user_config.menu_bar_left_click_opens_main_window,
-        menu_bar_quota_enabled: user_config.menu_bar_quota_enabled,
-        menu_bar_quota_layout: user_config.menu_bar_quota_layout,
-        menu_bar_show_account_prefix: user_config.menu_bar_show_account_prefix,
-        menu_bar_quota_platform: user_config.menu_bar_quota_platform,
-        menu_bar_antigravity_metric: user_config.menu_bar_antigravity_metric,
         startup_minimized: user_config.startup_minimized,
         remember_main_window_state: user_config.remember_main_window_state,
         startup_page: config::normalize_startup_page(&user_config.startup_page),
@@ -289,13 +187,11 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
             &user_config.claude_app_path,
         ),
         claude_app_scan_roots: user_config.claude_app_scan_roots,
-        claude_share_code_sessions_on_switch: user_config.claude_share_code_sessions_on_switch,
         codex_specified_app_path: modules::process::normalize_windows_user_facing_path(
             &user_config.codex_specified_app_path,
         ),
         codex_launch_on_switch: user_config.codex_launch_on_switch,
         codex_automatic_session_repair: user_config.codex_automatic_session_repair,
-        codex_cli_auto_refresh_on_switch: user_config.codex_cli_auto_refresh_on_switch,
         codex_auto_restore_takeover_on_launch: user_config.codex_auto_restore_takeover_on_launch,
         antigravity_launch_on_switch: user_config.antigravity_launch_on_switch,
         antigravity_desktop_chinese_enabled: user_config.antigravity_desktop_chinese_enabled,
@@ -388,27 +284,12 @@ pub fn patch_general_config(
     let mut token_keeper_enabled_changed = false;
     let mut auto_import_from_local_enabled_changed = false;
     let mut tray_visibility_changed = false;
-    #[cfg(target_os = "macos")]
-    let mut tray_icon_style_changed = false;
-    #[cfg(target_os = "macos")]
-    let mut menu_bar_quota_changed = false;
 
     let patch_result = config::patch_user_config(|current| {
         let previous_language = current.language.clone();
         let previous_token_keeper_enabled = current.token_keeper_enabled;
         let previous_auto_import_from_local_enabled = current.auto_import_from_local_enabled;
         let previous_show_tray_icon = current.show_tray_icon;
-        #[cfg(target_os = "macos")]
-        let previous_tray_icon_style = current.tray_icon_style;
-        #[cfg(target_os = "macos")]
-        let previous_menu_bar_quota = (
-            current.menu_bar_quota_enabled,
-            current.menu_bar_quota_layout.clone(),
-            current.menu_bar_show_account_prefix,
-            current.menu_bar_quota_platform.clone(),
-            current.menu_bar_antigravity_metric.clone(),
-            current.codex_hide_relay_quota,
-        );
 
         apply_general_config_updates(current, &updates)?;
 
@@ -418,19 +299,6 @@ pub fn patch_general_config(
         auto_import_from_local_enabled_changed =
             previous_auto_import_from_local_enabled != current.auto_import_from_local_enabled;
         tray_visibility_changed = previous_show_tray_icon != current.show_tray_icon;
-        #[cfg(target_os = "macos")]
-        {
-            tray_icon_style_changed = previous_tray_icon_style != current.tray_icon_style;
-            menu_bar_quota_changed = previous_menu_bar_quota
-                != (
-                    current.menu_bar_quota_enabled,
-                    current.menu_bar_quota_layout.clone(),
-                    current.menu_bar_show_account_prefix,
-                    current.menu_bar_quota_platform.clone(),
-                    current.menu_bar_antigravity_metric.clone(),
-                    current.codex_hide_relay_quota,
-                );
-        }
         Ok(())
     });
 
@@ -462,23 +330,6 @@ pub fn patch_general_config(
         modules::auto_local_import::notify_config_changed(
             new_config.auto_import_from_local_enabled,
         );
-    }
-
-    #[cfg(target_os = "macos")]
-    modules::app_presence::apply_configured_policy(&app);
-
-    #[cfg(target_os = "macos")]
-    if tray_icon_style_changed {
-        if let Err(err) = modules::tray::apply_tray_icon_style(&app) {
-            modules::logger::log_warn(&format!("[Tray] 保存通用设置后应用图标样式失败: {}", err));
-        }
-    }
-
-    #[cfg(target_os = "macos")]
-    if menu_bar_quota_changed {
-        if let Err(err) = modules::tray::update_tray_menu(&app) {
-            modules::logger::log_warn(&format!("[Tray] 保存菜单栏额度设置后刷新失败: {}", err));
-        }
     }
 
     if updates.contains_key("codex_hide_relay_quota") {

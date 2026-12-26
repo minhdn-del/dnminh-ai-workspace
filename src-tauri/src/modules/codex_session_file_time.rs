@@ -52,20 +52,13 @@ fn restore_modified_time_with_retry(path: &Path, modified_at: SystemTime) -> io:
 }
 
 fn open_modified_time_handle(path: &Path) -> io::Result<fs::File> {
-    #[cfg(windows)]
-    {
-        use std::fs::OpenOptions;
-        use std::os::windows::fs::OpenOptionsExt;
-        const FILE_WRITE_ATTRIBUTES: u32 = 0x0100;
-        OpenOptions::new()
-            .access_mode(FILE_WRITE_ATTRIBUTES)
-            .open(path)
-    }
+    use std::fs::OpenOptions;
+    use std::os::windows::fs::OpenOptionsExt;
+    const FILE_WRITE_ATTRIBUTES: u32 = 0x0100;
+    OpenOptions::new()
+        .access_mode(FILE_WRITE_ATTRIBUTES)
+        .open(path)
 
-    #[cfg(not(windows))]
-    {
-        fs::File::open(path)
-    }
 }
 
 pub fn system_time_from_unix_millis(timestamp_ms: i128) -> Option<SystemTime> {

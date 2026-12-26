@@ -49,18 +49,10 @@ fn system_time_from_nanos(value: i128) -> Option<SystemTime> {
 }
 
 fn rollout_timestamp_identity(metadata: &fs::Metadata) -> RolloutTimestampIdentity {
-    #[cfg(unix)]
-    let (device, inode) = {
-        use std::os::unix::fs::MetadataExt;
-        (Some(metadata.dev()), Some(metadata.ino()))
-    };
-    #[cfg(not(unix))]
     let (device, inode) = (None, None);
     RolloutTimestampIdentity {
-        // On Unix, backdating mtime may also backdate birthtime (APFS).
-        // Device/inode are the stable identity there; Windows creation time
-        // remains independent of a modification-time update.
-        created_at_ns: if cfg!(unix) { None } else { metadata.created().ok().and_then(system_time_nanos) },
+        // Windows creation time is independent of a modification-time update.
+        created_at_ns: metadata.created().ok().and_then(system_time_nanos),
         device,
         inode,
     }
@@ -109,15 +101,12 @@ fn apply_rollout_timestamp_if_unchanged(
         return Ok(false);
     }
     if metadata.modified().ok() == Some(target_modified_at) { return Ok(false); }
-    #[cfg(windows)]
     let file = {
         use std::os::windows::fs::OpenOptionsExt;
         // Read contents/metadata and change only attributes; never request
         // write-data or truncation rights on append-only history.
         fs::OpenOptions::new().access_mode(0x8000_0000 | 0x0100).open(path)
     };
-    #[cfg(not(windows))]
-    let file = fs::File::open(path);
     let file = file.map_err(|error| format!("{}: {}", path.display(), error))?;
     match file.try_lock() {
         Ok(()) => {},

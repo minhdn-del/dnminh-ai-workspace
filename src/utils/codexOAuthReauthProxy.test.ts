@@ -18,15 +18,13 @@ function oauthAccount(overrides: Partial<CodexAccount> = {}): CodexAccount {
   };
 }
 
-test('重新授权默认沿用账号生效出口，首次添加与 macOS 保持原行为', () => {
+test('重新授权默认沿用账号生效出口，首次添加保持原行为', () => {
   const account = oauthAccount();
-  assert.equal(shouldDefaultReauthProxy({ active: true, isMacOS: false, account }), true);
+  assert.equal(shouldDefaultReauthProxy({ active: true, account }), true);
   // 首次添加没有账号记录，不推断任何账号代理。
-  assert.equal(shouldDefaultReauthProxy({ active: true, isMacOS: false, account: null }), false);
-  // macOS 当前构建不支持内置授权窗口代理。
-  assert.equal(shouldDefaultReauthProxy({ active: true, isMacOS: true, account }), false);
+  assert.equal(shouldDefaultReauthProxy({ active: true, account: null }), false);
   // 弹框未打开在 OAuth 页签时不改默认值。
-  assert.equal(shouldDefaultReauthProxy({ active: false, isMacOS: false, account }), false);
+  assert.equal(shouldDefaultReauthProxy({ active: false, account }), false);
   // 非普通 OAuth 账号没有账号代理。
   for (const overrides of [
     { auth_mode: 'apikey' },
@@ -43,7 +41,7 @@ test('重新授权默认沿用账号生效出口，首次添加与 macOS 保持�
     { api_provider_id: 'provider-1' },
   ] satisfies Partial<CodexAccount>[]) {
     assert.equal(
-      shouldDefaultReauthProxy({ active: true, isMacOS: false, account: oauthAccount(overrides) }),
+      shouldDefaultReauthProxy({ active: true, account: oauthAccount(overrides) }),
       false,
     );
   }

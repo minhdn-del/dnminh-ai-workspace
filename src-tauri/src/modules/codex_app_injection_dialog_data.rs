@@ -723,12 +723,6 @@ fn cache_identity(
     let path = conn.path().ok_or("dialog database path unavailable")?;
     path.hash(&mut hash);
     let metadata = std::fs::metadata(path).map_err(|e| e.to_string())?;
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::MetadataExt;
-        metadata.dev().hash(&mut hash);
-        metadata.ino().hash(&mut hash);
-    }
     metadata.created().ok().hash(&mut hash);
     if let Some(parent) = Path::new(path).parent() {
         let raw = read_small_file(&parent.join("codex_local_access.json"))?

@@ -413,20 +413,4 @@ fn recycle_bin_export_writes_private_file_without_removing_snapshot() {
         original.tokens.refresh_token
     );
     assert_eq!(super::list_recycled_accounts().unwrap().len(), 1);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::PermissionsExt;
-        assert_eq!(
-            fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-            0o600
-        );
-        let alias = env.home_dir.join("storage-alias");
-        std::os::unix::fs::symlink(crate::modules::account::get_data_dir().unwrap(), &alias)
-            .unwrap();
-        assert!(super::export_recycled_accounts_to_file(
-            &[super::list_recycled_accounts().unwrap()[0].id.clone()],
-            alias.join("export.json").to_str().unwrap(),
-        )
-        .is_err());
-    }
 }

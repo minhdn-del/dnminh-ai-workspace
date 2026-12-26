@@ -5,7 +5,6 @@ use std::time::Duration;
 use tauri::AppHandle;
 
 pub(crate) use super::super::codex_instance::terminal::build_codex_terminal_launch_plan;
-#[cfg(windows)]
 use super::super::codex_instance::terminal::is_powershell_program;
 use super::super::codex_instance::terminal::CodexTerminalLaunchPlan;
 use crate::{models::Account, modules};
@@ -178,16 +177,9 @@ pub(crate) fn find_cli() -> Option<PathBuf> {
 }
 
 pub(crate) fn detect_cli() -> Option<PathBuf> {
-    #[cfg(target_os = "windows")]
     let installed =
         std::env::var_os("LOCALAPPDATA").map(|dir| PathBuf::from(dir).join("agy/bin/agy.exe"));
-    #[cfg(not(target_os = "windows"))]
-    let installed = dirs::home_dir().map(|dir| dir.join(".local/bin/agy"));
-    let name = if cfg!(target_os = "windows") {
-        "agy.exe"
-    } else {
-        "agy"
-    };
+    let name = "agy.exe";
     let path = std::env::var_os("PATH").unwrap_or_default();
     std::env::split_paths(&path)
         .filter(|dir| dir.is_absolute())
@@ -195,22 +187,9 @@ pub(crate) fn detect_cli() -> Option<PathBuf> {
         .chain(installed)
         .find(|candidate| {
             candidate.metadata().is_ok_and(|metadata| {
-                #[cfg(unix)]
-                {
-                    use std::os::unix::fs::PermissionsExt;
-                    metadata.is_file() && metadata.permissions().mode() & 0o111 != 0
-                }
-                #[cfg(not(unix))]
-                {
-                    metadata.is_file()
-                }
+                metadata.is_file()
             })
         })
-}
-
-#[cfg(test)]
-fn build_command(binary: &Path, dir: &Path, custom_command: Option<&str>) -> String {
-    build_command_with_env(binary, dir, custom_command, None)
 }
 
 fn build_command_with_proxy(
@@ -227,43 +206,6 @@ fn build_command_with_proxy(
     )
 }
 
-#[cfg(not(target_os = "windows"))]
-fn build_command_with_env(
-    binary: &Path,
-    dir: &Path,
-    custom_command: Option<&str>,
-    proxy_pairs: Option<Vec<(String, String)>>,
-) -> String {
-    fn quote(path: &Path) -> String {
-        format!("'{}'", path.to_string_lossy().replace('\'', "'\"'\"'"))
-    }
-    fn quote_value(value: &str) -> String {
-        format!("'{}'", value.replace('\'', "'\"'\"'"))
-    }
-    let env_prefix = match proxy_pairs {
-        Some(pairs) if !pairs.is_empty() => {
-            pairs
-                .iter()
-                .map(|(key, value)| format!("{key}={}", quote_value(value)))
-                .collect::<Vec<_>>()
-                .join(" ")
-                + " "
-        }
-        _ => String::new(),
-    };
-    let launch = match custom_command.filter(|value| !value.trim().is_empty()) {
-        Some(value) => format!(
-            "{}PATH={}:\"$PATH\" /bin/sh -c {}",
-            env_prefix,
-            quote(binary.parent().unwrap_or_else(|| Path::new("/"))),
-            quote(Path::new(value))
-        ),
-        None => format!("{}{}", env_prefix, quote(binary)),
-    };
-    format!("cd -- {} && {}", quote(dir), launch)
-}
-
-#[cfg(target_os = "windows")]
 fn build_command_with_env(
     binary: &Path,
     dir: &Path,
@@ -307,22 +249,10 @@ pub(crate) fn open_terminal(plan: CodexTerminalLaunchPlan, terminal: &str) -> Re
     let mut command = Command::new(&plan.program);
     command.args(&plan.args);
 
-    #[cfg(target_os = "macos")]
-    {
-        let _ = terminal;
-        let output =
-            modules::process_timeout::output_with_timeout(&mut command, Duration::from_secs(10))
-                .map_err(|error| error.to_string())?;
-        if !output.status.success() {
-            return Err(String::from_utf8_lossy(&output.stderr).trim().to_owned());
-        }
-    }
-    #[cfg(any(target_os = "linux", target_os = "windows"))]
     {
         fn spawn(command: &mut Command) -> std::io::Result<std::process::Child> {
             let program = command.get_program().to_string_lossy().into_owned();
             let _guard = modules::app_lifecycle::acquire_process_spawn_guard(&program)?;
-            #[cfg(target_os = "windows")]
             {
                 use std::os::windows::process::CommandExt;
                 let flags = if is_powershell_program(&program) {
@@ -335,134 +265,9 @@ pub(crate) fn open_terminal(plan: CodexTerminalLaunchPlan, terminal: &str) -> Re
             command.spawn()
         }
         let result = spawn(&mut command);
-        #[cfg(target_os = "linux")]
-        let result = result.or_else(|error| {
-            if !terminal.is_empty() && !terminal.eq_ignore_ascii_case("system") {
-                return Err(error);
-            }
-            let shell_command = plan.args.last().ok_or(error)?;
-            spawn(Command::new("gnome-terminal").args(["--", "bash", "-lc", shell_command]))
-                .or_else(|_| {
-                    spawn(Command::new("konsole").args(["-e", "bash", "-lc", shell_command]))
-                })
-        });
-        #[cfg(target_os = "linux")]
-        {
-            let mut child = result.map_err(|error| error.to_string())?;
-            std::thread::spawn(move || {
-                let _ = child.wait();
-            });
-        }
-        #[cfg(target_os = "windows")]
-        {
-            let _ = terminal;
-            drop(result.map_err(|error| error.to_string())?);
-        }
+        let _ = terminal;
+        drop(result.map_err(|error| error.to_string())?);
     }
     Ok(())
 }
 
-#[cfg(all(test, unix))]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn antigravity_cli_launch_uses_the_selected_working_directory_and_literal_paths() {
-        let sandbox = tempfile::tempdir().unwrap();
-        let dir = sandbox.path().join("working dir ' [*]");
-        std::fs::create_dir(&dir).unwrap();
-        let command = build_command(Path::new("/bin/pwd"), &dir, None);
-        let output = Command::new("/bin/sh")
-            .args(["-c", &command])
-            .output()
-            .unwrap();
-        assert!(output.status.success());
-        let actual = String::from_utf8(output.stdout).unwrap();
-        assert_eq!(
-            Path::new(actual.trim_end()).canonicalize().unwrap(),
-            dir.canonicalize().unwrap()
-        );
-    }
-
-    #[test]
-    fn antigravity_cli_custom_command_runs_in_the_selected_directory() {
-        let sandbox = tempfile::tempdir().unwrap();
-        let dir = sandbox.path().join("project ' with spaces");
-        std::fs::create_dir(&dir).unwrap();
-        let script = "printf '%s\\n' 'quoted argument'\npwd";
-        let command = build_command(Path::new("/bin/false"), &dir, Some(script));
-        let output = Command::new("/bin/sh")
-            .args(["-c", &command])
-            .output()
-            .unwrap();
-        assert!(output.status.success());
-        let stdout = String::from_utf8(output.stdout).unwrap();
-        let (message, path) = stdout.split_once('\n').unwrap();
-        assert_eq!(message, "quoted argument");
-        assert_eq!(
-            Path::new(path.trim_end()).canonicalize().unwrap(),
-            dir.canonicalize().unwrap()
-        );
-    }
-
-    #[test]
-    fn antigravity_cli_node_entry_is_injected_for_both_http_and_https() {
-        let sandbox = tempfile::tempdir().unwrap();
-        let entry = "http://127.0.0.1:40123";
-        let command = build_command_with_proxy(
-            Path::new("/bin/sh"),
-            sandbox.path(),
-            Some("printf '%s\\n' \"$HTTP_PROXY\" \"$HTTPS_PROXY\" \"$http_proxy\" \"$https_proxy\""),
-            Some(entry),
-        );
-        let output = Command::new("/bin/sh")
-            .args(["-c", &command])
-            .env_clear()
-            .output()
-            .unwrap();
-        assert!(output.status.success());
-        let stdout = String::from_utf8(output.stdout).unwrap();
-        assert_eq!(stdout.lines().collect::<Vec<_>>(), vec![entry; 4]);
-    }
-
-    #[test]
-    fn antigravity_cli_proxy_env_values_are_shell_literals() {
-        let sandbox = tempfile::tempdir().unwrap();
-        let value = "http://user:p'ass;$(printf injected)@127.0.0.1:8080";
-        let command = build_command_with_env(
-            Path::new("/bin/sh"),
-            sandbox.path(),
-            Some("printf '%s' \"$HTTPS_PROXY\""),
-            Some(vec![("HTTPS_PROXY".to_owned(), value.to_owned())]),
-        );
-        let output = Command::new("/bin/sh")
-            .args(["-c", &command])
-            .env_clear()
-            .output()
-            .unwrap();
-        assert!(output.status.success());
-        assert_eq!(String::from_utf8(output.stdout).unwrap(), value);
-    }
-
-    #[test]
-    fn antigravity_cli_command_carries_proxy_env_overrides() {
-        let sandbox = tempfile::tempdir().unwrap();
-        let command = build_command_with_proxy(
-            Path::new("/bin/sh"),
-            sandbox.path(),
-            Some("printf '%s\\n' \"$HTTPS_PROXY|$NO_PROXY\""),
-            Some("socks5://127.0.0.1:19009"),
-        );
-        let output = Command::new("/bin/sh")
-            .args(["-c", &command])
-            .env_clear()
-            .output()
-            .unwrap();
-        assert!(output.status.success());
-        let stdout = String::from_utf8(output.stdout).unwrap();
-        let (proxy, no_proxy) = stdout.trim_end().split_once('|').unwrap();
-        assert_eq!(proxy, "socks5://127.0.0.1:19009");
-        assert!(no_proxy.contains("127.0.0.1"));
-        assert!(no_proxy.contains("localhost"));
-    }
-}

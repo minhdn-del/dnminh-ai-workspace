@@ -22,7 +22,6 @@ fn credentials_dir(home: &Path, gemini_home: Option<&str>) -> PathBuf {
     root.join("antigravity-acp")
 }
 
-#[cfg(windows)]
 pub(crate) fn sync(account_id: &str) -> Result<(), String> {
     use crate::modules::account;
     let _permit = account::try_begin_antigravity_switch(&account::ANTIGRAVITY_SWITCH_GATE)?;

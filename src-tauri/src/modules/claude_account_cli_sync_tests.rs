@@ -416,7 +416,6 @@ fn the_default_cli_holding_the_same_account_is_adopted_before_a_refresh() {
 }
 
 // The macOS build keeps this login in the Keychain, which a test must not touch.
-#[cfg(not(target_os = "macos"))]
 #[test]
 fn a_refresh_in_the_store_reaches_the_default_cli_holding_the_same_account() {
     let _lock = crate::modules::test_support::env_lock()

@@ -20,12 +20,6 @@ fn open_regular(path: &Path) -> Result<File, String> {
     }
     let mut options = OpenOptions::new();
     options.read(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK);
-    }
-    #[cfg(windows)]
     {
         use std::os::windows::fs::OpenOptionsExt;
         options.custom_flags(0x00200000); // FILE_FLAG_OPEN_REPARSE_POINT
@@ -212,11 +206,6 @@ impl Extraction<'_> {
             }
             let mut options = OpenOptions::new();
             options.write(true).create_new(true);
-            #[cfg(unix)]
-            {
-                use std::os::unix::fs::OpenOptionsExt;
-                options.mode(if basename == "mihomo" { 0o700 } else { 0o600 });
-            }
             Some(options.open(self.output.join(basename)).map_err(|_| IO)?)
         } else {
             None
@@ -313,11 +302,6 @@ fn extract_gzip(file: File, state: &mut Extraction<'_>) -> Result<(), String> {
     let mut reader = flate2::read::MultiGzDecoder::new(file);
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o700);
-    }
     let mut output = options.open(state.output.join("mihomo")).map_err(|_| IO)?;
     let mut hasher = Sha256::new();
     let mut buffer = [0; CHUNK];
@@ -460,18 +444,6 @@ mod tests {
         let fixture = Fixture::new();
         let path = fixture.tar("package/mihomo", false);
         assert!(fixture.prepare(&path).unwrap().contains_key("mihomo"));
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::PermissionsExt;
-            assert_eq!(
-                fs::metadata(fixture.0.join("out/mihomo"))
-                    .unwrap()
-                    .permissions()
-                    .mode()
-                    & 0o777,
-                0o700
-            );
-        }
     }
 
     #[test]

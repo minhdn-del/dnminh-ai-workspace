@@ -156,9 +156,6 @@ async fn run_check(
     scope: &str,
     prepared_proxy: Option<&CodexLaunchProxy>,
 ) -> Result<Option<CountryCheck>, String> {
-    if !cfg!(windows) {
-        return Ok(None);
-    }
     let account = policy_key(bound.unwrap_or("__client__"))?;
     let expected = policy(&account)?.expected_country;
     if expected.is_none() && scope == "launch" {

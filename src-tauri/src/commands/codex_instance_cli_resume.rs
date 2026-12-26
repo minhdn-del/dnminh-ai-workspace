@@ -21,7 +21,6 @@ use uuid::Uuid;
 pub(crate) const RUN_ARG: &str = "--internal-codex-cli-resume";
 
 pub(crate) fn run_from_terminal(instance: &str, expected_home: &Path) -> Result<i32, String> {
-    #[cfg(target_os = "windows")]
     unsafe {
         use windows::Win32::System::Console::{AttachConsole, ATTACH_PARENT_PROCESS};
         let _ = AttachConsole(ATTACH_PARENT_PROCESS);
@@ -172,10 +171,7 @@ impl ResumeAttempt {
 }
 
 fn hide_console(command: &mut Command) {
-    #[cfg(windows)]
     command.creation_flags(windows::Win32::System::Threading::CREATE_NO_WINDOW.0);
-    #[cfg(not(windows))]
-    let _ = command;
 }
 
 fn cli_command(context: &CodexLaunchContext, cli: &CodexCliResolvedRuntime) -> Command {
@@ -205,14 +201,9 @@ fn cli_command(context: &CodexLaunchContext, cli: &CodexCliResolvedRuntime) -> C
 fn same_home(left: &Path, right: &Path) -> bool {
     let canonical = |path: &Path| std::fs::canonicalize(path).unwrap_or_else(|_| path.to_owned());
     let (left, right) = (canonical(left), canonical(right));
-    #[cfg(windows)]
     return left
         .to_string_lossy()
         .eq_ignore_ascii_case(&right.to_string_lossy());
-    #[cfg(not(windows))]
-    {
-        left == right
-    }
 }
 
 fn is_cli_executable(path: &Path) -> bool {
@@ -225,8 +216,6 @@ fn is_cli_executable(path: &Path) -> bool {
 
 struct CliOwner {
     pid: sysinfo::Pid,
-    #[cfg(unix)]
-    managed_daemon: bool,
 }
 
 pub(crate) enum CliSwitchActivity {
@@ -243,23 +232,8 @@ pub(crate) async fn cli_switch_activity(home: PathBuf) -> CliSwitchActivity {
     };
     match owners.as_slice() {
         [] => CliSwitchActivity::Idle,
-        #[cfg(unix)]
-        [CliOwner {
-            pid,
-            managed_daemon: true,
-        }] => {
-            if crate::modules::codex_cli_daemon::managed_daemon_is_idle(&home, pid.as_u32()).await {
-                CliSwitchActivity::Idle
-            } else {
-                CliSwitchActivity::Busy
-            }
-        }
         _ => CliSwitchActivity::Busy,
     }
-}
-
-pub(crate) async fn cli_allows_auto_switch(home: PathBuf) -> bool {
-    matches!(cli_switch_activity(home).await, CliSwitchActivity::Idle)
 }
 
 fn configured_cli_owners(home: &Path) -> Result<Vec<CliOwner>, String> {
@@ -290,15 +264,6 @@ fn require_profile_idle(
         ));
     }
     Ok(())
-}
-
-#[cfg(unix)]
-fn is_managed_daemon(args: &[std::ffi::OsString]) -> bool {
-    args.get(1).is_some_and(|arg| arg == "app-server")
-        && args
-            .windows(2)
-            .any(|pair| pair[0] == "--listen" && pair[1] == "unix://")
-        && args.iter().any(|arg| arg == "--managed-daemon")
 }
 
 fn profile_cli_owners(
@@ -384,16 +349,13 @@ fn profile_cli_owners(
             environment.iter().find_map(|entry| {
                 let entry = entry.to_string_lossy();
                 let (name, value) = entry.split_once('=')?;
-                (name == key || cfg!(windows) && name.eq_ignore_ascii_case(key))
+                name.eq_ignore_ascii_case(key)
                     .then(|| value.trim())
                     .filter(|value| !value.is_empty())
                     .map(PathBuf::from)
             })
         };
-        #[cfg(windows)]
         let home_variable = "USERPROFILE";
-        #[cfg(not(windows))]
-        let home_variable = "HOME";
         let owner = value("CODEX_HOME")
             .or_else(|| value(home_variable).map(|root| root.join(".codex")))
             .or_else(|| default_home.clone())
@@ -409,8 +371,6 @@ fn profile_cli_owners(
         if same_home(home, &owner) {
             owners.push(CliOwner {
                 pid: candidate.pid(),
-                #[cfg(unix)]
-                managed_daemon: is_managed_daemon(candidate.cmd()),
             });
         }
     }
@@ -534,46 +494,3 @@ async fn exchange(
     Err("Codex 在返回会话之前退出".into())
 }
 
-#[cfg(all(test, unix))]
-mod tests {
-    use super::*;
-
-    struct FixtureProcess(std::process::Child);
-
-    impl Drop for FixtureProcess {
-        fn drop(&mut self) {
-            let _ = self.0.kill();
-            let _ = self.0.wait();
-        }
-    }
-
-    #[test]
-    fn cli_owners_defer_only_the_matching_profile_until_the_process_exits() {
-        let sandbox = tempfile::tempdir().unwrap();
-        let home = sandbox.path().join("target profile");
-        let other_home = sandbox.path().join("other profile");
-        std::fs::create_dir(&home).unwrap();
-        std::fs::create_dir(&other_home).unwrap();
-        let executable = sandbox.path().join("custom-codex-runtime");
-        std::fs::copy("/bin/sleep", &executable).unwrap();
-        let start = |profile: &Path| {
-            FixtureProcess(
-                std::process::Command::new(&executable)
-                    .arg("30")
-                    .current_dir(sandbox.path())
-                    .env("CODEX_HOME", profile)
-                    .spawn()
-                    .unwrap(),
-            )
-        };
-
-        let _other = start(&other_home);
-        require_profile_idle(&home, std::slice::from_ref(&executable), None).unwrap();
-        let same = start(Path::new("target profile"));
-        let error =
-            require_profile_idle(&home, std::slice::from_ref(&executable), None).unwrap_err();
-        assert!(error.contains(&format!("PID {}", same.0.id())), "{error}");
-        drop(same);
-        require_profile_idle(&home, std::slice::from_ref(&executable), None).unwrap();
-    }
-}

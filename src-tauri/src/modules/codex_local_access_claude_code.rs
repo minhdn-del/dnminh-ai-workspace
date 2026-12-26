@@ -380,24 +380,6 @@ mod claude_code_settings_tests {
         .unwrap()
     }
 
-    #[cfg(unix)]
-    #[test]
-    fn new_settings_and_existing_settings_share_the_same_symlinked_profile_path() {
-        let temp = tempfile::tempdir().unwrap();
-        let config_dir = temp.path().join("profile");
-        fs::create_dir(&config_dir).unwrap();
-        let link = temp.path().join(".claude");
-        std::os::unix::fs::symlink(&config_dir, &link).unwrap();
-        let entry = link.join("settings.json");
-        let initial = resolve_claude_code_settings_path(entry.clone()).unwrap();
-        fs::write(&initial, "{}").unwrap();
-        assert_eq!(resolve_claude_code_settings_path(entry).unwrap(), initial);
-        assert_eq!(
-            initial.parent().unwrap(),
-            fs::canonicalize(config_dir).unwrap()
-        );
-    }
-
     #[test]
     fn preview_merges_only_gateway_variables_and_restore_recovers_exact_file() {
         let temp = tempfile::tempdir().unwrap();

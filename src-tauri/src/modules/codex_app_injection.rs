@@ -83,11 +83,8 @@ use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::net::{IpAddr, TcpListener};
 use std::path::{Path, PathBuf};
-#[cfg(target_os = "macos")]
-use std::process::Command;
 use std::sync::{Mutex, OnceLock};
 use std::time::{Instant, UNIX_EPOCH};
-#[cfg(not(target_os = "macos"))]
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 use tauri::AppHandle;
 use tokio::sync::Mutex as TokioMutex;
@@ -455,19 +452,6 @@ fn remote_debugging_port_from_command_line(command_line: &str) -> Option<u16> {
     None
 }
 
-#[cfg(target_os = "macos")]
-fn remote_debugging_port_for_pid(pid: u32) -> Option<u16> {
-    let output = Command::new("ps")
-        .args(["-ww", "-p", &pid.to_string(), "-o", "command="])
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    remote_debugging_port_from_command_line(&String::from_utf8_lossy(&output.stdout))
-}
-
-#[cfg(not(target_os = "macos"))]
 fn remote_debugging_port_for_pid(pid: u32) -> Option<u16> {
     let pid = Pid::from_u32(pid);
     let mut system = System::new();
@@ -2052,40 +2036,6 @@ fn is_codex_app_target(target: &CdpTarget) -> bool {
     matches!(target.target_type.as_str(), "page" | "webview") && target.url.starts_with("app://-/")
 }
 
-#[cfg(target_os = "macos")]
-fn app_server_socket_endpoints(pid: u32) -> Vec<String> {
-    let output = Command::new("lsof")
-        .args(["-nP", "-a", "-p", &pid.to_string(), "-i"])
-        .output();
-    let Ok(output) = output else {
-        return Vec::new();
-    };
-    if !output.status.success() {
-        return Vec::new();
-    }
-
-    let mut endpoints = String::from_utf8_lossy(&output.stdout)
-        .lines()
-        .filter_map(|line| {
-            if !(line.contains(" TCP ") || line.contains(" UDP ")) {
-                return None;
-            }
-            let value = line
-                .split("->")
-                .nth(1)
-                .and_then(|part| part.split_whitespace().next())
-                .or_else(|| line.split_whitespace().last())?
-                .trim_matches(['(', ')'])
-                .to_string();
-            (!value.is_empty()).then_some(value)
-        })
-        .collect::<Vec<_>>();
-    endpoints.sort();
-    endpoints.dedup();
-    endpoints
-}
-
-#[cfg(not(target_os = "macos"))]
 fn app_server_socket_endpoints(_pid: u32) -> Vec<String> {
     Vec::new()
 }

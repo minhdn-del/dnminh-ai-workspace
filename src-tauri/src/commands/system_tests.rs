@@ -1,8 +1,7 @@
 // System commands 测试：配置 patch、备份与路径行为。
 // 测试作为原 tests 模块内部实现被 include。
     use super::{
-        antigravity_metadata_root_matches_target_with_product_metadata,
-        antigravity_product_json_target, apply_codex_quota_alert_thresholds,
+        apply_codex_quota_alert_thresholds,
         apply_general_config_updates, lock_general_config_transaction,
         normalize_antigravity_metadata_root, read_antigravity_product_json_metadata, UserConfig,
     };
@@ -159,24 +158,6 @@
     }
 
     #[test]
-    fn antigravity_metadata_uses_install_root_for_bin_launcher() {
-        let install = MetadataTestDir::new("bin-launcher");
-        write_antigravity_product_json(install.path());
-        let executable = install.path().join("bin").join("antigravity-ide");
-        std::fs::create_dir_all(executable.parent().expect("launcher parent"))
-            .expect("create launcher directory");
-        std::fs::write(&executable, b"launcher").expect("write bin launcher");
-
-        let root = normalize_antigravity_metadata_root(&executable)
-            .expect("resolve metadata root from bin launcher");
-        let metadata = read_antigravity_product_json_metadata(&root)
-            .expect("read product.json from install root");
-
-        assert_same_fs_path(&root, install.path());
-        assert_eq!(metadata.version, "1.2.3");
-    }
-
-    #[test]
     fn antigravity_metadata_skips_invalid_primary_product_json() {
         let install = MetadataTestDir::new("invalid-primary-product-json");
         let primary = install.path().join("resources").join("app");
@@ -195,134 +176,6 @@
             .expect("read fallback product metadata");
 
         assert_eq!(metadata.version, "9.8.7");
-    }
-
-    #[test]
-    fn metadata_target_skips_unrelated_primary_product_json() {
-        let install = MetadataTestDir::new("unrelated-primary-product-json");
-        let primary = install.path().join("resources").join("app");
-        let fallback = install.path().join("app");
-        std::fs::create_dir_all(&primary).expect("create primary metadata directory");
-        std::fs::create_dir_all(&fallback).expect("create fallback metadata directory");
-        std::fs::write(
-            primary.join("product.json"),
-            r#"{"nameShort":"Other IDE","version":"1.0.0"}"#,
-        )
-        .expect("write unrelated primary product metadata");
-        std::fs::write(
-            fallback.join("product.json"),
-            r#"{"nameShort":"Antigravity IDE","ideVersion":"9.8.7"}"#,
-        )
-        .expect("write fallback product metadata");
-
-        assert_eq!(
-            antigravity_product_json_target(install.path()),
-            Some("antigravity_ide")
-        );
-        let metadata = read_antigravity_product_json_metadata(install.path())
-            .expect("read fallback Antigravity metadata");
-        assert_eq!(metadata.product_name, "Antigravity IDE");
-        assert_eq!(metadata.version, "9.8.7");
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn antigravity_metadata_follows_bin_launcher_symlink_to_install_root() {
-        let install = MetadataTestDir::new("symlink-space-含");
-        write_antigravity_product_json(install.path());
-        let launcher = install.path().join("bin").join("antigravity-ide");
-        let link = install.path().join("launcher-link");
-        std::fs::create_dir_all(launcher.parent().expect("launcher parent"))
-            .expect("create launcher directory");
-        std::fs::write(&launcher, b"launcher").expect("write bin launcher");
-        std::os::unix::fs::symlink("bin/antigravity-ide", &link).expect("create launcher symlink");
-
-        let root = normalize_antigravity_metadata_root(&link)
-            .expect("resolve metadata root from symlink launcher");
-        let metadata = read_antigravity_product_json_metadata(&root)
-            .expect("read product metadata through symlink root");
-
-        assert_same_fs_path(&root, install.path());
-        assert_eq!(metadata.version, "1.2.3");
-    }
-
-    #[test]
-    fn configured_neutral_executable_uses_product_metadata_for_ide_target() {
-        let install = MetadataTestDir::new("neutral-configured-executable");
-        write_antigravity_product_json(install.path());
-        let executable = install.path().join("MyIDE.AppImage");
-        std::fs::write(&executable, b"launcher").expect("write neutral executable");
-
-        let root = normalize_antigravity_metadata_root(&executable)
-            .expect("resolve metadata root from neutral executable");
-        assert!(
-            antigravity_metadata_root_matches_target_with_product_metadata(
-                &root,
-                Some("antigravity_ide"),
-                true,
-            )
-        );
-        assert_eq!(
-            read_antigravity_product_json_metadata(&root)
-                .expect("read configured product metadata")
-                .version,
-            "1.2.3"
-        );
-    }
-
-    #[test]
-    fn ide_version_field_classifies_metadata_without_a_product_name() {
-        let install = MetadataTestDir::new("unnamed-product");
-        let product_dir = install.path().join("resources").join("app");
-        std::fs::create_dir_all(&product_dir).expect("create unnamed product metadata directory");
-        std::fs::write(
-            product_dir.join("product.json"),
-            r#"{"ideVersion":"2.4.6"}"#,
-        )
-        .expect("write unnamed product metadata");
-
-        assert!(
-            antigravity_metadata_root_matches_target_with_product_metadata(
-                install.path(),
-                Some("antigravity_ide"),
-                true,
-            )
-        );
-        assert!(
-            !antigravity_metadata_root_matches_target_with_product_metadata(
-                install.path(),
-                Some("antigravity"),
-                true,
-            )
-        );
-    }
-
-    #[test]
-    fn product_metadata_takes_precedence_over_install_directory_spelling() {
-        let parent = MetadataTestDir::new("metadata-target-precedence");
-        let install = parent.path().join("antigravity-ide");
-        let product_dir = install.join("resources").join("app");
-        std::fs::create_dir_all(&product_dir).expect("create legacy product metadata directory");
-        std::fs::write(
-            product_dir.join("product.json"),
-            r#"{"nameShort":"Antigravity","version":"3.2.1"}"#,
-        )
-        .expect("write legacy product metadata");
-
-        assert!(
-            antigravity_metadata_root_matches_target_with_product_metadata(
-                &install,
-                Some("antigravity"),
-                true,
-            )
-        );
-        assert!(
-            !antigravity_metadata_root_matches_target_with_product_metadata(
-                &install,
-                Some("antigravity_ide"),
-                true,
-            )
-        );
     }
 
     #[test]
@@ -353,8 +206,6 @@
         let mut config: UserConfig = serde_json::from_value(legacy).unwrap();
         assert!(config.show_tray_icon);
 
-        config.hide_dock_icon = true;
-        config.menu_bar_quota_enabled = true;
         config.startup_minimized = true;
         for visible in [false, true] {
             let patch = serde_json::json!({ "show_tray_icon": visible });
@@ -362,67 +213,7 @@
             let saved = serde_json::to_value(&config).unwrap();
             let restored: UserConfig = serde_json::from_value(saved).unwrap();
             assert_eq!(restored.show_tray_icon, visible);
-            assert!(restored.hide_dock_icon);
-            assert!(restored.menu_bar_quota_enabled);
-            assert!(crate::should_hide_startup_minimized_window(
-                &restored, true
-            ));
-        }
-    }
-
-    #[test]
-    fn menu_bar_left_click_defaults_to_quota_and_preserves_the_saved_choice() {
-        let mut legacy = serde_json::to_value(UserConfig::default()).unwrap();
-        legacy.as_object_mut().unwrap().remove("menu_bar_left_click_opens_main_window");
-        let mut config: UserConfig = serde_json::from_value(legacy).unwrap();
-        assert!(!config.menu_bar_left_click_opens_main_window);
-
-        for opens_main_window in [true, false] {
-            let patch = serde_json::json!({
-                "menu_bar_left_click_opens_main_window": opens_main_window
-            });
-            apply_general_config_updates(&mut config, patch.as_object().unwrap()).unwrap();
-            let other_patch = serde_json::json!({ "show_tray_icon": false });
-            apply_general_config_updates(&mut config, other_patch.as_object().unwrap()).unwrap();
-            let reloaded: UserConfig =
-                serde_json::from_value(serde_json::to_value(&config).unwrap()).unwrap();
-            assert_eq!(reloaded.menu_bar_left_click_opens_main_window, opens_main_window);
-        }
-    }
-
-    #[test]
-    fn menu_bar_quota_layout_defaults_and_survives_unrelated_updates() {
-        let mut legacy = serde_json::to_value(UserConfig::default()).unwrap();
-        legacy
-            .as_object_mut()
-            .unwrap()
-            .remove("menu_bar_quota_layout");
-        let mut config: UserConfig = serde_json::from_value(legacy).unwrap();
-        assert_eq!(config.menu_bar_quota_layout, "horizontal");
-        for (input, expected) in [
-            (" stacked ", "stacked"),
-            ("horizontal", "horizontal"),
-            ("invalid", "horizontal"),
-        ] {
-            let patch = serde_json::json!({ "menu_bar_quota_layout": input });
-            apply_general_config_updates(&mut config, patch.as_object().unwrap()).unwrap();
-            let unrelated = serde_json::json!({ "show_tray_icon": false });
-            apply_general_config_updates(&mut config, unrelated.as_object().unwrap()).unwrap();
-            let restored: UserConfig =
-                serde_json::from_value(serde_json::to_value(&config).unwrap()).unwrap();
-            assert_eq!(restored.menu_bar_quota_layout, expected);
-        }
-    }
-
-    #[test]
-    fn menu_bar_quota_keeps_claude_cli_separate_from_desktop() {
-        let mut config = UserConfig::default();
-        for platform in ["claude_cli", "claude_manager"] {
-            let patch = serde_json::json!({ "menu_bar_quota_platform": platform });
-            apply_general_config_updates(&mut config, patch.as_object().unwrap()).unwrap();
-            let saved = serde_json::to_value(&config).unwrap();
-            let reloaded: UserConfig = serde_json::from_value(saved).unwrap();
-            assert_eq!(reloaded.menu_bar_quota_platform, platform);
+            assert!(restored.startup_minimized);
         }
     }
 
@@ -526,23 +317,6 @@
     }
 
     #[test]
-    fn general_config_patch_persists_session_sharing_switches() {
-        let mut config = UserConfig::default();
-        assert!(!config.claude_share_code_sessions_on_switch);
-        let updates = serde_json::json!({
-            "claude_share_code_sessions_on_switch": true,
-        })
-        .as_object()
-        .expect("patch should be an object")
-        .clone();
-
-        apply_general_config_updates(&mut config, &updates)
-            .expect("session sharing patch should succeed");
-
-        assert!(config.claude_share_code_sessions_on_switch);
-    }
-
-    #[test]
     fn general_config_patch_rejects_non_general_fields() {
         let mut config = UserConfig::default();
         let updates = serde_json::json!({ "ws_auth_token": "secret" })
@@ -583,19 +357,6 @@
             apply_general_config_updates(&mut config, updates.as_object().unwrap()).unwrap();
             let restored: UserConfig = serde_json::from_value(serde_json::to_value(&config).unwrap()).unwrap();
             assert_eq!(restored.codex_automatic_session_repair, mode);
-        }
-    }
-
-    #[test]
-    fn cli_auto_refresh_setting_is_opt_in_and_roundtrips() {
-        let mut config: UserConfig = serde_json::from_value(serde_json::json!({})).unwrap();
-        assert!(!config.codex_cli_auto_refresh_on_switch);
-        for enabled in [true, false] {
-            let updates = serde_json::json!({ "codex_cli_auto_refresh_on_switch": enabled });
-            apply_general_config_updates(&mut config, updates.as_object().unwrap()).unwrap();
-            let restored: UserConfig =
-                serde_json::from_value(serde_json::to_value(&config).unwrap()).unwrap();
-            assert_eq!(restored.codex_cli_auto_refresh_on_switch, enabled);
         }
     }
 
