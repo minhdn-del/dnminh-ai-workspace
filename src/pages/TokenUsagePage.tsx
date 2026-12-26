@@ -10,7 +10,7 @@ import {
 import type { Page } from '../types/navigation';
 import type { BrowserUsageRecord, ModelUsage, UsageChannel, UsageRange, UsageTimeline } from '../types/unifiedUsage';
 import {
-  MAX_BROWSER_USAGE_BYTES, mergeBrowserUsage, parseBrowserUsageImport, summarizeBrowserUsage, sumModels, usageColumns, type UsageSum,
+  claudeModelLabel, MAX_BROWSER_USAGE_BYTES, mergeBrowserUsage, parseBrowserUsageImport, summarizeBrowserUsage, sumModels, usageColumns, type UsageSum,
 } from '../utils/unifiedUsage';
 import './token-usage.css';
 
@@ -226,7 +226,7 @@ export function TokenUsagePage({ onNavigate }: { onNavigate?: (page: Page) => vo
       </>} />
     </Card>
 
-    <Drawer open={!!detail} onClose={() => setDetail(null)} title={detail ? t('tokenUsage.detailTitle', { place: names[detail] }) : ''} description={detail ? `${status(detail)}, ${rangeNames[range].toLowerCase()}` : undefined}
+    <Drawer open={!!detail} onClose={() => setDetail(null)} closeLabel={t('common.close')} title={detail ? t('tokenUsage.detailTitle', { place: names[detail] }) : ''} description={detail ? `${status(detail)}, ${rangeNames[range].toLowerCase()}` : undefined}
       footer={(detail === 'codex' || detail === 'antigravity') && onNavigate ? <Button variant="soft" onClick={openDetail}>{t('tokenUsage.openSessions')}</Button> : undefined}>
       <div className="tku-detail">
         {!detailSum && <p className="tku-note">{t('tokenUsage.none')}</p>}
@@ -234,7 +234,7 @@ export function TokenUsagePage({ onNavigate }: { onNavigate?: (page: Page) => vo
           <div key={title} className="tku-part"><span>{title}</span><span className="tku-note">{amount(value)}</span>{bar(value, detailSum.total)}</div>)}</Card>}
         {detail && web[detail as 'chatgpt-web' | 'claude-web']?.loadedContent && <p className="tku-note">{t('tokenUsage.loadedContent', { value: amount(web[detail as 'chatgpt-web' | 'claude-web'].loadedContent!.totalTokens) })}</p>}
         {detailRows.some((row) => row.model) && <Card title={t('tokenUsage.byModel')}>{detailRows.map((row) => <Row key={idOf(row)} title={row.label} subtitle={t('tokenUsage.modelLine', { count: row.requestCount, value: money(row.costUsd) })} trailing={<span>{amount(row.tokens.totalTokens)}</span>} />)}</Card>}
-        {sessions.length > 0 && <Card title={t('tokenUsage.recentSessions')} subtitle={t('tokenUsage.recentSessionsHint')}>{sessions.slice(0, 50).map((row) => <Row key={`${row.sessionId}:${row.model}`} title={new Date(row.lastTimestamp * 1000).toLocaleString('vi-VN')} subtitle={`${row.model}, ${row.sessionId}`} trailing={<span>{amount(row.totals.totalTokens)}</span>} />)}</Card>}
+        {sessions.length > 0 && <Card title={t('tokenUsage.recentSessions')} subtitle={t('tokenUsage.recentSessionsHint')}>{sessions.slice(0, 50).map((row) => <Row key={`${row.sessionId}:${row.model}`} title={new Date(row.lastTimestamp * 1000).toLocaleString('vi-VN')} subtitle={`${claudeModelLabel(row.model)}, ${row.sessionId}`} trailing={<span>{amount(row.totals.totalTokens)}</span>} />)}</Card>}
       </div>
     </Drawer>
   </div>;

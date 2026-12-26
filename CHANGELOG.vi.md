@@ -20,6 +20,26 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [3.1.0] - 2026-12-27
+
+### Điểm nổi bật
+
+- Màn Phiên trả lời gọn hơn: lời AI nói ở ngoài, các bước đọc, sửa, chạy lệnh gập thành từng dòng, bấm hoặc nhấn Ctrl+O để mở. Tên tệp trong câu trả lời bấm được để xem ngay.
+- Mở phiên bằng cách chọn dự án rồi chọn tài khoản. Các nút ít dùng nằm trong nút "+" và "…".
+- Màn Việc xếp lại: Hoạt động, Bảng việc, Kết quả, Lịch, Ghi nhớ, Cửa hàng. Mục Điều hành thành ngăn Điều phối. Xóa việc, lịch hay ghi nhớ thì hoàn tác được.
+- Thẻ Token mới trong mục Tài khoản: xem Codex, Claude Code, Antigravity và dữ liệu web đã dùng bao nhiêu, theo nơi dùng hoặc theo mô hình, kèm biểu đồ và mức quy ra tiền theo bảng giá API.
+- Tài khoản, Cài đặt, Trình duyệt và Tiện ích theo cùng một kiểu: thẻ tài khoản chung, hộp hỏi của app thay cho hộp của Windows, việc phụ gom vào "…".
+- Chuyển màn, đổi thẻ, bật công tắc và đổi số có chuyển động nhẹ. Bật "Giảm chuyển động" trong Cài đặt để tắt hết.
+
+### Thay đổi
+
+- Bảng tổng hợp token không còn lặp lại ở trang Codex, Claude Code và Antigravity.
+- "Tự đổi tài khoản" ở Hạn mức áp dụng cho mọi phiên đang mở và phiên mở sau này; từng phiên vẫn đổi riêng được.
+
+### Sửa lỗi
+
+- Giá mô hình Claude tính theo bảng giá hiện hành. Mô hình chưa biết giá thì để trống, không đoán.
+
 ## [3.0.0] - 2026-12-26
 
 ### Điểm nổi bật

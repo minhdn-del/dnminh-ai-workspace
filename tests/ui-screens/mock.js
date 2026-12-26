@@ -151,7 +151,7 @@
     },
     get_platform_launch_path: () => ({ path: 'C:/Mau/app.exe', exists: true }), logs_get_snapshot: () => ({ entries: [], lines: [], files: [], content: '' }),
     codex_proxy_engine_status: () => ({ installed: false, state: 'missing' }), codex_proxy_catalog_list: () => ({ revision: 0, sources: [] }),
-    'plugin:app|version': () => '3.0.0', 'plugin:window|scale_factor': () => 1, 'plugin:window|is_maximized': () => false, 'plugin:path|resolve_directory': () => 'C:/Mau',
+    'plugin:app|version': () => '3.1.0', 'plugin:window|scale_factor': () => 1, 'plugin:window|is_maximized': () => false, 'plugin:path|resolve_directory': () => 'C:/Mau',
   };
   /** The board, schedules and notes of an invented flower shop. */
   const board = () => {

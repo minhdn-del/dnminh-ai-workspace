@@ -22,6 +22,26 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
+## [3.1.0] - 2026-12-27
+
+### Highlights
+
+- Calmer answers in Sessions: what the AI says stays in view, and reading, editing and commands fold into single lines. Select one or press Ctrl+O to open them. File names in an answer open the file.
+- Start a session by choosing the project, then the account. Rarely used actions are behind "+" and "…".
+- Work is rearranged into Activity, Board, Results, Schedules, Notes and Shop. Operations is now the Coordination drawer. Deleting a task, schedule or note can be undone.
+- New Token tab under Accounts: what Codex, Claude Code, Antigravity and imported web chats used, by place or by model, with a chart and the cost at API list prices.
+- Accounts, Settings, Browser and Extensions share one style: one account card, questions asked in the app instead of a Windows dialog, secondary actions behind "…".
+- Changing screens, tabs, switches and numbers have light motion. Turn on "Reduce motion" in Settings to stop all of it.
+
+### Changed
+
+- The token summary is no longer repeated on the Codex, Claude Code and Antigravity pages.
+- "Switch account automatically" under Quota applies to every open session and to new ones; each session can still be set on its own.
+
+### Fixed
+
+- Claude models are priced from the current list. A model without a known price is left blank instead of guessed.
+
 ## [3.0.0] - 2026-12-26
 
 ### Highlights
