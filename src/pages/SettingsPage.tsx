@@ -90,7 +90,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   theme: string;
   theme_color?: string;
   external_network_enabled?: boolean;
-  webdav_allowed_domains?: string;
   reduced_motion_enabled: boolean;
   ui_scale: number;
   auto_refresh_minutes: number;
@@ -358,7 +357,6 @@ export function useSettingsPageController() {
   const [theme, setTheme] = useState('system');
   const [themeColor, setThemeColor] = useState('default');
   const [externalNetworkEnabled, setExternalNetworkEnabled] = useState(true);
-  const [webdavAllowedDomains, setWebdavAllowedDomains] = useState('');
   const [reducedMotionEnabled, setReducedMotionEnabled] = useState(false);
   const [uiScale, setUiScale] = useState('1');
   const [autoRefresh, setAutoRefresh] = useState('5');
@@ -770,7 +768,6 @@ export function useSettingsPageController() {
       theme,
       theme_color: themeColor || 'default',
       external_network_enabled: externalNetworkEnabled,
-      webdav_allowed_domains: webdavAllowedDomains,
       reduced_motion_enabled: reducedMotionEnabled,
       ui_scale: normalizedUiScale,
       auto_refresh_minutes: autoRefreshNum,
@@ -947,7 +944,6 @@ export function useSettingsPageController() {
     theme,
     themeColor,
     externalNetworkEnabled,
-    webdavAllowedDomains,
     reducedMotionEnabled,
     uiScale,
     opencodeAppPath,
@@ -1165,7 +1161,6 @@ export function useSettingsPageController() {
       setTheme(config.theme);
       setThemeColor((config.theme_color || 'default').trim() || 'default');
       setExternalNetworkEnabled(config.external_network_enabled ?? true);
-      setWebdavAllowedDomains(config.webdav_allowed_domains || '');
       setReducedMotionEnabled(Boolean(config.reduced_motion_enabled ?? false));
       setUiScale(String(config.ui_scale ?? 1));
       setAutoRefresh(String(config.auto_refresh_minutes));
@@ -2369,7 +2364,6 @@ export function useSettingsPageController() {
     setUiScale,
     setUpdateRemindersEnabled,
     setVscodeAppPath,
-    setWebdavAllowedDomains,
     setWsEnabled,
     setWsPort,
     showUnlockFireworks,
@@ -2391,7 +2385,6 @@ export function useSettingsPageController() {
     updateRemindersTouchedRef,
     updateSettingsLoadFailed,
     vscodeAppPath,
-    webdavAllowedDomains,
     wsEnabled,
     wsPort,
   };

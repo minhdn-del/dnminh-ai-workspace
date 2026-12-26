@@ -176,8 +176,6 @@ pub mod vscode_inject;
 pub mod vscode_paths;
 pub(crate) mod history_store;
 pub(crate) mod local_history_store;
-pub mod webdav_domain;
-pub mod webdav_sync;
 pub mod webkit_cache_maintenance;
 pub mod websocket;
 pub mod windows_operation;

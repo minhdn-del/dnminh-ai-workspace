@@ -49,7 +49,6 @@ test('quota layout selector edits the draft and leaves confirmation to the dialo
   const h = loadHookModule(new URL('./SettingsPageView.tsx', import.meta.url), {
     '../components/UnlockFireworksOverlay': { UnlockFireworksOverlay: Section },
     '../components/SettingsAccountTransferSection': { SettingsAccountTransferSection: Section },
-    '../components/SettingsWebdavSyncSection': { SettingsWebdavSyncSection: Section },
     '../components/SettingsInstanceCleanupSection': { SettingsInstanceCleanupSection: Section },
     '../components/SingleSelectDropdown': { SingleSelectDropdown: Dropdown },
     './SettingsGeneralPanel': { SettingsGeneralPanel: Section },
@@ -106,7 +105,6 @@ test('data settings mount only on first visit and retain their component tree ac
   const h = loadHookModule(new URL('./SettingsPageView.tsx', import.meta.url), {
     '../components/UnlockFireworksOverlay': { UnlockFireworksOverlay: Section },
     '../components/SettingsAccountTransferSection': { SettingsAccountTransferSection: Section },
-    '../components/SettingsWebdavSyncSection': { SettingsWebdavSyncSection: Section },
     '../components/SettingsInstanceCleanupSection': { SettingsInstanceCleanupSection: Section },
     './SettingsGeneralPanel': { SettingsGeneralPanel: Section },
   });

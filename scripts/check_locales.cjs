@@ -263,11 +263,6 @@ function isAllowedEnglishReuse(key, value) {
     'settings.about.sponsor',
     'instances.labels.quota',
     'settings.general.minutes',
-    'settings.webdav.retentionTitle',
-    'settings.webdav.retentionDesc',
-    'settings.webdav.retentionUnit',
-    'settings.webdav.collapseAll',
-    'settings.webdav.expandAll',
   ]);
 
   return allowedKeys.has(key);

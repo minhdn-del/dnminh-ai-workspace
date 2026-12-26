@@ -146,7 +146,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setTokenKeeperEnabled,
     setTrayIconStyle,
     setUiScale,
-    setWebdavAllowedDomains,
     startupMinimized,
     startupPage,
     t,
@@ -158,7 +157,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     showTrayIcon,
     uiScale,
     updateSettingsLoadFailed,
-    webdavAllowedDomains,
   } = props;
 
   const { timeDisplayMode, setTimeDisplayMode } = useUiConfigStore();
@@ -680,7 +678,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   <div className="row-desc">
                     {t(
                       'settings.general.externalNetworkDesc',
-                      '关闭后阻断 WebDAV 同步与 OpenRouter 用量刷新（不影响应用更新等其他网络）'
+                      '关闭后阻断 OpenRouter 用量刷新（不影响应用更新等其他网络）'
                     )}
                   </div>
                 </div>
@@ -693,28 +691,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                     />
                     <span className="slider"></span>
                   </label>
-                </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">
-                    {t('settings.general.webdavAllowedDomains', 'WebDAV 域名白名单')}
-                  </div>
-                  <div className="row-desc">
-                    {t(
-                      'settings.general.webdavAllowedDomainsDesc',
-                      '逗号分隔；留空不限制。非空时同步 URL 主机必须匹配'
-                    )}
-                  </div>
-                </div>
-                <div className="row-control">
-                  <input
-                    className="settings-input"
-                    value={webdavAllowedDomains}
-                    onChange={(e) => setWebdavAllowedDomains(e.target.value)}
-                    placeholder="example.com, dav.example.org"
-                  />
                 </div>
               </div>
             </div>

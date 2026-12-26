@@ -590,7 +590,7 @@
     #[test]
     fn general_config_patch_rejects_non_general_fields() {
         let mut config = UserConfig::default();
-        let updates = serde_json::json!({ "webdav_sync_password": "secret" })
+        let updates = serde_json::json!({ "ws_auth_token": "secret" })
             .as_object()
             .expect("patch should be an object")
             .clone();
@@ -598,7 +598,7 @@
         let error = apply_general_config_updates(&mut config, &updates)
             .expect_err("unsupported field should fail");
 
-        assert!(error.contains("webdav_sync_password"));
+        assert!(error.contains("ws_auth_token"));
     }
 
     #[test]

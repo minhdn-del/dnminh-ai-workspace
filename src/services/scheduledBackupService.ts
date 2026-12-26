@@ -2,7 +2,6 @@ import { invoke } from '@tauri-apps/api/core';
 import { type DataTransferSelection, exportDataTransferBundle } from './dataTransferService';
 import { ALL_PLATFORM_IDS, PlatformId } from '../types/platform';
 import type { CodexAccount } from '../types/codex';
-import { getWebdavSyncSettings, uploadAutoBackupToWebdav } from './webdavSyncService';
 
 export type AutoBackupMode = 'full' | 'accounts' | 'config';
 export type AutoBackupTrigger = 'auto' | 'manual';
@@ -199,7 +198,7 @@ async function cleanupAutoBackupFilesInternal(retentionDays: number): Promise<st
   });
 }
 
-export async function getAutoBackupSettings(): Promise<AutoBackupSettings> {
+async function getAutoBackupSettings(): Promise<AutoBackupSettings> {
   return invoke<AutoBackupSettings>('get_auto_backup_settings');
 }
 
@@ -451,21 +450,10 @@ export async function runAutoBackupCycle(): Promise<ManagedBackupResult | null> 
     return null;
   }
 
-  const result = await createManagedBackup({
+  return createManagedBackup({
     trigger: 'auto',
     selection,
     retentionDays: settings.retention_days,
     markAsLastRun: true,
   });
-
-  try {
-    const webdavSettings = await getWebdavSyncSettings();
-    if (webdavSettings.enabled && webdavSettings.username.trim() && webdavSettings.has_password) {
-      await uploadAutoBackupToWebdav(result.file_name);
-    }
-  } catch (error) {
-    console.warn('[WebDAV] Auto backup upload failed', error);
-  }
-
-  return result;
 }

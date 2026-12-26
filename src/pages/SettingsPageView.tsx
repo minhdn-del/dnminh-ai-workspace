@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { UnlockFireworksOverlay } from '../components/UnlockFireworksOverlay';
 import { SettingsAccountTransferSection } from '../components/SettingsAccountTransferSection';
-import { SettingsWebdavSyncSection } from '../components/SettingsWebdavSyncSection';
 import { SettingsInstanceCleanupSection } from '../components/SettingsInstanceCleanupSection';
 import { AntigravityMenuBarQuotaSelect } from '../components/AntigravityMenuBarQuotaSelect';
 import { CodexProxyDirectHosts } from '../components/codex/CodexProxyDirectHosts';
@@ -110,7 +109,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
           <div hidden={activeTab !== 'data'}>
             <SettingsInstanceCleanupSection />
             <SettingsAccountTransferSection />
-            <SettingsWebdavSyncSection />
           </div>
         )}
 

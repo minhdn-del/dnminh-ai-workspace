@@ -91,20 +91,6 @@ pub fn data_transfer_apply_user_config(
     let mut tray_icon_style_changed = false;
 
     let patch_result = config::patch_user_config(|current| {
-        // 恢复备份配置时，以提交瞬间的值保留 WebDAV 配置和同步历史。
-        next_config.webdav_sync_enabled = current.webdav_sync_enabled;
-        next_config.webdav_sync_url = current.webdav_sync_url.clone();
-        next_config.webdav_sync_username = current.webdav_sync_username.clone();
-        next_config.webdav_sync_password = current.webdav_sync_password.clone();
-        next_config.webdav_sync_remote_dir = current.webdav_sync_remote_dir.clone();
-        next_config.webdav_sync_retention_days = current.webdav_sync_retention_days;
-        next_config.webdav_sync_last_upload_at = current.webdav_sync_last_upload_at.clone();
-        next_config.webdav_sync_last_upload_file_name =
-            current.webdav_sync_last_upload_file_name.clone();
-        next_config.webdav_sync_last_download_at = current.webdav_sync_last_download_at.clone();
-        next_config.webdav_sync_last_download_file_name =
-            current.webdav_sync_last_download_file_name.clone();
-
         needs_restart = current.ws_port != next_config.ws_port
             || current.ws_enabled != next_config.ws_enabled;
         language_changed = current.language != next_config.language;

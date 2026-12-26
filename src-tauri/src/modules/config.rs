@@ -109,12 +109,9 @@ pub struct UserConfig {
     /// 主题色套件：default / nord / tokyo-night / catppuccin / gruvbox / everforest
     #[serde(default = "default_theme_color")]
     pub theme_color: String,
-    /// 是否允许受控外连：当前闸 WebDAV 同步与 OpenRouter 用量刷新（非全局网络 kill switch）
+    /// 是否允许受控外连：当前闸 OpenRouter 用量刷新（非全局网络 kill switch）
     #[serde(default = "default_external_network_enabled")]
     pub external_network_enabled: bool,
-    /// WebDAV 允许域名（逗号分隔，空=不限制）；非空时同步 URL 主机必须匹配
-    #[serde(default = "default_webdav_allowed_domains")]
-    pub webdav_allowed_domains: String,
     /// 是否减少界面动画
     #[serde(default = "default_reduced_motion_enabled")]
     pub reduced_motion_enabled: bool,
@@ -251,36 +248,6 @@ pub struct UserConfig {
     /// Cockpit 生成的本地备份根目录；为空时使用数据目录下的 backups
     #[serde(default)]
     pub backup_directory: String,
-    /// WebDAV 备份同步是否启用
-    #[serde(default = "default_webdav_sync_enabled")]
-    pub webdav_sync_enabled: bool,
-    /// WebDAV 服务地址
-    #[serde(default = "default_webdav_sync_url")]
-    pub webdav_sync_url: String,
-    /// WebDAV 用户名
-    #[serde(default = "default_webdav_sync_username")]
-    pub webdav_sync_username: String,
-    /// WebDAV 密码或应用密码
-    #[serde(default = "default_webdav_sync_password")]
-    pub webdav_sync_password: String,
-    /// WebDAV 远端备份目录
-    #[serde(default = "default_webdav_sync_remote_dir")]
-    pub webdav_sync_remote_dir: String,
-    /// WebDAV 远端备份保留天数
-    #[serde(default = "default_webdav_sync_retention_days")]
-    pub webdav_sync_retention_days: i32,
-    /// 最近一次 WebDAV 上传时间（ISO 8601）
-    #[serde(default)]
-    pub webdav_sync_last_upload_at: Option<String>,
-    /// 最近一次 WebDAV 上传文件名
-    #[serde(default)]
-    pub webdav_sync_last_upload_file_name: Option<String>,
-    /// 最近一次 WebDAV 下载时间（ISO 8601）
-    #[serde(default)]
-    pub webdav_sync_last_download_at: Option<String>,
-    /// 最近一次 WebDAV 下载文件名
-    #[serde(default)]
-    pub webdav_sync_last_download_file_name: Option<String>,
     /// OpenCode 启动路径（为空则使用默认路径）
     #[serde(default = "default_opencode_app_path")]
     pub opencode_app_path: String,
@@ -590,9 +557,6 @@ fn default_theme_color() -> String {
 fn default_external_network_enabled() -> bool {
     true
 }
-fn default_webdav_allowed_domains() -> String {
-    String::new()
-}
 
 /// Normalize theme color pack id.
 pub fn normalize_theme_color(raw: &str) -> String {
@@ -782,27 +746,6 @@ pub fn normalize_auto_backup_selection(
     } else {
         (include_accounts, include_config)
     }
-}
-pub fn default_webdav_sync_enabled() -> bool {
-    true
-}
-pub fn default_webdav_sync_url() -> String {
-    "https://dav.jianguoyun.com/dav/".to_string()
-}
-pub fn default_webdav_sync_username() -> String {
-    String::new()
-}
-pub fn default_webdav_sync_password() -> String {
-    String::new()
-}
-pub fn default_webdav_sync_remote_dir() -> String {
-    "cockpit-tools".to_string()
-}
-pub fn default_webdav_sync_retention_days() -> i32 {
-    15
-}
-pub fn sanitize_webdav_sync_retention_days(raw: i32) -> i32 {
-    raw.clamp(1, 365)
 }
 fn default_opencode_app_path() -> String {
     String::new()
@@ -1005,7 +948,6 @@ impl Default for UserConfig {
             theme: default_theme(),
             theme_color: default_theme_color(),
             external_network_enabled: default_external_network_enabled(),
-            webdav_allowed_domains: default_webdav_allowed_domains(),
             reduced_motion_enabled: default_reduced_motion_enabled(),
             ui_scale: default_ui_scale(),
             auto_refresh_minutes: default_auto_refresh(),
@@ -1053,16 +995,6 @@ impl Default for UserConfig {
             auto_backup_retention_days_migrated: default_auto_backup_retention_days_migrated(),
             auto_backup_last_backup_at: None,
             backup_directory: String::new(),
-            webdav_sync_enabled: default_webdav_sync_enabled(),
-            webdav_sync_url: default_webdav_sync_url(),
-            webdav_sync_username: default_webdav_sync_username(),
-            webdav_sync_password: default_webdav_sync_password(),
-            webdav_sync_remote_dir: default_webdav_sync_remote_dir(),
-            webdav_sync_retention_days: default_webdav_sync_retention_days(),
-            webdav_sync_last_upload_at: None,
-            webdav_sync_last_upload_file_name: None,
-            webdav_sync_last_download_at: None,
-            webdav_sync_last_download_file_name: None,
             opencode_app_path: default_opencode_app_path(),
             antigravity_app_path: default_antigravity_app_path(),
             antigravity_legacy_app_path: String::new(),
@@ -1417,7 +1349,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             );
         }
 
-
         if !obj.contains_key("tray_icon_style") {
             obj.insert(
                 "tray_icon_style".to_string(),
@@ -1549,66 +1480,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
         if !obj.contains_key("auto_backup_last_backup_at") {
             obj.insert(
                 "auto_backup_last_backup_at".to_string(),
-                serde_json::Value::Null,
-            );
-        }
-        if !obj.contains_key("webdav_sync_enabled") {
-            obj.insert(
-                "webdav_sync_enabled".to_string(),
-                json!(default_webdav_sync_enabled()),
-            );
-        }
-        if !obj.contains_key("webdav_sync_url") {
-            obj.insert(
-                "webdav_sync_url".to_string(),
-                json!(default_webdav_sync_url()),
-            );
-        }
-        if !obj.contains_key("webdav_sync_username") {
-            obj.insert(
-                "webdav_sync_username".to_string(),
-                json!(default_webdav_sync_username()),
-            );
-        }
-        if !obj.contains_key("webdav_sync_password") {
-            obj.insert(
-                "webdav_sync_password".to_string(),
-                json!(default_webdav_sync_password()),
-            );
-        }
-        if !obj.contains_key("webdav_sync_remote_dir") {
-            obj.insert(
-                "webdav_sync_remote_dir".to_string(),
-                json!(default_webdav_sync_remote_dir()),
-            );
-        }
-        if !obj.contains_key("webdav_sync_retention_days") {
-            obj.insert(
-                "webdav_sync_retention_days".to_string(),
-                json!(default_webdav_sync_retention_days()),
-            );
-        }
-        if !obj.contains_key("webdav_sync_last_upload_at") {
-            obj.insert(
-                "webdav_sync_last_upload_at".to_string(),
-                serde_json::Value::Null,
-            );
-        }
-        if !obj.contains_key("webdav_sync_last_upload_file_name") {
-            obj.insert(
-                "webdav_sync_last_upload_file_name".to_string(),
-                serde_json::Value::Null,
-            );
-        }
-        if !obj.contains_key("webdav_sync_last_download_at") {
-            obj.insert(
-                "webdav_sync_last_download_at".to_string(),
-                serde_json::Value::Null,
-            );
-        }
-        if !obj.contains_key("webdav_sync_last_download_file_name") {
-            obj.insert(
-                "webdav_sync_last_download_file_name".to_string(),
                 serde_json::Value::Null,
             );
         }
@@ -1871,8 +1742,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
     let startup_minimized_migrated = apply_startup_minimized_default_off_migration(&mut config);
     config.auto_backup_retention_days =
         sanitize_auto_backup_retention_days(config.auto_backup_retention_days);
-    config.webdav_sync_retention_days =
-        sanitize_webdav_sync_retention_days(config.webdav_sync_retention_days);
     config.auto_backup_last_backup_at = config.auto_backup_last_backup_at.and_then(|value| {
         let trimmed = value.trim().to_string();
         if trimmed.is_empty() {
@@ -2613,29 +2482,6 @@ mod tests {
     }
 
     #[test]
-    fn webdav_sync_defaults_are_safe_for_jianguoyun_backup_sync() {
-        let cfg = UserConfig::default();
-        assert!(cfg.webdav_sync_enabled);
-        assert_eq!(cfg.webdav_sync_url, "https://dav.jianguoyun.com/dav/");
-        assert_eq!(cfg.webdav_sync_username, "");
-        assert_eq!(cfg.webdav_sync_password, "");
-        assert_eq!(cfg.webdav_sync_remote_dir, "cockpit-tools");
-        assert_eq!(cfg.webdav_sync_last_upload_at, None);
-        assert_eq!(cfg.webdav_sync_last_upload_file_name, None);
-        assert_eq!(cfg.webdav_sync_last_download_at, None);
-        assert_eq!(cfg.webdav_sync_last_download_file_name, None);
-    }
-
-    #[test]
-    fn webdav_sync_missing_fields_fall_back_to_defaults() {
-        let cfg: UserConfig =
-            serde_json::from_value(serde_json::json!({})).expect("反序列化默认配置应成功");
-        assert!(cfg.webdav_sync_enabled);
-        assert_eq!(cfg.webdav_sync_url, "https://dav.jianguoyun.com/dav/");
-        assert_eq!(cfg.webdav_sync_remote_dir, "cockpit-tools");
-    }
-
-    #[test]
     fn concurrent_patches_merge_without_lost_updates() {
         let dir = make_temp_dir("config_concurrent_patch");
         let path = Arc::new(dir.join("config.json"));
@@ -2767,7 +2613,7 @@ mod tests {
     }
 
     #[test]
-    fn three_way_patch_merges_account_scope_webdav_and_startup_page() {
+    fn three_way_patch_merges_account_scope_backup_and_startup_page() {
         let dir = make_temp_dir("config_three_way_patch");
         let path = Arc::new(dir.join("config.json"));
         let state = Arc::new(make_runtime_state());
@@ -2794,7 +2640,7 @@ mod tests {
                 .expect("patch account scope");
             })
         };
-        let webdav_thread = {
+        let backup_thread = {
             let path = Arc::clone(&path);
             let state = Arc::clone(&state);
             let barrier = Arc::clone(&barrier);
@@ -2806,12 +2652,12 @@ mod tests {
                     |config| persist_test_config(path.as_path(), config),
                     |_| {},
                     |config| {
-                        config.webdav_sync_last_upload_at =
+                        config.auto_backup_last_backup_at =
                             Some("2026-07-12T08:00:00Z".to_string());
                         Ok(())
                     },
                 )
-                .expect("patch webdav timestamp");
+                .expect("patch backup timestamp");
             })
         };
         let startup_page_thread = {
@@ -2838,7 +2684,7 @@ mod tests {
         account_scope_thread
             .join()
             .expect("join account scope patch");
-        webdav_thread.join().expect("join webdav patch");
+        backup_thread.join().expect("join backup patch");
         startup_page_thread
             .join()
             .expect("join startup page patch");
@@ -2855,7 +2701,7 @@ mod tests {
             vec!["account-a".to_string(), "account-b".to_string()]
         );
         assert_eq!(
-            memory.webdav_sync_last_upload_at.as_deref(),
+            memory.auto_backup_last_backup_at.as_deref(),
             Some("2026-07-12T08:00:00Z")
         );
         assert_eq!(memory.startup_page, "codex");
@@ -2868,8 +2714,8 @@ mod tests {
             memory.auto_switch_selected_account_ids
         );
         assert_eq!(
-            disk.webdav_sync_last_upload_at,
-            memory.webdav_sync_last_upload_at
+            disk.auto_backup_last_backup_at,
+            memory.auto_backup_last_backup_at
         );
         assert_eq!(disk.startup_page, memory.startup_page);
         assert_eq!(disk.ws_port, super::DEFAULT_WS_PORT);

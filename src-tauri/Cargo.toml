@@ -100,7 +100,6 @@ tiny_http = "0.12"
 urlencoding = "2.1"
 lazy_static = "1.5"
 trash = "5"
-reqwest_dav = "0.3.3"
 zip = { version = "4.6.1", default-features = false, features = ["deflate"] }
 
 # VS Code based clients keep their secrets in an encrypted store

@@ -69,8 +69,6 @@ pub struct GeneralConfig {
     pub theme_color: String,
     /// 是否允许外连
     pub external_network_enabled: bool,
-    /// WebDAV 允许域名（逗号分隔）
-    pub webdav_allowed_domains: String,
     /// 是否减少界面动画
     pub reduced_motion_enabled: bool,
     /// 界面缩放比例（WebView Zoom）
@@ -326,31 +324,6 @@ pub struct AutoBackupPlatformEntry {
     pub platform: String,
     /// 账号数量
     pub account_count: u64,
-}
-
-/// WebDAV 备份同步设置（前端使用）
-#[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct WebdavSyncSettings {
-    /// 是否启用自动同步
-    pub enabled: bool,
-    /// WebDAV 服务地址
-    pub url: String,
-    /// WebDAV 用户名
-    pub username: String,
-    /// 本地配置中是否已保存密码
-    pub has_password: bool,
-    /// WebDAV 远端备份目录
-    pub remote_dir: String,
-    /// 最近一次上传时间
-    pub last_upload_at: Option<String>,
-    /// 最近一次上传文件名
-    pub last_upload_file_name: Option<String>,
-    /// 最近一次下载时间
-    pub last_download_at: Option<String>,
-    /// 最近一次下载文件名
-    pub last_download_file_name: Option<String>,
-    /// 备份保留天数
-    pub retention_days: i32,
 }
 
 const DEFAULT_UI_SCALE: f64 = 1.0;
@@ -1151,7 +1124,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "theme"
             | "theme_color"
             | "external_network_enabled"
-            | "webdav_allowed_domains"
             | "reduced_motion_enabled"
             | "ui_scale"
             | "auto_refresh_minutes"
@@ -1322,15 +1294,6 @@ fn apply_general_config_updates(
     }
     if updates.contains_key("menu_bar_antigravity_metric") {
         next.menu_bar_antigravity_metric = next.menu_bar_antigravity_metric.trim().to_string();
-    }
-    if updates.contains_key("webdav_allowed_domains") {
-        next.webdav_allowed_domains = next
-            .webdav_allowed_domains
-            .split(',')
-            .map(|s| s.trim().to_ascii_lowercase())
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join(",");
     }
 
     macro_rules! trim_string_field {
