@@ -1,34 +1,6 @@
 /* ============================================
    Settings Page Styles
    ============================================ */
-.settings-container {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  width: 100%;
-  max-width: none;
-  align-items: center;
-}
-
-.settings-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 20px 24px;
-  gap: 20px;
-}
-
-.row-label {
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.row-desc {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
 .status-badge {
   display: flex;
   align-items: center;

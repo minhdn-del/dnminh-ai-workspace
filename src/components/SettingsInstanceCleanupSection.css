@@ -14,10 +14,11 @@
 }
 
 .instance-cleanup-content {
-  padding: 0 20px 16px;
+  padding: 12px 18px 16px;
 }
 
-.instance-cleanup-content:empty {
+/* Nothing scanned yet: only the empty live region. */
+.instance-cleanup-content:has(> [role="status"]:only-child:empty) {
   display: none;
 }
 

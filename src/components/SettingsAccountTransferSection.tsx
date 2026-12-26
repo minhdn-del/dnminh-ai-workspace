@@ -1353,13 +1353,9 @@ export function SettingsAccountTransferSection({
 
   return (
     <>
-      <div className="group-title">
-        {directoryEntryOnly
-          ? t('settings.transfer.backup.directoryTitle')
-          : t('settings.general.accountManagement')}
-      </div>
-      <div className="settings-group">
-        <div className="settings-row settings-row--align-start">
+      {!directoryEntryOnly && <h2 className="group-title">{t('settings.general.accountManagement')}</h2>}
+      <div className={directoryEntryOnly ? undefined : 'settings-group'}>
+        <div className="settings-row">
           <div className="row-label">
             <div className="row-title">
               {directoryEntryOnly

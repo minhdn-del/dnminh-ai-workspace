@@ -60,19 +60,14 @@
 /* Shared components fit the surrounding settings rows without another card. */
 .settings-group > .codex-api-setting {
   margin: 0;
-  padding: 18px 24px;
-  border: 0;
-  border-bottom: 1px solid var(--border-light);
+  padding: 12px 18px;
+  border-width: 1px 0 0;
   border-radius: 0;
-  background: var(--bg-secondary);
+  background: transparent;
 }
 
-.settings-group > .codex-api-setting:last-child {
-  border-bottom: 0;
-}
-
-.settings-group > .codex-api-setting:hover {
-  background: var(--bg-hover);
+.settings-group > .codex-api-setting:first-child {
+  border-top-width: 0;
 }
 
 .codex-local-access-section > .codex-api-setting {
@@ -110,10 +105,4 @@
 .qs-section > .codex-api-setting .codex-api-setting-title {
   font-size: 13px;
   font-weight: 500;
-}
-
-@media (max-width: 600px) {
-  .settings-group > .codex-api-setting {
-    padding: 16px;
-  }
 }

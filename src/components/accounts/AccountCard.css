@@ -1,0 +1,368 @@
+/* Account cards of Codex, Claude and Antigravity. Every class starts with `l-`, so older cards are not touched. */
+
+.l-acct-grid.l-acct-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.l-acct {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  padding: 18px;
+  font: 400 14px/20px var(--l-font);
+  color: var(--l-text);
+  transition: background 0.16s, border-color 0.16s, transform 0.3s var(--l-spring);
+}
+
+.l-acct:hover {
+  border-color: var(--l-faint);
+}
+
+.l-acct[data-current] {
+  background: var(--l-raised);
+  border-color: var(--l-faint);
+}
+
+.l-acct[data-selected] {
+  background: var(--l-tint);
+  border-color: var(--l-on-tint);
+}
+
+/* ---------- Head ---------- */
+
+.l-acct__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.l-acct__head > .l-button {
+  margin: -2px -8px 0 0;
+}
+
+/* The icon turns into a checkbox when the card is pointed at, focused, or while selecting. */
+.l-acct__lead {
+  position: relative;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-top: 2px;
+  cursor: pointer;
+}
+
+.l-acct__lead > .l-row__leading {
+  transition: opacity 0.14s, transform 0.24s var(--l-spring);
+}
+
+.l-acct__lead > .l-row__leading > :is(svg, img) {
+  width: 20px;
+  height: 20px;
+}
+
+.l-acct .l-acct__check {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 0.14s;
+}
+
+.l-acct .l-acct__check::before {
+  content: '';
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border: 1.5px solid var(--l-faint);
+  border-radius: 6px;
+  background: var(--l-solid);
+  transition: background 0.14s, border-color 0.14s;
+}
+
+.l-acct .l-acct__check::after {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 10px;
+  width: 6px;
+  height: 10px;
+  border: solid var(--l-on-accent);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.24s var(--l-spring);
+}
+
+.l-acct .l-acct__check:checked::before {
+  border-color: var(--l-accent);
+  background: var(--l-accent);
+}
+
+.l-acct .l-acct__check:checked::after {
+  transform: rotate(45deg) scale(1);
+}
+
+.l-acct:is(:hover, [data-selecting], [data-selected]) .l-acct__check,
+.l-acct .l-acct__check:focus-visible {
+  opacity: 1;
+}
+
+.l-acct:is(:hover, [data-selecting], [data-selected]) .l-acct__lead > .l-row__leading,
+.l-acct__lead:has(.l-acct__check:focus-visible) > .l-row__leading {
+  opacity: 0;
+  transform: scale(0.8);
+}
+
+.l-acct__who {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.l-acct__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.l-acct__sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  color: var(--l-muted);
+}
+
+.l-acct__badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A group of marks that all turned out empty takes no room. */
+.l-acct__badges:empty {
+  display: none;
+}
+
+.l-acct-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 24px;
+  padding: 2px 9px;
+  border-radius: 8px;
+  background: var(--l-tint);
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--l-muted);
+}
+
+.l-acct-pill > svg {
+  flex: none;
+  width: 13px;
+  height: 13px;
+}
+
+.l-acct-pill[data-tone="warn"] {
+  color: var(--l-warn);
+}
+
+.l-acct-pill[data-tone="danger"] {
+  color: var(--l-danger);
+}
+
+.l-acct-pill[data-tone="good"] {
+  color: var(--l-on-tint);
+}
+
+/* ---------- Quota ---------- */
+
+.l-acct__meters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 16px;
+}
+
+.l-acct__meter {
+  min-width: 0;
+}
+
+.l-acct__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 600 28px/36px var(--l-font-display);
+  font-variant-numeric: tabular-nums;
+}
+
+.l-acct__value > small {
+  font: 400 12.5px/20px var(--l-font);
+  color: var(--l-muted);
+}
+
+.l-acct__value[data-text] {
+  font-size: 18px;
+}
+
+.l-acct__window {
+  margin-top: 6px;
+  font-size: 12.5px;
+  line-height: 18px;
+  color: var(--l-muted);
+}
+
+.l-acct__meters[data-dense] {
+  gap: 12px 16px;
+}
+
+.l-acct__meters[data-dense] .l-acct__value {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.l-acct__meters[data-dense] .l-acct__window {
+  margin-top: 4px;
+}
+
+/* ---------- Foot ---------- */
+
+.l-acct__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 36px;
+  margin-top: auto;
+}
+
+.l-acct__plan {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+  color: var(--l-muted);
+}
+
+.l-acct__low {
+  font-weight: 600;
+  color: var(--l-warn);
+}
+
+.l-acct__using {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--l-tint);
+  font-size: 12.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--l-on-tint);
+}
+
+/* ---------- Table rows ---------- */
+
+.l-acct-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.l-acct-actions .l-button {
+  font-size: 13px;
+}
+
+/* ---------- Details panel ---------- */
+
+.l-acct-details .l-sheet__body {
+  display: grid;
+  align-content: start;
+  gap: 14px;
+}
+
+.l-acct-details .l-row--plain > .l-row__main {
+  flex-basis: 150px;
+}
+
+.l-acct-details .l-row__subtitle {
+  overflow-wrap: anywhere;
+}
+
+/* ---------- What the app reads and writes, behind the info button ---------- */
+
+.l-popover.l-acct-note {
+  display: grid;
+  gap: 10px;
+  max-width: min(420px, calc(100vw - 16px));
+  padding: 16px 18px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--l-muted);
+}
+
+.l-acct-note > p {
+  margin: 0;
+}
+
+.l-acct-note > p:first-child {
+  color: var(--l-text);
+}
+
+/* ---------- Dragging a Codex card, driven by useCodexCardReorder ---------- */
+
+.l-acct[data-codex-sort-id] {
+  cursor: grab;
+}
+
+.l-acct-grid[data-codex-sorting] .l-acct {
+  transition: none;
+}
+
+.l-acct-grid[data-codex-sorting] .l-acct[data-codex-shifting] {
+  translate: var(--codex-card-shift-x, 0px) var(--codex-card-shift-y, 0px);
+  transition: translate 0.26s var(--l-out);
+}
+
+.l-acct-grid .l-acct[data-codex-dragging] {
+  z-index: 20;
+  background: var(--l-solid);
+  box-shadow: var(--l-shadow);
+  translate: var(--codex-card-drag-x, 0px) var(--codex-card-drag-y, 0px);
+  scale: 1.015;
+  transition: scale 0.18s var(--l-out);
+}
+
+.l-acct-grid .l-acct[data-codex-settling] {
+  transition: none;
+}
+
+.l-acct-grid .l-acct[data-codex-settling="source"] {
+  z-index: 20;
+}
+
+.l-acct[data-codex-dragging],
+.l-acct[data-codex-dragging] * {
+  pointer-events: none;
+}
+
+html[data-reduced-motion="true"] .l-acct-grid .l-acct[data-codex-dragging] {
+  scale: 1;
+}

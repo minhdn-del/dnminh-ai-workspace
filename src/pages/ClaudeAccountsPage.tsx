@@ -1,16 +1,13 @@
 import { dateTimeText } from '../utils/locale';
 import { LaunchPathSettingsButton } from '../components/LaunchPathSettingsButton';
-import { useDurableUiBooleanSetting, useDurableUiSetting } from '../hooks/useDurableUiSetting';
+import { useDurableUiSetting } from '../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../utils/durableUiSettings';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Check,
   CheckCircle,
-  ChevronDown,
-  CalendarDays,
   CircleAlert,
-  Clock3,
   Copy,
   Database,
   Download,
@@ -23,8 +20,7 @@ import {
   Globe,
   KeyRound,
   Layers,
-  LayoutGrid,
-  List,
+  Info,
   Monitor,
   Pencil,
   Play,
@@ -50,7 +46,9 @@ import { ExportJsonModal } from '../components/ExportJsonModal';
 import { UnifiedUsagePanel } from '../components/usage/UnifiedUsagePanel';
 import { AccountSelectionToolbar } from '../components/AccountSelectionToolbar';
 import { HeadingActions } from '../components/layout/HeadingActions';
-import { Button } from '../ui';
+import { AccountCard, AccountFacts, AccountMeters, AccountRowActions, type AccountMainAction } from '../components/accounts/AccountCard';
+import { refillClock, type AccountMeter } from '../components/accounts/accountMeters';
+import { Button, Popover, Segmented, type MenuActions } from '../ui';
 import { QuickSettingsPopover } from '../components/QuickSettingsPopover';
 import { SingleSelectDropdown } from '../components/SingleSelectDropdown';
 import { TagEditModal } from '../components/TagEditModal';
@@ -99,8 +97,8 @@ import {
   normalizeClaudeAuthMode,
 } from '../types/claude';
 import {
+  isClaudeQuotaDisplayRemainingEnabled,
   resolveClaudeDisplayPercentage,
-  resolveClaudeQuotaClassForDisplayValue,
 } from '../utils/claudeQuotaDisplayPreference';
 import {
   CLAUDE_API_PROVIDER_CUSTOM_ID,
@@ -131,7 +129,6 @@ import {
 import { ClaudeInstancesContent } from './ClaudeInstancesPage';
 import type { InstanceProfile } from '../types/instance';
 
-const CLAUDE_FLOW_NOTICE_COLLAPSED_KEY = 'agtools.claude.flow_notice_collapsed';
 const CLAUDE_ACCOUNTS_VIEW_MODE_KEY = 'agtools.claude.accounts_view_mode';
 const CLAUDE_API_KEY_USAGE_CACHE_KEY = 'agtools.claude.apiKeyUsage.cache.v1';
 const CLAUDE_API_KEY_USAGE_REFRESH_THROTTLE_MS = 10 * 1000;
@@ -686,8 +683,8 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
   const [searchQuery, setSearchQuery] = useState('');
   const [privacyModeEnabled, setPrivacyModeEnabled] = useState(isPrivacyModeEnabledByDefault);
   const [message, setMessage] = useState<{ text: string; tone?: 'error' | 'success' } | null>(null);
-  const [isFlowNoticeCollapsed, setIsFlowNoticeCollapsed] =
-    useDurableUiBooleanSetting(CLAUDE_FLOW_NOTICE_COLLAPSED_KEY);
+  const [showFlowNotice, setShowFlowNotice] = useState(false);
+  const flowNoticeRef = useRef<HTMLButtonElement>(null);
   const [showAddModal, setShowAddModal] = useState(false);
   const [addTab, setAddTab] = useState<AddTab>('desktop');
   const [jsonInput, setJsonInput] = useState('');
@@ -2309,126 +2306,98 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     });
   };
 
-  const renderAccountNoteButton = (account: ClaudeAccount, className = 'codex-account-note-chip') => {
-    const hasNote = Boolean(account.account_note?.trim());
-    return (
-      <button
-        type="button"
-        className={`${className} ${hasNote ? 'has-note' : 'empty-note'}`}
-        onClick={() => openAccountNoteModal(account)}
-        title={hasNote ? account.account_note || '' : t('claude.accountNote.emptyTitle', 'Thêm ghi chú tài khoản')}
-        aria-label={t('claude.accountNote.title', 'Ghi chú tài khoản')}
-      >
-        <FileText size={className.includes('card-action') || className.includes('action-btn') ? 14 : 12} />
-        {!className.includes('card-action') && !className.includes('action-btn') && (
-          <span>
-            {hasNote
-              ? t('claude.accountNote.short', 'Ghi chú')
-              : t('claude.accountNote.addShort', 'Ghi chú')}
-          </span>
-        )}
-      </button>
-    );
+  const accountMainAction = (account: ClaudeAccount): AccountMainAction | null => {
+    const isApiKey = normalizeClaudeAuthMode(account.auth_mode) === 'api_key';
+    const isDesktopRuntime = isClaudeDesktopRuntimeAccount(account);
+    if (activeSubPlatform === 'cli') {
+      return {
+        label: t('accounts.card.openCli', 'Mở dòng lệnh'),
+        title: isDesktopRuntime
+          ? t('claude.desktopOAuth.cliUnsupported')
+          : t('common.cliQuickLaunch', 'Mở CLI'),
+        disabled: Boolean(cliLaunchingAccountId) || isDesktopRuntime,
+        busy: cliLaunchingAccountId === account.id,
+        onSelect: () => void handleLaunchClaudeCli(account),
+      };
+    }
+    if (currentAccountId === account.id) return null;
+    return {
+      label: t('accounts.card.use', 'Dùng tài khoản này'),
+      title: isApiKey
+        ? t('claude.apiKey.switchDisabled', 'Tài khoản API Key không chuyển sang Claude')
+        : isClaudeDesktopGatewayAccount(account)
+          ? t('claude.desktopGateway.switchHint')
+          : isDesktopRuntime
+            ? t('claude.desktopOAuth.switchHint', 'Chuyển sang Claude chính thức')
+            : t('claude.oauth.switchHint'),
+      disabled: Boolean(switching) || isApiKey,
+      busy: switching === account.id,
+      onSelect: () => void handleSwitch(account),
+    };
   };
 
-  const renderAccountActions = (account: ClaudeAccount, variant: 'card' | 'table' = 'table') => {
+  const isAccountRefreshing = (account: ClaudeAccount) =>
+    refreshing === account.id
+    || ((normalizeClaudeAuthMode(account.auth_mode) === 'api_key' || isClaudeDesktopGatewayAccount(account))
+      && getClaudeApiKeyUsageState(apiKeyUsageMap, account)?.loading === true);
+
+  const accountMenu = (account: ClaudeAccount): MenuActions => {
     const isCurrent = currentAccountId === account.id;
-    const authMode = normalizeClaudeAuthMode(account.auth_mode);
-    const isApiKey = authMode === 'api_key';
-    const isDesktopGateway = isClaudeDesktopGatewayAccount(account);
-    const isProviderAccount = isApiKey || isDesktopGateway;
-    const isDesktopRuntime = isClaudeDesktopRuntimeAccount(account);
-    const isClaudeCodeOAuth = !isApiKey && !isDesktopRuntime;
-    const canExportJson = isClaudeJsonExportableAccount(account);
-    const isCliSubPlatform = activeSubPlatform === 'cli';
-    const isApiKeyUsageLoading =
-      isProviderAccount && getClaudeApiKeyUsageState(apiKeyUsageMap, account)?.loading === true;
-    const buttonClass = variant === 'card' ? 'card-action-btn' : 'action-btn';
-    return (
-      <div className={variant === 'card' ? 'card-actions' : 'action-buttons'}>
-        <button
-          className={buttonClass}
-          onClick={() => setTagAccountId(account.id)}
-          title={t('accounts.editTags', 'Chỉnh sửa thẻ')}
-        >
-          <Tag size={14} />
-        </button>
-        {renderAccountNoteButton(
-          account,
-          `${buttonClass} ${account.account_note?.trim() ? 'active' : ''}`,
-        )}
-        {isDesktopGateway && (
-          <button
-            className={buttonClass}
-            onClick={() => loadDesktopGatewayEditor(account)}
-            title={t('common.edit', 'Chỉnh sửa')}
-          >
-            <Pencil size={14} />
-          </button>
-        )}
-        <button
-          className={`${buttonClass} ${!isCurrent ? 'success' : ''}`}
-          onClick={() => void (isCliSubPlatform ? handleLaunchClaudeCli(account) : handleSwitch(account))}
-          disabled={
-            isCliSubPlatform
-              ? Boolean(cliLaunchingAccountId) || isDesktopRuntime
-              : Boolean(switching) || isApiKey
-          }
-          title={
-            isCliSubPlatform
-              ? isDesktopRuntime
-                  ? t('claude.desktopOAuth.cliUnsupported')
-                  : t('common.cliQuickLaunch', 'Mở CLI')
-              : isApiKey
-                ? t('claude.apiKey.switchDisabled', 'Tài khoản API Key không chuyển sang Claude')
-                : isDesktopGateway
-                  ? t('claude.desktopGateway.switchHint')
-                  : isClaudeCodeOAuth
-                    ? t('claude.oauth.switchHint')
-                    : isDesktopRuntime
-                      ? t('claude.desktopOAuth.switchHint', 'Chuyển sang Claude chính thức')
-                      : t('common.shared.switchAccount', 'Chuyển tài khoản')
-          }
-        >
-          {(isCliSubPlatform ? cliLaunchingAccountId : switching) === account.id
-            ? <RefreshCw size={14} className="loading-spinner" />
-            : <Play size={14} />}
-        </button>
-        <button
-          className={buttonClass}
-          onClick={() => void handleRefresh(account.id)}
-          disabled={refreshing === account.id || isApiKeyUsageLoading}
-          title={t('common.refresh', 'Làm mới')}
-        >
-          <RotateCw
-            size={14}
-            className={refreshing === account.id || isApiKeyUsageLoading ? 'loading-spinner' : ''}
-          />
-        </button>
-        {canExportJson && (
-          <button
-            className={buttonClass}
-            onClick={() => void handleExport([account.id])}
-            title={t('common.shared.export.title', 'Xuất')}
-          >
-            <Upload size={14} />
-          </button>
-        )}
-        <button
-          className={`${buttonClass} danger`}
-          onClick={() =>
-            setDeleteConfirm({
-              accountIds: [account.id],
-              email: getClaudeAccountDisplayEmail(account),
-            })
-          }
-          disabled={isCurrent}
-          title={isCurrent ? t('claude.deleteCurrentDisabled', 'Không thể xóa tài khoản hiện tại') : t('common.delete', 'Xóa')}
-        >
-          <Trash2 size={14} />
-        </button>
-      </div>
-    );
+    return [
+      {
+        key: 'refresh',
+        label: t('common.refresh', 'Làm mới'),
+        icon: <RotateCw size={16} />,
+        disabled: isAccountRefreshing(account),
+        onSelect: () => void handleRefresh(account.id),
+      },
+      activeSubPlatform === 'desktop' && isCurrent && {
+        key: 'again',
+        label: t('accounts.card.useAgain', 'Mở lại với tài khoản này'),
+        icon: <Play size={16} />,
+        disabled: Boolean(switching) || normalizeClaudeAuthMode(account.auth_mode) === 'api_key',
+        onSelect: () => void handleSwitch(account),
+      },
+      isClaudeDesktopGatewayAccount(account) && {
+        key: 'edit',
+        label: t('common.edit', 'Chỉnh sửa'),
+        icon: <Pencil size={16} />,
+        onSelect: () => loadDesktopGatewayEditor(account),
+      },
+      {
+        key: 'tags',
+        label: t('accounts.editTags', 'Chỉnh sửa thẻ'),
+        icon: <Tag size={16} />,
+        onSelect: () => setTagAccountId(account.id),
+      },
+      {
+        key: 'note',
+        label: account.account_note?.trim()
+          ? t('claude.accountNote.title', 'Ghi chú tài khoản')
+          : t('claude.accountNote.emptyTitle', 'Thêm ghi chú tài khoản'),
+        icon: <FileText size={16} />,
+        onSelect: () => openAccountNoteModal(account),
+      },
+      isClaudeJsonExportableAccount(account) && {
+        key: 'export',
+        label: t('common.shared.export.title', 'Xuất'),
+        icon: <Upload size={16} />,
+        onSelect: () => void handleExport([account.id]),
+      },
+      {
+        key: 'delete',
+        label: t('common.delete', 'Xóa'),
+        hint: isCurrent ? t('claude.deleteCurrentDisabled', 'Không thể xóa tài khoản hiện tại') : undefined,
+        icon: <Trash2 size={16} />,
+        danger: true,
+        divided: true,
+        disabled: isCurrent,
+        onSelect: () => setDeleteConfirm({
+          accountIds: [account.id],
+          email: getClaudeAccountDisplayEmail(account),
+        }),
+      },
+    ];
   };
 
   const renderPlanControl = (account: ClaudeAccount) => {
@@ -2459,29 +2428,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     }
   };
 
-  const renderApiKeyLine = (account: ClaudeAccount) => {
-    const apiKey = account.api_key?.trim() || '';
-    const masked = maskClaudeApiKey(apiKey);
-    return (
-      <div className="account-sub-line claude-api-key-line">
-        <span className="codex-login-subline" title={apiKey ? masked : '-'}>
-          {t('claude.apiKey.keyLabel', 'API Key')}: {masked}
-        </span>
-        {apiKey && (
-          <button
-            type="button"
-            className="claude-api-key-copy"
-            onClick={() => void handleCopyApiKey(account)}
-            title={t('common.copy', 'Sao chép')}
-            aria-label={t('common.copy', 'Sao chép')}
-          >
-            <Copy size={14} />
-          </button>
-        )}
-      </div>
-    );
-  };
-
   const renderApiKeyStatsPanel = (account: ClaudeAccount) => {
     const usageState = getClaudeApiKeyUsageState(apiKeyUsageMap, account);
     return (
@@ -2495,101 +2441,148 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     );
   };
 
-  const renderQuotaSummary = (account: ClaudeAccount, variant: 'card' | 'table') => {
-    const items = buildClaudeQuotaSummaryItems(account, t);
+  const quotaMeters = (account: ClaudeAccount): AccountMeter[] =>
+    buildClaudeQuotaSummaryItems(account, t).map((item) => {
+      const resetText = formatClaudeResetTime(item.resetTime);
+      return {
+        key: item.key,
+        label: item.label,
+        percent: clampQuotaPercentage(item.percentage),
+        counts: isClaudeQuotaDisplayRemainingEnabled() ? 'left' : 'used',
+        refill: refillClock(item.resetTime) || undefined,
+        title: resetText
+          ? t('claude.quota.resetAt', '{{label}} đặt lại: {{time}}', { label: item.label, time: resetText })
+          : undefined,
+      };
+    });
+
+  const renderQuotaNotes = (account: ClaudeAccount, variant: 'card' | 'table', hasQuota: boolean) => {
     const errorMessage = account.quota_error?.message?.trim();
     const isDesktopAccount = isClaudeDesktopOAuthAccount(account);
-    const isApiKey = normalizeClaudeAuthMode(account.auth_mode) === 'api_key';
     const canOpenVerificationWindow = isDesktopAccount && isClaudeCloudflareError(errorMessage);
-
-    if (isApiKey && !isDesktopAccount && items.length === 0 && !errorMessage) {
-      return variant === 'table' ? (
-        <span style={{ color: 'var(--text-muted)', fontSize: 13 }}>{t('claude.quota.unsupported', 'Không làm mới')}</span>
-      ) : null;
+    if (!errorMessage) {
+      return hasQuota ? null : (
+        <div className="l-acct__window">{t('claude.quota.empty', 'Chưa có hạn mức')}</div>
+      );
     }
-
-    const content = (
-      <>
-        {items.map((item) => {
-          const percentage = clampQuotaPercentage(item.percentage);
-          const quotaClass = resolveClaudeQuotaClassForDisplayValue(percentage);
-          const resetText = formatClaudeResetTime(item.resetTime);
-          const resetDisplay = resetText || '-';
-          const Icon = item.key === 'five-hour' ? Clock3 : CalendarDays;
-          const title = resetText
-            ? t('claude.quota.resetAt', '{{label}} đặt lại: {{time}}', {
-                label: item.label,
-                time: resetText,
-              })
-            : item.label;
-
-          if (variant === 'card') {
-            return (
-              <div className="quota-item" key={`${account.id}-${item.key}`} title={title}>
-                <div className="quota-header">
-                  <Icon size={14} />
-                  <span className="quota-label">{item.label}</span>
-                  <span className={`quota-pct ${quotaClass}`}>{percentage}%</span>
-                </div>
-                <div className="quota-bar-track">
-                  <div className={`quota-bar ${quotaClass}`} style={{ width: `${percentage}%` }} />
-                </div>
-                <span className="quota-reset">{resetDisplay}</span>
-              </div>
-            );
-          }
-
-          return (
-            <div className="quota-item" key={`${account.id}-${item.key}`} title={title}>
-              <div className="quota-header">
-                <span className="quota-name">{item.label}</span>
-                <span className={`quota-value ${quotaClass}`}>{percentage}%</span>
-              </div>
-              <div className="quota-progress-track">
-                <div className={`quota-progress-bar ${quotaClass}`} style={{ width: `${percentage}%` }} />
-              </div>
-              <div className="quota-footer">
-                <span className="quota-reset">{resetDisplay}</span>
-              </div>
-            </div>
-          );
-        })}
-        {items.length === 0 && (
-          <div className={variant === 'card' ? 'quota-empty' : ''} style={variant === 'table' ? { color: 'var(--text-muted)', fontSize: 13 } : undefined}>
-            {t('claude.quota.empty', 'Chưa có hạn mức')}
-          </div>
+    return (
+      <div className={`quota-error-inline ${variant === 'table' ? 'table' : ''}`} title={errorMessage}>
+        <CircleAlert size={variant === 'table' ? 12 : 14} />
+        <span>{errorMessage}</span>
+        {canOpenVerificationWindow && (
+          <button
+            type="button"
+            className="btn btn-secondary quota-error-action"
+            disabled={verifyingAccountId === account.id}
+            onClick={(event) => {
+              event.stopPropagation();
+              void handleOpenVerificationWindow(account.id);
+            }}
+          >
+            <ExternalLink size={12} />
+            <span>
+              {verifyingAccountId === account.id
+                ? t('claude.quota.openingVerification', 'Đang mở...')
+                : t('claude.quota.openVerification', 'Mở xác minh')}
+            </span>
+          </button>
         )}
-        {errorMessage && (
-          <div className={`quota-error-inline ${variant === 'table' ? 'table' : ''}`} title={errorMessage}>
-            <CircleAlert size={variant === 'table' ? 12 : 14} />
-            <span>{errorMessage}</span>
-            {canOpenVerificationWindow && (
-              <button
-                type="button"
-                className="btn btn-secondary quota-error-action"
-                disabled={verifyingAccountId === account.id}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  void handleOpenVerificationWindow(account.id);
-                }}
-              >
-                <ExternalLink size={12} />
-                <span>
-                  {verifyingAccountId === account.id
-                    ? t('claude.quota.openingVerification', 'Đang mở...')
-                    : t('claude.quota.openVerification', 'Mở xác minh')}
-                </span>
-              </button>
-            )}
-          </div>
-        )}
-      </>
+      </div>
     );
+  };
 
-    return variant === 'card' ? (
-      <div className="codex-quota-section">{content}</div>
-    ) : (
-      <div className="quota-grid">{content}</div>
+  /** Name, provider and tags of an account, the same on a card and in a row. */
+  const describeAccount = (account: ClaudeAccount) => {
+    const isGateway = isClaudeDesktopGatewayAccount(account);
+    const isProvider = isGateway || normalizeClaudeAuthMode(account.auth_mode) === 'api_key';
+    const provider = getClaudeApiProviderLabel(account);
+    const displayEmail = getClaudeAccountDisplayEmail(account);
+    const title = isGateway
+      ? getDesktopGatewayProviderTitle(account)
+      : isProvider
+        ? provider || displayEmail || t('claude.apiKey.keyLabel', 'API Key')
+        : displayEmail;
+    return {
+      isProvider,
+      provider,
+      name: maskAccountText(title),
+      tags: (account.tags || []).map((tag) => tag.trim()).filter(Boolean),
+      signedInWith: t('claude.account.signedInWith', 'Đăng nhập bằng {{provider}}', { provider: getClaudeAuthModeLabel(account) }),
+    };
+  };
+
+  const renderAccountDetails = (account: ClaudeAccount, close: () => void) => {
+    const { isProvider, provider, tags, signedInWith } = describeAccount(account);
+    const apiKey = account.api_key?.trim();
+    const openAnd = (open: () => void) => () => {
+      close();
+      open();
+    };
+    return (
+      <AccountFacts
+        facts={[
+          { key: 'sign-in', label: t('accounts.card.signedIn', 'Đăng nhập'), value: signedInWith },
+          !isProvider && Boolean(account.organization_name) && {
+            key: 'nickname',
+            label: t('claude.account.nickname', 'Biệt danh'),
+            value: account.organization_name,
+          },
+          Boolean(account.account_uuid) && {
+            key: 'user-id',
+            label: t('claude.account.userId', 'ID người dùng'),
+            value: maskAccountText(account.account_uuid),
+          },
+          isProvider && {
+            key: 'provider',
+            label: t('claude.apiKey.providerLabel', 'Nhà cung cấp'),
+            value: provider || '-',
+          },
+          isProvider && {
+            key: 'base-url',
+            label: t('claude.apiKey.baseUrlLabel', 'URL gốc'),
+            value: account.api_base_url?.trim() || t('claude.apiKey.officialEndpoint', 'Mặc định chính thức'),
+          },
+          isProvider && {
+            key: 'api-key',
+            label: t('claude.apiKey.keyLabel', 'API Key'),
+            value: maskClaudeApiKey(apiKey),
+            control: apiKey && (
+              <Button
+                variant="quiet"
+                iconOnly
+                title={t('common.copy', 'Sao chép')}
+                aria-label={t('common.copy', 'Sao chép')}
+                onClick={() => void handleCopyApiKey(account)}
+              >
+                <Copy size={16} />
+              </Button>
+            ),
+          },
+          {
+            key: 'tags',
+            label: t('accounts.card.tags', 'Nhãn'),
+            value: tags.join(', ') || t('common.none', 'Không có'),
+            control: (
+              <Button onClick={openAnd(() => setTagAccountId(account.id))}>{t('common.edit', 'Chỉnh sửa')}</Button>
+            ),
+          },
+          {
+            key: 'note',
+            label: t('accounts.card.note', 'Ghi chú'),
+            value: account.account_note?.trim() || t('common.none', 'Không có'),
+            control: (
+              <Button onClick={openAnd(() => openAccountNoteModal(account))}>{t('common.edit', 'Chỉnh sửa')}</Button>
+            ),
+          },
+          {
+            key: 'time',
+            label: t('accounts.card.lastTime', 'Lần gần nhất'),
+            control: (
+              <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} createdAt={account.created_at} formatDate={formatDate} />
+            ),
+          },
+        ]}
+      />
     );
   };
 
@@ -2634,50 +2627,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
         <ClaudeInstancesContent accountsForSelect={accountsForInstances} />
       ) : (
         <>
-          <div className={`claude-flow-notice ${isFlowNoticeCollapsed ? 'collapsed' : ''}`} role="note">
-            <button
-              type="button"
-              className="claude-flow-notice-toggle"
-              onClick={() => setIsFlowNoticeCollapsed((prev) => !prev)}
-            >
-              <div className="claude-flow-notice-title">
-                <CircleAlert size={16} />
-                <span>{t('claude.flowNotice.title', 'Tài khoản Claude')}</span>
-              </div>
-              <ChevronDown size={16} className={`claude-flow-notice-arrow ${isFlowNoticeCollapsed ? 'collapsed' : ''}`} />
-            </button>
-            {!isFlowNoticeCollapsed && (
-              <div className="claude-flow-notice-body">
-                <div className="claude-flow-notice-desc">
-                  {t(
-                    isDesktopSubPlatform ? 'claude.flowNotice.desktopDesc' : 'claude.flowNotice.cliDesc',
-                    isDesktopSubPlatform
-                      ? 'Công cụ này quản lý trạng thái đăng nhập Claude. Trạng thái được lưu cục bộ trước và chỉ ghi vào Claude chính thức khi chuyển tài khoản.'
-                      : 'Công cụ này quản lý Claude Code OAuth và API Key của nhiều nhà cung cấp. Chuyển OAuth sẽ ghi vào cấu hình Claude Code cục bộ; API Key sẽ ghi các giá trị env của nhà cung cấp vào Claude Code settings.json.',
-                  )}
-                </div>
-                <ul className="claude-flow-notice-list">
-                  <li>
-                    {t(
-                    isDesktopSubPlatform ? 'claude.flowNotice.desktopPermission' : 'claude.flowNotice.cliPermission',
-                    isDesktopSubPlatform
-                      ? 'Phạm vi quyền: đọc/ghi thư mục dữ liệu ứng dụng Claude chính thức. Snapshot Claude được lưu trong dữ liệu tài khoản cục bộ của công cụ này.'
-                        : 'Phạm vi quyền: đọc/ghi thư mục cấu hình Claude Code trên máy; đăng nhập Claude Code được lưu trong tệp .credentials.json của thư mục đó. Tài khoản API Key được lưu cục bộ trong công cụ này và được ghi dạng env văn bản rõ vào settings.json khi chuyển hoặc chạy CLI.',
-                    )}
-                  </li>
-                  <li>
-                    {t(
-                    isDesktopSubPlatform ? 'claude.flowNotice.desktopNetwork' : 'claude.flowNotice.cliNetwork',
-                    isDesktopSubPlatform
-                      ? 'Phạm vi mạng: cửa sổ đăng nhập Claude mở claude.ai; làm mới tài khoản có thể gọi endpoint Claude Web.'
-                        : 'Phạm vi mạng: OAuth truy cập trang ủy quyền Claude chính thức và endpoint token/profile/usage; nhập API Key không dùng mạng, sau khi mở Claude CLI sẽ truy cập nhà cung cấp đã chọn.',
-                    )}
-                  </li>
-                </ul>
-              </div>
-            )}
-          </div>
-
           {message && (
             <div className={`message-bar ${message.tone === 'error' ? 'error' : 'success'}`}>
               {message.text}
@@ -2701,22 +2650,16 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                   onChange={(event) => setSearchQuery(event.target.value)}
                 />
               </div>
-              <div className="view-switcher">
-                <button
-                  className={`view-btn ${viewMode === 'list' ? 'active' : ''}`}
-                  onClick={() => setViewMode('list')}
-                  title={t('accounts.view.list', 'Chế độ danh sách')}
-                >
-                  <List size={16} />
-                </button>
-                <button
-                  className={`view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-                  onClick={() => setViewMode('grid')}
-                  title={t('accounts.view.grid', 'Chế độ lưới')}
-                >
-                  <LayoutGrid size={16} />
-                </button>
-              </div>
+              <Segmented
+                compact
+                label={t('accounts.card.views', 'Cách xem')}
+                value={viewMode}
+                onValueChange={setViewMode}
+                options={[
+                  { value: 'grid', label: t('accounts.card.viewCard', 'Thẻ') },
+                  { value: 'list', label: t('accounts.card.viewRow', 'Hàng') },
+                ]}
+              />
             </div>
             <div className="toolbar-right">
               <HeadingActions>
@@ -2753,6 +2696,51 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
               )}
               {isDesktopSubPlatform && <QuickSettingsPopover type="claude" />}
               {!isDesktopSubPlatform && <LaunchPathSettingsButton app="claude_cli" iconOnly />}
+              <Button
+                ref={flowNoticeRef}
+                variant="quiet"
+                iconOnly
+                title={t('claude.flowNotice.title', 'Tài khoản Claude')}
+                aria-label={t('claude.flowNotice.title', 'Tài khoản Claude')}
+                aria-haspopup="dialog"
+                aria-expanded={showFlowNotice}
+                onClick={() => setShowFlowNotice((shown) => !shown)}
+              >
+                <Info size={16} />
+              </Button>
+              <Popover
+                open={showFlowNotice}
+                onClose={() => setShowFlowNotice(false)}
+                anchorRef={flowNoticeRef}
+                label={t('claude.flowNotice.title', 'Tài khoản Claude')}
+                placement="bottom-end"
+                className="l-acct-note"
+              >
+                <p>
+                  {t(
+                    isDesktopSubPlatform ? 'claude.flowNotice.desktopDesc' : 'claude.flowNotice.cliDesc',
+                    isDesktopSubPlatform
+                      ? 'Công cụ này quản lý trạng thái đăng nhập Claude. Trạng thái được lưu cục bộ trước và chỉ ghi vào Claude chính thức khi chuyển tài khoản.'
+                      : 'Công cụ này quản lý Claude Code OAuth và API Key của nhiều nhà cung cấp. Chuyển OAuth sẽ ghi vào cấu hình Claude Code cục bộ; API Key sẽ ghi các giá trị env của nhà cung cấp vào Claude Code settings.json.',
+                  )}
+                </p>
+                <p>
+                  {t(
+                    isDesktopSubPlatform ? 'claude.flowNotice.desktopPermission' : 'claude.flowNotice.cliPermission',
+                    isDesktopSubPlatform
+                      ? 'Phạm vi quyền: đọc/ghi thư mục dữ liệu ứng dụng Claude chính thức. Snapshot Claude được lưu trong dữ liệu tài khoản cục bộ của công cụ này.'
+                      : 'Phạm vi quyền: đọc/ghi thư mục cấu hình Claude Code trên máy; đăng nhập Claude Code được lưu trong tệp .credentials.json của thư mục đó. Tài khoản API Key được lưu cục bộ trong công cụ này và được ghi dạng env văn bản rõ vào settings.json khi chuyển hoặc chạy CLI.',
+                  )}
+                </p>
+                <p>
+                  {t(
+                    isDesktopSubPlatform ? 'claude.flowNotice.desktopNetwork' : 'claude.flowNotice.cliNetwork',
+                    isDesktopSubPlatform
+                      ? 'Phạm vi mạng: cửa sổ đăng nhập Claude mở claude.ai; làm mới tài khoản có thể gọi endpoint Claude Web.'
+                      : 'Phạm vi mạng: OAuth truy cập trang ủy quyền Claude chính thức và endpoint token/profile/usage; nhập API Key không dùng mạng, sau khi mở Claude CLI sẽ truy cập nhà cung cấp đã chọn.',
+                  )}
+                </p>
+              </Popover>
             </div>
           </div>
 
@@ -2819,111 +2807,34 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
           ) : (
             <>
               {viewMode === 'grid' ? (
-                <div className="codex-accounts-grid">
+                <div className="codex-accounts-grid l-acct-grid">
                   {filteredAccounts.map((account) => {
-                    const displayEmail = getClaudeAccountDisplayEmail(account);
-                    const apiProviderLabel = getClaudeApiProviderLabel(account);
-                    const authMode = normalizeClaudeAuthMode(account.auth_mode);
-                    const isApiKey = authMode === 'api_key';
-                    const isDesktopGateway = isClaudeDesktopGatewayAccount(account);
-                    const isProviderAccount = isApiKey || isDesktopGateway;
-                    const isCurrent = currentAccountId === account.id;
-                    const isSelected = selectedIds.has(account.id);
-                    const tags = (account.tags || []).map((tag) => tag.trim()).filter(Boolean);
-                    const visibleTags = tags.slice(0, 2);
-                    const moreTagCount = Math.max(0, tags.length - visibleTags.length);
-                    const gatewayProviderTitle = isDesktopGateway ? getDesktopGatewayProviderTitle(account) : '';
-                    const cardTitle = isDesktopGateway
-                      ? gatewayProviderTitle
-                      : isProviderAccount
-                      ? apiProviderLabel || displayEmail || t('claude.apiKey.keyLabel', 'API Key')
-                      : displayEmail;
-                    const apiBaseUrlText = account.api_base_url?.trim()
-                      || t('claude.apiKey.officialEndpoint', 'Mặc định chính thức');
-                    const apiProviderLine = `${t('claude.apiKey.providerLabel', 'Nhà cung cấp')}: ${apiProviderLabel || '-'}`;
-                    const apiBaseUrlLine = `${t('claude.apiKey.baseUrlLabel', 'URL gốc')}: ${apiBaseUrlText}`;
+                    const { isProvider, provider, name, tags, signedInWith } = describeAccount(account);
+                    const meters = isProvider ? [] : quotaMeters(account);
                     return (
-                      <div
+                      <AccountCard
                         key={account.id}
-                        className={`codex-account-card claude-account-card ${isProviderAccount ? 'claude-api-key-card' : ''} ${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''}`}
+                        name={name}
+                        icon={<ClaudeIcon size={20} />}
+                        subtitle={isProvider
+                          ? `${t('claude.apiKey.providerLabel', 'Nhà cung cấp')}: ${provider || '-'}`
+                          : account.organization_name || signedInWith}
+                        current={currentAccountId === account.id}
+                        selected={selectedIds.has(account.id)}
+                        selecting={selectedIds.size > 0}
+                        onToggleSelected={() => toggleAccountSelection(account.id)}
+                        meters={meters}
+                        plan={isProvider ? undefined : getClaudePlanBadgeLabel(account, t)}
+                        tags={tags}
+                        action={accountMainAction(account)}
+                        menu={accountMenu(account)}
+                        busy={isAccountRefreshing(account)}
+                        details={(close) => renderAccountDetails(account, close)}
                       >
-                        <div className="card-top">
-                          <div className="card-select">
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => toggleAccountSelection(account.id)}
-                            />
-                          </div>
-                          <span className="account-email" title={cardTitle}>
-                            {maskAccountText(cardTitle)}
-                          </span>
-                          {isCurrent && <span className="current-tag">{t('accounts.status.current', 'Hiện tại')}</span>}
-                          {!isProviderAccount && renderPlanControl(account)}
-                        </div>
-                        {isProviderAccount ? (
-                          <>
-                            {renderApiKeyLine(account)}
-                            <div className="account-sub-line codex-provider-inline-line">
-                              <span
-                                className="codex-login-subline codex-provider-inline-text"
-                                title={apiProviderLine}
-                              >
-                                {apiProviderLine}
-                              </span>
-                            </div>
-                            <div className="account-sub-line">
-                              <span className="codex-login-subline" title={apiBaseUrlLine}>
-                                {apiBaseUrlLine}
-                              </span>
-                            </div>
-                            {account.account_note?.trim() && (
-                              <div className="account-sub-line">
-                                {renderAccountNoteButton(account)}
-                              </div>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            <div className="account-sub-line">
-                              {account.organization_name && (
-                                <span className="codex-login-subline" title={account.organization_name}>
-                                  {t('claude.account.nickname', 'Biệt danh')}: {account.organization_name}
-                                </span>
-                              )}
-                              {renderAccountNoteButton(account)}
-                            </div>
-                            {account.account_uuid && (
-                              <div className="account-sub-line">
-                                <span className="codex-login-subline" title={`${t('claude.account.userId', 'ID người dùng')}: ${account.account_uuid}`}>
-                                  {t('claude.account.signedInWith', 'Đăng nhập bằng {{provider}}', { provider: getClaudeAuthModeLabel(account) })}
-                                  {' | '}
-                                  {t('claude.account.userId', 'ID người dùng')}: {maskAccountText(account.account_uuid)}
-                                </span>
-                              </div>
-                            )}
-                          </>
-                        )}
-                        {tags.length > 0 && (
-                          <div className="card-tags">
-                            {visibleTags.map((tag, index) => (
-                              <span key={`${account.id}-${tag}-${index}`} className="tag-pill">{tag}</span>
-                            ))}
-                            {moreTagCount > 0 && <span className="tag-pill more">+{moreTagCount}</span>}
-                          </div>
-                        )}
-                        {isProviderAccount ? (
-                          renderApiKeyStatsPanel(account)
-                        ) : (
-                          renderQuotaSummary(account, 'card')
-                        )}
-                        <div className="codex-card-bottom">
-                          <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} createdAt={account.created_at} formatDate={formatDate} />
-                          <div className="card-footer">
-                            {renderAccountActions(account, 'card')}
-                          </div>
-                        </div>
-                      </div>
+                        {isProvider
+                          ? renderApiKeyStatsPanel(account)
+                          : renderQuotaNotes(account, 'card', meters.length > 0)}
+                      </AccountCard>
                     );
                   })}
                 </div>
@@ -2948,20 +2859,11 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                     </thead>
                     <tbody>
                       {filteredAccounts.map((account) => {
-                        const displayEmail = getClaudeAccountDisplayEmail(account);
-                        const apiProviderLabel = getClaudeApiProviderLabel(account);
-                        const authMode = normalizeClaudeAuthMode(account.auth_mode);
-                        const isApiKey = authMode === 'api_key';
-                        const isDesktopGateway = isClaudeDesktopGatewayAccount(account);
-                        const isProviderAccount = isApiKey || isDesktopGateway;
+                        const { isProvider, provider, name, tags, signedInWith } = describeAccount(account);
                         const isCurrent = currentAccountId === account.id;
                         const isSelected = selectedIds.has(account.id);
-                        const tags = (account.tags || []).map((tag) => tag.trim()).filter(Boolean);
-                        const tableTitle = isDesktopGateway
-                          ? getDesktopGatewayProviderTitle(account)
-                          : isApiKey
-                            ? apiProviderLabel || displayEmail
-                            : displayEmail;
+                        const note = account.account_note?.trim();
+                        const meters = isProvider ? [] : quotaMeters(account);
                         return (
                           <tr key={account.id} className={`${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''}`}>
                             <td>
@@ -2974,46 +2876,63 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
                             <td>
                               <div className="account-cell">
                                 <div className="account-main-line">
-                                  <span className="account-email-text" title={tableTitle}>
-                                    {maskAccountText(tableTitle)}
-                                  </span>
-                                  {isCurrent && <span className="mini-tag current">{t('accounts.status.current', 'Hiện tại')}</span>}
+                                  <span className="account-email-text" title={name}>{name}</span>
+                                  {isCurrent && !isDesktopSubPlatform && (
+                                    <span className="mini-tag current">{t('accounts.card.using', 'Đang dùng')}</span>
+                                  )}
                                 </div>
-                                <div className="account-sub-line codex-account-meta-inline">
-                                  {account.organization_name && !isProviderAccount && (
+                                {account.organization_name && !isProvider && (
+                                  <div className="account-sub-line">
                                     <span className="codex-login-subline" title={account.organization_name}>
                                       {t('claude.account.nickname', 'Biệt danh')}: {account.organization_name}
                                     </span>
-                                  )}
-                                  {renderAccountNoteButton(account)}
-                                  {tags.slice(0, 2).map((tag, index) => (
-                                    <span key={`${account.id}-table-${tag}-${index}`} className="tag-pill">{tag}</span>
-                                  ))}
-                                </div>
-                                {account.account_uuid && !isProviderAccount && (
+                                  </div>
+                                )}
+                                {account.account_uuid && !isProvider && (
                                   <div className="account-sub-line">
-                                    <span className="codex-login-subline" title={`${t('claude.account.userId', 'ID người dùng')}: ${account.account_uuid}`}>
-                                      {t('claude.account.signedInWith', 'Đăng nhập bằng {{provider}}', { provider: getClaudeAuthModeLabel(account) })}
+                                    <span className="codex-login-subline">
+                                      {signedInWith}
                                       {' | '}
                                       {t('claude.account.userId', 'ID người dùng')}: {maskAccountText(account.account_uuid)}
                                     </span>
                                   </div>
                                 )}
-                                {isProviderAccount && (
+                                {isProvider && (
                                   <div className="account-sub-line">
-                                    <span className="codex-login-subline" title={account.api_base_url || apiProviderLabel}>
-                                      {t('claude.apiKey.providerLabel', 'Nhà cung cấp')}: {apiProviderLabel || '-'}
+                                    <span className="codex-login-subline" title={account.api_base_url || provider}>
+                                      {t('claude.apiKey.providerLabel', 'Nhà cung cấp')}: {provider || '-'}
                                       {account.api_base_url ? ` | ${account.api_base_url}` : ''}
                                     </span>
                                   </div>
                                 )}
+                                {(note || tags.length > 0) && (
+                                  <div className="account-sub-line codex-account-meta-inline">
+                                    {tags.slice(0, 2).map((tag, index) => (
+                                      <span key={`${account.id}-table-${tag}-${index}`} className="tag-pill">{tag}</span>
+                                    ))}
+                                    {note && <span className="codex-login-subline" title={note}>{note}</span>}
+                                  </div>
+                                )}
                               </div>
                             </td>
-                            <td>{isProviderAccount ? null : renderPlanControl(account)}</td>
-                            <td>{isProviderAccount ? renderApiKeyStatsPanel(account) : renderQuotaSummary(account, 'table')}</td>
+                            <td>{isProvider ? null : renderPlanControl(account)}</td>
+                            <td>
+                              {isProvider ? renderApiKeyStatsPanel(account) : (
+                                <>
+                                  <AccountMeters dense meters={meters} />
+                                  {renderQuotaNotes(account, 'table', meters.length > 0)}
+                                </>
+                              )}
+                            </td>
                             <td><AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} createdAt={account.created_at} formatDate={formatDate} /></td>
                             <td className="sticky-action-cell table-action-cell">
-                              {renderAccountActions(account, 'table')}
+                              <AccountRowActions
+                                name={name}
+                                current={isCurrent}
+                                action={accountMainAction(account)}
+                                menu={accountMenu(account)}
+                                busy={isAccountRefreshing(account)}
+                              />
                             </td>
                           </tr>
                         );

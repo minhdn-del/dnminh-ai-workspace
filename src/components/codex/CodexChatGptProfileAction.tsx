@@ -1,13 +1,25 @@
 import { Globe2, Link2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAiBrowserStore } from '../../stores/useAiBrowserStore';
 import { AI_BROWSER_COLORS, aiBrowserErrorKey, findLinkedAiBrowserProfile } from '../../utils/aiBrowser';
 import { readCodexBrowserProfileLink, writeCodexBrowserProfileLink } from '../../utils/codexBrowserProfileLink';
 import '../../pages/AiBrowserPage.css';
 
-export function CodexChatGptProfileAction({ accountId, email, className }: {
-  accountId: string; email: string; className: string;
+/** What a menu needs to offer the same two actions; the dialog stays outside the menu. */
+export interface CodexChatGptProfileControls {
+  openLabel: string;
+  open: () => void;
+  linkLabel: string;
+  /** Only once a profile is linked; the first opening asks for it anyway. */
+  link: (() => void) | null;
+  busy: boolean;
+}
+
+export function CodexChatGptProfileAction({ accountId, email, className, children }: {
+  accountId: string; email: string; className?: string;
+  /** Draws its own controls instead of the two buttons. */
+  children?: (controls: CodexChatGptProfileControls) => ReactNode;
 }) {
   const { t } = useTranslation();
   const [linkedId, setLinkedId] = useState(() => readCodexBrowserProfileLink(accountId));
@@ -102,8 +114,16 @@ export function CodexChatGptProfileAction({ accountId, email, className }: {
   const openLabel = t('aiBrowser.codexOpen', 'Open ChatGPT');
   const linkLabel = t('aiBrowser.codexLink', 'Link a ChatGPT profile');
   return <>
+    {children ? children({
+      openLabel,
+      open: () => void start(),
+      linkLabel,
+      link: linkedId ? () => void start(true) : null,
+      busy,
+    }) : <>
     <button type="button" className={className} title={openLabel} aria-label={openLabel} disabled={busy} onClick={() => void start()}><Globe2 size={14} /></button>
     {linkedId && <button type="button" className={className} title={linkLabel} aria-label={linkLabel} disabled={busy} onClick={() => void start(true)}><Link2 size={14} /></button>}
+    </>}
     {editing && <dialog ref={dialog} className="ai-browser-editor" aria-labelledby={titleId} onCancel={(event) => { event.preventDefault(); if (!busy) setEditing(false); }}>
       <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
         <header><h2 id={titleId}>{linkLabel}</h2></header>

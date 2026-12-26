@@ -14,6 +14,7 @@ test('data settings mount only on first visit and retain their component tree ac
     '../components/SettingsAccountTransferSection': { SettingsAccountTransferSection: Section },
     '../components/SettingsInstanceCleanupSection': { SettingsInstanceCleanupSection: Section },
     './SettingsGeneralPanel': { SettingsGeneralPanel: Section },
+    './settings/SettingsNav': { SettingsNav: Section },
   });
   let activeTab = 'general';
   const props = { t: (key: string) => key, releaseHistoryItems: [], releaseHistorySections: [] };

@@ -21,11 +21,10 @@ import {
   type AutoSwitchAccountScopeMode,
   type AutoSwitchScopeAccount,
 } from '../components/AutoSwitchAccountScopeSelector';
-import {
-  SettingsDropdown,
-  SettingsRefreshPresetDropdown,
-  SettingsThresholdPresetDropdown,
-} from './settings/SettingsPresetDropdowns';
+import { AccountRefreshRow } from './settings/AccountRefreshRow';
+import type { SettingsSection } from './settings/SettingsNav';
+import { SettingsRefreshInterval, SettingsThreshold } from './settings/SettingsPresetDropdowns';
+import { SettingsRow, SettingsSwitchRow } from './settings/SettingsRow';
 import {
   buildAccountTierCounts,
   buildAccountTierFilterOptions,
@@ -60,7 +59,6 @@ import {
 import { useClaudeAccountStore } from '../stores/useClaudeAccountStore';
 import { getClaudeAccountDisplayEmail } from '../types/claude';
 import { ALL_PLATFORM_IDS, PlatformId } from '../types/platform';
-import { useEscClose } from '../hooks/useEscClose';
 import './settings/Settings.css';
 import { SettingsPageView } from "./SettingsPageView";
 
@@ -154,10 +152,7 @@ type ClaudeDesktopLaunchCandidate = {
   supports_multi_instance: boolean;
 };
 type AppLaunchCandidate = ClaudeDesktopLaunchCandidate;
-const REFRESH_PRESET_VALUES = ['-1', '2', '5', '10', '15'];
 const CURRENT_ACCOUNT_REFRESH_PRESET_VALUES = ['1', '2', '5', '10', '15'];
-const THRESHOLD_PRESET_VALUES = ['0', '20', '40', '60'];
-const CREDITS_THRESHOLD_PRESET_VALUES = ['0', '5', '10', '20'];
 const ANTIGRAVITY_SEAMLESS_SWITCH_UNLOCK_REQUIRED_TAPS = 10;
 const AUTO_SWITCH_SCOPE_ALL_ACCOUNTS: AutoSwitchAccountScopeMode = 'all_accounts';
 const AUTO_SWITCH_SCOPE_SELECTED_ACCOUNTS: AutoSwitchAccountScopeMode = 'selected_accounts';
@@ -240,7 +235,7 @@ export function useSettingsPageController() {
     () => `${SETTINGS_PAGE_CONFIG_UPDATE_SOURCE_PREFIX}:${createRandomId()}`,
     [],
   );
-  const [activeTab, setActiveTab] = useState<'general' | 'network' | 'data' | 'about'>('general');
+  const [activeTab, setActiveTab] = useState<SettingsSection>('general');
   const [availableTerminals, setAvailableTerminals] = useState<string[]>(['system']);
 
   useEffect(() => {
@@ -329,9 +324,6 @@ export function useSettingsPageController() {
   const [accountOverrides, setAccountOverrides] = useState<AccountRefreshOverrides>(
     loadAccountRefreshOverrides,
   );
-  const [accountLevelRefreshCustomMode, setAccountLevelRefreshCustomMode] = useState<
-    Record<string, boolean>
-  >({});
   const [appPathResetDetectingTargets, setAppPathResetDetectingTargets] = useState<Set<AppPathTarget>>(new Set());
   const [claudeLaunchCandidates, setClaudeLaunchCandidates] = useState<ClaudeDesktopLaunchCandidate[]>([]);
   const [codexLaunchOnSwitch, setCodexLaunchOnSwitch] = useState(true);
@@ -466,7 +458,7 @@ export function useSettingsPageController() {
       }
     };
 
-    if (activeTab === 'general') {
+    if (activeTab === 'antigravity' || activeTab === 'codex') {
       void loadAutoSwitchScopeData();
     }
 
@@ -1172,8 +1164,6 @@ export function useSettingsPageController() {
     setCodexAppPath(candidate.target);
   };
 
-  const sanitizeNumberInput = (value: string) => value.replace(/[^\d]/g, '');
-
   const normalizeNumberInput = (value: string, min: number, max?: number): string => {
     const parsed = Number.parseInt(value, 10);
     if (Number.isNaN(parsed)) {
@@ -1186,15 +1176,12 @@ export function useSettingsPageController() {
   const setCurrentAccountRefreshValue = (
     platform: CurrentAccountRefreshPlatform,
     value: string,
-    commit = true,
   ) => {
     setCurrentAccountRefreshMinutes((prev) => ({ ...prev, [platform]: value }));
-    if (commit) {
-      saveCurrentAccountRefreshMinutesMap({
-        ...loadCurrentAccountRefreshMinutesMap(),
-        [platform]: Number.parseInt(value, 10),
-      });
-    }
+    saveCurrentAccountRefreshMinutesMap({
+      ...loadCurrentAccountRefreshMinutesMap(),
+      [platform]: Number.parseInt(value, 10),
+    });
   };
 
   const setCurrentAccountRefreshCustomModeValue = (
@@ -1219,100 +1206,6 @@ export function useSettingsPageController() {
       case 'claude':
         return parseRefresh(claudeAutoRefresh) > 0;
     }
-  };
-
-  const renderCurrentAccountRefreshRow = (platform: CurrentAccountRefreshPlatform) => {
-    const value = currentAccountRefreshMinutes[platform];
-    const currentRefreshAvailable = isCurrentAccountRefreshAvailable(platform);
-    const customMode = currentAccountRefreshCustomMode[platform] && currentRefreshAvailable;
-    const isPreset = CURRENT_ACCOUNT_REFRESH_PRESET_VALUES.includes(value);
-    const displayValue = currentRefreshAvailable ? value : '-1';
-
-    return (
-      <div className="settings-row">
-        <div className="row-label">
-          <div className="row-title">{t('settings.general.currentAccountRefreshTitle')}</div>
-          <div className="row-desc">
-            {currentRefreshAvailable
-              ? t('settings.general.currentAccountRefreshItemDesc')
-              : t(
-                'settings.general.currentAccountRefreshRequiresAutoRefresh',
-                'Hãy bật "Tự động làm mới hạn ngạch" trước để cấu hình làm mới tài khoản hiện tại.',
-              )}
-          </div>
-        </div>
-        <div className="row-control">
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            {customMode ? (
-              <div className="settings-inline-input" style={{ minWidth: '120px', width: 'auto' }}>
-                <input
-                  type="number"
-                  min={1}
-                  max={999}
-                  className="settings-select settings-select--input-mode settings-select--with-unit"
-                  value={value}
-                  placeholder={t('quickSettings.inputMinutes', 'Nhập số phút')}
-                  onChange={(event) =>
-                    setCurrentAccountRefreshValue(platform, sanitizeNumberInput(event.target.value), false)
-                  }
-                  onBlur={() => {
-                    const normalized = normalizeNumberInput(value, 1, 999);
-                    setCurrentAccountRefreshValue(platform, normalized);
-                    setCurrentAccountRefreshCustomModeValue(platform, false);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      const normalized = normalizeNumberInput(value, 1, 999);
-                      setCurrentAccountRefreshValue(platform, normalized);
-                      setCurrentAccountRefreshCustomModeValue(platform, false);
-                    }
-                  }}
-                  disabled={!currentRefreshAvailable}
-                />
-                <span className="settings-input-unit">{t('settings.general.minutes')}</span>
-              </div>
-            ) : (
-              <SettingsDropdown
-                value={displayValue}
-                ariaLabel={t('settings.general.currentAccountRefreshTitle')}
-                disabled={!currentRefreshAvailable}
-                onChange={(nextValue) => {
-                  if (!currentRefreshAvailable) {
-                    return;
-                  }
-                  if (nextValue === 'custom') {
-                    setCurrentAccountRefreshCustomModeValue(platform, true);
-                    setCurrentAccountRefreshValue(
-                      platform,
-                      value || String(CURRENT_ACCOUNT_REFRESH_PRESET_VALUES[0]),
-                      false,
-                    );
-                    return;
-                  }
-                  setCurrentAccountRefreshCustomModeValue(platform, false);
-                  setCurrentAccountRefreshValue(platform, nextValue);
-                }}
-                options={[
-                  ...(!currentRefreshAvailable
-                    ? [{ value: '-1', label: t('settings.general.autoRefreshDisabled') }]
-                    : []),
-                  ...(!isPreset
-                    ? [{ value, label: `${value} ${t('settings.general.minutes')}` }]
-                    : []),
-                  { value: '1', label: `1 ${t('settings.general.minutes')}` },
-                  { value: '2', label: `2 ${t('settings.general.minutes')}` },
-                  { value: '5', label: `5 ${t('settings.general.minutes')}` },
-                  { value: '10', label: `10 ${t('settings.general.minutes')}` },
-                  { value: '15', label: `15 ${t('settings.general.minutes')}` },
-                  { value: 'custom', label: t('settings.general.autoRefreshCustom') },
-                ]}
-              />
-            )}
-          </div>
-        </div>
-      </div>
-    );
   };
 
   const getAccountsForPlatform = (
@@ -1346,230 +1239,70 @@ export function useSettingsPageController() {
   ) => {
     if (value === 'inherit') {
       removeAccountRefreshOverride(platform, email);
-      setAccountLevelRefreshCustomMode((prev) => {
-        const next = { ...prev };
-        delete next[`${platform}:${email}`];
-        return next;
-      });
-    } else if (value === 'custom') {
-      setAccountLevelRefreshCustomMode((prev) => ({
-        ...prev,
-        [`${platform}:${email}`]: true,
-      }));
-      const currentValue = accountOverrides[platform]?.[email];
-      if (currentValue !== undefined) {
-        setAccountRefreshMinutes(platform, email, currentValue);
-      } else {
-        setAccountRefreshMinutes(platform, email, 1);
-      }
     } else {
       setAccountRefreshMinutes(platform, email, Number(value));
-      setAccountLevelRefreshCustomMode((prev) => {
-        const next = { ...prev };
-        delete next[`${platform}:${email}`];
-        return next;
-      });
     }
     setAccountOverrides(loadAccountRefreshOverrides());
     dispatchSettingsConfigUpdated(configUpdateSource);
   };
 
-  const renderAccountLevelRefreshConfig = (platform: CurrentAccountRefreshPlatform) => {
-    const accounts = getAccountsForPlatform(platform);
-    if (accounts.length === 0) {
-      return null;
-    }
-
-    const platformOverrides = accountOverrides[platform] ?? {};
-    const hasAnyOverride = Object.keys(platformOverrides).length > 0;
-
-    return (
-      <div className="settings-row">
-        <div className="row-label">
-          <div className="row-title">
-            {t('settings.general.accountLevelRefreshTitle')}
-          </div>
-          <div className="row-desc">
-            {t('settings.general.accountLevelRefreshDesc')}
-          </div>
-        </div>
-        <div className="row-control">
-          <details>
-            <summary style={{ cursor: 'pointer', fontSize: '13px', color: 'var(--text-secondary)' }}>
-              {hasAnyOverride
-                ? t('settings.general.accountLevelRefreshSummaryActive', {
-                    count: Object.keys(platformOverrides).length,
-                  })
-                : t('settings.general.accountLevelRefreshSummary')}
-            </summary>
-            <div style={{ marginTop: '8px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              {accounts.map((account) => {
-                const overrideValue = platformOverrides[account.email];
-                const isCustomMode = accountLevelRefreshCustomMode[`${platform}:${account.email}`];
-                const isPreset = overrideValue !== undefined && [1, 2, 5, 10, 15, -1].includes(overrideValue);
-                const selectValue = isCustomMode
-                  ? 'custom'
-                  : (overrideValue !== undefined ? String(overrideValue) : 'inherit');
-                return (
-                  <div
-                    key={account.id}
-                    style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
-                  >
-                    <span
-                      style={{
-                        flex: 1,
-                        fontSize: '13px',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                      title={account.displayLabel || account.email}
-                    >
-                      {account.displayLabel || account.email}
-                    </span>
-                    {isCustomMode ? (
-                      <div className="settings-inline-input" style={{ minWidth: '100px', width: 'auto' }}>
-                        <input
-                          type="number"
-                          min={1}
-                          max={999}
-                          className="settings-select settings-select--input-mode settings-select--with-unit"
-                          value={overrideValue !== undefined ? String(overrideValue) : '1'}
-                          placeholder={t('quickSettings.inputMinutes', 'Nhập số phút')}
-                          onChange={(e) => {
-                            const sanitized = sanitizeNumberInput(e.target.value);
-                            if (sanitized) {
-                              setAccountRefreshMinutes(platform, account.email, Number(sanitized));
-                              setAccountOverrides(loadAccountRefreshOverrides());
-                            }
-                          }}
-                          onBlur={() => {
-                            const currentValue = overrideValue !== undefined ? String(overrideValue) : '1';
-                            const normalized = normalizeNumberInput(currentValue, 1, 999);
-                            setAccountRefreshMinutes(platform, account.email, Number(normalized));
-                            setAccountOverrides(loadAccountRefreshOverrides());
-                            setAccountLevelRefreshCustomMode((prev) => {
-                              const next = { ...prev };
-                              delete next[`${platform}:${account.email}`];
-                              return next;
-                            });
-                            dispatchSettingsConfigUpdated(configUpdateSource);
-                          }}
-                          onKeyDown={(event) => {
-                            if (event.key === 'Enter') {
-                              event.preventDefault();
-                              const currentValue = overrideValue !== undefined ? String(overrideValue) : '1';
-                              const normalized = normalizeNumberInput(currentValue, 1, 999);
-                              setAccountRefreshMinutes(platform, account.email, Number(normalized));
-                              setAccountOverrides(loadAccountRefreshOverrides());
-                              setAccountLevelRefreshCustomMode((prev) => {
-                                const next = { ...prev };
-                                delete next[`${platform}:${account.email}`];
-                                return next;
-                              });
-                              dispatchSettingsConfigUpdated(configUpdateSource);
-                            }
-                          }}
-                        />
-                        <span className="settings-input-unit">{t('settings.general.minutes')}</span>
-                      </div>
-                    ) : (
-                      <SettingsDropdown
-                        className="settings-dropdown--compact"
-                        value={selectValue}
-                        ariaLabel={account.email}
-                        onChange={(nextValue) =>
-                          handleAccountOverrideChange(platform, account.email, nextValue)
-                        }
-                        options={[
-                          { value: 'inherit', label: t('settings.general.accountLevelRefreshInherit') },
-                          { value: '-1', label: t('settings.general.autoRefreshDisabled', 'Vô hiệu hóa') },
-                          { value: '1', label: `1 ${t('settings.general.minutes')}` },
-                          { value: '2', label: `2 ${t('settings.general.minutes')}` },
-                          { value: '5', label: `5 ${t('settings.general.minutes')}` },
-                          { value: '10', label: `10 ${t('settings.general.minutes')}` },
-                          { value: '15', label: `15 ${t('settings.general.minutes')}` },
-                          ...(!isPreset && overrideValue !== undefined && overrideValue > 0
-                            ? [{
-                                value: String(overrideValue),
-                                label: `${overrideValue} ${t('settings.general.minutes')}`,
-                              }]
-                            : []),
-                          { value: 'custom', label: t('settings.general.autoRefreshCustom', 'Tùy chỉnh...') },
-                        ]}
-                      />
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </details>
-        </div>
-      </div>
-    );
-  };
-
-  const renderPlatformAutoRefreshRow = ({
+  /** How often a platform refreshes: all accounts, the one in use, and accounts with their own interval. */
+  const renderPlatformRefreshRows = ({
+    platform,
     title,
-    description,
     value,
     setValue,
     customMode,
     setCustomMode,
-    isPreset,
   }: {
+    platform: CurrentAccountRefreshPlatform;
     title: string;
-    description: string;
     value: string;
     setValue: (value: string) => void;
     customMode: boolean;
     setCustomMode: (enabled: boolean) => void;
-    isPreset: boolean;
-  }) => (
-    <div className="settings-row">
-      <div className="row-label">
-        <div className="row-title">{title}</div>
-        <div className="row-desc">{description}</div>
-      </div>
-      <div className="row-control">
-        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-          {customMode ? (
-            <div className="settings-inline-input" style={{ minWidth: '120px', width: 'auto' }}>
-              <input
-                type="number"
-                min={1}
-                max={999}
-                className="settings-select settings-select--input-mode settings-select--with-unit"
-                value={value}
-                placeholder={t('quickSettings.inputMinutes', 'Nhập số phút')}
-                onChange={(event) => setValue(sanitizeNumberInput(event.target.value))}
-                onBlur={() => {
-                  setValue(normalizeNumberInput(value, 1, 999));
-                  setCustomMode(false);
-                }}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    setValue(normalizeNumberInput(value, 1, 999));
-                    setCustomMode(false);
-                  }
-                }}
-              />
-              <span className="settings-input-unit">{t('settings.general.minutes')}</span>
-            </div>
-          ) : (
-            <SettingsRefreshPresetDropdown
-              value={value}
-              isPreset={isPreset}
-              setValue={setValue}
-              setCustomMode={setCustomMode}
-              ariaLabel={title}
-            />
-          )}
-        </div>
-      </div>
-    </div>
-  );
+  }) => {
+    const available = isCurrentAccountRefreshAvailable(platform);
+    const accounts = getAccountsForPlatform(platform);
+    const currentTitle = t('settings.general.currentAccountRefreshTitle');
+    return (
+      <>
+        <SettingsRow title={title}>
+          <SettingsRefreshInterval
+            ariaLabel={title}
+            value={value}
+            setValue={setValue}
+            customMode={customMode}
+            setCustomMode={setCustomMode}
+          />
+        </SettingsRow>
+        <SettingsRow
+          title={currentTitle}
+          hint={t(available
+            ? 'settings.general.currentAccountRefreshItemDesc'
+            : 'settings.general.currentAccountRefreshRequiresAutoRefresh')}
+        >
+          <SettingsRefreshInterval
+            ariaLabel={currentTitle}
+            value={currentAccountRefreshMinutes[platform]}
+            setValue={(next) => setCurrentAccountRefreshValue(platform, next)}
+            customMode={currentAccountRefreshCustomMode[platform]}
+            setCustomMode={(enabled) => setCurrentAccountRefreshCustomModeValue(platform, enabled)}
+            presets={CURRENT_ACCOUNT_REFRESH_PRESET_VALUES}
+            allowOff={false}
+            disabled={!available}
+          />
+        </SettingsRow>
+        {accounts.length > 0 && (
+          <AccountRefreshRow
+            accounts={accounts}
+            overrides={accountOverrides[platform] ?? {}}
+            onChange={(email, next) => handleAccountOverrideChange(platform, email, next)}
+          />
+        )}
+      </>
+    );
+  };
 
   const renderPlatformQuotaAlertRows = ({
     enabled,
@@ -1578,7 +1311,6 @@ export function useSettingsPageController() {
     setThreshold,
     customMode,
     setCustomMode,
-    isPreset,
   }: {
     enabled: boolean;
     setEnabled: (enabled: boolean) => void;
@@ -1586,120 +1318,31 @@ export function useSettingsPageController() {
     setThreshold: (value: string) => void;
     customMode: boolean;
     setCustomMode: (enabled: boolean) => void;
-    isPreset: boolean;
-  }) => (
-    <>
-      <div className="settings-row">
-        <div className="row-label">
-          <div className="row-title">{t('quickSettings.quotaAlert.enable', 'Bật cảnh báo hạn mức')}</div>
-          <div className="row-desc">
-            {t(
-              'quickSettings.quotaAlert.hint',
-              'Khi hạn mức của bất kỳ mô hình nào trong tài khoản hiện tại thấp hơn ngưỡng, gửi thông báo hệ thống và hiển thị thao tác chuyển tài khoản nhanh trong ứng dụng.',
-            )}
-          </div>
-        </div>
-        <div className="row-control">
-          <label className="switch">
-            <input
-              type="checkbox"
-              checked={enabled}
-              onChange={(event) => setEnabled(event.target.checked)}
+  }) => {
+    const title = t('quickSettings.quotaAlert.threshold');
+    return (
+      <>
+        <SettingsSwitchRow
+          title={t('quickSettings.quotaAlert.enable')}
+          hint={t('quickSettings.quotaAlert.hint')}
+          checked={enabled}
+          onChange={setEnabled}
+        />
+        {enabled && (
+          <SettingsRow title={title}>
+            <SettingsThreshold
+              ariaLabel={title}
+              value={threshold}
+              setValue={setThreshold}
+              customMode={customMode}
+              setCustomMode={setCustomMode}
             />
-            <span className="slider"></span>
-          </label>
-        </div>
-      </div>
-      {enabled && (
-        <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
-          <div className="row-label">
-            <div className="row-title">{t('quickSettings.quotaAlert.threshold', 'Ngưỡng cảnh báo')}</div>
-            <div className="row-desc">
-              {t('quickSettings.quotaAlert.thresholdDesc', 'Kích hoạt cảnh báo khi hạn mức của bất kỳ mô hình nào thấp hơn tỷ lệ này')}
-            </div>
-          </div>
-          <div className="row-control">
-            {customMode ? (
-              <div className="settings-inline-input">
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  className="settings-select settings-select--input-mode settings-select--with-unit"
-                  value={threshold}
-                  placeholder={t('quickSettings.inputPercent', 'Nhập phần trăm')}
-                  onChange={(event) => setThreshold(sanitizeNumberInput(event.target.value))}
-                  onBlur={() => {
-                    setThreshold(normalizeNumberInput(threshold, 0, 100));
-                    setCustomMode(false);
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === 'Enter') {
-                      event.preventDefault();
-                      setThreshold(normalizeNumberInput(threshold, 0, 100));
-                      setCustomMode(false);
-                    }
-                  }}
-                />
-                <span className="settings-input-unit">%</span>
-              </div>
-            ) : (
-              <SettingsThresholdPresetDropdown
-                value={threshold}
-                isPreset={isPreset}
-                setValue={setThreshold}
-                setCustomMode={setCustomMode}
-                ariaLabel={t('quickSettings.quotaAlert.threshold', 'Ngưỡng cảnh báo')}
-              />
-            )}
-          </div>
-        </div>
-      )}
-    </>
-  );
+          </SettingsRow>
+        )}
+      </>
+    );
+  };
 
-  const renderSessionSharingRow = (
-    platform: string,
-    enabled: boolean,
-    setEnabled: (enabled: boolean) => void,
-    fullSessionContent: boolean,
-  ) => (
-    <div className="settings-row">
-      <div className="row-label">
-        <div className="row-title">
-          {t('common.sessionSharing.title', { platform })}
-        </div>
-        <div className="row-desc">
-          {t(
-            fullSessionContent
-              ? 'common.sessionSharing.fullDesc'
-              : 'common.sessionSharing.workspaceDesc',
-            { platform },
-          )}
-        </div>
-      </div>
-      <div className="row-control">
-        <label className="switch">
-          <input
-            type="checkbox"
-            checked={enabled}
-            onChange={(event) => setEnabled(event.target.checked)}
-          />
-          <span className="slider"></span>
-        </label>
-      </div>
-    </div>
-  );
-
-  const autoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(autoRefresh);
-  const codexAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(codexAutoRefresh);
-  const claudeAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(claudeAutoRefresh);
-    const autoSwitchThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(autoSwitchThreshold);
-  const autoSwitchCreditsThresholdIsPreset = CREDITS_THRESHOLD_PRESET_VALUES.includes(
-    autoSwitchCreditsThreshold,
-  );
-  const quotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(quotaAlertThreshold);
-  const claudeQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(claudeQuotaAlertThreshold);
   const releaseHistorySections = useMemo<
     Array<{ key: ReleaseHistorySectionKey; label: string }>
   >(
@@ -1742,7 +1385,6 @@ export function useSettingsPageController() {
     setReleaseHistoryOpen(false);
   };
 
-  useEscClose(releaseHistoryOpen, handleCloseReleaseHistory);
 
   const renderReleaseHistoryLine = (line: string) => {
     const parts = line.split(/\*\*(.*?)\*\*/g);
@@ -1788,12 +1430,10 @@ export function useSettingsPageController() {
     autoImportScanStatus,
     autoRefresh,
     autoRefreshCustomMode,
-    autoRefreshIsPreset,
     autoSwitchAccountScopeMode,
     autoSwitchCreditsEnabled,
     autoSwitchCreditsThreshold,
     autoSwitchCreditsThresholdCustomMode,
-    autoSwitchCreditsThresholdIsPreset,
     autoSwitchEnabled,
     autoSwitchSelectedAccountIds,
     autoSwitchThreshold,
@@ -1801,16 +1441,13 @@ export function useSettingsPageController() {
     agFiveHourThreshold,
     agWeeklyThreshold,
     autoSwitchThresholdCustomMode,
-    autoSwitchThresholdIsPreset,
     claudeAppPath,
     claudeAutoRefresh,
     claudeAutoRefreshCustomMode,
-    claudeAutoRefreshIsPreset,
     claudeLaunchCandidates,
     claudeQuotaAlertEnabled,
     claudeQuotaAlertThreshold,
     claudeQuotaAlertThresholdCustomMode,
-    claudeQuotaAlertThresholdIsPreset,
     claudeQuotaDisplayRemaining,
     closeBehavior,
     codexAppPath,
@@ -1820,7 +1457,6 @@ export function useSettingsPageController() {
     codexAutoRefresh,
     codexAutoRefreshPlanTypes,
     codexAutoRefreshCustomMode,
-    codexAutoRefreshIsPreset,
     codexAutoSwitchAccountScopeMode,
     codexAutoSwitchEnabled,
     codexAutoSwitchSelectedAccountIds,
@@ -1863,28 +1499,21 @@ export function useSettingsPageController() {
     loadGeneralConfig,
     needsRestart,
     networkSaving,
-    normalizeNumberInput,
     openLink,
     platformSettingsOrder,
     quotaAlertEnabled,
     quotaAlertThreshold,
     quotaAlertThresholdCustomMode,
-    quotaAlertThresholdIsPreset,
     reducedMotionEnabled,
-    REFRESH_PRESET_VALUES,
     releaseHistoryError,
     releaseHistoryItems,
     releaseHistoryLoading,
     releaseHistoryOpen,
     releaseHistorySections,
     rememberMainWindowState,
-    renderAccountLevelRefreshConfig,
-    renderCurrentAccountRefreshRow,
-    renderPlatformAutoRefreshRow,
+    renderPlatformRefreshRows,
     renderPlatformQuotaAlertRows,
     renderReleaseHistoryLine,
-    renderSessionSharingRow,
-    sanitizeNumberInput,
     setActiveTab,
     setAntigravityAppPath,
     setAntigravityLegacyAppPath,
@@ -1962,7 +1591,6 @@ export function useSettingsPageController() {
     terminalOptions,
     theme,
     themeColor,
-    THRESHOLD_PRESET_VALUES,
     tokenKeeperEnabled,
     showTrayIcon,
     uiScale,

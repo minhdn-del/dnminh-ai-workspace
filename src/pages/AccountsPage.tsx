@@ -7,11 +7,9 @@ import { previewDurableUiSetting, readDurableUiSetting, saveDurableUiSetting } f
 import { useState, useEffect, useMemo, useRef, useCallback, Fragment, MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import {
-  RefreshCw,
   Upload,
   Trash2,
   X,
-  Globe,
   Check,
   Copy,
   Lock,
@@ -24,10 +22,22 @@ import {
   EyeOff,
   Tag,
   FileText,
-  ExternalLink,
+  Gauge,
+  Shield,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { AccountLastUsed } from '../components/AccountLastUsed'
+import {
+  AccountCard,
+  AccountFacts,
+  AccountMeters,
+  AccountPill,
+  AccountRowActions,
+  type AccountMainAction,
+} from '../components/accounts/AccountCard'
+import { antigravityMeters } from '../components/accounts/accountMeters'
+import { AntigravityIcon } from '../components/icons/AntigravityIcon'
+import { Button, type MenuActions } from '../ui'
 import { AntigravityLaunchDialog } from '../components/AntigravityLaunchDialog'
 import { AntigravityAccountProxyButton } from '../components/antigravity/AntigravityAccountProxyButton'
 import { AntigravityProxyAccountDialog } from '../components/antigravity/AntigravityProxyAccountDialog'
@@ -38,6 +48,7 @@ import * as accountService from '../services/accountService'
 import { Account } from '../types/account'
 import { Page } from '../types/navigation'
 import {
+  formatResetTimeDisplay,
   getAntigravityTierBadge,
 } from '../utils/account'
 import { formatGoogleValidationUrl } from '../utils/googleValidationUrl'
@@ -2423,23 +2434,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     return secret ? getMfaOtpToken(secret) : ''
   }, [activeAccountNoteForm.twoFactorSecret, mfaTimeRemaining])
 
-  const renderAccountNoteChip = useCallback((account: Account) => {
-    const hasNote = hasAntigravityAccountNoteDetails(account)
-    return (
-      <button
-        type="button"
-        className={`codex-account-note-chip ${hasNote ? 'has-note' : 'empty-note'}`}
-        onClick={() => openAccountNoteModal(account)}
-        title={hasNote
-          ? getAntigravityAccountNoteTitle(account, t('accounts.accountNote.short', 'Ghi chú'))
-          : t('accounts.accountNote.emptyTitle', 'Thêm ghi chú tài khoản')}
-      >
-        <FileText size={12} />
-        <span>{hasNote ? t('accounts.accountNote.short', 'Ghi chú') : t('accounts.accountNote.addShort', 'Thêm')}</span>
-      </button>
-    )
-  }, [openAccountNoteModal, t])
-
   useEscClose((Boolean(editingAccountNoteId) || oauthAccountNoteMode) && !savingAccountNote, closeAccountNoteModal)
 
   const handleSaveTags = async (tags: string[], notes?: string) => {
@@ -2564,326 +2558,329 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const resolveGroupLabel = (groupKey: string) =>
     groupKey === untaggedKey ? t('accounts.untagged', 'Chưa gắn thẻ') : groupKey
 
-  const renderCustomQuotaSection = (account: Account, isList: boolean = false) => (
-    <AntigravityQuotaSection
-      items={getQuotaDisplayItems(account)}
-      modelItems={isList ? getAntigravityModelQuotaDisplayItems(account) : undefined}
-      isList={isList}
-      isNeedsReauth={isAccountNeedsReauth(account)}
-      t={t}
-    />
-  );
+  const getAccountStatus = (account: Account) => {
+    const quotaError = account.quota_error
+    const hasValidModels = Boolean(account.quota?.models && account.quota.models.length > 0)
+    const isSpuriousSubscriptionError =
+      hasValidModels &&
+      (quotaError?.reason === 'SUBSCRIPTION_REQUIRED' ||
+        Boolean(quotaError?.message?.includes('valid license')))
+    const isPending = isPendingAntigravityAccount(account)
+    const needsReauth = isAccountNeedsReauth(account)
+    return {
+      isPending,
+      needsReauth,
+      isForbidden: Boolean(account.quota?.is_forbidden),
+      hasQuotaError: Boolean(quotaError?.message) && !isSpuriousSubscriptionError,
+      hasVerificationIssue: needsReauth
+        || account.disabled_reason === 'verification_required'
+        || account.disabled_reason === 'tos_violation',
+      validationUrl: !isPending && needsReauth ? resolveValidationUrl(account) : null,
+    }
+  }
 
-  const renderAccountTags = (account: Account) => {
-    const tags = (account.tags ?? []).map((tag) => tag.trim()).filter(Boolean)
-    if (tags.length === 0) return null
-    const visible = tags.slice(0, 2)
-    const remaining = tags.slice(2)
+  const accountTagNames = (account: Account) =>
+    (account.tags ?? []).map((tag) => tag.trim()).filter(Boolean)
+
+  const openAccountNote = (account: Account) =>
+    isPendingAntigravityAccount(account) ? openPendingOAuthAccount(account) : openAccountNoteModal(account)
+
+  const accountMeters = (account: Account) =>
+    account.quota?.is_forbidden ? [] : antigravityMeters(getQuotaDisplayItems(account), {
+      weeklyLimit: t('common.shared.quota.weeklyLimitReached'),
+      resetTitle: (resetTime) => resetTime ? formatResetTimeDisplay(resetTime, t) : '',
+    })
+
+  /** Marks that need to be seen without opening anything. */
+  const renderAccountBadges = (account: Account) => {
+    const { isPending, needsReauth, isForbidden } = getAccountStatus(account)
+    const warning = refreshWarnings[account.email]
+    const verification = getVerificationBadge(account)
+    const refreshed = refreshResult[account.id]
     return (
       <>
-        {visible.map((tag, index) => (
-          <span key={`${tag}-${index}`} className="tag-pill" title={tag}>{tag}</span>
-        ))}
-        {remaining.length > 0 && (
-          <span className="tag-pill more" title={remaining.join(', ')}>+{remaining.length}</span>
+        {isPending && (
+          <AccountPill tone="warn">{t('codex.pendingAuth.badge', 'Chờ xác thực')}</AccountPill>
+        )}
+        {verification && (
+          <AccountPill tone={verification.className === 'is-tos-violation' ? 'danger' : 'warn'}>
+            {verification.label}
+          </AccountPill>
+        )}
+        {warning && (
+          <AccountPill tone="warn" icon={<CircleAlert />} title={warning.message}>
+            {warning.kind === 'auth' ? t('accounts.status.authInvalid') : t('accounts.status.refreshFailed')}
+          </AccountPill>
+        )}
+        {account.disabled && !needsReauth && (
+          <AccountPill icon={<CircleAlert />} title={account.disabled_reason || undefined}>
+            {t('accounts.status.disabled')}
+          </AccountPill>
+        )}
+        {isForbidden && (
+          <AccountPill tone="danger" icon={<Lock />} title={t('accounts.status.forbidden_tooltip')}>
+            {t('accounts.status.forbidden')}
+          </AccountPill>
+        )}
+        {copiedValidationUrlAccountId === account.id && (
+          <AccountPill tone="good" icon={<Check />}>{t('common.copied', 'Đã sao chép')}</AccountPill>
+        )}
+        {refreshed === 'success' && (
+          <AccountPill tone="good" icon={<Check />}>{t('accounts.card.refreshed', 'Đã làm mới')}</AccountPill>
+        )}
+        {refreshed === 'error' && !warning && (
+          <AccountPill tone="danger" icon={<X />}>{t('accounts.status.refreshFailed')}</AccountPill>
+        )}
+        <AntigravityGcpTosBadge account={account} />
+        <AntigravityAccountProxyButton account={account} onOpen={setProxyDialogAccountId} onlyBound />
+      </>
+    )
+  }
+
+  /** What stands in for the quota, or comes with it. */
+  const renderQuotaNotes = (account: Account) => {
+    const { needsReauth, isForbidden, hasQuotaError } = getAccountStatus(account)
+    const items = getQuotaDisplayItems(account)
+    const credits = getAvailableAICreditsDisplay(account)
+    if (isForbidden) {
+      return (
+        <div className="l-acct__window" title={t('accounts.status.forbidden_tooltip')}>
+          {t('accounts.status.forbidden_msg')}
+        </div>
+      )
+    }
+    return (
+      <>
+        {items.length === 0 && <div className="l-acct__window">{t('overview.noQuotaData')}</div>}
+        {items.some((item) => item.stale) && (
+          <div className="l-acct__window">
+            {needsReauth
+              ? t('common.shared.quota.cachedNeedsReauth', '⚠️ Cần xác minh web để tiếp tục (dữ liệu lưu trong bộ nhớ đệm bên dưới)')
+              : t('common.shared.quota.cachedRefreshFailed')}
+          </div>
+        )}
+        {hasQuotaError && !needsReauth && (
+          <div className="l-acct__window" title={account.quota_error?.message}>
+            {t('common.shared.quota.queryFailed', 'Truy vấn hạn mức thất bại')}
+          </div>
+        )}
+        {credits !== '' && (
+          <div className="l-acct__window">
+            {t('common.shared.credits.availableAiCredits', 'Available AI Credits')}: {credits}
+          </div>
         )}
       </>
     )
   }
 
+  const openAccountValidation = async (account: Account) => {
+    const { validationUrl } = getAccountStatus(account)
+    if (!validationUrl) {
+      setShowVerificationErrorModal(account.id)
+      return
+    }
+    try {
+      await openUrl(validationUrl)
+    } catch {
+      window.open(validationUrl, '_blank', 'noopener,noreferrer')
+    }
+  }
+
+  const accountMainAction = (account: Account): AccountMainAction | null => {
+    const { isPending, needsReauth, validationUrl } = getAccountStatus(account)
+    if (isPending) {
+      return {
+        label: t('common.shared.addModal.oauth', 'Ủy quyền OAuth'),
+        primary: true,
+        onSelect: () => openPendingOAuthAccount(account),
+      }
+    }
+    if (needsReauth) {
+      return {
+        label: t('accounts.actions.openValidationUrl', 'Xác minh web'),
+        title: validationUrl || t('modals.errors.viewVerificationDetail'),
+        primary: true,
+        onSelect: () => void openAccountValidation(account),
+      }
+    }
+    if (currentAccount?.id === account.id) return null
+    return {
+      label: t('accounts.card.use', 'Dùng tài khoản này'),
+      disabled: Boolean(switching),
+      busy: switching === account.id,
+      onSelect: () => handleSwitch(account.id),
+    }
+  }
+
+  const accountMenu = (account: Account): MenuActions => {
+    const isCurrent = currentAccount?.id === account.id
+    const { isPending, needsReauth, hasQuotaError, hasVerificationIssue, validationUrl } = getAccountStatus(account)
+    return [
+      {
+        key: 'refresh',
+        label: t('accounts.refreshQuota'),
+        icon: <RotateCw size={16} />,
+        disabled: refreshing.has(account.id),
+        onSelect: () => void handleRefresh(account.id),
+      },
+      !isPending && (isCurrent || needsReauth) && {
+        key: 'use',
+        label: isCurrent
+          ? t('accounts.card.useAgain', 'Mở lại với tài khoản này')
+          : t('accounts.card.use', 'Dùng tài khoản này'),
+        icon: <Play size={16} />,
+        disabled: Boolean(switching),
+        onSelect: () => handleSwitch(account.id),
+      },
+      (hasQuotaError || hasVerificationIssue) && {
+        key: 'error',
+        label: t('accounts.actions.viewError'),
+        icon: <AlertTriangle size={16} />,
+        onSelect: () => hasVerificationIssue
+          ? setShowVerificationErrorModal(account.id)
+          : setShowErrorModal(account.id),
+      },
+      Boolean(validationUrl) && {
+        key: 'copy-validation',
+        label: t('accounts.actions.copyValidationUrl', 'Sao chép liên kết xác minh'),
+        icon: <Copy size={16} />,
+        onSelect: () => {
+          if (!validationUrl) return
+          void handleCopyValidationUrl(account.id, validationUrl)
+        },
+      },
+      {
+        key: 'models',
+        label: t('modals.quota.title'),
+        icon: <Gauge size={16} />,
+        onSelect: () => setShowQuotaModal(account.id),
+      },
+      {
+        key: 'proxy',
+        label: t('codex.proxy.management'),
+        icon: <Shield size={16} />,
+        onSelect: () => setProxyDialogAccountId(account.id),
+      },
+      {
+        key: 'tags',
+        label: t('accounts.editTags', 'Chỉnh sửa thẻ'),
+        icon: <Tag size={16} />,
+        onSelect: () => void openTagModal(account.id),
+      },
+      {
+        key: 'note',
+        label: hasAntigravityAccountNoteDetails(account)
+          ? t('accounts.accountNote.title', 'Ghi chú tài khoản')
+          : t('accounts.accountNote.emptyTitle', 'Thêm ghi chú tài khoản'),
+        icon: <FileText size={16} />,
+        onSelect: () => openAccountNote(account),
+      },
+      {
+        key: 'export',
+        label: t('accounts.export'),
+        icon: <Upload size={16} />,
+        onSelect: () => void handleExportSingle(account),
+      },
+      {
+        key: 'delete',
+        label: t('common.recycleBin.move'),
+        icon: <Trash2 size={16} />,
+        danger: true,
+        divided: true,
+        onSelect: () => handleDelete(account.id),
+      },
+    ]
+  }
+
+  const renderAccountDetails = (account: Account, close: () => void) => {
+    const tierBadge = getAntigravityTierBadge(account.quota)
+    const credits = getAvailableAICreditsDisplay(account)
+    const openAnd = (open: () => void) => () => {
+      close()
+      open()
+    }
+    return (
+      <AccountFacts
+        facts={[
+          {
+            key: 'plan',
+            label: t('common.shared.columns.plan', 'Gói'),
+            value: tierBadge.rawTier || tierBadge.label,
+          },
+          {
+            key: 'models',
+            label: t('modals.quota.title'),
+            control: (
+              <Button onClick={openAnd(() => setShowQuotaModal(account.id))}>{t('accounts.actions.viewDetails')}</Button>
+            ),
+          },
+          credits !== '' && {
+            key: 'credits',
+            label: t('common.shared.credits.availableAiCredits', 'Available AI Credits'),
+            value: credits,
+          },
+          {
+            key: 'proxy',
+            label: t('codex.proxy.action'),
+            value: <AntigravityAccountProxyButton account={account}>{(status) => status}</AntigravityAccountProxyButton>,
+            control: (
+              <Button onClick={openAnd(() => setProxyDialogAccountId(account.id))}>{t('codex.proxy.management')}</Button>
+            ),
+          },
+          {
+            key: 'tags',
+            label: t('accounts.card.tags', 'Nhãn'),
+            value: accountTagNames(account).join(', ') || t('common.none', 'Không có'),
+            control: (
+              <Button onClick={openAnd(() => void openTagModal(account.id))}>{t('common.edit', 'Chỉnh sửa')}</Button>
+            ),
+          },
+          {
+            key: 'note',
+            label: t('accounts.card.note', 'Ghi chú'),
+            value: hasAntigravityAccountNoteDetails(account)
+              ? account.notes?.trim() || getAntigravityAccountNoteTitle(account, t('accounts.accountNote.short', 'Ghi chú'))
+              : t('common.none', 'Không có'),
+            control: (
+              <Button onClick={openAnd(() => openAccountNote(account))}>{t('common.edit', 'Chỉnh sửa')}</Button>
+            ),
+          },
+          {
+            key: 'time',
+            label: t('accounts.card.lastTime', 'Lần gần nhất'),
+            control: (
+              <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} refreshAt={account.quota?.last_updated} createdAt={account.created_at} formatDate={formatDate} />
+            ),
+          },
+        ]}
+      />
+    )
+  }
+
   const renderGridCards = (items: Account[], groupKey?: string) =>
     items.map((account) => {
-      const isCurrent = currentAccount?.id === account.id
       const tierBadge = getAntigravityTierBadge(account.quota)
-      const accountTags = renderAccountTags(account)
-      const availableCreditsDisplay = getAvailableAICreditsDisplay(account)
-      const isDisabled = account.disabled
-      const isForbidden = Boolean(account.quota?.is_forbidden)
-      const isSelected = selected.has(account.id)
-      const quotaError = account.quota_error
-      const hasValidModels = Boolean(account.quota?.models && account.quota.models.length > 0)
-      const isSpuriousSubscriptionError =
-        hasValidModels &&
-        (quotaError?.reason === 'SUBSCRIPTION_REQUIRED' ||
-          Boolean(quotaError?.message?.includes('valid license')))
-      const hasQuotaError = Boolean(quotaError?.message) && !isSpuriousSubscriptionError
-      const warning = refreshWarnings[account.email]
-      const warningLabel =
-        warning?.kind === 'auth'
-          ? t('accounts.status.authInvalid')
-          : t('accounts.status.refreshFailed')
-      const warningTitle = warning?.message || ''
-      const forbiddenTitle = t('accounts.status.forbidden_tooltip')
-      const disabledTitle = isDisabled
-        ? `${t('accounts.status.disabled')}${account.disabled_reason ? `: ${account.disabled_reason}` : ''}`
-        : ''
-      const rawVerificationReason = account.disabled_reason
-      const verificationReason =
-        rawVerificationReason === 'subscription_required' && hasValidModels
-          ? undefined
-          : rawVerificationReason
-      const hasVerificationIssue = verificationReason === 'verification_required' || verificationReason === 'tos_violation'
-
-      const hasModels = account.quota?.models && account.quota.models.length > 0
-      if (!hasModels) {
-        console.log('[AccountsPage] Tài khoản không có dữ liệu hạn mức:', {
-          email: account.email,
-          isCurrent,
-          hasQuota: !!account.quota,
-          quotaModelCount: account.quota?.models?.length ?? 0
-        })
-      }
-
       return (
-        <div
+        <AccountCard
           key={groupKey ? `${groupKey}-${account.id}` : account.id}
-          className={`account-card ${isCurrent ? 'current' : ''} ${isDisabled ? 'disabled' : ''} ${isSelected ? 'selected' : ''}`}
+          name={maskAccountText(account.email)}
+          icon={<AntigravityIcon className="" />}
+          subtitle={account.notes?.trim() || undefined}
+          current={currentAccount?.id === account.id}
+          selected={selected.has(account.id)}
+          selecting={selected.size > 0}
+          onToggleSelected={() => toggleSelect(account.id)}
+          badges={renderAccountBadges(account)}
+          meters={accountMeters(account)}
+          plan={<span title={tierBadge.rawTier || tierBadge.label}>{tierBadge.label}</span>}
+          tags={accountTagNames(account)}
+          action={accountMainAction(account)}
+          menu={accountMenu(account)}
+          busy={refreshing.has(account.id)}
+          details={(close) => renderAccountDetails(account, close)}
         >
-          <div className="card-top">
-            <div className="card-select">
-              <input
-                type="checkbox"
-                checked={isSelected}
-                onChange={() => toggleSelect(account.id)}
-              />
-            </div>
-            <span className="account-email" title={maskAccountText(account.email)}>
-              {maskAccountText(account.email)}
-            </span>
-            {isCurrent && (
-              <span className="current-tag">
-                {t('accounts.status.current')}
-              </span>
-            )}
-            {warning && (
-              <span className="status-pill warning" title={warningTitle}>
-                <CircleAlert size={12} />
-                {warningLabel}
-              </span>
-            )}
-            {isDisabled && !isAccountNeedsReauth(account) && (
-              <span className="status-pill disabled" title={disabledTitle}>
-                <CircleAlert size={12} />
-                {t('accounts.status.disabled')}
-              </span>
-            )}
-            {isForbidden && (
-              <span className="status-pill forbidden" title={forbiddenTitle}>
-                <Lock size={12} />
-                {t('accounts.status.forbidden')}
-              </span>
-            )}
-            <span className={`tier-badge ${tierBadge.className}`} title={tierBadge.rawTier || tierBadge.label}>
-              {tierBadge.label}
-            </span>
-            <AntigravityGcpTosBadge account={account} />
-            {isPendingAntigravityAccount(account) && (
-              <span className="status-pill warning">{t('codex.pendingAuth.badge', 'Chờ xác thực')}</span>
-            )}
-            {(() => {
-              const vBadge = getVerificationBadge(account)
-              return vBadge ? (
-                <span className={`verification-status-pill ${vBadge.className}`} title={vBadge.label}>
-                  {vBadge.label}
-                </span>
-              ) : null
-            })()}
-          </div>
-
-          <div className="account-sub-line antigravity-account-meta-inline">
-            {renderAccountNoteChip(account)}
-            {isPendingAntigravityAccount(account) && (
-              <button type="button" className="btn btn-sm btn-outline" onClick={() => openPendingOAuthAccount(account)}>
-                {t('codex.pendingAuth.authorizeAction', 'Xác thực')}
-              </button>
-            )}
-            {!isPendingAntigravityAccount(account) && isAccountNeedsReauth(account) && (() => {
-              const validationUrl = resolveValidationUrl(account)
-              const isCopied = copiedValidationUrlAccountId === account.id
-              return (
-                <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline validation-warning-btn"
-                    style={{
-                      color: 'var(--color-warning, #f59e0b)',
-                      borderColor: 'var(--color-warning, #f59e0b)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: 4,
-                    }}
-                    onClick={async () => {
-                      if (validationUrl) {
-                        try {
-                          await openUrl(validationUrl)
-                        } catch {
-                          window.open(validationUrl, '_blank', 'noopener,noreferrer')
-                        }
-                      } else {
-                        setShowVerificationErrorModal(account.id)
-                      }
-                    }}
-                    title={validationUrl || t('modals.errors.viewVerificationDetail')}
-                  >
-                    <ExternalLink size={12} />
-                    <span>{t('accounts.actions.openValidationUrl', 'Xác minh web')}</span>
-                  </button>
-                  {validationUrl && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline copy-validation-btn"
-                      style={{
-                        color: isCopied ? 'var(--color-success, #10b981)' : 'var(--color-warning, #f59e0b)',
-                        borderColor: isCopied ? 'var(--color-success, #10b981)' : 'var(--color-warning, #f59e0b)',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
-                      onClick={() => handleCopyValidationUrl(account.id, validationUrl)}
-                      title={t('accounts.actions.copyValidationUrlTooltip', 'Sao chép địa chỉ xác minh web')}
-                    >
-                      {isCopied ? <Check size={12} /> : <Copy size={12} />}
-                      <span>
-                        {isCopied
-                          ? t('common.copied', 'Đã sao chép')
-                          : t('accounts.actions.copyValidationUrl', 'Sao chép liên kết xác minh')}
-                      </span>
-                    </button>
-                  )}
-                </div>
-              )
-            })()}
-          </div>
-
-          {account.notes && (
-            <div className="card-notes">
-              <span className="notes-text" title={account.notes}>{account.notes}</span>
-            </div>
-          )}
-
-          <div className="card-quota-grid antigravity-card-quota">
-            {isForbidden ? (
-              <div className="quota-forbidden" title={forbiddenTitle}>
-                <Lock size={14} />
-                <span>{t('accounts.status.forbidden_msg')}</span>
-              </div>
-            ) : (
-              <>
-                {hasQuotaError && !isAccountNeedsReauth(account) && (
-                  <div className="quota-empty" title={quotaError?.message}>
-                    {t('common.shared.quota.queryFailed', 'Truy vấn hạn mức thất bại')}
-                  </div>
-                )}
-                {renderCustomQuotaSection(account, false)}
-              </>
-            )}
-            {availableCreditsDisplay !== '' && <div className="quota-credits-field">
-              <span className="quota-credits-label">
-                {t('common.shared.credits.availableAiCredits', 'Available AI Credits')}: {availableCreditsDisplay}
-              </span>
-            </div>}
-          </div>
-
-          {accountTags && <div className="card-tags">{accountTags}</div>}
-          <div className="card-footer antigravity-card-footer">
-            <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} refreshAt={account.quota?.last_updated} createdAt={account.created_at} formatDate={formatDate} />
-            <div className="card-actions">
-              <AntigravityAccountProxyButton account={account} onOpen={setProxyDialogAccountId} />
-              {isPendingAntigravityAccount(account) && (
-                <button
-                  type="button"
-                  className="card-action-btn pending-auth-action"
-                  onClick={() => openPendingOAuthAccount(account)}
-                  title={t('common.shared.addModal.oauth', 'Ủy quyền OAuth')}
-                >
-                  <Globe size={14} />
-                </button>
-              )}
-              {(hasQuotaError || hasVerificationIssue || isAccountNeedsReauth(account)) && (
-                <button
-                  className="card-action-btn is-danger"
-                  onClick={() =>
-                    (hasVerificationIssue || isAccountNeedsReauth(account))
-                      ? setShowVerificationErrorModal(account.id)
-                      : setShowErrorModal(account.id)
-                  }
-                  title={t('accounts.actions.viewError')}
-                >
-                  <AlertTriangle size={14} />
-                </button>
-              )}
-              <button
-                className="card-action-btn"
-                onClick={() => setShowQuotaModal(account.id)}
-                title={t('accounts.actions.viewDetails')}
-              >
-                <CircleAlert size={14} />
-              </button>
-              <button
-                className="card-action-btn"
-                onClick={() => openTagModal(account.id)}
-                title={t('accounts.editTags', 'Chỉnh sửa thẻ')}
-              >
-                <Tag size={14} />
-              </button>
-              <button
-                type="button"
-                className={`card-action-btn ${hasAntigravityAccountNoteDetails(account) ? 'active' : ''}`}
-                onClick={() => isPendingAntigravityAccount(account) ? openPendingOAuthAccount(account) : openAccountNoteModal(account)}
-                title={hasAntigravityAccountNoteDetails(account) ? t('accounts.accountNote.short', 'Ghi chú') : t('accounts.accountNote.emptyTitle', 'Thêm ghi chú tài khoản')}
-                aria-label={t('accounts.accountNote.title', 'Ghi chú tài khoản')}
-              >
-                <FileText size={14} />
-              </button>
-              <button
-                className={`card-action-btn ${!isCurrent ? 'success' : ''}`}
-                onClick={() => handleSwitch(account.id)}
-                disabled={!!switching}
-                title={
-                  isCurrent
-                    ? t('accounts.actions.switch')
-                    : t('accounts.actions.switchTo')
-                }
-              >
-                {switching === account.id ? (
-                  <RefreshCw size={14} className="loading-spinner" />
-                ) : (
-                  <Play size={14} />
-                )}
-              </button>
-              <button
-                className={`card-action-btn${refreshResult[account.id] === 'success' ? ' is-success' : refreshResult[account.id] === 'error' ? ' is-danger' : ''}`}
-                onClick={() => handleRefresh(account.id)}
-                disabled={refreshing.has(account.id)}
-                title={t('accounts.refreshQuota')}
-              >
-                {refreshing.has(account.id) ? (
-                  <RotateCw size={14} className="loading-spinner" />
-                ) : refreshResult[account.id] === 'success' ? (
-                  <Check size={16} className="text-success" />
-                ) : refreshResult[account.id] === 'error' ? (
-                  <X size={16} className="text-danger" />
-                ) : (
-                  <RotateCw size={14} />
-                )}
-              </button>
-              <button
-                className="card-action-btn export-btn"
-                onClick={() => handleExportSingle(account)}
-                title={t('accounts.export')}
-              >
-                <Upload size={14} />
-              </button>
-              <button
-                className="card-action-btn danger"
-                onClick={() => handleDelete(account.id)}
-                title={t('common.recycleBin.move')}
-              >
-                <Trash2 size={14} />
-              </button>
-            </div>
-          </div>
-        </div>
+          {renderQuotaNotes(account)}
+        </AccountCard>
       )
     })
 
@@ -2894,7 +2891,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     return (
       <div className="grid-view-container">
         {!groupByTag ? (
-          <div className="accounts-grid">
+          <div className="l-acct-grid">
             {renderInlineFolderCards()}
             {renderGridCards(paginatedAccounts)}
           </div>
@@ -2908,7 +2905,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
                   </span>
                   <span className="tag-group-count">{totalCount}</span>
                 </div>
-                <div className="tag-group-grid accounts-grid">
+                <div className="tag-group-grid l-acct-grid">
                   {renderGridCards(items, groupKey)}
                 </div>
               </div>
@@ -3237,33 +3234,10 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     items.map((account) => {
       const isCurrent = currentAccount?.id === account.id
       const tierBadge = getAntigravityTierBadge(account.quota)
-      const accountTags = renderAccountTags(account)
-      const accountNote = account.notes?.trim()
-      const availableCreditsDisplay = getAvailableAICreditsDisplay(account)
-      const isForbidden = Boolean(account.quota?.is_forbidden)
-      const quotaError = account.quota_error
-      const hasValidModels = Boolean(account.quota?.models && account.quota.models.length > 0)
-      const isSpuriousSubscriptionError =
-        hasValidModels &&
-        (quotaError?.reason === 'SUBSCRIPTION_REQUIRED' ||
-          Boolean(quotaError?.message?.includes('valid license')))
-      const hasQuotaError = Boolean(quotaError?.message) && !isSpuriousSubscriptionError
-      const warning = refreshWarnings[account.email]
-      const warningLabel =
-        warning?.kind === 'auth'
-          ? t('accounts.status.authInvalid')
-          : t('accounts.status.refreshFailed')
-      const warningTitle = warning?.message || ''
-      const forbiddenTitle = t('accounts.status.forbidden_tooltip')
-      const disabledTitle = account.disabled
-        ? `${t('accounts.status.disabled')}${account.disabled_reason ? `: ${account.disabled_reason}` : ''}`
-        : ''
-      const rawVerificationReason = account.disabled_reason
-      const verificationReason =
-        rawVerificationReason === 'subscription_required' && hasValidModels
-          ? undefined
-          : rawVerificationReason
-      const hasVerificationIssue = verificationReason === 'verification_required' || verificationReason === 'tos_violation'
+      const name = maskAccountText(account.email)
+      const tags = accountTagNames(account)
+      const note = account.notes?.trim()
+      const modelItems = getAntigravityModelQuotaDisplayItems(account)
 
       return (
         <tr
@@ -3280,148 +3254,31 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
           <td>
             <div className="account-cell">
               <div className="account-main-line">
-                <span className="account-email-text" title={maskAccountText(account.email)}>
-                  {maskAccountText(account.email)}
-                </span>
-                {isCurrent && (
-                  <span className="mini-tag current">
-                    {t('accounts.status.current')}
-                  </span>
-                )}
-                {isPendingAntigravityAccount(account) && (
-                  <span className="status-pill warning">{t('codex.pendingAuth.badge', 'Chờ xác thực')}</span>
-                )}
-              </div>
-              <div className="account-sub-line antigravity-account-meta-inline">
-                {renderAccountNoteChip(account)}
-                {isPendingAntigravityAccount(account) && (
-                  <button type="button" className="btn btn-sm btn-outline" onClick={() => openPendingOAuthAccount(account)}>
-                    {t('codex.pendingAuth.authorizeAction', 'Xác thực')}
-                  </button>
-                )}
-                {!isPendingAntigravityAccount(account) && isAccountNeedsReauth(account) && (() => {
-                  const validationUrl = resolveValidationUrl(account)
-                  const isCopied = copiedValidationUrlAccountId === account.id
-                  return (
-                    <div style={{ display: 'inline-flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
-                      <button
-                        type="button"
-                        className="btn btn-sm btn-outline validation-warning-btn"
-                        style={{
-                          color: 'var(--color-warning, #f59e0b)',
-                          borderColor: 'var(--color-warning, #f59e0b)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: 4,
-                        }}
-                        onClick={async () => {
-                          if (validationUrl) {
-                            try {
-                              await openUrl(validationUrl)
-                            } catch {
-                              window.open(validationUrl, '_blank', 'noopener,noreferrer')
-                            }
-                          } else {
-                            setShowVerificationErrorModal(account.id)
-                          }
-                        }}
-                        title={validationUrl || t('modals.errors.viewVerificationDetail')}
-                      >
-                        <ExternalLink size={12} />
-                        <span>{t('accounts.actions.openValidationUrl', 'Xác minh web')}</span>
-                      </button>
-                      {validationUrl && (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline copy-validation-btn"
-                          style={{
-                            color: isCopied ? 'var(--color-success, #10b981)' : 'var(--color-warning, #f59e0b)',
-                            borderColor: isCopied ? 'var(--color-success, #10b981)' : 'var(--color-warning, #f59e0b)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: 4,
-                          }}
-                          onClick={() => handleCopyValidationUrl(account.id, validationUrl)}
-                          title={t('accounts.actions.copyValidationUrlTooltip', 'Sao chép địa chỉ xác minh web')}
-                        >
-                          {isCopied ? <Check size={12} /> : <Copy size={12} />}
-                          <span>
-                            {isCopied
-                              ? t('common.copied', 'Đã sao chép')
-                              : t('accounts.actions.copyValidationUrl', 'Sao chép liên kết xác minh')}
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  )
-                })()}
-              </div>
-              {(accountTags || accountNote) && (
-                <div className="antigravity-account-list-metadata">
-                  {accountTags}
-                  {accountNote && (
-                    <span className="antigravity-account-list-note" title={accountNote}>{accountNote}</span>
-                  )}
-                </div>
-              )}
-              <div className="account-sub-line">
+                <span className="account-email-text" title={name}>{name}</span>
                 <span className={`tier-badge ${tierBadge.className}`} title={tierBadge.rawTier || tierBadge.label}>
                   {tierBadge.label}
                 </span>
-                <AntigravityGcpTosBadge account={account} />
-                <AntigravityAccountProxyButton account={account} onOpen={setProxyDialogAccountId} />
-                {(() => {
-                  const vBadge = getVerificationBadge(account)
-                  return vBadge ? (
-                    <span className={`verification-status-pill ${vBadge.className}`} title={vBadge.label}>
-                      {vBadge.label}
-                    </span>
-                  ) : null
-                })()}
-                {warning && (
-                  <span className="status-pill warning" title={warningTitle}>
-                    <CircleAlert size={12} />
-                    {warningLabel}
-                  </span>
-                )}
-                {account.disabled && !isAccountNeedsReauth(account) && (
-                  <span className="status-pill disabled" title={disabledTitle}>
-                    <CircleAlert size={12} />
-                    {t('accounts.status.disabled')}
-                  </span>
-                )}
-                {isForbidden && (
-                  <span className="status-pill forbidden" title={forbiddenTitle}>
-                    <Lock size={12} />
-                    {t('accounts.status.forbidden')}
-                  </span>
-                )}
               </div>
+              <div className="l-acct__badges">{renderAccountBadges(account)}</div>
+              {(tags.length > 0 || note) && (
+                <div className="antigravity-account-list-metadata">
+                  {tags.slice(0, 2).map((tag, index) => (
+                    <span key={`${tag}-${index}`} className="tag-pill" title={tag}>{tag}</span>
+                  ))}
+                  {tags.length > 2 && (
+                    <span className="tag-pill more" title={tags.slice(2).join(', ')}>+{tags.length - 2}</span>
+                  )}
+                  {note && <span className="antigravity-account-list-note" title={note}>{note}</span>}
+                </div>
+              )}
             </div>
           </td>
           <td>
-            <div className="quota-grid">
-              {isForbidden ? (
-                <div className="quota-forbidden" title={forbiddenTitle}>
-                  <Lock size={14} />
-                  <span>{t('accounts.status.forbidden_msg')}</span>
-                </div>
-              ) : (
-                <>
-                  {hasQuotaError && !isAccountNeedsReauth(account) && (
-                    <div className="quota-empty" title={quotaError?.message}>
-                      {t('common.shared.quota.queryFailed', 'Truy vấn hạn mức thất bại')}
-                    </div>
-                  )}
-                  {renderCustomQuotaSection(account, true)}
-                </>
-              )}
-              {availableCreditsDisplay !== '' && <div className="quota-credits-field">
-                <span className="quota-credits-label">
-                  {t('common.shared.credits.availableAiCredits', 'Available AI Credits')}: {availableCreditsDisplay}
-                </span>
-              </div>}
-            </div>
+            <AccountMeters dense meters={accountMeters(account)} />
+            {renderQuotaNotes(account)}
+            {modelItems.length > 0 && !account.quota?.is_forbidden && (
+              <AntigravityQuotaSection items={[]} modelItems={modelItems} isList t={t} />
+            )}
           </td>
           <td>
             {account.last_switched_at != null && account.last_switched_at > 0
@@ -3429,95 +3286,13 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
               : t('common.none')}
           </td>
           <td className="sticky-action-cell table-action-cell">
-            <div className="action-buttons">
-              {isPendingAntigravityAccount(account) && (
-                <button type="button" className="action-btn" onClick={() => openPendingOAuthAccount(account)} title={t('common.shared.addModal.oauth', 'Ủy quyền OAuth')}>
-                  <Globe size={16} />
-                </button>
-              )}
-              {(hasQuotaError || hasVerificationIssue || isAccountNeedsReauth(account)) && (
-                <button
-                  className="action-btn is-danger"
-                  onClick={() =>
-                    (hasVerificationIssue || isAccountNeedsReauth(account))
-                      ? setShowVerificationErrorModal(account.id)
-                      : setShowErrorModal(account.id)
-                  }
-                  title={t('accounts.actions.viewError')}
-                >
-                  <AlertTriangle size={16} />
-                </button>
-              )}
-              <button
-                className="action-btn"
-                onClick={() => setShowQuotaModal(account.id)}
-                title={t('accounts.actions.viewDetails')}
-              >
-                <CircleAlert size={16} />
-              </button>
-              <button
-                className="action-btn"
-                onClick={() => openTagModal(account.id)}
-                title={t('accounts.editTags', 'Chỉnh sửa thẻ')}
-              >
-                <Tag size={16} />
-              </button>
-              <button
-                type="button"
-                className={`action-btn ${hasAntigravityAccountNoteDetails(account) ? 'active' : ''}`}
-                onClick={() => isPendingAntigravityAccount(account) ? openPendingOAuthAccount(account) : openAccountNoteModal(account)}
-                title={hasAntigravityAccountNoteDetails(account) ? t('accounts.accountNote.short', 'Ghi chú') : t('accounts.accountNote.emptyTitle', 'Thêm ghi chú tài khoản')}
-                aria-label={t('accounts.accountNote.title', 'Ghi chú tài khoản')}
-              >
-                <FileText size={16} />
-              </button>
-              <button
-                className={`action-btn ${!isCurrent ? 'success' : ''}`}
-                onClick={() => handleSwitch(account.id)}
-                disabled={!!switching}
-                title={
-                  isCurrent
-                    ? t('accounts.actions.switch')
-                    : t('accounts.actions.switchTo')
-                }
-              >
-                {switching === account.id ? (
-                  <div className="loading-spinner" style={{ width: 14, height: 14 }} />
-                ) : (
-                  <Play size={16} />
-                )}
-              </button>
-              <button
-                className={`action-btn${refreshResult[account.id] === 'success' ? ' is-success' : refreshResult[account.id] === 'error' ? ' is-danger' : ''}`}
-                onClick={() => handleRefresh(account.id)}
-                disabled={refreshing.has(account.id)}
-                title={t('accounts.refreshQuota')}
-              >
-                {refreshing.has(account.id) ? (
-                  <RotateCw size={16} className="loading-spinner" />
-                ) : refreshResult[account.id] === 'success' ? (
-                  <Check size={18} className="text-success" />
-                ) : refreshResult[account.id] === 'error' ? (
-                  <X size={18} className="text-danger" />
-                ) : (
-                  <RotateCw size={16} />
-                )}
-              </button>
-              <button
-                className="action-btn"
-                onClick={() => handleExportSingle(account)}
-                title={t('accounts.export')}
-              >
-                <Upload size={16} />
-              </button>
-              <button
-                className="action-btn danger"
-                onClick={() => handleDelete(account.id)}
-                title={t('common.recycleBin.move')}
-              >
-                <Trash2 size={16} />
-              </button>
-            </div>
+            <AccountRowActions
+              name={name}
+              current={isCurrent}
+              action={accountMainAction(account)}
+              menu={accountMenu(account)}
+              busy={refreshing.has(account.id)}
+            />
           </td>
         </tr>
       )
