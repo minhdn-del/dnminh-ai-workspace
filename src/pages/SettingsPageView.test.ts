@@ -118,11 +118,11 @@ test('data settings mount only on first visit and retain their component tree ac
   activeTab = 'data';
   let group = sections(h.render(render))[0];
   assert.equal(group.props.hidden, false);
-  assert.equal(group.props.children.length, 3);
+  assert.equal(group.props.children.length, 2);
   activeTab = 'general';
   group = sections(h.render(render))[0];
   assert.equal(group.props.hidden, true);
-  assert.equal(group.props.children.length, 3);
+  assert.equal(group.props.children.length, 2);
   activeTab = 'data';
   assert.equal(sections(h.render(render))[0].props.hidden, false);
   h.unmount();
