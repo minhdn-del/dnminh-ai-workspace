@@ -32,10 +32,8 @@ const CODEX_SUITE_PLATFORM_IDS: PlatformId[] = ['codex', 'codex_api_service'];
 
 const PLATFORM_ENTRY_PREFIX = 'platform:';
 const GROUP_ENTRY_PREFIX = 'group:';
-export const API_RELAY_LAYOUT_ENTRY_ID = 'feature:api-relay' as const;
 
 export type PlatformLayoutEntryId = `platform:${PlatformId}` | `group:${string}`;
-export type ApiRelayLayoutEntryId = typeof API_RELAY_LAYOUT_ENTRY_ID;
 export type PlatformGroupIconKind = 'platform' | 'custom';
 
 export interface PlatformLayoutGroupChildConfig {
@@ -73,9 +71,6 @@ type PersistedPlatformLayout = {
   codexApiServiceSuiteMigrated?: boolean;
   independentPlatformsMigrated?: boolean;
   codexApiServiceDefaultGrouped?: boolean;
-  apiRelaySidebarVisible?: boolean;
-  apiRelayDashboardVisible?: boolean;
-  apiRelayEntryOrder?: number;
 };
 
 interface PlatformLayoutState {
@@ -95,9 +90,6 @@ interface PlatformLayoutState {
   codexApiServiceSuiteMigrated: boolean;
   independentPlatformsMigrated: boolean;
   codexApiServiceDefaultGrouped: boolean;
-  apiRelaySidebarVisible: boolean;
-  apiRelayDashboardVisible: boolean;
-  apiRelayEntryOrder: number;
 
   movePlatform: (fromIndex: number, toIndex: number) => void;
   toggleHiddenPlatform: (id: PlatformId) => void;
@@ -108,16 +100,13 @@ interface PlatformLayoutState {
   setSidebarPlatform: (id: PlatformId, enabled: boolean) => void;
 
   moveEntry: (fromIndex: number, toIndex: number) => void;
-  setLayoutEntryOrder: (entryIds: PlatformLayoutEntryId[], apiRelayEntryOrder: number) => void;
+  setLayoutEntryOrder: (entryIds: PlatformLayoutEntryId[]) => void;
   reorderGroupPlatforms: (groupId: string, fromIndex: number, toIndex: number) => void;
   toggleHiddenEntry: (id: PlatformLayoutEntryId) => void;
   setHiddenEntry: (id: PlatformLayoutEntryId, hidden: boolean) => void;
   toggleSidebarEntry: (id: PlatformLayoutEntryId) => void;
   setSidebarEntry: (id: PlatformLayoutEntryId, enabled: boolean) => void;
   syncSidebarEntriesFromDashboard: () => void;
-  setApiRelaySidebarVisible: (visible: boolean) => void;
-  setApiRelayDashboardVisible: (visible: boolean) => void;
-  setApiRelayEntryOrder: (order: number) => void;
 
   upsertPlatformGroup: (group: PlatformLayoutGroup) => void;
   removePlatformGroup: (groupId: string) => void;
@@ -144,9 +133,6 @@ interface NormalizedLayoutStateData {
   codexApiServiceSuiteMigrated: boolean;
   independentPlatformsMigrated: boolean;
   codexApiServiceDefaultGrouped: boolean;
-  apiRelaySidebarVisible: boolean;
-  apiRelayDashboardVisible: boolean;
-  apiRelayEntryOrder: number;
 }
 
 let trayLayoutSyncTimer: number | null = null;
@@ -391,11 +377,6 @@ function migrateAutomaticPlatformGroups(raw: PersistedPlatformLayout): Persisted
     .map((group) => [makeGroupEntryId(group.id), group.platformIds.map(makePlatformEntryId)]));
   const expand = (entries: PlatformLayoutEntryId[] | undefined) => Array.isArray(entries)
     ? entries.flatMap((entry) => removed.get(entry) ?? [entry]) : undefined;
-  const oldRelayPosition = raw.apiRelayEntryOrder;
-  const apiRelayEntryOrder = typeof oldRelayPosition === 'number'
-    && Number.isFinite(oldRelayPosition) && Array.isArray(raw.orderedEntryIds)
-    ? expand(raw.orderedEntryIds.slice(0, Math.max(0, Math.trunc(oldRelayPosition))))!.length
-    : oldRelayPosition;
   return restoreDefaultCodexGroup({
     ...raw,
     platformGroups: raw.platformGroups === undefined ? undefined
@@ -403,7 +384,6 @@ function migrateAutomaticPlatformGroups(raw: PersistedPlatformLayout): Persisted
     orderedEntryIds: expand(raw.orderedEntryIds),
     hiddenEntryIds: expand(raw.hiddenEntryIds),
     sidebarEntryIds: expand(raw.sidebarEntryIds),
-    apiRelayEntryOrder,
     independentPlatformsMigrated: true,
   });
 }
@@ -468,9 +448,6 @@ function mergeAntigravityLayoutEntries(raw: PersistedPlatformLayout): PersistedP
       : undefined,
     hiddenPlatformIds: remapLegacy(raw.hiddenPlatformIds),
     sidebarPlatformIds: remapLegacy(raw.sidebarPlatformIds),
-    apiRelayEntryOrder: typeof raw.apiRelayEntryOrder === 'number' && Array.isArray(raw.orderedEntryIds)
-      ? remap(raw.orderedEntryIds.slice(0, Math.max(0, raw.apiRelayEntryOrder)))?.length
-      : raw.apiRelayEntryOrder,
   };
 }
 
@@ -491,17 +468,12 @@ function restoreDefaultCodexGroup(raw: PersistedPlatformLayout): PersistedPlatfo
     ? [...new Set(entries.map((entry) =>
       entry === makePlatformEntryId('codex') || entry === makePlatformEntryId('codex_api_service')
         ? entryId : entry))] : undefined;
-  const oldRelayPosition = raw.apiRelayEntryOrder;
   return {
     ...raw,
     platformGroups: [...groups, group],
     orderedEntryIds: regroup(raw.orderedEntryIds),
     hiddenEntryIds: regroup(raw.hiddenEntryIds),
     sidebarEntryIds: regroup(raw.sidebarEntryIds),
-    apiRelayEntryOrder: typeof oldRelayPosition === 'number' && Number.isFinite(oldRelayPosition)
-      && Array.isArray(raw.orderedEntryIds)
-      ? regroup(raw.orderedEntryIds.slice(0, Math.max(0, Math.trunc(oldRelayPosition))))!.length
-      : oldRelayPosition,
     codexApiServiceDefaultGrouped: true,
   };
 }
@@ -580,14 +552,6 @@ function normalizeTray(
 
 function normalizeTraySortMode(mode: unknown): 'auto' | 'manual' {
   return mode === 'manual' ? 'manual' : 'auto';
-}
-
-function normalizeApiRelayEntryOrder(order: unknown, entryCount: number): number {
-  const raw = typeof order === 'number' ? order : Number(order);
-  if (!Number.isFinite(raw)) {
-    return 0;
-  }
-  return Math.max(0, Math.min(entryCount, Math.trunc(raw)));
 }
 
 function normalizeGroupId(raw: unknown, index: number): string {
@@ -1170,9 +1134,6 @@ function normalizeStateData(
     antigravityGroupFirstMigrated?: boolean;
     traeSuiteDefaultGroupRestored?: boolean;
     codexApiServiceSuiteMigrated?: boolean;
-    apiRelaySidebarVisible?: boolean;
-    apiRelayDashboardVisible?: boolean;
-    apiRelayEntryOrder?: number;
   },
   options: {
     allowLegacyTrayMigration?: boolean;
@@ -1226,9 +1187,6 @@ function normalizeStateData(
     codexApiServiceSuiteMigrated: raw.codexApiServiceSuiteMigrated !== false,
     independentPlatformsMigrated: true,
     codexApiServiceDefaultGrouped: true,
-    apiRelaySidebarVisible: raw.apiRelaySidebarVisible !== false,
-    apiRelayDashboardVisible: raw.apiRelayDashboardVisible !== false,
-    apiRelayEntryOrder: normalizeApiRelayEntryOrder(raw.apiRelayEntryOrder, orderedEntryIds.length),
   };
 }
 
@@ -1252,9 +1210,6 @@ function loadPersistedState(): NormalizedLayoutStateData {
         antigravityGroupFirstMigrated: true,
         traeSuiteDefaultGroupRestored: true,
         codexApiServiceSuiteMigrated: true,
-        apiRelaySidebarVisible: true,
-        apiRelayDashboardVisible: true,
-        apiRelayEntryOrder: 0,
       });
       return defaults;
     }
@@ -1307,9 +1262,6 @@ function loadPersistedState(): NormalizedLayoutStateData {
       antigravityGroupFirstMigrated,
       traeSuiteDefaultGroupRestored: true,
       codexApiServiceSuiteMigrated: true,
-      apiRelaySidebarVisible: parsed.apiRelaySidebarVisible,
-      apiRelayDashboardVisible: parsed.apiRelayDashboardVisible,
-      apiRelayEntryOrder: parsed.apiRelayEntryOrder,
     });
     // Normalize in memory only. Startup migration is not a user edit and must
     // not get a fresh revision before durable preferences have been loaded.
@@ -1331,9 +1283,6 @@ function loadPersistedState(): NormalizedLayoutStateData {
       antigravityGroupFirstMigrated: true,
       traeSuiteDefaultGroupRestored: true,
       codexApiServiceSuiteMigrated: true,
-      apiRelaySidebarVisible: true,
-      apiRelayDashboardVisible: true,
-      apiRelayEntryOrder: 0,
     });
   }
 }
@@ -1356,9 +1305,6 @@ function persist(
     | 'codexApiServiceSuiteMigrated'
     | 'independentPlatformsMigrated'
     | 'codexApiServiceDefaultGrouped'
-    | 'apiRelaySidebarVisible'
-    | 'apiRelayDashboardVisible'
-    | 'apiRelayEntryOrder'
   >,
 ) {
   try {
@@ -1393,9 +1339,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds: nextOrderedEntryIds,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: get().sidebarEntryIds,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1434,9 +1377,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds: get().orderedEntryIds,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: get().sidebarEntryIds,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1481,9 +1421,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds: current,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: get().sidebarEntryIds,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1491,7 +1428,7 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
     scheduleTrayLayoutSync(next);
   },
 
-  setLayoutEntryOrder: (entryIds, apiRelayEntryOrder) => {
+  setLayoutEntryOrder: (entryIds) => {
     const normalizedEntryIds = normalizeEntryOrder(
       entryIds,
       get().platformGroups,
@@ -1522,9 +1459,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: get().sidebarEntryIds,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder,
     });
 
     set(next);
@@ -1609,9 +1543,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: get().sidebarEntryIds,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1635,9 +1566,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds: get().orderedEntryIds,
       hiddenEntryIds: nextHidden,
       sidebarEntryIds: get().sidebarEntryIds,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1671,9 +1599,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds: get().orderedEntryIds,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: nextSidebar,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1684,43 +1609,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
     const has = get().sidebarEntryIds.includes(id);
     if ((enabled && has) || (!enabled && !has)) return;
     get().toggleSidebarEntry(id);
-  },
-
-  setApiRelaySidebarVisible: (visible) => {
-    if (get().apiRelaySidebarVisible === visible) {
-      return;
-    }
-    const next = {
-      ...get(),
-      apiRelaySidebarVisible: visible,
-    };
-    set({ apiRelaySidebarVisible: visible });
-    persist(next);
-  },
-
-  setApiRelayDashboardVisible: (visible) => {
-    if (get().apiRelayDashboardVisible === visible) {
-      return;
-    }
-    const next = {
-      ...get(),
-      apiRelayDashboardVisible: visible,
-    };
-    set({ apiRelayDashboardVisible: visible });
-    persist(next);
-  },
-
-  setApiRelayEntryOrder: (order) => {
-    const nextOrder = normalizeApiRelayEntryOrder(order, get().orderedEntryIds.length);
-    if (get().apiRelayEntryOrder === nextOrder) {
-      return;
-    }
-    const next = {
-      ...get(),
-      apiRelayEntryOrder: nextOrder,
-    };
-    set({ apiRelayEntryOrder: nextOrder });
-    persist(next);
   },
 
   syncSidebarEntriesFromDashboard: () => {
@@ -1745,9 +1633,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds: get().orderedEntryIds,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: nextSidebarEntries,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1807,9 +1692,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: get().sidebarEntryIds,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1841,9 +1723,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: get().sidebarEntryIds,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1869,9 +1748,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       orderedEntryIds: get().orderedEntryIds,
       hiddenEntryIds: get().hiddenEntryIds,
       sidebarEntryIds: get().sidebarEntryIds,
-      apiRelaySidebarVisible: get().apiRelaySidebarVisible,
-      apiRelayDashboardVisible: get().apiRelayDashboardVisible,
-      apiRelayEntryOrder: get().apiRelayEntryOrder,
     });
 
     set(next);
@@ -1915,9 +1791,6 @@ export const usePlatformLayoutStore = create<PlatformLayoutState>((set, get) => 
       antigravityGroupFirstMigrated: true,
       traeSuiteDefaultGroupRestored: true,
       codexApiServiceSuiteMigrated: true,
-      apiRelaySidebarVisible: true,
-      apiRelayDashboardVisible: true,
-      apiRelayEntryOrder: 0,
     });
 
     set(next);

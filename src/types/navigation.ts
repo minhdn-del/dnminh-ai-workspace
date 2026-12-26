@@ -3,7 +3,6 @@ export type Page =
   | 'agent-hub'
   | 'ai-browser'
   | 'manual'
-  | 'api-relay'
   | 'overview'
   | 'antigravity-usage'
   | 'codex'
@@ -39,7 +38,6 @@ export const MAIN_WINDOW_NAVIGABLE_PAGES: readonly Page[] = [
   'agent-hub',
   'ai-browser',
   'manual',
-  'api-relay',
   'overview',
   'antigravity-usage',
   'codex',

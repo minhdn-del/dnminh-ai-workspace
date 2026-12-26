@@ -4,9 +4,7 @@ import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthCon
 /** useCodexAccountsAccessController 只读依赖 contract。 */
 export type CodexAccountsAccessControllerContext = Pick<ReturnType<typeof useCodexAccountsBaseController> & ReturnType<typeof useCodexAccountsOAuthController>,
   | "accounts"
-  | "addTab"
   | "apiBaseUrlInput"
-  | "apiKeyFunPrefillModelCatalogRef"
   | "apiKeyInput"
   | "apiKeyUsageInFlightRef"
   | "apiKeyUsageMap"
@@ -66,7 +64,6 @@ export type CodexAccountsAccessControllerContext = Pick<ReturnType<typeof useCod
   | "oauthBindingWeeklyReserveInputRef"
   | "openCodexAddModal"
   | "page"
-  | "pendingApiKeyFunCodexPrefillRef"
   | "quickSwitchAccount"
   | "quickSwitchSubmitting"
   | "reloadManagedProviders"
@@ -143,7 +140,6 @@ export type CodexAccountsAccessControllerContext = Pick<ReturnType<typeof useCod
   | "setTokenImportProgress"
   | "setVisibleApiKeyAccountIds"
   | "showAddModal"
-  | "skipManagedProviderApiKeyAutofillRef"
   | "sponsorApiProviderTemplates"
   | "store"
   | "switchAccount"

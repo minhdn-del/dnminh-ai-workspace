@@ -2170,16 +2170,6 @@
   pointer-events: none;
 }
 
-.platform-layout-enable-placeholder {
-  visibility: hidden;
-}
-
-.platform-layout-checkbox-placeholder {
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-}
-
 .platform-layout-toggle input[type="checkbox"],
 .platform-layout-bulk-toggle input[type="checkbox"],
 .platform-layout-child-picker-item input[type="checkbox"] {

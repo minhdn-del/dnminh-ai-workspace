@@ -122,7 +122,7 @@ test('only Codex and its API service are grouped by default and explicit layouts
     assert.deepEqual(migrated.hiddenEntryIds, ['group:codex-suite']);
     assert.deepEqual(migrated.sidebarEntryIds, [], 'retired Trae shortcuts must not return when importing old layouts');
     assert.deepEqual(JSON.parse(prefs.readPlatformLayout()!).sidebarEntryIds, old.sidebarEntryIds);
-    assert.equal(migrated.apiRelayEntryOrder, 1);
+    assert.equal('apiRelayEntryOrder' in migrated, false, 'the position of a removed entry is dropped');
     assert.deepEqual(JSON.parse(prefs.readPlatformLayout()!).orderedEntryIds, old.orderedEntryIds);
     assert.equal(storage.getItem(key), savedAppLayout, 'imports do not write the old cache');
 
@@ -161,12 +161,10 @@ test('only Codex and its API service are grouped by default and explicit layouts
       orderedEntryIds: ['platform:antigravity_ide', 'platform:zed', 'platform:antigravity'],
       sidebarEntryIds: ['platform:antigravity_ide'],
       disabledPlatformIds: ['antigravity_ide'],
-      apiRelayEntryOrder: 3,
     });
     assert.equal(merged.orderedEntryIds[0], 'platform:antigravity');
     assert.deepEqual(merged.sidebarEntryIds, ['platform:antigravity']);
     assert.deepEqual(merged.disabledPlatformIds, ['antigravity_ide']);
-    assert.equal(merged.apiRelayEntryOrder, 2);
     const legacyPlacement = await hydrate({
       orderedPlatformIds: ['antigravity_ide', 'zed'],
       sidebarPlatformIds: ['antigravity_ide'],
@@ -187,10 +185,9 @@ test('only Codex and its API service are grouped by default and explicit layouts
     assertDefaultGrouping(await hydrate({ platformGroups: suites, orderedEntryIds: 'invalid' }));
     const previewUpgrade = await hydrate({ independentPlatformsMigrated: true, platformGroups: [],
       orderedEntryIds: ['platform:codex', 'platform:codex_api_service', 'platform:zed'],
-      hiddenEntryIds: ['platform:codex_api_service'], sidebarEntryIds: ['platform:codex'], apiRelayEntryOrder: 2 });
+      hiddenEntryIds: ['platform:codex_api_service'], sidebarEntryIds: ['platform:codex'] });
     assertDefaultGrouping(previewUpgrade);
     assert.equal(previewUpgrade.orderedEntryIds[0], 'group:codex-suite');
-    assert.equal(previewUpgrade.apiRelayEntryOrder, 1);
     assert.deepEqual(previewUpgrade.hiddenEntryIds, ['group:codex-suite']);
     assert.deepEqual(previewUpgrade.sidebarEntryIds, ['group:codex-suite']);
     const grouped = await hydrate({

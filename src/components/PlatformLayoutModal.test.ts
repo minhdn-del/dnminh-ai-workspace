@@ -23,8 +23,6 @@ const PLATFORM_IDS = [
   'minimaxcode',
   'claude_manager',
 ];
-const API_RELAY_ENTRY_ID = 'feature:api-relay';
-const API_RELAY_ORDER = 4;
 const GROUP_ENTRY_ID = 'group:assistants';
 const GROUP_PLATFORM_IDS = ['workbuddy_ai', 'claude_manager'];
 
@@ -112,9 +110,6 @@ function renderLayoutModal(sidebarEntryIds: string[]) {
       iconKind: 'platform',
       iconPlatformId: GROUP_PLATFORM_IDS[0],
     }],
-    apiRelaySidebarVisible: false,
-    apiRelayDashboardVisible: true,
-    apiRelayEntryOrder: API_RELAY_ORDER,
     disabledPlatformIds: [],
     reorderGroupPlatforms() {},
     setLayoutEntryOrder() {},
@@ -127,11 +122,6 @@ function renderLayoutModal(sidebarEntryIds: string[]) {
         : storeState.sidebarEntryIds.filter((id: string) => id !== entryId);
     },
     setTrayPlatform() {},
-    setApiRelaySidebarVisible(enabled: boolean) {
-      events.push(['apiRelay', enabled]);
-      storeState.apiRelaySidebarVisible = enabled;
-    },
-    setApiRelayDashboardVisible() {},
     upsertPlatformGroup() {},
     removePlatformGroup() {},
     resetPlatformLayout() {},
@@ -168,7 +158,6 @@ function renderLayoutModal(sidebarEntryIds: string[]) {
       Upload: () => null,
       X: () => null,
     },
-    '../assets/icons/apikey-fun.png': 'api-relay.png',
     '../types/platform': {
       isMenuVisiblePlatform: () => true,
       MENU_VISIBLE_PLATFORM_IDS: PLATFORM_IDS,
@@ -178,7 +167,6 @@ function renderLayoutModal(sidebarEntryIds: string[]) {
         selector({ state: { sponsorModule: true } }),
     },
     '../stores/usePlatformLayoutStore': {
-      API_RELAY_LAYOUT_ENTRY_ID: API_RELAY_ENTRY_ID,
       makePlatformEntryId: (platformId: string) => `platform:${platformId}`,
       parsePlatformEntryId,
       parseGroupEntryId: (id: string) => id === GROUP_ENTRY_ID ? 'assistants' : null,
@@ -231,11 +219,9 @@ test('sidebar bulk selection enables every entry past the former 3 / 6 caps', ()
   assert.doesNotMatch(elementText(tree), /\d+\/\d+/, 'summary must not render count/max any more');
 
   bulkCheckbox.element.props.onChange();
-  const expectedEvents = [
-    ...orderedEntryIds.slice(0, API_RELAY_ORDER).map((id) => ['sidebar', id, true]),
-    ['apiRelay', true],
-    ...orderedEntryIds.slice(API_RELAY_ORDER).map((id) => ['sidebar', id, true]),
-  ].filter((event) => event[1] !== GROUP_ENTRY_ID);
+  const expectedEvents = orderedEntryIds
+    .filter((id) => id !== GROUP_ENTRY_ID)
+    .map((id) => ['sidebar', id, true]);
   assert.deepEqual(events, expectedEvents);
   assert.ok(events.length > 6, 'the former caps (original 3 / classic 6) must not truncate the sweep');
   assert.ok(storeState.sidebarEntryIds.includes(GROUP_ENTRY_ID));
@@ -253,7 +239,7 @@ test('sidebar bulk selection enables every entry past the former 3 / 6 caps', ()
   assert.match(elementText(expandedTree), /sidebarSelectedUnlimited\(\d+\)/);
   assert.doesNotMatch(elementText(expandedTree), /\d+\/\d+/);
   assert.equal(group.element.props.checked, true);
-  assert.equal(platforms.length, orderedEntryIds.length + GROUP_PLATFORM_IDS.length);
+  assert.equal(platforms.length, orderedEntryIds.length - 1 + GROUP_PLATFORM_IDS.length);
   // No entry is capped by the selection count any more, so nothing gets disabled.
   assert.ok(platforms.every(({ element }) => !element.props.disabled));
   assert.equal(group.element.props.disabled, undefined);
@@ -261,7 +247,6 @@ test('sidebar bulk selection enables every entry past the former 3 / 6 caps', ()
   const [fullBulk] = sidebarCheckboxes(h.flush());
   fullBulk.element.props.onChange();
   assert.deepEqual(storeState.sidebarEntryIds, []);
-  assert.equal(storeState.apiRelaySidebarVisible, false);
   h.unmount();
 });
 

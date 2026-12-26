@@ -154,9 +154,6 @@ const TwoFactorAuthPage = lazy(() =>
 const ManualPage = lazy(() =>
   import('./pages/ManualPage').then((module) => ({ default: module.ManualPage })),
 );
-const ApiKeyFunPage = lazy(() =>
-  import('./pages/ApiKeyFunPage').then((module) => ({ default: module.ApiKeyFunPage })),
-);
 const InstancesPage = lazy(() =>
   import('./pages/InstancesPage').then((module) => ({ default: module.InstancesPage })),
 );
@@ -183,7 +180,6 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'dashboard',
   'agent-hub',
   'ai-browser',
-  'api-relay',
   'overview',
   'antigravity-usage',
   'codex',
@@ -638,8 +634,6 @@ function MainApp() {
   useEffect(() => {
     void import('./services/mfaRecoveryService')
       .then(({ startMfaRecovery }) => startMfaRecovery())
-      .then(() => import('./services/apiKeyFunVault'))
-      .then(({ initializeApiKeyFunVault }) => initializeApiKeyFunVault())
       .catch(() => console.warn('[Storage] Could not initialize saved credentials'));
     void hydrateUserMemory().then((memory) => {
       const store = useSideNavLayoutStore.getState();
@@ -3289,9 +3283,6 @@ function MainApp() {
       <div className="main-wrapper">
         {/* overview 现在是合并后的账号总览页面 */}
         <Suspense fallback={suspenseFallback}>
-          <VisibleBootPage when={page === 'api-relay'}>
-            <ApiKeyFunPage />
-          </VisibleBootPage>
           <VisibleBootPage when={page === 'agent-hub'}>
             <AgentHubPage />
           </VisibleBootPage>

@@ -8,7 +8,6 @@ use serde::Deserialize;
 pub enum LegacyVault {
     Saved,
     History,
-    ApiKeyFun,
 }
 
 #[cfg(any(target_os = "macos", test))]
@@ -36,7 +35,6 @@ mod webkit {
                 "agtools.2fa.query.history.v1",
                 "agtools.two_factor_auth.history.v2",
             ],
-            LegacyVault::ApiKeyFun => &["apikey_fun_managed_keys"],
         }
     }
 
@@ -160,7 +158,6 @@ mod webkit {
             let records = read_at(root, LegacyVault::Saved).unwrap().unwrap();
             assert_eq!(records[0]["accountName"], "测试");
             assert!(read_at(root, LegacyVault::History).unwrap().is_none());
-            assert!(read_at(root, LegacyVault::ApiKeyFun).unwrap().is_none());
             assert_eq!(fs::read(database).unwrap(), before);
         }
     }

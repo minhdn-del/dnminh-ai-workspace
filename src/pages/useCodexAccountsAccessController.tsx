@@ -44,8 +44,6 @@ import { emitAccountsChanged } from "../utils/accountSyncEvents";
 import { resolveCodexProviderCapabilityProfile } from "../utils/codexProviderGateway";
 import { resolveCodexModelProviderAccountName } from "../utils/codexModelProviderAccountName";
 import { CODEX_API_PROVIDER_CUSTOM_ID, findCodexApiProviderPresetById, resolveCodexApiProviderPresetId, resolveOllamaLocalPlaceholderKey } from "../utils/codexProviderPresets";
-import { APIKEY_FUN_PROVIDER_BASE_URL } from "../utils/apikeyFunLinks";
-import { APIKEY_FUN_PREFILL_EVENT, consumeApiKeyFunPrefill, type ApiKeyFunPrefillPayload } from "../utils/apiKeyFunPrefill";
 import { OPENAI_USAGE_CONFIG_CHANGED_EVENT, findCodexModelProviderById, findCodexModelProviderByBaseUrl, queryCodexModelProviderUsage, saveCodexModelProviderDetectedIntegrationType, type CodexModelProvider, mergeCodexModelProviderApiKeysFromAccounts, upsertCodexModelProviderFromCredential } from "../services/codexModelProviderService";
 import { customProviderUsageBinding, customProviderUsageForRequest } from "../utils/codexCustomProviderUsage";
 import { resolveCodexModelProviderForApiKey } from "../utils/codexModelProviderKeyConfig";
@@ -55,7 +53,7 @@ import { isModelProviderUsageUnavailableError, isRelayBalanceDisabledError, list
 import { prefetchCodexLaunchModels } from "../services/codexLaunchModelDiscovery";
 import { upsertSavedMfaRecords } from "../services/mfaRecoveryService";
 import md5 from "blueimp-md5";
-import { CODEX_BATCH_IMPORT_SESSION_STORAGE_KEY, DEFAULT_CODEX_API_BASE_URL, inferCodexAccountProviderMode, isRelayApiProviderTemplateId, isSameHttpBaseUrl, joinFilePath, maskCodexApiKey, normalizeHttpBaseUrl, normalizePathForCompare, OPENAI_OFFICIAL_PRESET_ID, parseApiModelCatalogText, parseOAuthQuotaReservePercent, persistLastCodexCliWorkingDir, readLastCodexCliWorkingDir, sanitizeCodexCliInstanceName, type CodexCliInstanceDraft, type CodexCliLaunchModalState, type OAuthBindingQuotaReserveFieldErrors } from "./codexAccountsControllerModel";
+import { CODEX_BATCH_IMPORT_SESSION_STORAGE_KEY, DEFAULT_CODEX_API_BASE_URL, inferCodexAccountProviderMode, isRelayApiProviderTemplateId, isSameHttpBaseUrl, joinFilePath, maskCodexApiKey, normalizePathForCompare, OPENAI_OFFICIAL_PRESET_ID, parseApiModelCatalogText, parseOAuthQuotaReservePercent, persistLastCodexCliWorkingDir, readLastCodexCliWorkingDir, sanitizeCodexCliInstanceName, type CodexCliInstanceDraft, type CodexCliLaunchModalState, type OAuthBindingQuotaReserveFieldErrors } from "./codexAccountsControllerModel";
 import { useCodexApiKeyUsageFormatting } from "./codexApiKeyUsageFormatting";
 import { renderCodexApiKeyUsagePanel } from "./codexApiKeyUsagePanel";
 import type { CodexAccountsAccessControllerContext } from "./codexAccountsAccessControllerContract";
@@ -67,9 +65,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
   const accountsLoaded = useCodexAccountStore((state) => state.accountsLoaded);
   const {
     accounts,
-    addTab,
     apiBaseUrlInput,
-    apiKeyFunPrefillModelCatalogRef,
     apiKeyInput,
     apiKeyUsageInFlightRef,
     apiKeyUsageMap,
@@ -128,7 +124,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     oauthBindingWeeklyReserveInputRef,
     openCodexAddModal,
     page,
-    pendingApiKeyFunCodexPrefillRef,
     quickSwitchAccount,
     quickSwitchSubmitting,
     reloadManagedProviders,
@@ -205,7 +200,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     setTokenImportProgress,
     setVisibleApiKeyAccountIds,
     showAddModal,
-    skipManagedProviderApiKeyAutofillRef,
     sponsorApiProviderTemplates,
     store,
     switchAccount,
@@ -2276,94 +2270,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
         if (isCurrent()) setApiModelCatalogFetching(false);
       }
     }, [apiBaseUrlInput, effectiveApiKeyInput, apiModelFetchKey, apiModelFetchWireApi, apiModelFetchAuthScheme, t]);
-
-    const applyApiKeyFunPrefill = useCallback(
-      (request: ApiKeyFunPrefillPayload) => {
-        if (request.target !== "codex") return;
-        const apiKey = request.apiKey.trim();
-        if (!apiKey) return;
-
-        pendingApiKeyFunCodexPrefillRef.current = request;
-        openCodexAddModal("apikey");
-      },
-      [openCodexAddModal],
-    );
-
-    useEffect(() => {
-      if (!showAddModal || addTab !== "apikey") return;
-      const request = pendingApiKeyFunCodexPrefillRef.current;
-      if (!request) return;
-      pendingApiKeyFunCodexPrefillRef.current = null;
-
-      const apiKey = request.apiKey.trim();
-      if (!apiKey) return;
-
-      const requestBaseUrl =
-        request.baseUrl?.trim() || APIKEY_FUN_PROVIDER_BASE_URL;
-      const normalizedRequestBaseUrl =
-        normalizeHttpBaseUrl(requestBaseUrl)?.toLowerCase() ?? "";
-      const sponsorTemplate =
-        sponsorApiProviderTemplates.find((template) => {
-          const normalizedTemplateBaseUrl =
-            normalizeHttpBaseUrl(template.baseUrl)?.toLowerCase() ?? "";
-          const searchable = [
-            template.name,
-            template.website,
-            template.apiKeyUrl,
-            template.baseUrl,
-          ]
-            .join(" ")
-            .toLowerCase();
-          return (
-            normalizedTemplateBaseUrl === normalizedRequestBaseUrl ||
-            searchable.includes("apikey.fan") ||
-            searchable.includes("apikey.fun") ||
-            searchable.includes("api.apikey.fan") ||
-            searchable.includes("api.apikey.fun")
-          );
-        }) ?? null;
-
-      skipManagedProviderApiKeyAutofillRef.current = true;
-      apiProviderPresetExplicitlySelectedRef.current = true;
-      apiKeyFunPrefillModelCatalogRef.current = request.modelCatalog ?? null;
-      setApiKeyInput(apiKey);
-      setApiKeyInputVisible(false);
-      setApiBaseUrlInput(sponsorTemplate?.baseUrl ?? requestBaseUrl);
-      setManagedProviderId("");
-      setManagedProviderApiKeyId("");
-      setApiProviderPresetId(sponsorTemplate?.id ?? CODEX_API_PROVIDER_CUSTOM_ID);
-      setNewManagedProviderNameInput(
-        sponsorTemplate?.name ?? request.providerName?.trim() ?? "APIKEY.FUN",
-      );
-      setApiModelCatalogInput((request.modelCatalog ?? []).join("\n"));
-      setApiModelContextWindowsInput({});
-      setApiModelCatalogError(null);
-      setAddStatus("idle");
-      setAddMessage(
-        t("apiKeyFun.prefill.codexReady"),
-      );
-    }, [
-      addTab,
-      setAddMessage,
-      setAddStatus,
-      showAddModal,
-      sponsorApiProviderTemplates,
-      t,
-    ]);
-
-    useEffect(() => {
-      const consumePrefill = () => {
-        const request = consumeApiKeyFunPrefill("codex");
-        if (request) {
-          applyApiKeyFunPrefill(request);
-        }
-      };
-      consumePrefill();
-      window.addEventListener(APIKEY_FUN_PREFILL_EVENT, consumePrefill);
-      return () => {
-        window.removeEventListener(APIKEY_FUN_PREFILL_EVENT, consumePrefill);
-      };
-    }, [applyApiKeyFunPrefill]);
 
     const closeQuickSwitchModal = useCallback(() => {
       if (quickSwitchSubmitting) return;

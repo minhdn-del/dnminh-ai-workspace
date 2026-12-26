@@ -28,7 +28,6 @@ usePlatformLayoutStore.getState().upsertPlatformGroup({
   platformIds: ['qoder', 'codebuddy', 'codebuddy_cn'], defaultPlatformId: 'qoder',
   iconKind: 'platform', iconPlatformId: 'qoder',
 });
-usePlatformLayoutStore.getState().setApiRelayEntryOrder(usePlatformLayoutStore.getState().orderedEntryIds.length);
 const fixtureCodexGroup = usePlatformLayoutStore.getState().platformGroups.find((group) => group.platformIds.includes('codex_api_service'))!;
 window.fixture = {
   get writes() { return writes; },

@@ -1,7 +1,7 @@
 import {version as workspaceVersion} from '../../../package.json';
 import { memo, useCallback, useEffect, useState, type ReactNode } from 'react';
 import {
-  Blocks, ChevronDown, FileText, FolderClosed, FolderPlus, Globe2, KeyRound, LayoutGrid,
+  Blocks, ChevronDown, FileText, FolderClosed, FolderPlus, Globe2, LayoutGrid,
   PanelLeft, Settings2, ShieldCheck, ArrowUpCircle, PanelsTopLeft,
   Pin, ChevronRight, Crown,
 } from 'lucide-react';
@@ -147,7 +147,6 @@ export function SideNav({page,setPage,onOpenLogViewer,updateActionState,onUpdate
         </button>
         {!compact && showTools && <div className="ws-extra">
           {apps.map(([target,label])=>link(target,label,<PanelsTopLeft/>))}
-          {link('api-relay','Kho khóa API',<KeyRound/>)}
           {link('2fa','Quản lý 2FA',<ShieldCheck/>)}
         </div>}
       </div>

@@ -111,31 +111,6 @@
   color: var(--text-primary);
 }
 
-.copy-btn {
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  background: var(--bg-secondary);
-  border-radius: 6px;
-  color: var(--text-secondary);
-  cursor: pointer;
-  transition: all 0.2s;
-  box-shadow: var(--shadow-sm);
-}
-
-.copy-btn:hover {
-  color: var(--primary);
-  transform: scale(1.05);
-}
-
-.copy-btn.copied {
-  color: var(--success);
-  background: rgba(34, 197, 94, 0.1);
-}
-
 .version-pill {
   background: var(--bg-tertiary);
   padding: 4px 12px;

@@ -20,7 +20,6 @@ import { shouldDefaultReauthProxy, oauthProxyUseAfterStart, oauthStartProxyArgs 
 import { usePlatformRuntimeSupport } from "../hooks/usePlatformRuntimeSupport";
 import { CODEX_API_PROVIDER_CUSTOM_ID, COCKPIT_API_PROVIDER_ID, COCKPIT_API_PROVIDER_NAME, DEEPSEEK_API_PROVIDER_ID, codexApiProviderPresetVisionSupport, findCodexApiProviderPresetById, isCockpitApiProviderBaseUrl } from "../utils/codexProviderPresets";
 import { isApiKeyFunProviderBaseUrl } from "../utils/apikeyFunLinks";
-import { type ApiKeyFunPrefillPayload } from "../utils/apiKeyFunPrefill";
 import { resolveCodexProviderCapabilityProfile } from "../utils/codexProviderGateway";
 import { contextWindowDraftsFromRecord } from "../utils/codexModelContextWindows";
 import { resolveCodexModelProviderForApiKey } from "../utils/codexModelProviderKeyConfig";
@@ -288,11 +287,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     const oauthEventSeqRef = useRef(0);
     const oauthAttemptSeqRef = useRef(0);
     const inlineRenameDiscardRef = useRef(false);
-    const skipManagedProviderApiKeyAutofillRef = useRef(false);
     const apiProviderPresetExplicitlySelectedRef = useRef(false);
-    const apiKeyFunPrefillModelCatalogRef = useRef<string[] | null>(null);
-    const pendingApiKeyFunCodexPrefillRef =
-      useRef<ApiKeyFunPrefillPayload | null>(null);
   
     const selectedApiProviderPreset = useMemo(
       () => findCodexApiProviderPresetById(apiProviderPresetId),
@@ -629,15 +624,11 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         }
   
         const isApiKeyFunProvider = isApiKeyFunProviderBaseUrl(normalizedBaseUrl);
-        const apiKeyFunModelCatalog = isApiKeyFunProvider
-          ? (apiKeyFunPrefillModelCatalogRef.current ?? undefined)
-          : undefined;
         const customProviderDisplayName =
           trimmedName || (isApiKeyFunProvider ? "APIKEY.FUN" : undefined);
         return {
           apiProviderMode: "custom",
           apiProviderName: customProviderDisplayName,
-          apiModelCatalog: apiKeyFunModelCatalog,
           apiWireApi: isApiKeyFunProvider ? "responses" : undefined,
           accountName: customProviderDisplayName,
         };
@@ -740,9 +731,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     useEffect(() => {
       if (!showAddModal) {
         apiProviderPresetExplicitlySelectedRef.current = false;
-        if (!pendingApiKeyFunCodexPrefillRef.current) {
-          apiKeyFunPrefillModelCatalogRef.current = null;
-        }
         const defaultProvider = resolveApiProviderPresetDefaults(
           defaultApiProviderPresetId,
           sponsorApiProviderTemplates,
@@ -827,7 +815,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
   
     useEffect(() => {
       if (apiProviderPresetId === OPENAI_OFFICIAL_PRESET_ID) {
-        skipManagedProviderApiKeyAutofillRef.current = false;
         setManagedProviderId("");
         setManagedProviderApiKeyId("");
         return;
@@ -851,21 +838,15 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           setManagedProviderId(matched.id);
         }
       } else if (managedProviderId) {
-        skipManagedProviderApiKeyAutofillRef.current = false;
         setManagedProviderId("");
         setManagedProviderApiKeyId("");
         return;
       } else {
-        skipManagedProviderApiKeyAutofillRef.current = false;
         setManagedProviderApiKeyId("");
         return;
       }
   
-      if (
-        matched.apiKeys.length === 0 ||
-        skipManagedProviderApiKeyAutofillRef.current
-      ) {
-        skipManagedProviderApiKeyAutofillRef.current = false;
+      if (matched.apiKeys.length === 0) {
         setManagedProviderApiKeyId("");
         return;
       }
@@ -2115,7 +2096,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     };
   return {
     apiBaseUrlInput,
-    apiKeyFunPrefillModelCatalogRef,
     apiKeyInput,
     apiKeyInputVisible,
     apiKeyUsageDetailAccount,
@@ -2207,7 +2187,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     oauthTimeoutInfo,
     oauthUrl,
     oauthUrlCopied,
-    pendingApiKeyFunCodexPrefillRef,
     quickSwitchAccount,
     quickSwitchAccountId,
     quickSwitchApiKeyId,
@@ -2270,7 +2249,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     showAdditionalQuota,
     showCodeReviewQuota,
     showCustomSortModal,
-    skipManagedProviderApiKeyAutofillRef,
     sponsorApiProviderTemplates,
     switching,
     visibleApiKeyAccountIds,

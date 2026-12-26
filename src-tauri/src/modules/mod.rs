@@ -28,8 +28,6 @@ pub(crate) mod query_identity;
 pub(crate) mod provider_index_maintenance;
 pub(crate) mod checkin_state_store;
 pub(crate) mod usage_rollup;
-pub mod apikey_fun_gemini_cli;
-pub(crate) mod apikey_fun_vault;
 pub(crate) mod antigravity_composer_status;
 pub(crate) mod antigravity_app_version;
 pub mod antigravity_credential;

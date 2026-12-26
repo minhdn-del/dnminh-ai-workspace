@@ -30,7 +30,6 @@ export function StartupPageSetting({ value, onChange }: {
             })),
             { value: 'instances', label: t('nav.instances') },
             { value: '2fa', label: t('nav.2faManager') },
-            { value: 'api-relay', label: t('nav.apiRelay') },
             { value: 'manual', label: t('nav.manual') },
             { value: 'settings', label: t('nav.settings') },
           ]}
