@@ -23,6 +23,7 @@ mod activity;
 mod business;
 pub(super) mod attachments;
 mod codex;
+mod keep;
 #[path = "../../modules/codex_proxy_engine_process.rs"]
 mod hosted;
 mod other;
