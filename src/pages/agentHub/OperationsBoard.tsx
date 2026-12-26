@@ -1,19 +1,16 @@
-import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {ArrowUp, BookOpen, Check, ChevronRight, Clock3, FolderOpen, Gauge, Layers3, MessageSquare, Pause, Play, Plus, RotateCcw, Search, Square, Trash2, X} from 'lucide-react';
+import {useState,type ReactNode} from 'react';
+import {ArrowUp, BookOpen, Check, ChevronRight, Clock3, FolderOpen, Gauge, Layers3, MessageSquare, Pause, Play, Plus, RotateCcw, Search, Square, Trash2} from 'lucide-react';
 import {acceptCard,advance,armQueue,folder as chooseFolder,pauseQueue,short,stopCard,useBoard,zoom,available,keyOf,labelOf,archiveDone,archiveRows,reopenWorker,maxSessions} from './hub';
 import {useOps,stages,allowance,persist,signal,enqueue,editCard,removeCard,ready,dependencies,accountKey,usedBy,type Card} from './operations';
 import {metrics} from './teamwork';
 import './operations.css';
+import {Pop} from './Pop';
 import {Worktrees} from './Worktrees';
 
 const columns=['Chờ làm','Đang làm','Cần xem','Đã xong'];
 const date=(value:number)=>new Date(value).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
 function Dialog({name,children,close}:{name:string;children:ReactNode;close:()=>void}){
- const ref=useRef<HTMLDialogElement>(null);
- useEffect(()=>{const d=ref.current!; d.showModal();return ()=>d.close()},[]);
- return <dialog ref={ref} aria-label={name} onCancel={close} className="dh-dialog op-dialog">
-   <div className="dh-line"><h2>{name}</h2><button onClick={close} aria-label="Đóng"><X/></button></div>{children}
- </dialog>
+ return <Pop title={name} wide close={close}><div className="dh dh-in">{children}</div></Pop>
 }
 export function Operations(){
  const b=useBoard(),op=useOps();

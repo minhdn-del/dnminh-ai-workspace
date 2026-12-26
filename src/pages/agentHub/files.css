@@ -5,7 +5,7 @@
 .dh-token-string {color:var(--l-code-text)}
 .dh-token-number {color:var(--l-code-number)}
 .dh-token-fn {color:var(--l-code-name)}
-.dh-token-comment {color:var(--l-faint)}
+.dh-token-comment {color:var(--l-muted);font-style:italic}
 
 .dh button.dn-file {display:inline-flex;align-items:baseline;gap:5px;max-width:100%;height:24px;margin:0 1px;padding:0 8px 0 6px;border:0;border-radius:8px;background:var(--l-raised);color:var(--l-text);font:400 12.5px/24px var(--font-mono);vertical-align:baseline;cursor:pointer;position:relative;user-select:text;transition:background .16s,transform .16s var(--l-out)}
 .dh button.dn-file::after {content:'';position:absolute;inset:-6px 0}
@@ -24,8 +24,6 @@
 .dn-shot>button:is(:hover,:focus-visible)>span {opacity:1;transform:none}
 .dh .dn-shot>small,.dh .dn-shot-missing>small {display:block;margin-top:6px;color:var(--l-muted);font-size:12.5px;line-height:18px}
 .dn-shot-missing {display:block;margin:12px 0;padding:10px 14px;border:1px solid var(--l-line);border-radius:12px;color:var(--l-text)}
-
-.l-dialog.dn-view {width:min(920px,100%)}
 .dn-view .l-sheet__footer {flex-wrap:wrap}
 .dn-view-gap {flex:1}
 .dn-view-note {margin:10px 0 0;color:var(--l-muted);font-size:13px;line-height:19px}

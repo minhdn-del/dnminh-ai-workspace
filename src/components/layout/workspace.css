@@ -88,7 +88,6 @@
 .ws-phase.waiting { color: var(--l-warn) }
 .ws-phase.error { color: var(--l-danger) }
 .ws-phase svg { flex: none }
-.ws-crown { color: var(--l-warn); font-weight: 600 }
 .ws-phase i, .dh .ws-status i { width: 7px; height: 7px; flex: none; display: inline-block; border-radius: 50%; background: var(--l-faint) }
 .ws-phase i:is(.waiting) { background: var(--l-warn) }
 .ws-phase i.error { background: var(--l-danger) }

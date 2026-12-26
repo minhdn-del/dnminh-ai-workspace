@@ -420,6 +420,7 @@ export function create(keys: string[],path=board.folder,repo?:Repo) {
   }
   update({ sessions: [...board.sessions, ...added], focus: '', focusProject: path, view: 'agents', notice: '' }, true);
   if (path) void inspect(path);
+  return added.map(s => s.id);
 }
 export function hasWork(s:Session){
   return !!(s.loading||s.running||s.job||s.thread||s.log.length||
@@ -1153,7 +1154,7 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
       const next = pending ? undefined : parsed.directives.flatMap(d => d.kind === 'next' ? [d.next] : []).pop();
       const shown = parsed.text || (pending ? '' : next ? [next.summary, next.ask].filter(Boolean).join('\n\n') : out.text.trim());
       if (shown) {
-        say(id, [{type: 'reply', text: shown, ...(parsed.text !== out.text.trim() ? {detail: out.text} : {}), ...(next ? {next} : {})}], {step: 'Đã trả lời', updated: Date.now()}, true);
+        say(id, [{type: 'reply', text: shown, ...(pending ? {detail: out.text} : {}), ...(next ? {next} : {})}], {step: 'Đã trả lời', updated: Date.now()}, true);
         final = shown;
       }
       if (!pending) { replied = true; break; }
@@ -1509,6 +1510,18 @@ export async function inspect(path:string) {
     update({sessions});
   } catch { /* Manual folders still work when Git isn't installed. */ }
   finally { checkingProjects.delete(path); }
+}
+/** Opens a session in a Git folder of its own made from `path`, so its work cannot touch the copy in use. */
+export async function createSeparate(key: string, path: string) {
+  try {
+    const repo = await hub<Repo | null>({action:'project',folder:path});
+    if (!repo?.head) throw Error('Dự án này chưa có Git hoặc chưa lưu lần nào nên chưa tách riêng được.');
+    if (repo.dirty) throw Error('Dự án còn thay đổi chưa lưu vào Git. Lưu xong rồi hãy tách thư mục riêng.');
+    const made = await hub<{folder:string}>({action:'worktree',folder:path,head:repo.head,group:repo.group,confirm:true});
+    const [id] = create([key], made.folder) || [];
+    if (id) { zoom(id); tell('Đã tạo ' + made.folder); }
+    return !!id;
+  } catch (e) { tell(e instanceof Error ? e.message : String(e)); return false; }
 }
 export async function separate(id:string) {
   const s = session(id);

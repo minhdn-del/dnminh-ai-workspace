@@ -1,115 +1,75 @@
+/* The hub as one surface: tokens, then the page from the outside in. */
+.dh, .dn-workspace {
+  /* Names the Hub's own styles use, on top of the app palette in styles/base.css. */
+  --ws-bg:transparent; --ws-surface:var(--bg-card); --ws-raised:var(--bg-secondary); --ws-sunken:var(--bg-tertiary);
+  --ws-line:var(--border); --ws-line-strong:var(--border-strong);
+  --ws-text:var(--text-primary); --ws-text-2:var(--text-secondary); --ws-text-3:var(--text-muted);
+  --ws-accent:var(--primary); --ws-accent-strong:var(--primary); --ws-accent-ink:var(--on-primary); --ws-accent-soft:var(--primary-light);
+  --ws-ok:var(--text-positive); --ws-warn:var(--text-caution); --ws-bad:var(--text-negative); --ws-info:var(--text-info);
+  /* A colour laid thinly over the surface, for a state that fills a box, and the edge that goes with it. */
+  --ws-accent-deep:var(--primary-light); --ws-accent-edge:var(--border-strong); --ws-ok-deep:var(--success-tint); --ws-warn-deep:var(--warning-tint); --ws-bad-deep:var(--danger-tint);
+  --ws-mono:var(--font-mono);
+  --editor:var(--ws-mono);
+}
 .dh {
-  --dh-tint: color-mix(in srgb, var(--primary) 8%, var(--bg-card));
-  --dh-mid: color-mix(in srgb, var(--primary) 25%, var(--border));
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  min-height: 0;
   height: 100%;
+  min-height: 0;
   container-type: inline-size;
+  background: var(--ws-bg);
   color: var(--text-primary);
-  font:
-    13px/1.5 var(--font-sans, 'Segoe UI'),
-    sans-serif;
+  font: 14px/1.5 var(--l-font);
 }
-.dh * {
-  box-sizing: border-box;
-  min-width: 0;
+.dh * {box-sizing:border-box;min-width:0}
+.dh ::selection {background:var(--primary-light)}
+.dh :is(h1,h2,p,pre) {margin:0}
+.dh h2 {font-size:18px}
+.dh small {color:var(--text-secondary);font-size:12px;font-weight:400;line-height:1.5}
+.dh-buttons {display:flex;align-items:center;gap:8px}
+
+/* Controls drawn with src/ui bring their own styles, so only the others are dressed here. */
+.dh :is(button,input,select,textarea):where(:not([class^="l-"],[class*=" l-"])) {color:inherit;font:inherit}
+.dh button:where(:not([class^="l-"],[class*=" l-"])) {
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 10px;border:1px solid transparent;border-radius:8px;
+  background:transparent;font-size:12px;font-weight:550;white-space:nowrap;cursor:pointer;transition:background .12s;
 }
-.dh h1,
-.dh h2,
-.dh p,
-.dh pre {
-  margin: 0;
-}
-.dh h1 {
-  font:
-    600 23px/1.25 'Segoe UI',
-    sans-serif;
-  letter-spacing: -0.7px;
-}
-.dh h2 {
-  font-size: 18px;
-}
-.dh small {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 400;
-  line-height: 1.5;
-}
-.dh-line,.dh-buttons,.dh-strip,.dh-tabs,.dh-account,.dh-account label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.dh-line,
-.dh-strip,
-.dh-account {
-  justify-content: space-between;
-}
-.dh button:where(:not(.l-button)),
-.dh input,
-.dh select,
-.dh textarea {
-  color: inherit;
-  font: inherit;
-}
-.dh button:where(:not(.l-button)) {
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 550;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 7px 10px;
-  white-space: nowrap;
-  transition: background 0.12s;
-}
-.dh button:focus-visible,
-.dh select:focus-visible,
-.dh input:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 1px;
-}
-.dh button svg {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-.dh .outlined {
-  background: var(--bg-card);
-  border-color: var(--border);
-}
-.dh button:where(:not(.l-button)):hover:not(:disabled) {
-  background: var(--dh-tint);
-  color: var(--primary);
-}
-.dh button.primary {
-  background: var(--primary);
-  color: var(--on-primary);
-  padding-inline: 15px;
-}
-.dh button.primary:hover:not(:disabled) {
-  background: var(--primary-hover);
-  color: var(--on-primary);
-}
-.dh button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.dh-tabs {
-  overflow: auto;
-  flex-shrink: 0;
-}
+.dh button:where(:not([class^="l-"],[class*=" l-"])):hover:not(:disabled) {background:var(--bg-tertiary);color:var(--ws-text)}
+.dh :is(button,input,select):where(:not([class^="l-"],[class*=" l-"])):focus-visible {outline:2px solid var(--primary);outline-offset:1px}
+.dh button:where(:not([class^="l-"],[class*=" l-"])) svg {width:16px;height:16px;flex-shrink:0}
+.dh button:where(:not([class^="l-"],[class*=" l-"])):disabled {opacity:.5;cursor:default}
+.dh .outlined {background:var(--ws-surface);border-color:var(--ws-line-strong)}
+.dh button.primary {padding-inline:15px;background:var(--ws-accent);color:var(--ws-accent-ink);font-weight:600}
+.dh button.primary:hover:not(:disabled) {background:var(--primary-hover);color:var(--ws-accent-ink)}
+.dh-spin {animation:dh-spin 1s linear infinite}
+@keyframes dh-spin {to{transform:rotate(360deg)}}
+@keyframes ws-beat {50%{opacity:.35;transform:scale(.8)}}
+@keyframes ws-appear {from{opacity:.52;transform:translateY(4px)}}
+.dh .dh-note {margin:10px 14px 0;border-radius:10px;padding:9px 12px;background:var(--ws-raised);border:1px solid var(--ws-line-strong);overflow-wrap:anywhere;flex-shrink:0}
+.dh .dh-toast {position:absolute;top:62px;left:50%;z-index:30;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(680px,calc(100% - 28px));margin:0;padding:10px 10px 10px 14px;border-color:var(--border-strong);background:var(--bg-secondary);box-shadow:0 16px 44px #0000008c;color:var(--ws-text);font-size:13px;line-height:1.5;transform:translateX(-50%);animation:ws-toast .2s ease-out;backdrop-filter:blur(8px)}
+.dh .dh-toast>span {min-width:0;overflow-wrap:anywhere}
+.dh .dh-toast>button {flex:none;width:24px;height:24px;padding:0;justify-content:center;border-radius:6px;color:var(--ws-text-3)}
+.dh .dh-toast>button:hover {background:var(--bg-secondary);color:var(--ws-text)}
+@keyframes ws-toast {from{opacity:0;transform:translate(-50%,-8px)}}
+
+/* ── One tab per open session. The rail lists them too, so they go when it is open. ── */
+.dh .dh-tabs {display:flex;align-items:flex-end;gap:2px;flex:none;margin:0;padding:8px 14px 0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--ws-line)}
+.dh .dh-tabs button {flex:none;max-width:230px;height:32px;padding:0 12px;gap:8px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;color:var(--ws-text-2);font-weight:500}
+.dh .dh-tabs button span {overflow:hidden;text-overflow:ellipsis}
+.dh .dh-tabs button i {width:6px;height:6px;border-radius:50%;background:var(--bg-card);flex:none}
+.dh .dh-tabs button.busy i {background:var(--ws-ok);box-shadow:0 0 7px rgba(8, 2, 34, 0.35)}
+.dh .dh-tabs button.ask i {background:var(--ws-warn)}
+.dh .dh-tabs button.ask {color:var(--ws-warn)}
+.dh .dh-tabs button.current {background:var(--ws-surface);border-color:var(--ws-line);color:var(--ws-text);font-weight:600;box-shadow:inset 0 2px var(--ws-accent)}
+
+/* ── Panes: a card each in the grid, the whole page when there is one ── */
 .dh-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 100%;
-  gap: 12px;
+  gap: 14px;
   flex: 1;
   min-height: 0;
   overflow: auto;
@@ -132,411 +92,80 @@
     grid-auto-rows: 440px;
   }
 }
-.dh-pane {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  overflow: hidden;
-}
-.dh-pane.busy {
-  border-color: var(--primary);
-}
-.dh-pane.ask {
-  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
-}
-.dh-title > svg,
-.dh-title > img {
-  width: 24px !important;
-  height: 24px !important;
-}
-.dh-title span,
-.dh-title small,
-.dh-title b,
-.dh-model span,
-.dh-strip span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  display: block;
-}
-.dh-title b {
-  font-size: 14px;
-  font-weight: 600;
-}
-.dh-title em {
-  display: inline-block;
-  vertical-align: 1px;
-  font: 600 12px/1.6 'Segoe UI';
-  color: var(--primary);
-  background: var(--dh-tint);
-  padding: 0 5px;
-  border-radius: 5px;
-  margin-left: 4px;
-}
-.dh-strip {
-  border-bottom: 1px solid var(--border);
-  padding: 0 12px 7px;
-}
-.dh-model {
-  color: var(--text-secondary) !important;
-  padding: 4px !important;
-  font-size: 12px !important;
-}
-.dh-strip button:first-child {
-  max-width: 60%;
-}
-.dh-strip button:disabled {
-  opacity: 0.85;
-}
-.dh-model svg {
-  width: 14px !important;
-  height: 14px !important;
-}
-.dh-ideas button {
-  font-size: 12px;
-  background: var(--bg-primary);
-}
-.dh-composer {
-  background: var(--bg-primary);
-  margin: 0 11px 11px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 9px 10px 7px;
-}
-.dh-composer:focus-within {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 2px var(--dh-tint);
-}
-.dh textarea {
-  display: block;
-  border: none;
-  padding: 2px 4px 6px;
-  outline: none;
-  resize: vertical;
-  width: 100%;
-  min-height: 42px;
-  max-height: 140px;
-  background: transparent;
-  font-size: 14px;
-}
-.dh button.dh-send,
-.dh button.dh-stop {
-  border-radius: 9px;
-  padding: 7px;
-  flex-shrink: 0;
-}
-.dh button.dh-stop {
-  color: var(--danger, var(--text-negative));
-  border-color: currentColor;
-}
-.dh button.dh-sign {
-  margin: 12px;
-}
-.dh-dialog {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  width: min(640px, 91vw);
-  max-height: 87vh;
-  overflow: auto;
-  padding: 20px;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  box-shadow: 0 20px 95px #07183340;
-  margin: auto;
-}
-.dh-dialog::backdrop {
-  background: var(--l-scrim);
-}
-.dh-dialog > .dh-line {
-  margin-bottom: 10px;
-}
-.dh-dialog > .dh-line:last-child {
-  margin: 14px 0 0;
-}
-.dh-dialog[open]:has(> .dh-accounts) {
-  display: flex;
-  flex-direction: column;
-}
-.dh-dialog > .dh-line {
-  flex-shrink: 0;
-}
-.dh-accounts {
-  min-height: 0;
-  overflow: auto;
-  scrollbar-width: thin;
-}
-.dh-account {
-  padding: 10px;
-  border-bottom: 1px solid var(--border);
-  font-size: 12px;
-}
-.dh-account label {
-  flex: 1;
-  gap: 12px;
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.dh-account label > *:not(span) {
-  flex-shrink: 0;
-}
-.dh-account input,
-.dh-check input {
-  accent-color: var(--primary);
-  width: 16px;
-  height: 16px;
-  margin: 0;
-}
-.dh-account.chosen {
-  background: var(--dh-tint);
-}
-.dh .dh-dup {
-  display: block;
-  color: var(--text-caution);
-}
-.dh-meter {
-  width: 165px;
-  flex-shrink: 0;
-}
-.dh-meter > div {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 42px 1fr 34px;
-  gap: 6px;
-  font-size: 12px;
-  text-align: right;
-}
-.dh-meter progress {
-  accent-color: var(--primary);
-  width: 100%;
-  height: 9px;
-}
-.dh-form {
-  display: grid;
-  gap: 15px;
-}
-.dh-form label {
-  display: grid;
-  gap: 5px;
-  font-weight: 550;
-}
-.dh-form input:not([type='checkbox']),
-.dh-form select,
-.dh-form .dh-path {
-  padding: 9px;
-  border-radius: 8px;
-  background: var(--bg-primary);
-  border: 1px solid var(--border);
-  font-weight: 400;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  justify-content: flex-start;
-}
-.dh-form .dh-check {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.dh-pair {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
-  gap: 12px;
-}
-.dh-dialog pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  max-height: 126px;
-  overflow: auto;
-  font:
-    12px/1.55 Consolas,
-    monospace;
-}
-.dh-note {
-  border-radius: 9px;
-  padding: 9px;
-  background: var(--dh-tint);
-  font-size: 12px;
-}
-.dh-spin {
-  animation: dh-spin 1s linear infinite;
-}
-@keyframes dh-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .dh-spin {
-    animation: none;
-  }
-}
-
-/* ───────────────────────────────────────────────────────────────────────────
-   Agent Hub, as one surface with the project rail.
-   Tokens first, then the page from the outside in: bar, session tabs, pane,
-   conversation, composer, dialogs, the other pages, small windows.
-   ─────────────────────────────────────────────────────────────────────────── */
-.dh, .dn-workspace {
-  /* Names the Hub's own styles use, on top of the app palette in styles/base.css. */
-  --ws-bg:transparent; --ws-surface:var(--bg-card); --ws-raised:var(--bg-secondary); --ws-sunken:var(--bg-tertiary);
-  --ws-line:var(--border); --ws-line-strong:var(--border-strong);
-  --ws-text:var(--text-primary); --ws-text-2:var(--text-secondary); --ws-text-3:var(--text-muted);
-  --ws-accent:var(--primary); --ws-accent-strong:var(--primary); --ws-accent-ink:var(--on-primary); --ws-accent-soft:var(--primary-light);
-  --ws-ok:var(--text-positive); --ws-warn:var(--text-caution); --ws-bad:var(--text-negative); --ws-info:var(--text-info);
-  /* A colour laid thinly over the surface, for a state that fills a box, and the edge that goes with it. */
-  --ws-accent-deep:var(--primary-light); --ws-accent-edge:var(--border-strong); --ws-ok-deep:var(--success-tint); --ws-warn-deep:var(--warning-tint); --ws-bad-deep:var(--danger-tint);
-  --ws-mono:var(--font-mono);
-  --editor:var(--ws-mono);
-}
-.dh {
-  gap:0;
-  --dh-tint:var(--ws-accent-soft);
-  background:var(--ws-bg); isolation:isolate;
-  font:14px/1.5 var(--font-sans),sans-serif;
-}
-.dh ::selection {background:var(--primary-light)}
-.dh button:where(:not(.l-button)) {border-radius:8px}
-.dh button:where(:not(.l-button)):hover:not(:disabled) {background:var(--bg-tertiary);color:var(--ws-text)}
-.dh button.primary {background:var(--ws-accent);color:var(--ws-accent-ink);font-weight:600}
-.dh button.primary:hover:not(:disabled) {background:var(--ws-accent-strong);color:var(--ws-accent-ink)}
-.dh .outlined {background:var(--ws-surface);border-color:var(--ws-line-strong)}
-
-/* ── The bar: where you are on the left, what you can do on the right ── */
-@keyframes ws-beat {50%{opacity:.35;transform:scale(.8)}}
-.dh .dh-note {margin:10px 14px 0;border-radius:10px;padding:9px 12px;background:var(--ws-raised);border:1px solid var(--ws-line-strong);overflow-wrap:anywhere;flex-shrink:0}
-.dh {position:relative}
-.dh .dh-toast {position:absolute;top:62px;left:50%;z-index:30;display:flex;align-items:flex-start;gap:10px;width:max-content;max-width:min(680px,calc(100% - 28px));margin:0;padding:10px 10px 10px 14px;border-color:var(--border-strong);background:var(--bg-secondary);box-shadow:0 16px 44px #0000008c;color:var(--ws-text);font-size:13px;line-height:1.5;transform:translateX(-50%);animation:ws-toast .2s ease-out;backdrop-filter:blur(8px)}
-.dh .dh-toast>span {min-width:0;overflow-wrap:anywhere}
-.dh .dh-toast>button {flex:none;width:24px;height:24px;padding:0;justify-content:center;border-radius:6px;color:var(--ws-text-3)}
-.dh .dh-toast>button:hover {background:var(--bg-secondary);color:var(--ws-text)}
-@keyframes ws-toast {from{opacity:0;transform:translate(-50%,-8px)}}
-
-/* ── One tab per open session. The rail lists them too, so they go when it is open. ── */
-.dh .dh-tabs {display:flex;align-items:flex-end;gap:2px;flex:none;margin:0;padding:8px 14px 0;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--ws-line)}
-.dh .dh-tabs button {flex:none;max-width:230px;height:32px;padding:0 12px;gap:8px;border:1px solid transparent;border-bottom:0;border-radius:9px 9px 0 0;color:var(--ws-text-2);font-weight:500}
-.dh .dh-tabs button span {overflow:hidden;text-overflow:ellipsis}
-.dh .dh-tabs button i {width:6px;height:6px;border-radius:50%;background:var(--bg-card);flex:none}
-.dh .dh-tabs button.busy i {background:var(--ws-ok);box-shadow:0 0 7px rgba(8, 2, 34, 0.35)}
-.dh .dh-tabs button.ask i {background:var(--ws-warn)}
-.dh .dh-tabs button.ask {color:var(--ws-warn)}
-.dh .dh-tabs button.current {background:var(--ws-surface);border-color:var(--ws-line);color:var(--ws-text);font-weight:600;box-shadow:inset 0 2px var(--ws-accent)}
-
-/* ── Panes: a card each in the grid, the whole page when there is one ── */
-.dh .dh-grid {padding:14px;gap:12px}
+.dh .dh-grid {padding:4px 0 0}
 .dh .dh-grid.one {padding:0}
-.dh .dh-grid.many {grid-auto-rows:max(354px,calc(50% - 6px))}
-.dh .dh-pane {border-radius:12px;border-color:var(--ws-line);background:var(--ws-surface);animation:ws-appear .18s ease-out;transition:border-color .2s;container-type:inline-size;isolation:isolate}
-.dh .dh-pane[data-lead=true]:not(.ask):not(.busy) {border-color:var(--border)}
-.dh .dh-pane.busy {border-color:var(--border-strong)}
-.dh .dh-pane.ask {border-color:color-mix(in srgb, var(--warning) 45%, transparent)}
+.dh .dh-grid.many {grid-auto-rows:max(380px,calc(50% - 7px))}
+.dh .dh-pane {
+  position:relative;isolation:isolate;display:flex;flex-direction:column;min-height:0;overflow:hidden;container-type:inline-size;
+  border:1px solid var(--l-line);border-radius:20px;background:var(--l-surface);animation:ws-appear .18s ease-out;transition:border-color .2s;
+}
+.dh .dh-pane[data-state=busy] {border-color:var(--l-faint)}
+.dh .dh-pane[data-state=ask] {border-color:color-mix(in srgb,var(--l-warn) 45%,transparent)}
 .dh .dh-grid.one .dh-pane {border:0;border-radius:0;background:transparent}
-.dh .dh-head {display:flex;align-items:center;gap:4px;flex:none;min-height:46px;padding:6px 8px 6px 10px;border-bottom:1px solid var(--ws-line)}
-.dh .dh-head button {padding:6px;color:var(--ws-text-2);font-weight:500}
-.dh .dh-head button.dh-title {flex:0 1 auto;max-width:64%;justify-content:flex-start;gap:8px;padding:5px 7px;color:var(--ws-text);text-align:left}
-.dh .dh-title>svg, .dh .dh-title>img {width:20px!important;height:20px!important;flex:none}
-.dh .dh-title b {font-size:14px;font-weight:600;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dh .dh-title em {flex:none;font:600 12px/18px var(--font-sans);font-style:normal;margin:0;padding:0 6px;border-radius:5px;background:var(--ws-accent-soft);color:var(--ws-accent-strong);font-variant-numeric:tabular-nums}
-.dh .dh-title small {flex:0 20 auto;font-size:12px;font-weight:400;color:var(--ws-text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.dh .dh-strip {flex:1 1 0;justify-content:flex-start;gap:2px;padding:0 0 0 6px;border:0;border-left:1px solid var(--ws-line);margin-left:4px;overflow:hidden}
-.dh .dh-strip button {gap:6px;font-size:12px;max-width:100%}
-.dh .dh-strip button:first-child {flex-shrink:1;min-width:30px}
-.dh .dh-strip button:first-child span {min-width:0;overflow:hidden;text-overflow:ellipsis}
-.dh .dh-strip button svg {width:14px;height:14px}
-.dh .dh-strip button:disabled {opacity:.85}
-.dh .dh-strip :is(.dh-assigned,.write-access) {margin-left:auto;flex-shrink:0}
-.dh .dh-strip .dh-assigned {display:flex;align-items:center;gap:6px;padding:4px 6px;font-size:12px;color:var(--ws-ok)}
-.dh .dh-strip .dh-assigned svg {width:14px;height:14px;flex:none}
-.dh .dh-strip button.dh-pin {flex-shrink:0}
-.dh .dh-pin[aria-pressed=true] {color:var(--ws-accent-strong);background:var(--ws-accent-soft);padding-inline:8px}
-.dh .dh-pin svg {transform:rotate(25deg)}
-.dh .dh-strip button.write-access {color:var(--ws-warn)}
-.dh .dh-actions {display:flex;align-items:center;flex:none;margin-left:auto}
-.dh .dh-actions .ws-mood {display:grid;place-items:center;width:34px}
-/* Says what the file will be: the conversation as Markdown. */
-.dh .dh-actions .dh-export {gap:3px;padding-inline:7px;font:600 12px/1 var(--font-sans);letter-spacing:normal;font-variant-numeric:tabular-nums}
-.dh .dh-grid.many .dh-actions .dh-export span {display:none}
-.dh .dh-grid.one .dh-pane[data-lead=true] .dh-head {background:linear-gradient(96deg,var(--primary-light),transparent 55%)}
+.dh .dh-grid.many .dh-pane, .dh .dh-pane[data-state=ask] {overflow-y:auto;scrollbar-width:thin}
+.dh .dh-grid.many .dh-pane>.dh-chat {min-height:68px}
+.dh .dh-pane[data-state=ask]>.dh-chat {min-height:44px}
+.dh :is(.dh-grid.many .dh-pane,.dh-pane[data-state=ask])>:not(.dh-chat) {flex-shrink:0}
 
+/* ── The head of a session: its mark, its name, where it works ── */
+.dh .dh-head {position:relative;z-index:2;display:flex;align-items:center;gap:2px;flex:none;padding:12px 12px 10px 18px}
+.dh-head>.dn-mark {margin-right:10px}
+.dh-head>.dn-tag {margin:0 6px}
+.dn-who {flex:1;min-width:0}
+.dh .dh-head button.dh-title {display:block;max-width:100%;padding:0;border:0;overflow:hidden;text-align:start;text-overflow:ellipsis;white-space:nowrap;color:var(--l-text);font:600 15px/20px var(--l-font-display)}
+.dh .dh-head button.dh-title:hover {background:none}
+.dn-where {display:flex;align-items:center;gap:14px;color:var(--l-muted);font-size:12.5px;line-height:18px;white-space:nowrap}
+.dn-where>* {display:flex;align-items:center;gap:5px;min-width:0}
+.dn-where>span {overflow:hidden;text-overflow:ellipsis}
+.dh .dn-where button {justify-content:flex-start;gap:5px;padding:0;border:0;color:inherit;font:inherit;flex:0 1 auto}
+.dh .dn-where button:hover:not(:disabled) {background:none;color:var(--l-text)}
+.dh .dn-where button:disabled {opacity:1}
+.dn-where button>span {overflow:hidden;text-overflow:ellipsis}
+.dh .dn-where svg {width:13px;height:13px;flex:none}
+.dh .dh-find {display:flex;align-items:center;gap:2px;flex:none;width:min(var(--chat),100% - 24px);margin:0 auto 6px}
+.dh-find small {flex:none;padding:0 8px;font-variant-numeric:tabular-nums}
+.dh button.dh-sign {margin:0 auto 20px}
 
-/* ── The composer, and under it the status line a CLI shows ── */
-.dh .dh-composer {margin:0 12px 6px;padding:10px 10px 8px;border:1px solid var(--ws-line-strong);border-radius:14px;background:var(--ws-raised);box-shadow:0 10px 28px #00000047;transition:border-color .15s,box-shadow .15s}
-.dh .dh-composer:focus-within {border-color:var(--ws-accent);box-shadow:0 0 0 3px var(--ws-accent-soft),0 10px 28px #00000047}
-.dh .dh-grid.one .dh-composer {margin-inline:max(12px,calc((100% - 850px) / 2))}
-.dh .dh-composer textarea {min-height:46px;max-height:min(40vh,300px);padding:3px 5px 8px;resize:none;field-sizing:content;font-size:15px;line-height:1.6;color:var(--ws-text);caret-color:var(--ws-accent)}
-.dh .dh-composer textarea::placeholder {color:var(--ws-text-3)}
-/* What the box offers while typing: commands after "/", files after "@". */
-.dh .dh-composer {position:relative}
-.dh .dn-suggest {position:absolute;left:-1px;right:-1px;bottom:calc(100% + 8px);z-index:6;display:flex;flex-direction:column;max-height:min(46vh,330px);overflow-y:auto;padding:5px;border:1px solid var(--ws-line-strong);border-radius:12px;background:var(--ws-sunken);box-shadow:0 18px 44px #0000008c;scrollbar-width:thin}
-.dh .dn-suggest>button {display:grid;grid-template-columns:16px auto minmax(0,1fr);align-items:center;gap:9px;flex:none;width:100%;min-height:32px;padding:5px 9px;border-radius:8px;text-align:left;color:var(--ws-text-2);font-size:13px;font-weight:400}
-.dh .dn-suggest>button svg {width:14px;height:14px;color:var(--ws-text-3)}
-.dh .dn-suggest>button b {font:600 12.5px var(--ws-mono);color:var(--ws-text);white-space:nowrap;max-width:46cqw;overflow:hidden;text-overflow:ellipsis}
-.dh .dn-suggest>button span {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ws-text-3);font-size:12.5px}
-.dh .dn-suggest>button[aria-selected=true] {background:var(--ws-accent-soft);color:var(--ws-text)}
-.dh .dn-suggest>button[aria-selected=true] :is(b,svg) {color:var(--ws-accent-strong)}
-.dh .dn-suggest>p {margin:0;padding:8px 10px;color:var(--ws-text-3);font-size:12.5px}
-.dh .dn-suggest>footer {position:sticky;bottom:-5px;flex:none;margin:4px -5px -5px;padding:6px 12px;border-top:1px solid var(--ws-line);background:var(--ws-sunken);color:var(--ws-text-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dh :is(.dn-suggest,.dn-keys) kbd {display:inline-block;min-width:18px;margin:0 2px;padding:0 5px;border:1px solid var(--ws-line-strong);border-bottom-width:2px;border-radius:5px;background:var(--ws-raised);color:var(--ws-text-2);font:600 12px/17px var(--ws-mono);text-align:center}
+/* ── The message box and what it offers while typing ── */
+.dh .dh-composer {
+  position:relative;z-index:3;flex:none;margin:0 12px 10px;padding:14px 10px 10px 18px;border:1px solid var(--l-line);border-radius:22px;
+  background:var(--l-raised);background-clip:padding-box;container-type:inline-size;transition:border-color .2s,box-shadow .2s;
+}
+.dh .dh-composer:focus-within {border-color:var(--l-faint);box-shadow:0 10px 34px rgba(8,2,34,.2)}
+.dh .dh-composer textarea {
+  display:block;width:100%;min-height:24px;max-height:min(40vh,260px);padding:0 8px 0 0;border:0;outline:0;background:none;resize:none;field-sizing:content;
+  color:var(--l-text);caret-color:var(--l-on-tint);font:15px/24px var(--l-font);scrollbar-width:thin;
+}
+.dh .dh-composer textarea::placeholder {color:var(--l-faint);opacity:1}
+/* Silk along the upper edge while the AI works. */
+.dn-silk {position:absolute;left:22px;right:22px;top:-1.5px;height:2.5px;border-radius:2px;overflow:hidden;opacity:0;transform:scaleX(.2);transition:opacity .3s,transform .6s var(--l-out)}
+.dn-silk>span {animation-play-state:paused}
+.dh-composer[data-running]>.dn-silk {opacity:1;transform:none}
+.dh-composer[data-running]>.dn-silk>span {animation-play-state:running}
+.dh .dn-suggest {position:absolute;left:0;right:0;bottom:calc(100% + 8px);z-index:6;display:flex;flex-direction:column;max-height:min(46vh,330px);overflow-y:auto;padding:6px;border:1px solid var(--l-line);border-radius:18px;background:var(--l-solid);box-shadow:var(--l-shadow);scrollbar-width:thin}
+.dh .dn-suggest>button {display:grid;grid-template-columns:16px auto minmax(0,1fr);align-items:center;gap:10px;flex:none;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:11px;text-align:left;color:var(--l-muted);font:400 13px/20px var(--l-font)}
+.dh .dn-suggest>button svg {width:15px;height:15px;color:var(--l-faint)}
+.dh .dn-suggest>button b {max-width:46cqw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--l-text);font:600 12.5px var(--font-mono)}
+.dh .dn-suggest>button span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.dh .dn-suggest>button[aria-selected=true] {background:var(--l-tint)}
+.dh .dn-suggest>p {padding:8px 10px;color:var(--l-muted);font-size:12.5px}
+.dh .dn-suggest>footer {position:sticky;bottom:-6px;flex:none;margin:4px -6px -6px;padding:7px 14px;border-top:1px solid var(--l-line);background:var(--l-solid);color:var(--l-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dn-suggest kbd {display:inline-block;min-width:20px;margin:0 2px;padding:0 5px;border-radius:6px;background:var(--l-tint);color:var(--l-text);font:600 12px/19px var(--l-font);text-align:center}
 .dh .dh-grid.many .dn-suggest {max-height:200px}
-/* Saved conversations and the sheet of commands and keys. */
-.dh .dn-saved>div {display:flex;flex-direction:column;gap:4px;max-height:min(52vh,440px);overflow-y:auto;scrollbar-width:thin}
-.dh .dn-saved>div>button {display:flex;flex-direction:column;align-items:flex-start;gap:2px;flex:none;width:100%;padding:9px 11px;border:1px solid transparent;border-radius:10px;text-align:left}
-.dh .dn-saved>div>button:hover:not(:disabled) {background:var(--ws-accent-soft);border-color:var(--border-strong)}
-.dh .dn-saved>div>button[aria-current] {border-color:var(--ws-line-strong);background:var(--ws-raised)}
-.dh .dn-saved>div>button b {max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ws-text);font-size:13.5px;font-weight:500}
-.dh .dn-saved>div>button small {color:var(--ws-text-3);font-size:12px}
-.dh .dn-keys {display:flex;flex-direction:column;gap:8px;min-width:min(520px,80vw)}
-.dh .dn-keys h3 {margin:8px 0 0;color:var(--ws-text-3);font-size:12px;font-weight:600;letter-spacing:normal;text-transform:none}
-.dh .dn-keys dl {display:grid;gap:2px;margin:0}
-.dh .dn-keys dl>div {display:grid;grid-template-columns:132px minmax(0,1fr);align-items:baseline;gap:12px;padding:5px 2px;border-bottom:1px solid var(--ws-line)}
-.dh .dn-keys dt {white-space:nowrap}
-.dh .dn-keys dt code {color:var(--ws-accent-strong);font:600 12.5px var(--ws-mono)}
-.dh .dn-keys dd {margin:0;color:var(--ws-text-2);font-size:13px}
-.dh .dn-keys small {color:var(--ws-text-3);font-size:12px}
-.dh button.dh-send {width:32px;height:32px;padding:0;border-radius:50%}
-.dh button.dh-send:disabled {background:var(--bg-tertiary);color:var(--ws-text-3);opacity:1}
-.dh button.dh-stop {height:32px;padding:0 11px;border-radius:16px;color:var(--ws-bad);border-color:color-mix(in srgb, var(--danger) 45%, transparent);font-weight:600}
-.dh button.dh-stop:hover:not(:disabled) {background:var(--danger-tint);color:var(--ws-bad)}
-.dh .ws-usage {display:flex;align-items:center;justify-content:space-between;gap:2px;flex:none;margin:0 14px 8px;padding:0}
-.dh .dh-grid.one .ws-usage {margin-inline:max(14px,calc((100% - 846px) / 2));margin-bottom:12px}
-.dh .ws-usage>button {gap:10px;padding:4px 6px;color:var(--ws-text-3);font-size:12px;font-weight:500}
-.dh .ws-usage>button:first-child {margin-right:auto;flex-shrink:0}
-.dh .ws-usage>button b {color:var(--ws-ok);font:600 12px var(--font-sans);margin:0;font-variant-numeric:tabular-nums}
-.dh .ws-usage>button .low b {color:var(--ws-bad)}
-.dh .ws-usage>button.tm-context {margin-left:auto;color:var(--ws-text-3);white-space:nowrap}
-.dh .ws-usage>button.high {color:var(--ws-warn)}
-.dh .ws-usage>button svg {width:13px;height:13px}
-.dh .dh-limit {display:inline-flex;align-items:center;gap:5px}
-.dh .dh-limit progress {height:4px;width:44px;border:0;border-radius:3px;overflow:hidden;appearance:none}
-.dh-limit progress::-webkit-progress-bar {background:var(--bg-tertiary)}
-.dh-limit progress::-webkit-progress-value {background:var(--ws-ok);border-radius:3px}
-.dh-limit.low progress::-webkit-progress-value {background:var(--ws-bad)}
-
+/* What is left of the quota and of the conversation, on one quiet line. */
+.dh .ws-usage {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 10px;flex:none;margin:-2px 14px 12px}
+.dh .ws-usage>button {gap:8px;padding:4px 8px;border:0;border-radius:9px;color:var(--l-muted);font:400 12.5px/18px var(--l-font);font-variant-numeric:tabular-nums}
+.dh .ws-usage>button:hover {background:var(--l-raised);color:var(--l-text)}
+.dh .ws-usage>button[data-low] {color:var(--l-warn)}
+.dh .ws-usage .l-meter {width:56px;height:4px}
 
 /* ── Several panes at once: everything a size smaller ── */
-.dh .dh-grid.many .dh-head {min-height:40px;padding-block:3px}
-.dh .dh-grid.many .dh-composer {margin:0 9px 5px;padding:6px 8px;box-shadow:none}
-.dh .dh-grid.many .dh-composer textarea {min-height:30px;max-height:84px;font-size:13px}
-.dh .dh-grid.many .ws-usage {margin:0 10px 5px}
-.dh .dh-grid.many .dh-empty svg.ws-face {width:35px;height:29px}
-.dh .dh-grid .dh-pane.ask {overflow-y:auto;scrollbar-width:thin}
-.dh .dh-grid .dh-pane.ask .dh-chat {min-height:44px}
-.dh .dh-grid .dh-pane.ask>:not(.dh-chat) {flex-shrink:0}
-
-/* ── Dialogs ── */
-.dh .dh-dialog {border-color:var(--ws-line-strong);border-radius:16px;background:var(--ws-surface);box-shadow:0 24px 80px #000000a6}
-.dh .dh-dialog[open], .ws-page {animation:ws-appear .19s ease-out}
-@keyframes ws-appear {from{opacity:.52;transform:translateY(4px)}}
-.dh .dh-dialog::backdrop {background:var(--l-scrim)}
-.dh .dh-dialog button.ws-delete {color:var(--ws-text-2);padding:8px;margin-left:7px}
-.dh .dh-dialog button.ws-delete:hover {color:var(--ws-bad);background:var(--danger-tint)}
-.dh .dh-dialog button.ws-danger {background:var(--danger);color:var(--on-status)}
-.dh .dh-dup {color:var(--ws-warn)}
-.dh .dh-form select, .dh .dh-form input {color:var(--ws-text)}
+.dh .dh-grid:not(.one) .dh-head {padding:10px 8px 8px 14px}
+.dh .dh-grid:not(.one) .dh-composer {margin:0 10px 10px;padding:11px 8px 8px 14px;border-radius:18px}
+.dh .dh-grid.many .dh-composer textarea {max-height:96px;font-size:14px;line-height:22px}
 
 /* ── The other pages: activity, results, quota ── */
-.ws-page {flex:1;overflow:auto;scrollbar-width:thin;padding:22px 26px 32px}
+.ws-page {animation:ws-appear .19s ease-out;flex:1;overflow:auto;scrollbar-width:thin;padding:22px 26px 32px}
 .ws-heading, .ws-row {display:flex;align-items:center;gap:12px}
 /* Every page starts the same way: its name, one line on what it is for, and what you can do on the right. */
 .ws-heading {margin-bottom:18px;justify-content:space-between;flex-wrap:wrap;row-gap:10px}
@@ -575,7 +204,6 @@
   .ws-feed .dn-digest {margin-left:0}
 }
 .ws-row>div:first-of-type {display:grid;gap:3px;flex:1;overflow-wrap:anywhere}
-.ws-row .dh-meter {width:clamp(180px,32%,320px)}
 .ws-row>pre {max-width:56%;font-size:12px}
 .ws-result {background:var(--ws-surface);border:1px solid var(--ws-line);padding:16px 18px;border-radius:12px;margin:12px 0}
 .ws-page pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;scrollbar-width:thin;color:var(--text-primary);padding:12px;font:13px/1.65 var(--font-sans,'Segoe UI');background:var(--ws-sunken);border-radius:8px;margin-block:12px}
@@ -585,7 +213,6 @@
 
 /* ── The little face that shows how a session is doing ── */
 .ws-face {width:54px;height:46px;flex:none;color:var(--primary);animation:ws-float 5.6s ease-in-out infinite}
-.ws-mood .ws-face {width:24px;height:22px}
 .ws-face .ws-eyes {transform-origin:24px 21px;animation:ws-blink 5.1s ease-in-out infinite}
 .dh-pane:nth-child(even) .ws-face .ws-eyes {animation-delay:-1.8s}
 .ws-face.busy .ws-beacon {animation:ws-pulse 1.15s ease-in-out infinite;transform-origin:24px 4px}
@@ -600,32 +227,12 @@
 @media(prefers-reduced-motion:reduce) {.dh * {transition:none!important;animation:none!important}}
 html[data-reduced-motion="true"] .dh * {animation:none!important}
 
+
 /* ── Narrow panes and small windows ── */
-@container (max-width:920px) {
-  /* The account line and the labels step aside before the name of the session or its folder is cut. */
-  .dh .dh-title small, .dh .dh-actions .dh-export span {display:none}
-}
-@container (max-width:760px) {
-  .dh .dh-strip button.dh-pin span {display:none}
-}
-@container (max-width:640px) {
-  .dh .dh-strip {flex:0 0 auto;overflow:visible}
-  .dh .dh-strip>button:first-child span {display:none}
-  .dh .dh-strip :is(.dh-assigned,.write-access) {font-size:0;gap:0}
-}
-@container (max-width:470px) {
-  /* The name of the session comes first; what the rail already shows steps aside. */
-  .dh .dh-pane .dh-strip button.dh-pin, .dh .dh-pane .ws-mood, .dh .dh-pane .dh-export {display:none}
-}
 @container (max-width:560px) {
-  .dh .dh-strip {border-left:0;margin-left:0;padding-left:0}
+  .dn-where>:nth-child(n+3) {display:none}
   .dh .ws-row {flex-wrap:wrap}
-  .dh .dh-meter {width:100%}
-  .dh .dh-account {flex-wrap:wrap}
-  .dh-pane .dh-limit progress {display:none}
 }
 @container (max-width:390px) {
   .dh .dh-tabs button {font-size:12px;padding:0 8px}
-  .dh-pane .ws-usage>button {gap:6px;padding:4px}
-  .dh-pane .dh-limit {gap:5px}
 }

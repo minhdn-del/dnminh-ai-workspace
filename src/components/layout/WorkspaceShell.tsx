@@ -98,7 +98,7 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
               ))}
             </nav>
           )}
-          {section === 'sessions' && <span className="ws-running">{running ? running + ' phiên đang chạy' : 'Không có phiên nào đang chạy'}</span>}
+          {section === 'sessions' && <span className="ws-running">{[running && running + ' phiên đang chạy', asking.length && asking.length + ' phiên chờ bạn'].filter(Boolean).join(', ') || 'Không có phiên nào đang chạy'}</span>}
           <span className="ws-head__gap" />
           {question && <Button className="ws-alert" onClick={() => openSession(approvalTarget(b.sessions, asking[0]))}>{asking[0].question ? 'Chờ trả lời' : 'Chờ duyệt'}{asking.length > 1 ? ' (' + asking.length + ')' : ''}</Button>}
           {section === 'settings' && <Button variant="quiet" onClick={onOpenLogViewer}><FileText size={17} />Nhật ký hệ thống</Button>}

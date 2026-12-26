@@ -10,29 +10,37 @@
 .ws-phase.accepted, .ws-phase.reply {color:var(--ws-text-2)}
 .ws-phase.paused {color:var(--ws-warn)}
 .ws-phase i.paused {background:var(--ws-warn)}
-.dh .dh-route svg{width:14px;height:14px;flex:none}
-.dh .dh-route{display:flex;align-items:flex-start;gap:8px;padding:7px 10px;border-radius:8px;color:var(--ws-accent-strong);background:var(--primary-light);font:12px/1.55 var(--editor);overflow:auto;max-height:72px;flex:none;overflow-wrap:anywhere}
-.dh .dh-route svg{margin-top:2px;color:var(--ws-accent)}
-.dh .dh-route{margin:0 12px 6px}
-.dh .dh-grid.one .dh-route{margin-inline:max(12px,calc((100% - 850px) / 2))}
-.dh .dh-composer .dh-model{min-width:0;max-width:52%}
 .ws-project i.accepted {background:var(--mint)}
 .ws-project i.queued {background:var(--ws-warn)}
-.dh .dh-pane {isolation:isolate}
-.dh .dh-title em,.dh .dh-model span,.dh .ws-usage>button b,.dh .tm-context,.ws-project-name small {font-variant-numeric:tabular-nums}
-.dh .dh-snippet,.dh .dh-response>code,.dh .dh-form pre {font-family:var(--editor);font-variant-numeric:tabular-nums}
-.dh .dh-strip button.tm-overview {color:var(--ws-ok)!important}
-.dh .dh-model span{font-size:12px;color:var(--ws-text-2)}
-.dh .dh-pane .dh-model svg:first-child{color:var(--iris)}
-.dh .dh-pane .tm-low {color:var(--ws-warn);background:var(--ws-warn-deep);margin:2px 10px 0;flex:none;font-weight:500;padding:5px 6px;white-space:normal}
-.dh .tm-info {margin:15px 0;padding:12px 15px;border-radius:9px;background:var(--ws-raised)}
-.dh .tm-info small {display:block;margin-top:6px}
-.dh .tm-talk {display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
-.dh .tm-config {display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.dh .tm-config small {width:100%;font-family:var(--font-sans);overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
-.dh .tm-config button[aria-pressed=true],.dh .ws-result button[aria-pressed=true] {color:var(--mint);background:var(--ws-ok-deep)}
+.ws-project-name small {font-variant-numeric:tabular-nums}
+.dh .dh-snippet,.dh .dh-response>code {font-family:var(--editor);font-variant-numeric:tabular-nums}
+.dh .ws-result button[aria-pressed=true] {color:var(--mint);background:var(--ws-ok-deep)}
 .dh .ws-result .outlined {margin-right:5px}
-.dh .dh-dialog:has(.tm-form) {width:min(670px,92vw);padding:23px;border-color:var(--ws-line-strong);background:var(--ws-surface);scrollbar-width:thin}
+
+/* Why the work went to these sessions, or why it could not. */
+.dh .dh-route {display:flex;align-items:flex-start;gap:8px;flex:none;max-height:72px;overflow:auto;margin:0 12px 8px;padding:8px 12px;border-radius:12px;background:var(--l-tint);color:var(--l-text);font-size:12.5px;line-height:18px;overflow-wrap:anywhere}
+.dh-route svg {flex:none;width:15px;height:15px;margin-top:2px;color:var(--l-muted)}
+
+/* Sessions helping with this work. */
+.dn-team {padding:6px;border-radius:18px;background:var(--l-raised)}
+.dn-team-head {display:flex;align-items:center;gap:10px;min-height:42px;padding:2px 4px 2px 12px}
+.dn-team-head strong {font-weight:600}
+.dn-team small {flex:none;color:var(--l-muted);font-size:12.5px;white-space:nowrap}
+.dn-team .l-row--pick {min-height:54px;padding:8px 12px;border-radius:13px}
+.dn-team .l-row--pick:hover {background:var(--l-tint)}
+.dn-team .l-row__title {white-space:normal}
+.dn-team .l-row--pick>svg {color:var(--l-faint);transition:transform .3s var(--l-spring)}
+.dn-team .l-row--pick:hover>svg {transform:translateX(3px)}
+.dn-team .dn-dock {margin:0 0 6px;background:var(--l-tint);box-shadow:none}
+.dn-track {display:flex;gap:4px;width:72px}
+.dn-track i {flex:1;height:4px;border-radius:2px;background:var(--l-track)}
+.dn-track i[data-state=done] {background:var(--l-accent)}
+.dn-track i[data-state=busy] {background:var(--l-silk)}
+.dn-track i[data-state=ask] {background:var(--l-warn)}
+.dn-to-lead {align-self:flex-start}
+.dh .dh-grid.many :is(.dn-team .l-row__subtitle,.dn-team-head small) {display:none}
+
+/* Forms of the board, until that page is drawn with src/ui. */
 .dh .tm-form,.tm-form fieldset {display:flex;flex-direction:column;gap:12px;margin:0;padding:0;border:0}
 .dh .tm-form>strong {white-space:pre-wrap;overflow-wrap:anywhere;max-height:100px;overflow:auto}
 .dh .tm-form textarea,.dh .tm-form select,.dh .tm-form input:not([type=checkbox]) {
@@ -42,73 +50,13 @@
 .dh .tm-form fieldset>textarea {font-size:15px;min-height:70px;max-height:128px;padding:11px 13px}
 .dh .tm-form textarea::placeholder {color:var(--quiet)}
 .dh .tm-form :is(textarea,select,input):focus-visible {border-color:var(--ws-accent);box-shadow:0 0 0 2px color-mix(in srgb, var(--focus-ring) 32%, transparent)}
-.tm-form .tm-target,.tm-line,.tm-form footer,.tm-report{display:flex;align-items:center;gap:9px;justify-content:space-between}
+.tm-form .tm-target,.tm-form footer{display:flex;align-items:center;gap:9px;justify-content:space-between}
 .dh .tm-target svg {width:17px;flex:none;color:var(--iris)}
-.dh .tm-line>button {color:var(--ws-accent-strong)}
-.dh .tm-line select {width:auto;max-width:70%;min-width:0}
 .tm-form p[role=alert] {color:var(--ws-bad)}
 .dh .tm-form footer {position:sticky;bottom:-23px;background:var(--ws-surface);padding-block:14px;border-top:1px solid var(--border);z-index:1}
 .dh .tm-form footer button.primary {padding:10px 19px}
-.dh .tm-report {cursor:pointer;padding:8px 4px;border-bottom:1px solid var(--border)}
-.tm-report input {accent-color:var(--iris)}
-.tm-report span {display:grid;flex:1}
-.dh .tm-status {width:100%;max-width:820px;margin:0 auto;color:var(--quiet)}
-.dh .tm-status>.tm-line {padding:4px 6px;margin-bottom:6px}
-.dh .tm-status b {display:flex;align-items:center;gap:9px;font-weight:600;color:var(--iris)}
-.dh .tm-status b svg {width:18px}
-.dh .tm-status>button {width:100%;display:flex;justify-content:flex-start;text-align:left;padding:10px 9px;border-bottom:1px solid var(--ws-line-strong);border-radius:0}
-.tm-status>button span,.tm-status>button small {white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-.tm-status>button span {flex:1;color:var(--ws-text)}
-.tm-status>button small {max-width:50%;font-weight:400}
-.tm-status>button svg:first-child {color:var(--mint)}
-.dh .dh-grid.many .dh-pane{overflow-y:auto;scrollbar-width:thin}
-.dh .dh-grid.many .dh-pane>.dh-chat {min-height:68px}
-.dh .dh-grid.many .dh-pane>:not(.dh-chat) {flex-shrink:0}
-.dh .dh-note {overflow-wrap:anywhere;flex-shrink:0}
-@container (max-width:460px) {
-  .dh .dh-pane .ws-usage>button {font-size:12px;padding:3px 2px;gap:6px}
-  .dh .dh-pane .dh-limit progress {display:none}
-  .dh .dh-pane .tm-low {font-size:12px}
+.dh .tm-target select {flex:1;min-width:0}
+@media (max-width:900px) {
+  .dh .tm-target {flex-wrap:wrap}
+  .dh .tm-target select {min-width:55%}
 }
-
-.dh button.tm-pick {justify-content:flex-start;padding:12px;gap:10px}
-.dh .tm-pick span {flex:1;text-align:left;text-overflow:ellipsis;overflow:hidden}
-.dh .tm-pick em {font-size:12px;font-style:normal;color:var(--mint)}
-.dh .tm-pick small {font:12px var(--font-sans);font-variant-numeric:tabular-nums}
-.tm-welcome {display:flex;flex-direction:column;align-items:center;text-align:center;gap:17px;margin:auto;padding:14px 16px 24px}
-.tm-welcome .tm-map {width:248px;height:102px;overflow:visible;color:var(--ws-accent);filter:drop-shadow(0 8px 24px rgba(8, 2, 34, 0.17))}
-.tm-welcome .tm-map .ws-face {width:54px;height:46px}
-.tm-welcome .tm-signal {animation:tm-flow 4s linear infinite}
-@keyframes tm-flow {to{stroke-dashoffset:-76}}
-.dh .tm-welcome h2 {font-size:clamp(18px,2cqw,25px);font-weight:600;letter-spacing:-.6px}
-.tm-welcome p {color:var(--ws-text-2);font-size:14px;margin-top:4px}
-.dh .tm-welcome button {padding:10px 19px;font-size:13px}
-.dh.tm-start .dh-grid {flex:none;max-height:48%;padding-bottom:19px;grid-auto-rows:auto}
-.dh.tm-start .dh-pane {min-height:212px}
-@media(max-height:700px){
-  .tm-welcome .tm-map {width:175px;height:74px}
-  .tm-welcome {padding:9px;gap:9px}
-  .tm-welcome p {font-size:12px}
-}
-@media(max-height:562px){.tm-welcome .tm-map {display:none}}
-@container(max-width:675px){
-  .dh.tm-start .dh-grid{max-height:40%;grid-auto-rows:233px}
-  .tm-welcome .tm-map {width:185px;height:80px}
-}
-
-.tm-orbit{display:grid;grid-template-columns:1fr;place-items:center}
-.tm-orbit>* {grid-area:1/1}
-.tm-orbit .ws-face {position:relative;width:48px;height:40px;top:-1px}
-@media(max-height:700px) { .tm-orbit .ws-face {width:36px;height:30px} }
-@media(max-height:562px){.tm-orbit{display:none}}
-
-.dh .tm-status .tm-assignment em{display:block;overflow:hidden;text-overflow:ellipsis;font:12px/1.7 var(--font-sans);color:var(--quiet);font-variant-numeric:tabular-nums}
-.dh .tm-status .tm-track{display:flex;gap:5px;margin:9px 9px 3px}
-.dh .tm-track i{height:3px;flex:1;border-radius:5px;background:var(--dh-mid)}
-.dh .tm-track .waiting{background:var(--ws-warn)}
-.dh .tm-track .working{background:var(--iris)}
-.dh .tm-track .finished{background:var(--ws-ok)}
-
-/* Before the first prompt: the welcome above, the sessions below as compact cards. */
-.dh.tm-start .dh-pane :is(.dh-chat,.dh-strip,.dh-title small){display:none}
-.dh.tm-start .dh-pane .ws-usage{margin-bottom:8px}

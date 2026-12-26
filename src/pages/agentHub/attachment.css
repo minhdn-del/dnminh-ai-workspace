@@ -1,4 +1,3 @@
-.dh .dh-composer {position:relative;min-width:0}
 .dh .dh-composer[data-drag=true] {border-color:var(--ws-accent)}
 .dh .dn-drop {position:absolute;inset:0;display:grid;place-content:center;background:var(--bg-card);border-radius:inherit;z-index:2;color:var(--ws-text);pointer-events:none}
 .dh .dn-attachments {display:flex;align-items:center;flex-wrap:wrap;gap:10px;max-height:175px;overflow:auto;padding:6px;white-space:normal}

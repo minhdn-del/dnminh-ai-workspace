@@ -1,122 +1,160 @@
-import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {Brain,CalendarClock,Check,ChevronDown,Clock3,CornerDownRight,Layers,Paperclip,Plug,Search,ShieldCheck,Square,Trash2,X,Zap} from 'lucide-react';
-import {attach,canAttach,connections,patch,addReminder,changeReminder,keyOf,setAccess,setAutoSwitch,allowsSwitch,type Session,type Identity} from './hub';
-import {activeControls,useOps} from './operations';
-import {effectiveAccess} from './control';
-import {accessDetail} from './workspace';
+import { useRef, useState } from 'react';
+import { ArrowUp, CalendarClock, ChevronDown, Clock3, EyeOff, Paperclip, Plug, Plus, ShieldCheck, Square, Trash2, X } from 'lucide-react';
+import { Button, Field, Popover, Row, Select, Switch, ToggleRow } from '../../ui';
+import {
+  addReminder, allowsSwitch, attach, canAttach, changeReminder, connections, keyOf, nameOf, patch, setAccess, setAutoSwitch, slotLabel, stop,
+  type Identity, type Session,
+} from './hub';
+import { activeControls, useOps } from './operations';
+import { effectiveAccess } from './control';
+import { accessDetail } from './workspace';
+import { effortLabel, ModelMenu, modelChoices } from './ModelMenu';
+import { logo } from './identity';
+import { Pop } from './Pop';
 import './chatbar.css';
-import {Worktrees} from './Worktrees';
 
-const levels:Record<string,string>={low:'Thấp',minimal:'Tối thiểu',medium:'Vừa',high:'Cao',xhigh:'Rất cao',max:'Tối đa',none:'Tắt'};
-const claudeModels=['opus','sonnet','haiku','fable'].map(id=>({id,label:'Claude '+id[0].toUpperCase()+id.slice(1),efforts:id==='haiku'?[]:id==='sonnet'?['low','medium','high']:['low','medium','high','xhigh','max'],tiers:['opus','fable'].includes(id)?['fast']:[]}));
-const speedName=(k?:string)=>k==='fast'||k==='priority'?'Nhanh':k==='default'?'Tiêu chuẩn':k||'Tự động';
-const titles:Record<string,string>={model:'Mô hình',effort:'Mức suy luận',speed:'Tốc độ',access:'Hỏi và cấp quyền',send:'Cách gửi',schedule:'Hẹn giờ',queue:'Tin đang chờ',server:'Tiện ích và MCP'};
-export function ChatBar({s,a,children}:{s:Session;a:Identity;children:ReactNode}){
- const [menu,open]=useState(''),[search,find]=useState('');
- const trigger=useRef<HTMLButtonElement|null>(null),dialog=useRef<HTMLDialogElement>(null);
- const [date,setDate]=useState(''),[period,repeat]=useState(0),[visible,focus]=useState(false),[warn,say]=useState('');
- const [resume,setResume]=useState(false);
- const op=useOps(),alarms=op.alarms?.filter(x=>x.session===s.id)||[];
- const running=!!(s.job||s.running),locked=!!(s.loading||running);
- const policy=activeControls(),real=effectiveAccess(s.access,policy);
- const claude=a.kind==='claude',agy=a.kind==='agy';
- const models:NonNullable<Identity['models']>=claude?claudeModels:a.models||[];
- const model=s.model?models.find(m=>m.id===s.model):models.find(m=>m.base);
- const options=model?.efforts||(claude?['low','medium','high','xhigh','max']:[]);
- const speeds=[...new Set(model?.tiers?.filter(t=>t&&t!=='default'&&(t!=='fast'||!model.tiers?.includes('priority')))||[])];
- const label=model?.label||s.model||(claude?'Claude':'Codex');
- // Nothing to choose in the normal case, so the button only speaks up when the session differs from it.
- const access=real==='full'?'Toàn quyền':s.auto&&!agy?'Tự xét':'';
- const close=()=>{open('');find('');say('')};
- const update=(x:Partial<Session>)=>{patch(s.id,x,true);close()};
- const show=(e:React.MouseEvent<HTMLButtonElement>,name:string)=>{trigger.current=e.currentTarget;open(name);find('');say('')};
- useEffect(()=>{
-  const d=dialog.current;
-  if(!menu||!d)return;
-  const place=()=>{
-   const b=trigger.current?.getBoundingClientRect();
-   d.style.left=Math.max(10,Math.min((b?.left||50)-8,window.innerWidth-d.offsetWidth-12))+'px';
-   d.style.top=Math.max(10,Math.min((b?.top||window.innerHeight)-d.offsetHeight-10,window.innerHeight-d.offsetHeight-12))+'px';
+/** What happens to a message sent while the AI is working. */
+const ways = [
+  ['', 'Đưa vào lượt đang chạy', 'AI đọc ngay rồi làm tiếp'],
+  ['wait', 'Xếp sau lượt này', 'Gửi khi AI trả lời xong'],
+  ['interrupt', 'Ngắt rồi gửi', 'Dừng việc đang làm'],
+] as const;
+
+type Menu = '' | 'more' | 'model' | 'access' | 'send';
+
+/** Everything under the message: files, tools, the account and its model, permissions, and one button that sends or stops. */
+export function ChatBar({ s, a, small, can, waiting, submit, manage }: {
+  s: Session; a: Identity;
+  /** Several sessions share the window, so only the essentials have words. */
+  small: boolean;
+  can: boolean;
+  /** There is something to send although the AI is still working. */
+  waiting: boolean;
+  submit: () => void;
+  manage: () => void;
+}) {
+  const [menu, open] = useState<Menu>('');
+  const [scheduling, schedule] = useState(false);
+  const more = useRef<HTMLButtonElement>(null), model = useRef<HTMLButtonElement>(null);
+  const access = useRef<HTMLButtonElement>(null), send = useRef<HTMLButtonElement>(null);
+  const alarms = useOps().alarms?.filter((x) => x.session === s.id) || [];
+  const running = !!(s.job || s.running), agy = a.kind === 'agy';
+  const policy = activeControls(), real = effectiveAccess(s.access, policy);
+  const close = () => open('');
+  const toggle = (name: Menu) => open(menu === name ? '' : name);
+  const chosen = modelChoices(s, a);
+  const name = [nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ');
+  const about = agy ? '' : chosen.label + (s.effort && !small ? ', ' + effortLabel(s.effort).toLowerCase() : '');
+  const permission = real === 'full' ? 'Toàn quyền' : s.auto ? 'AI tự xét' : 'Trong dự án';
+  const way = ways.find(([value]) => value === (s.sendMode || ''))!;
+  const stops = running && !waiting;
+  return (
+    <div className="dn-bar">
+      {!agy && <>
+        <Button variant="quiet" iconOnly aria-label="Đính kèm tệp" title="Đính kèm tệp. Dán ảnh bằng Ctrl+V hoặc kéo thả cũng được" disabled={!canAttach(s)} onClick={() => void attach(s.id)}><Paperclip size={18} /></Button>
+        <Button ref={more} variant="quiet" iconOnly className="dn-more" data-on={allowsSwitch(s) || alarms.length > 0 || undefined} aria-expanded={menu === 'more'}
+          aria-label="Tiện ích, hẹn giờ, tự đổi tài khoản"
+          title={'Tiện ích, hẹn giờ, tự đổi tài khoản' + (allowsSwitch(s) ? '\nĐang tự đổi tài khoản khi hết hạn mức' : '') + (alarms.length ? '\nĐã hẹn ' + alarms.length + ' tin' : '')}
+          onClick={() => toggle('more')}><Plus size={19} /></Button>
+      </>}
+      <Button ref={model} variant="quiet" className="dn-pick" aria-expanded={menu === 'model'} disabled={!!s.loading || running}
+        aria-label="Tài khoản, mô hình, mức suy luận, tốc độ" title={running ? 'Đổi được khi lượt này xong' : 'Tài khoản, mô hình, mức suy luận, tốc độ'} onClick={() => toggle('model')}>
+        {logo(a, 17)}{!small && <span>{name}</span>}{about && <span className="dn-about">{about}</span>}<ChevronDown size={14} />
+      </Button>
+      {!agy && <Button ref={access} variant="quiet" className="cb-access" iconOnly={small} aria-expanded={menu === 'access'} disabled={!!s.loading}
+        aria-label={'Quyền của AI: ' + permission} title={accessDetail(real)} data-warn={real === 'full' || undefined} onClick={() => toggle('access')}>
+        <ShieldCheck size={17} />{!small && <><span>{permission}</span><ChevronDown size={14} /></>}
+      </Button>}
+      <span className="dn-gap" />
+      {running && !agy && !s.hideSend && <Button ref={send} variant="quiet" className="cb-send" iconOnly={small} aria-expanded={menu === 'send'}
+        aria-label={'Cách gửi khi AI đang làm: ' + way[1]} title="Cách gửi khi AI đang làm" onClick={() => toggle('send')}>
+        {small ? <Clock3 size={17} /> : <><span>{way[1]}</span><ChevronDown size={14} /></>}
+      </Button>}
+      {running && waiting && <Button variant="quiet" iconOnly className="dh-stop" aria-label="Dừng" title="Dừng" onClick={() => void stop(s)}><Square size={16} /></Button>}
+      <button type="button" className={'dn-go ' + (stops ? 'dh-stop' : 'dh-send')} data-stop={stops || undefined} disabled={!stops && !can && !waiting}
+        aria-label={stops ? 'Dừng' : 'Gửi'} title={stops ? 'Dừng · Esc hai lần' : waiting ? way[1] : 'Gửi · Enter'} onClick={() => (stops ? void stop(s) : submit())}>
+        <ArrowUp size={19} /><Square size={15} />
+      </button>
+
+      <Popover open={menu === 'more'} onClose={close} anchorRef={more} label="Thêm vào phiên" placement="top-start" className="dn-menu">
+        <ToggleRow title="Tự đổi tài khoản" subtitle="Khi hết hạn mức thì chuyển sang tài khoản còn nhiều nhất. Phiên con làm theo." checked={allowsSwitch(s)} onCheckedChange={(on) => setAutoSwitch(s.id, on)} />
+        <hr />
+        <Row leading={<Plug size={16} />} title="Tiện ích và máy chủ MCP" subtitle={'Dùng chung với ' + nameOf(a.kind) + ' trên máy'} onPick={() => { close(); connections(keyOf(a), s.folder); }} />
+        <Row leading={<CalendarClock size={16} />} title="Hẹn giờ gửi" subtitle={alarms.length ? 'Đã hẹn ' + alarms.length + ' tin' : 'Một lần hoặc lặp lại'} onPick={() => { close(); schedule(true); }} />
+      </Popover>
+      <Popover open={menu === 'model'} onClose={close} anchorRef={model} label="Tài khoản và mô hình" placement="top-start" className="dn-menu dn-menu--model">
+        <ModelMenu s={s} a={a} manage={() => { close(); manage(); }} />
+      </Popover>
+      <Popover open={menu === 'access'} onClose={close} anchorRef={access} label="Quyền của AI" placement="top-start" className="dn-menu dn-menu--access">
+        <AccessRows s={s} a={a} />
+        {!!s.allowed?.length && <><hr /><Row title="Đã cho phép cả phiên" subtitle={s.allowed.join(', ')} trailing={<Button variant="quiet" onClick={() => patch(s.id, { allowed: [] }, true)}>Bỏ</Button>} /></>}
+        {running && <p className="dn-hint">Thay đổi áp dụng từ lượt kế tiếp.</p>}
+      </Popover>
+      <Popover open={menu === 'send'} onClose={close} anchorRef={send} label="Cách gửi khi AI đang làm" placement="top-end" className="dn-menu">
+        {ways.map(([value, label, hint]) => <Row key={value} title={label} subtitle={hint} current={(s.sendMode || '') === value} onPick={() => { patch(s.id, { sendMode: value || undefined }, true); close(); }} />)}
+        <hr />
+        <Row leading={<EyeOff size={16} />} title="Ẩn nút này" subtitle="Bật lại trong Thiết lập phiên" onPick={() => { patch(s.id, { hideSend: true }, true); close(); }} />
+      </Popover>
+      {scheduling && <Schedule s={s} a={a} close={() => schedule(false)} />}
+    </div>
+  );
+}
+
+/** What the AI may do without asking. */
+export function AccessRows({ s, a }: { s: Session; a: Identity }) {
+  const policy = activeControls(), real = effectiveAccess(s.access, policy);
+  return <>
+    <ToggleRow title="Toàn quyền" checked={s.access === 'full'} disabled={!!s.loading || (policy.blockFull && s.access !== 'full')}
+      subtitle={policy.blockFull ? 'Bạn đang khóa toàn quyền trong Điều phối' : 'AI sửa tệp và chạy lệnh ở mọi nơi mà không hỏi'}
+      onCheckedChange={(on) => setAccess(s.id, on ? 'full' : 'agent')} />
+    {a.kind === 'codex' && real !== 'full' && <ToggleRow title="Cho dùng mạng" subtitle="Khi AI chạy lệnh, chỉ có ở Codex" checked={s.network} onCheckedChange={(network) => patch(s.id, { network }, true)} />}
+    {real !== 'full' && <ToggleRow title="Để AI tự xét" subtitle="Việc an toàn thì làm luôn, việc khác mới hỏi" checked={s.auto} onCheckedChange={(auto) => patch(s.id, { auto }, true)} />}
+  </>;
+}
+
+/** Messages waiting for the turn to end, one small line each on the message box. */
+export function Queue({ s }: { s: Session }) {
+  const pending = s.queuedMessages || [];
+  const without = (at: number) => pending.filter((_, i) => i !== at);
+  return <>{pending.map((message, i) => (
+    <div className="dn-queued" key={i + message.text}>
+      <Clock3 size={15} /><span>{message.text}</span><small>chờ gửi</small>
+      <Button variant="quiet" onClick={() => patch(s.id, { draft: [message.text, s.draft].filter(Boolean).join('\n\n'), queuedMessages: without(i) }, true)}>Sửa</Button>
+      <Button variant="quiet" iconOnly aria-label="Bỏ tin này" title="Bỏ tin này" onClick={() => patch(s.id, { queuedMessages: without(i) }, true)}><X size={15} /></Button>
+    </div>
+  ))}</>;
+}
+
+const repeats = [['0', 'Một lần'], ['3600000', 'Mỗi giờ'], ['86400000', 'Mỗi ngày'], ['604800000', 'Mỗi tuần']] as const;
+function Schedule({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
+  const alarms = useOps().alarms?.filter((x) => x.session === s.id) || [];
+  const [date, setDate] = useState(''), [period, repeat] = useState('0');
+  const [visible, show] = useState(false), [resume, setResume] = useState(false), [warn, say] = useState('');
+  const again = Number(period) > 0 && a.kind === 'codex';
+  const save = () => {
+    if (addReminder(s, a, new Date(date).getTime(), Number(period), visible, again && resume)) { say(''); setResume(false); setDate(''); }
+    else say('Viết nội dung, chọn giờ trong tương lai và đợi phiên rảnh. Lịch không kèm tệp.');
   };
-  d.showModal();place();const obs=new ResizeObserver(place);obs.observe(d);
-  window.addEventListener('resize',place);
-  return ()=>{obs.disconnect();window.removeEventListener('resize',place);d.close()};
- },[menu]);
- const item=(name:string,on:boolean,action:()=>void,details?:string,disabled=false)=><button type="button" key={name} disabled={disabled} aria-pressed={on} onClick={action}>
-   <span>{name}{details&&<small>{details}</small>}</span>{on&&<Check/>}</button>;
- const pending=s.queuedMessages||[];
- const button=(name:string,icon:ReactNode,value:string,disabled=false)=><button type="button" title={titles[name]+(value?' · '+value:'')} className={'cb-btn cb-'+name} aria-label={titles[name]} disabled={disabled} onClick={e=>show(e,name)}>{icon}{value&&<span>{value}</span>}{value&&<ChevronDown/>}</button>;
- return <>
- <div className="cb-row">
-   <div className="cb-opts">
-    {!agy&&<button type="button" aria-label="Đính kèm tệp" title="Đính kèm tệp · Dán ảnh bằng Ctrl+V hoặc kéo thả" disabled={!canAttach(s)} onClick={()=>void attach(s.id)}><Paperclip/></button>}
-    {!agy&&button('model',null,label,locked)}
-    {!agy&&button('effort',<Brain/>,levels[s.effort||model?.defaultEffort||'']||'Suy luận',locked)}
-    {!agy&&button('speed',<Zap/>,speedName(s.speed),locked)}
-    {!agy&&button('access',<ShieldCheck/>,access,!!s.loading)}
-    {!agy&&button('server',<Plug/>,'')}
-    {!agy&&<label className="cb-switch" title="Cho phiên này tự chuyển sang tài khoản khác khi hạn mức 5 giờ còn 5%, hoặc khi đã hết hạn mức. Dùng cho việc chạy lâu hay qua đêm. Phiên con làm theo.">
-      <input type="checkbox" checked={allowsSwitch(s)} onChange={e=>setAutoSwitch(s.id,e.target.checked)}/>Tự đổi tk</label>}
-   </div>
-   {children}
-   {pending.length>0&&button('queue',<Layers/>,String(pending.length))}
-   {!agy&&(!s.hideSend||alarms.length>0)&&button('send',alarms.length?<CalendarClock/>:s.sendMode==='interrupt'?<Square/>:s.sendMode==='wait'?<Clock3/>:<CornerDownRight/>,alarms.length?String(alarms.length):'')}
- </div>
- {menu&&<dialog className="cb-popup" aria-label={titles[menu]} ref={dialog} onCancel={close} onClick={e=>{if(e.target===e.currentTarget)close()}}>
-  <div><header><b>{titles[menu]}</b><button aria-label="Đóng" onClick={close}><X/></button></header>
-   {menu==='model'&&<>
-     <label className="cx-search"><Search/><input autoFocus placeholder={claude?'Tìm hoặc nhập mã mô hình':'Tìm mô hình…'} value={search} onChange={e=>find(e.target.value)}/></label>
-     {item('Theo tài khoản',!s.model,()=>update({model:'',effort:'',speed:''}),models.find(m=>m.base)?.label)}
-     {models.filter(m=>(m.id+' '+m.label).toLowerCase().includes(search.trim().toLowerCase())).map(m=>item(m.label||m.id,s.model===m.id,()=>update({model:m.id,effort:'',speed:''}),m.id+(m.tiers?.length?' · Có tùy chọn tốc độ':'')))}
-     {claude&&/^[a-z0-9][\w.:\[\]-]{1,99}$/i.test(search.trim())&&!models.some(m=>m.id===search.trim())&&item('Dùng '+search.trim(),false,()=>update({model:search.trim(),effort:'',speed:''}))}
-     {claude&&<p>Claude Code tự chọn phiên bản theo tên. Khả năng sử dụng phụ thuộc gói tài khoản.</p>}
-   </>}
-   {menu==='effort'&&<>{item('Mặc định',!s.effort,()=>update({effort:''}))}
-     {options.map(v=>item(levels[v]||v,s.effort===v,()=>update({effort:v})))}
-     {!options.length&&<p>Chọn mô hình có hỗ trợ điều chỉnh suy luận.</p>}</>}
-   {menu==='speed'&&<>{item('Tự động',!s.speed,()=>update({speed:''}),'Theo thiết lập của công cụ')}
-     {item('Tiêu chuẩn',s.speed==='default',()=>update({speed:'default'}))}
-     {speeds.map(v=>item(speedName(v),s.speed===v,()=>{if(window.confirm('Tốc độ này có thể tính phí thêm hoặc sử dụng hạn mức nhanh hơn. Bật cho phiên hiện tại?'))update({speed:v})},claude?'Có thể cần tín dụng trả phí và quyền của tổ chức.':'Có thể tốn thêm hạn mức.'))}
-     {!speeds.length&&<p>Chọn mô hình cho phép chế độ nhanh. Tốc độ thực tế do nhà cung cấp quyết định.</p>}</>}
-   {menu==='access'&&<>
-     <p>{accessDetail(real)} Khi chia việc cho tài khoản khác, AI tự chọn quyền cho từng phần việc.</p>
-     <label className="cb-choice"><input type="checkbox" checked={s.access==='full'} disabled={policy.blockFull&&s.access!=='full'} onChange={e=>setAccess(s.id,e.target.checked?'full':'agent')}/> Toàn quyền: chạy lệnh và sửa tệp ở mọi nơi, không hỏi lại</label>
-     {a.kind==='codex'&&real!=='full'&&<label className="cb-choice"><input type="checkbox" checked={s.network} onChange={e=>patch(s.id,{network:e.target.checked},true)}/> Cho dùng mạng khi chạy lệnh</label>}
-     {real!=='full'&&<label className="cb-choice"><input type="checkbox" checked={s.auto} onChange={e=>patch(s.id,{auto:e.target.checked},true)}/> Để công cụ tự xét các yêu cầu thay vì hỏi từng lần</label>}
-     {claude&&!!s.allowed?.length&&<section><span>Đã cho phép cả phiên<small>{s.allowed.join(', ')}</small></span><button onClick={()=>patch(s.id,{allowed:[]},true)}>Xóa</button></section>}
-     {(real!==s.access||running)&&<p>{real!==s.access?'Bạn đang khóa toàn quyền trong Điều hành. ':''}{running?'Thay đổi áp dụng từ lượt kế tiếp.':''}</p>}
-   </>}
-   {menu==='server'&&<>
-     <p>Phiên dùng đúng MCP, plugin, skill và thiết lập của {claude?'Claude Code':'Codex'} như khi bạn chạy trực tiếp trong CLI.</p>
-     {s.folder&&<Worktrees path={s.folder} label="MCP theo worktree"/>}
-     {item('Quản lý tiện ích và MCP',false,()=>{close();connections(keyOf(a),s.folder)})}
-   </>}
-   {menu==='send'&&<>
-     {item('Đưa vào lượt đang chạy',!s.sendMode,()=>update({sendMode:undefined}),'Như khi gõ trong CLI: AI nhận tin ở bước kế tiếp, không phải dừng lại.')}
-     {item('Xếp hàng',s.sendMode==='wait',()=>update({sendMode:'wait'}),'Đợi lượt đang chạy kết thúc rồi gửi.')}
-     {item('Ngắt và gửi',s.sendMode==='interrupt',()=>update({sendMode:'interrupt'}),'Dừng câu trả lời hiện tại, gửi chung các tin đang chờ.')}
-     {item('Hẹn giờ gửi',false,()=>open('schedule'),'Một lần hoặc lặp lại, hiện phiên hoặc chạy nền.')}
-     {item('Ẩn nút cách gửi',false,()=>update({hideSend:true}),'Bật lại trong Thiết lập phiên.')}
-     {!!alarms.length&&<p>Đã hẹn {alarms.length} tin. Mở Hẹn giờ gửi để quản lý.</p>}
-   </>}
-   {menu==='queue'&&<>
-      {pending.map((x,i)=><section key={i}>{x.text.slice(0,170)}<button aria-label="Bỏ tin" onClick={()=>{patch(s.id,{queuedMessages:pending.filter((_,j)=>i!==j)});if(pending.length===1)close()}}><X/></button></section>)}
-      {item('Chuyển về bản nháp',false,()=>update({draft:[...pending.map(x=>x.text),s.draft].join('\n\n'),queuedMessages:[]}))}
-   </>}
-   {menu==='schedule'&&<>
-     {alarms.map(x=><section key={x.id}><span>{x.text.slice(0,90)}<small>{new Date(x.due).toLocaleString('vi-VN')}</small></span><button disabled={x.claimed} onClick={()=>changeReminder(x.id,!x.active)}>{x.claimed?'Đang xử lý':x.active?'Dừng':'Bật'}</button><button aria-label="Xóa lịch" onClick={()=>changeReminder(x.id)}><Trash2/></button></section>)}
-     <p>Gửi tin đang soạn vào phiên này đúng giờ, với quyền hiện tại của phiên. Cần máy đang thức và Workspace đang mở.</p>
-     <input aria-label="Thời điểm gửi" type="datetime-local" value={date} onChange={e=>setDate(e.target.value)}/>
-     <select value={period} aria-label="Lặp lại" onChange={e=>repeat(+e.target.value)}>
-       <option value={0}>Một lần</option><option value={3600000}>Mỗi giờ</option><option value={86400000}>Mỗi ngày</option><option value={604800000}>Mỗi tuần</option>
-     </select>
-     <label className="cb-choice"><input type="checkbox" checked={visible} onChange={e=>focus(e.target.checked)}/> Hiện phiên trong Hub khi bắt đầu</label>
-     {period>0&&a.kind==='codex'&&<label className="cb-choice"><input type="checkbox" checked={resume} onChange={e=>setResume(e.target.checked)}/> Tiếp tục khi mở lại Workspace</label>}
-     <p>{resume&&period>0?'Mỗi kỳ chạy ở một hội thoại mới và nhận kết quả kỳ trước để đối chiếu. Bỏ qua kỳ lỡ. Kết quả gần nhất lưu trong Điều hành.':'Lịch tạm dừng khi thoát ứng dụng.'}</p>
-     <button className="primary" onClick={()=>{if(addReminder(s,a,new Date(date).getTime(),period,visible,resume&&period>0&&a.kind==='codex')){setResume(false);close()}else say('Nhập tin nhắn, chọn giờ trong tương lai và đợi phiên rảnh. Lịch không kèm tệp.')}}>Lưu lịch gửi</button>
-   </>}
-   {warn&&<p role="alert">{warn}</p>}
-  </div>
- </dialog>}
- </>
+  return (
+    <Pop title="Hẹn giờ gửi" description="Tin được gửi vào phiên này đúng giờ, với quyền hiện tại của phiên. Máy phải đang thức và Workspace đang mở." close={close}
+      footer={<><Button variant="quiet" onClick={close}>Đóng</Button><Button variant="primary" onClick={save}>Hẹn giờ</Button></>}>
+      <div className="dn-form">
+        <div className="dn-pair">
+          <Field label="Giờ"><input className="l-input" type="datetime-local" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
+          <Field label="Lặp lại"><Select label="Lặp lại" value={period} onValueChange={repeat} options={repeats.map(([value, label]) => ({ value, label }))} /></Field>
+        </div>
+        <Field label="Nội dung"><textarea className="l-input" rows={2} value={s.draft} placeholder="Ví dụ: tóm tắt việc hôm nay" onChange={(e) => patch(s.id, { draft: e.target.value })} /></Field>
+        <div className="l-card">
+          <ToggleRow title="Hiện phiên khi bắt đầu" checked={visible} onCheckedChange={show} />
+          {again && <ToggleRow title="Chạy tiếp khi mở lại Workspace" subtitle="Mỗi kỳ là một hội thoại mới, nhận kết quả kỳ trước để đối chiếu. Kỳ lỡ thì bỏ qua." checked={resume} onCheckedChange={setResume} />}
+        </div>
+        {warn && <p role="alert" className="dn-warn">{warn}</p>}
+        {alarms.length > 0 && <><h3>Lịch đang có</h3><div className="l-card">{alarms.map((x) => (
+          <Row key={x.id} title={x.text.slice(0, 90)} subtitle={(repeats.find(([value]) => value === String(x.interval))?.[1] || 'Một lần') + ', ' + new Date(x.due).toLocaleString('vi-VN') + (x.claimed ? ', đang xử lý' : '')}
+            trailing={<><Switch label={'Bật lịch ' + x.text.slice(0, 40)} checked={x.active} disabled={x.claimed} onCheckedChange={(on) => changeReminder(x.id, on)} />
+              <Button variant="quiet" iconOnly aria-label="Xóa lịch" title="Xóa lịch" onClick={() => changeReminder(x.id)}><Trash2 size={16} /></Button></>} />
+        ))}</div></>}
+      </div>
+    </Pop>
+  );
 }

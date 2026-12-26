@@ -49,6 +49,8 @@ export function AttachmentTray({media,read,remove}:{media:DraftFiles;read:FetchI
 
 type Props={
   enabled:boolean; busy?:boolean; children:ReactNode;
+  /** The AI is working: silk runs along the top edge. */
+  running?:boolean;
   onPaths:(paths:string[])=>void; onClips:(clips:Pasted)=>void;
   onBusy:(value:boolean)=>void; notice:(text:string)=>void;
 };
@@ -95,7 +97,7 @@ export function ComposerFrame(props:Props){
     event.preventDefault();
     void receive(files);
   }
-  return <div className="dh-composer" ref={ref} data-drag={over} onPaste={paste}
+  return <div className="dh-composer" ref={ref} data-drag={over} data-running={props.running||undefined} onPaste={paste}
     onDragOver={e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();setOver(props.enabled)}}}
     onDragLeave={e=>{if(!(e.relatedTarget instanceof Node)||!e.currentTarget.contains(e.relatedTarget))setOver(false)}}
     onDrop={e=>{
@@ -104,6 +106,7 @@ export function ComposerFrame(props:Props){
       // Windows file paths come from Tauri. Browser drops and image drags have only File objects.
       if(!('__TAURI_INTERNALS__' in window))void receive(Array.from(e.dataTransfer.files));
     }}>
+    <span className="dn-silk" aria-hidden="true"><span className="l-silk__flow"/></span>
     {over&&<div className="dn-drop">Thả tệp vào cuộc trò chuyện này</div>}
     {props.busy&&<small role="status">Đang đọc ảnh…</small>}
     {props.children}

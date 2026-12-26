@@ -14,6 +14,8 @@ export interface SegmentedProps<T extends string>
   options: readonly SegmentedOption<T>[];
   value: T;
   onValueChange: (value: T) => void;
+  /** As wide as its words, for toolbars, menus and drawers. */
+  compact?: boolean;
 }
 
 export function Segmented<T extends string>({
@@ -21,6 +23,7 @@ export function Segmented<T extends string>({
   options,
   value,
   onValueChange,
+  compact = false,
   className,
   style,
   ...rest
@@ -49,7 +52,7 @@ export function Segmented<T extends string>({
       {...rest}
       role="radiogroup"
       aria-label={label}
-      className={cx('l-segmented', className)}
+      className={cx('l-segmented', compact && 'l-segmented--compact', className)}
       style={{ ...style, '--l-count': options.length, '--l-index': Math.max(selected, 0) } as CSSProperties}
     >
       {selected >= 0 && <span aria-hidden="true" className="l-segmented__marker" />}

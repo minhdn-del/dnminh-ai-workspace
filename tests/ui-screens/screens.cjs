@@ -26,5 +26,11 @@ exports.screens = [
   { name: '25-phien-dang-lam', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', { write: 'Phí giao hàng đang tính sai, sửa giúp mình' }, '.dh-send'] },
   { name: '26-phien-xong', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', { write: 'Xem lại phần phí giao hàng giúp mình' }, '.dh-send'] },
   { name: '27-mo-tep', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', { write: 'Xem lại phần phí giao hàng giúp mình' }, '.dh-send', '.dn-file'] },
+  { name: '28-chon-mo-hinh', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', '.dn-pick'] },
+  { name: '29-them-vao-phien', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', '.dn-more'] },
+  { name: '30-quyen', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', '.cb-access'] },
+  { name: '31-viec-khac', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', '.dn-session-menu'] },
+  { name: '32-thiet-lap-phien', page: 'agent-hub', steps: ['Kiểm thử giỏ hàng|.ws-session', '.dh-title'] },
+  { name: '33-tai-khoan-phien', page: 'agent-hub', steps: ['Tài khoản dùng cho phiên|button[title="Tài khoản dùng cho phiên"]'] },
   { name: '24-claude-them', page: 'claude-cli', steps: ['Thêm tài khoản|.claude-accounts-page .btn-primary'] },
 ];

@@ -1,0 +1,62 @@
+/* What stands inside a dialog, a drawer or a menu of the hub. */
+/* Pages not yet drawn with src/ui bring the hub's own styles with them. */
+.dh.dh-in {display:contents}
+.dn-gap {flex:1}
+.dn-form {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;font:400 14px/20px var(--l-font);color:var(--l-text)}
+.dn-form>h3 {margin:8px 4px -4px;font:600 12.5px/18px var(--l-font);color:var(--l-muted)}
+.dn-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.dn-pick-list {padding:6px}
+.dn-form p {margin:0}
+.dn-form pre {margin:0;max-height:220px;overflow:auto;padding:12px 14px;border-radius:12px;background:var(--l-raised);color:var(--l-text);font:12.5px/20px var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin}
+.dn-hint {margin:0;font-size:12.5px;line-height:18px;color:var(--l-muted);text-wrap:pretty}
+.dn-warn {margin:0;font-size:13px;line-height:19px;color:var(--l-warn)}
+.dn-note {margin:0;padding:10px 14px;border-radius:14px;background:var(--l-warn-tint);color:var(--l-warn);font-size:13px;line-height:19px;overflow-wrap:anywhere}
+.dn-tag {flex:none;display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:9px;background:var(--l-raised);color:var(--l-muted);font:600 12px/20px var(--l-font);white-space:nowrap}
+.dn-tag[data-tone=on] {background:var(--l-tint);color:var(--l-on-tint)}
+.dn-tag[data-tone=warn] {background:var(--l-warn-tint);color:var(--l-warn)}
+.dn-tag[data-tone=error] {background:var(--l-danger-tint);color:var(--l-danger)}
+.dn-tag svg {width:13px;height:13px}
+.dn-big strong {font:600 28px/36px var(--l-font-display);font-variant-numeric:tabular-nums}
+.dn-big strong small {font:400 14px/20px var(--l-font);color:var(--l-muted)}
+.dn-big p {margin-top:6px;font-size:12.5px;color:var(--l-muted)}
+.dn-form .l-row--plain>b {font-weight:600;font-variant-numeric:tabular-nums}
+
+/* A picker with its buttons beside it. */
+.dn-beside {display:flex;align-items:center;gap:8px}
+.dn-beside>.l-select {flex:1;min-width:0}
+.dn-beside>.l-button {flex:none}
+.dn-draft {display:-webkit-box;margin-top:4px;overflow:hidden;color:var(--l-text);font-size:13px;line-height:19px;overflow-wrap:anywhere;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.dn-trees {max-height:min(46vh,380px);overflow-y:auto;scrollbar-width:thin}
+.dn-empty-line {margin:0;padding:14px 18px;color:var(--l-muted);font-size:13px}
+
+/* Saved conversations. */
+.dn-saved {max-height:min(52vh,440px);overflow-y:auto;scrollbar-width:thin}
+/* The sheet of commands and keys. */
+.dn-keys dl {display:grid;margin:0}
+.dn-keys h3 {margin:0 0 6px;font:600 12.5px/18px var(--l-font);color:var(--l-muted)}
+.dn-keys dl>div {display:grid;grid-template-columns:112px minmax(0,1fr);align-items:baseline;gap:12px;padding:8px 0;box-shadow:inset 0 1px 0 var(--l-line)}
+.dn-keys dl>div:first-child {box-shadow:none}
+.dn-keys dt {white-space:nowrap}
+.dn-keys dt code {font:600 12.5px/20px var(--font-mono);color:var(--l-text)}
+.dn-keys dd {margin:0;color:var(--l-muted);font-size:13.5px}
+.dn-keys kbd {display:inline-block;min-width:22px;margin-right:4px;padding:0 6px;border-radius:7px;background:var(--l-raised);color:var(--l-text);font:600 12px/22px var(--l-font);text-align:center}
+
+/* A row that can be ticked. */
+.dn-tick {display:flex;align-items:center;gap:14px;min-height:58px;padding:8px 18px;cursor:pointer}
+.dn-tick+.dn-tick {box-shadow:inset 0 1px 0 var(--l-line)}
+.dn-tick:has(input:disabled) {opacity:.6;cursor:default}
+.dn-check {appearance:none;flex:none;display:grid;place-items:center;width:20px;height:20px;margin:0;border:1.5px solid var(--l-faint);border-radius:7px;cursor:inherit;transition:background .16s,border-color .16s}
+.dn-check::after {content:"";width:9px;height:5px;border:solid var(--l-on-accent);border-width:0 0 2px 2px;opacity:0;transform:translateY(-1px) rotate(-45deg) scale(.4);transition:transform .24s var(--l-spring),opacity .1s}
+.dn-check:checked {background:var(--l-accent);border-color:var(--l-accent)}
+.dn-check:checked::after {opacity:1;transform:translateY(-1px) rotate(-45deg)}
+.dn-check:focus-visible {outline:2px solid var(--l-on-tint);outline-offset:2px}
+.dn-tick>.l-row__main {flex:1 1 0}
+
+/* Accounts to open sessions with. */
+.dn-acc {display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 14px 10px 18px}
+.dn-acc+.dn-acc {box-shadow:inset 0 1px 0 var(--l-line)}
+.dn-acc>label {flex:1 1 220px;display:flex;align-items:center;gap:14px;min-width:0;cursor:pointer}
+.dn-acc>label:has(input:disabled) {cursor:default}
+.dn-acc .l-row__subtitle {overflow-wrap:anywhere}
+.dn-acc>pre {flex:1 1 100%}
+@media (max-width:640px) {.dn-pair {grid-template-columns:minmax(0,1fr)}}

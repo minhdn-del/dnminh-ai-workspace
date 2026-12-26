@@ -446,19 +446,23 @@ Object.assign(window, {showTurnProgress(){
       // The user grants full access or not. Read-only is no longer theirs to pick: the AI narrows the work it hands out.
       await waitUntil(()=>!!document.querySelector('.cb-access'),'access button');
       (document.querySelector('.cb-access') as HTMLButtonElement).click();
-      await waitUntil(()=>!!document.querySelector('.cb-popup input[type=checkbox]'),'access menu');
-      const menu=document.querySelector('.cb-popup')!;
+      await waitUntil(()=>!!document.querySelector('.dn-menu [role="switch"]'),'access menu');
+      const menu=document.querySelector('.dn-menu')!;
       await (window as any).fixturePause?.('access');
-      if(menu.textContent!.includes('Chỉ đọc')||menu.querySelector('button[aria-pressed]')||!menu.textContent!.includes('Toàn quyền')||
-         (menu.querySelector('input[type=checkbox]') as HTMLInputElement).checked)throw Error('The session offers full access as a switch, and nothing read-only');
-      (menu.querySelector('header button') as HTMLButtonElement).click();
-      await waitUntil(()=>!document.querySelector('.cb-popup'),'access menu closed');
+      if(menu.textContent!.includes('Chỉ đọc')||menu.querySelector('.l-row--pick')||!menu.textContent!.includes('Toàn quyền')||
+         menu.querySelector('[role="switch"]')!.getAttribute('aria-checked')!=='false')throw Error('The session offers full access as a switch, and nothing read-only');
+      (document.querySelector('.cb-access') as HTMLButtonElement).click();
+      await waitUntil(()=>!document.querySelector('.dn-menu'),'access menu closed');
       // Moving between accounts is off until the user ticks it. Everything below that uses tk2 needs the tick.
-      const switching=()=>document.querySelector<HTMLInputElement>('.cb-switch input');
+      const switching=()=>document.querySelector<HTMLButtonElement>('.dn-menu [role="switch"]');
+      const switched=()=>switching()?.getAttribute('aria-checked')==='true';
+      (document.querySelector('.dn-more') as HTMLButtonElement).click();
       await waitUntil(()=>!!switching(),'the switch under the message box');
-      if(switching()!.checked||session(id)!.autoSwitch)throw Error('Switching accounts must start off');
+      if(switched()||session(id)!.autoSwitch)throw Error('Switching accounts must start off');
       switching()!.click();
-      await waitUntil(()=>!!switching()!.checked&&session(id)?.autoSwitch===true,'the tick turns switching on');
+      await waitUntil(()=>switched()&&session(id)?.autoSwitch===true,'the tick turns switching on');
+      (document.querySelector('.dn-more') as HTMLButtonElement).click();
+      await waitUntil(()=>!document.querySelector('.dn-menu'),'the menu closes');
       const start=requests.length,rows=stored().length;
       const job=run(id);
       await waitUntil(()=>!!mine(),'lead request');
@@ -508,7 +512,7 @@ Object.assign(window, {showTurnProgress(){
       const given=stored().filter(r=>r.branch);
       if(given.length!==2||given.some(r=>r.access!=='agent')||given.map(r=>r.assigned).sort().join()!=='agent,read')
         throw Error('A session keeps what the user granted, the work keeps what the AI chose: '+JSON.stringify(given.map(r=>[r.access,r.assigned])));
-      await waitUntil(()=>Array.from(document.querySelectorAll('.tm-assignment em')).some(e=>e.textContent!.includes('Chỉ đọc')),'the access the AI chose is shown');
+      await waitUntil(()=>Array.from(document.querySelectorAll('.dn-team .l-row__subtitle')).some(e=>e.textContent!.includes('chỉ đọc')),'the access the AI chose is shown');
       const brief=String(tester.request.context);
       if(!brief.startsWith('[DNMINH Workspace')||!brief.includes('Phiên chính')||!brief.includes('Chia việc kiểm thử và rà soát')||brief.includes('"delegate"'))
         throw Error('A delegated session knows who asked and why, and does not delegate further: '+brief.slice(0,300));
@@ -625,7 +629,7 @@ Object.assign(window, {showTurnProgress(){
       await waitUntil(()=>offered().join()==='/help','commands narrowed');
       key('Enter');
       await waitUntil(()=>document.querySelectorAll('.dn-keys dt code').length===8&&session(id)!.draft==='','the sheet of commands and keys');
-      document.querySelector<HTMLButtonElement>('dialog[open] button[aria-label="Đóng"]')!.click();
+      document.querySelector<HTMLButtonElement>('[aria-modal="true"] button[aria-label="Đóng"]')!.click();
       await waitUntil(()=>!document.querySelector('.dn-keys'),'the sheet closes');
       // A message that only starts like a command is not one.
       write('/new rồi làm lại');
@@ -683,10 +687,10 @@ Object.assign(window, {showTurnProgress(){
       if(!String(file.text).startsWith('# ')||!file.text.includes('## Bạn')||!file.text.includes('$ npm test')||!file.text.includes('2 passed')||!file.text.includes('Đã sửa và kiểm thử'))
         throw Error('Exported file: '+file.text);
       await waitUntil(()=>!!document.querySelector('.dh-toast')?.textContent?.includes('Đã xuất hội thoại ra tệp .md'),'where the file went');
-      // The same export is one click away in the head of the session.
-      const exportButton=document.querySelector<HTMLButtonElement>('.dh-head .dh-export');
-      if(!exportButton?.title.includes('.md'))throw Error('Export button: '+exportButton?.title);
-      exportButton.click();
+      // The same export is in the menu of the session.
+      document.querySelector<HTMLButtonElement>('.dn-session-menu')!.click();
+      await waitUntil(()=>!!document.querySelector('.dh-export'),'the menu of the session');
+      document.querySelector<HTMLButtonElement>('.dh-export')!.click();
       await waitUntil(()=>did('export').length===2&&did('export')[1].text===file.text,'export from the button');
 
       // /rewind takes the last turn out of the AI's memory and gives the message back to be changed.
@@ -840,17 +844,16 @@ Object.assign(window, {showTurnProgress(){
       const report=String(mine()!.request.text);
       if(!report.includes('Có 14 tệp.')||!report.endsWith('Đây là lời người dùng:\nChỉ đếm tệp .ts'))throw Error('The added message must travel with the results: '+report.slice(-200));
       if(session(id)!.queuedMessages?.length||session(id)!.log.slice(-1)[0].text!=='Chỉ đếm tệp .ts')throw Error('The added message joins the conversation');
+      // While the AI works, the send menu offers the three ways a message can go.
+      (document.querySelector('.cb-send') as HTMLButtonElement).click();
+      await waitUntil(()=>!!document.querySelector('.dn-menu'),'send menu');
+      const ways=Array.from(document.querySelectorAll('.dn-menu .l-row--pick')).map(b=>[b.querySelector('.l-row__title')!.textContent,b.getAttribute('aria-current')]);
+      if(JSON.stringify(ways.slice(0,3))!==JSON.stringify([['Đưa vào lượt đang chạy','true'],['Xếp sau lượt này',null],['Ngắt rồi gửi',null]]))throw Error('Send menu: '+JSON.stringify(ways));
+      await (window as any).fixturePause?.('send');
+      (document.querySelector('.cb-send') as HTMLButtonElement).click();
+      await waitUntil(()=>!document.querySelector('.dn-menu'),'send menu closed');
       answer(mine()!,'Có 9 tệp .ts.','55555555-5555-4555-8555-555555555555');
       if(await shared!=='Có 9 tệp .ts.'||requests.length!==start+2)throw Error('The added message must not cost a call of its own');
-
-      // The send menu offers the three ways a message typed mid-turn can go.
-      (document.querySelector('.cb-send') as HTMLButtonElement).click();
-      await waitUntil(()=>!!document.querySelector('.cb-popup'),'send menu');
-      const ways=Array.from(document.querySelectorAll('.cb-popup button[aria-pressed]')).map(b=>[b.textContent!.split('Như')[0].split('Đợi')[0].split('Dừng')[0],b.getAttribute('aria-pressed')]);
-      if(JSON.stringify(ways.slice(0,3))!==JSON.stringify([['Đưa vào lượt đang chạy','true'],['Xếp hàng','false'],['Ngắt và gửi','false']]))throw Error('Send menu: '+JSON.stringify(ways));
-      await (window as any).fixturePause?.('send');
-      (document.querySelector('.cb-popup header button') as HTMLButtonElement).click();
-      await waitUntil(()=>!document.querySelector('.cb-popup'),'send menu closed');
       return flushed();
     },
     async verifySnapshot(){

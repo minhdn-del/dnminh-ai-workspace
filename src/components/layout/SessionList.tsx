@@ -1,25 +1,25 @@
 import { memo, useState } from 'react';
-import { ChevronDown, ChevronRight, Crown, FolderClosed, FolderPlus, Pin } from 'lucide-react';
-import { renderPlatformIcon } from '../../utils/platformMeta';
+import { ChevronDown, ChevronRight, FolderClosed, FolderPlus, Pin } from 'lucide-react';
 import { folder, kindOfKey, labelOf, short, useBoard, type Session } from '../../pages/agentHub/hub';
 import { groupOf, phase, projectKey, railOrder, statusLabels } from '../../pages/agentHub/coordination';
+import { SessionMark } from '../../pages/agentHub/identity';
 import { Button } from '../../ui';
 
 const SessionRow = memo(function SessionRow({ id, label, provider, lead, leading, status, selected, open }: {
   id: string; label: string; provider: string; lead: boolean; leading: boolean;
   status: keyof typeof statusLabels; selected: boolean; open: (id: string) => void;
 }) {
-  const kind = provider === 'agy' ? 'antigravity' : provider === 'claude' ? 'claude_manager' : 'codex';
-  const account = kind === 'codex' ? 'Codex ' + provider.toUpperCase() : kind === 'antigravity' ? 'Antigravity' : 'Claude Code';
+  const kind = provider === 'agy' || provider === 'claude' ? provider : 'codex';
+  const account = kind === 'codex' ? 'Codex ' + provider.toUpperCase() : kind === 'agy' ? 'Antigravity' : 'Claude Code';
   return (
     <button type="button" className="ws-session" aria-current={selected || undefined}
       onClick={() => open(id)} title={(label || account) + ' · ' + statusLabels[status]}>
-      {leading ? <Crown className="ws-crown" /> : renderPlatformIcon(kind, 18)}
+      <SessionMark kind={kind} busy={status === 'running' || status === 'queued'} alert={status === 'waiting' ? 'ask' : status === 'error' ? 'error' : undefined} />
       <span>
         <strong>{label || account}</strong>
         <small className={'ws-phase ' + status}>
-          <i className={status} /><span>{statusLabels[status]}</span>
-          {leading ? <b className="ws-crown">Điều phối</b> : lead && <><Pin size={12} />Chính</>}
+          <span>{statusLabels[status]}</span>
+          {leading ? <b>Điều phối</b> : lead && <><Pin size={12} />Chính</>}
         </small>
       </span>
     </button>

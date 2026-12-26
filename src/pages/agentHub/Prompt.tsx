@@ -89,7 +89,7 @@ export function Prompt({s,a,label,placeholder,submit,own}:Props){
         ?<><kbd>↑</kbd><kbd>↓</kbd> chọn · <kbd>Enter</kbd> chạy · <kbd>Tab</kbd> điền · Lệnh khác được gửi nguyên cho CLI</>
         :<><kbd>↑</kbd><kbd>↓</kbd> chọn · <kbd>Enter</kbd> chèn đường dẫn · <kbd>Esc</kbd> đóng</>}</footer>}
     </div>}
-    <textarea ref={box} value={s.draft} aria-label={label} rows={2} placeholder={placeholder} readOnly={!!s.loading}
+    <textarea ref={box} value={s.draft} aria-label={label} rows={1} placeholder={placeholder} readOnly={!!s.loading}
       aria-expanded={open} aria-autocomplete="list"
       onChange={e=>{setCaret(e.target.selectionStart);close(null);patch(s.id,{draft:e.target.value,dispatchError:undefined})}}
       onSelect={e=>setCaret(e.currentTarget.selectionStart)}

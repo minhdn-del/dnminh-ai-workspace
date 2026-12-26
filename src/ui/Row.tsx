@@ -13,6 +13,8 @@ export interface RowProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
   /** Makes the whole row one button, for lists you choose from. */
   onPick?: () => void;
   current?: boolean;
+  /** Only for a row with `onPick`. */
+  disabled?: boolean;
 }
 
 export function Row({
@@ -23,6 +25,7 @@ export function Row({
   trailing,
   onPick,
   current = false,
+  disabled,
   className,
   children,
   ...rest
@@ -44,6 +47,7 @@ export function Row({
       <button
         {...rest}
         type="button"
+        disabled={disabled}
         aria-current={current || undefined}
         className={cx('l-row', 'l-row--pick', className)}
         onClick={onPick}

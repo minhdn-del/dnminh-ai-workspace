@@ -36,12 +36,15 @@
 
 /* An empty conversation. */
 .dh .dh-empty {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:8px;color:var(--l-muted);text-align:center}
-.dh .dh-empty strong {color:var(--l-text);font:600 26px/34px var(--l-font-display);text-wrap:balance}
-.dh .dh-ideas {display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.dh .dh-welcome {min-height:100%}
+.dh .dh-empty strong {color:var(--l-text);font:600 28px/36px var(--l-font-display);text-wrap:balance}
+.dh-empty>p {max-width:52ch;text-wrap:balance}
 
 /* ── What rests on the message box: a permission, a question, the next step ── */
 .dh .dn-dock {position:relative;flex:none;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin:0 12px 10px;padding:14px;border:1px solid var(--l-line);border-radius:20px;background:var(--l-raised);font-size:14px;line-height:21px;animation:dn-rise .42s var(--l-spring) backwards}
 .dh .dh-grid.one :is(.dn-dock,.dn-pin,.dh-composer,.dh-route) {width:min(var(--chat),100% - 40px);margin-inline:auto}
+.dh .dh-grid.one .dn-queued {width:min(var(--chat) - 28px,100% - 68px);margin-inline:auto}
+.dh .dh-flow .dn-dock {width:auto;margin-inline:0}
 .dh .dh-grid.one .dn-pin {width:min(var(--chat) - 44px,100% - 84px)}
 .dh .dn-ask-dock {border-color:color-mix(in srgb,var(--l-warn) 38%,transparent)}
 .dn-dock-head {display:flex;align-items:center;gap:12px}
@@ -63,6 +66,11 @@
 .dh .dh-options kbd {flex:none;min-width:24px;border-radius:8px;background:var(--l-raised);color:var(--l-muted);font:600 12px/22px var(--l-font);text-align:center}
 .dh .dh-options svg {width:15px;height:15px;flex:none;color:var(--l-faint);transition:transform .24s var(--l-spring)}
 .dh .dh-options button:hover svg {transform:translateX(3px)}
+/* Running low: one line, with the way on beside it. */
+.dh .dn-low {display:flex;align-items:center;flex-wrap:wrap;padding:10px 12px}
+.dn-low>.dn-dock-head {flex:1 1 260px}
+.dn-low .dn-dock-head strong {font-size:14px;line-height:20px}
+.dn-low>.dn-dock-acts {margin-left:auto}
 .dh .dn-next {grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px 12px 12px 18px}
 .dh .dn-next>p {padding-top:5px;color:var(--l-muted);line-height:21px;text-wrap:pretty}
 .dn-next>p:not(:has(~strong)) {color:var(--l-text);font-weight:600}
@@ -85,3 +93,14 @@
   .dh .dh-grid.one :is(.dn-dock,.dh-composer,.dh-route) {width:calc(100% - 20px)}
   .dh .dh-grid.one .dn-pin {width:calc(100% - 48px)}
 }
+
+/* ── A session with nothing in it yet: the message box stands in the middle ── */
+.dh .dh-pane[data-empty]>.dh-chat {flex:0 1 auto;min-height:0;margin-top:auto;padding-block:8px 18px;mask:none}
+.dh .dh-pane[data-empty] .dh-flow {min-height:0}
+.dh .dh-pane[data-empty]>:last-child {margin-bottom:auto}
+.dn-ideas {display:flex;flex-wrap:wrap;justify-content:center;gap:8px;flex:none;padding:6px 20px 12vh}
+.dn-ideas>* {animation:dn-rise .42s var(--l-spring) backwards}
+.dn-ideas>:nth-child(2) {animation-delay:40ms}
+.dn-ideas>:nth-child(3) {animation-delay:75ms}
+.dn-ideas>:nth-child(4) {animation-delay:105ms}
+.dh .dh-grid.many .dh-pane[data-empty]>.dh-chat {padding-block:8px 12px}
