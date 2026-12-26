@@ -8,7 +8,7 @@ import { useEscCloseTopmost } from "../hooks/useEscClose";
 import { useCodexTagGroupLayout } from "../hooks/useCodexTagGroupLayout";
 import { useModalFocusTrap } from "../hooks/useModalFocusTrap";
 import "./CodexAccountDialogs.css";
-import { Plus, RefreshCw, Upload, Trash2, X, Globe, Copy, Check, RotateCw, CircleAlert, Info, Rows3, LayoutGrid, List, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Clock, Tag, Eye, EyeOff, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
+import { Plus, RefreshCw, Upload, Trash2, X, Globe, Copy, Check, RotateCw, CircleAlert, Info, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Clock, Tag, Eye, EyeOff, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { TagEditModal } from "../components/TagEditModal";
 import { ExportJsonModal } from "../components/ExportJsonModal";
@@ -22,7 +22,7 @@ import { CodexInstanceGatewaysModal } from "../components/CodexInstanceGatewaysM
 import { CodexAccountPoolHealthModal } from "../components/CodexAccountPoolHealthModal";
 import { isCodexApiKeyAccount, isCodexChatgptPlanAccount, isCodexChatCompletionsApiKeyAccount } from "../types/codex";
 import { HeadingActions } from "../components/layout/HeadingActions";
-import { Button } from "../ui";
+import { Button, Segmented } from "../ui";
 import { QuickSettingsPopover } from "../components/QuickSettingsPopover";
 import { MultiSelectFilterDropdown } from "../components/MultiSelectFilterDropdown";
 import { SingleSelectFilterDropdown } from "../components/SingleSelectFilterDropdown";
@@ -410,29 +410,17 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                   onChange={(e) => setSearchQuery(e.target.value)}
                 />
               </div>
-              <div className="view-switcher">
-                <button
-                  className={`view-btn ${overviewLayoutMode === "compact" ? "active" : ""}`}
-                  onClick={() => handleChangeOverviewLayoutMode("compact")}
-                  title={t("accounts.view.compact", "Chế độ thu gọn")}
-                >
-                  <Rows3 size={16} />
-                </button>
-                <button
-                  className={`view-btn ${overviewLayoutMode === "list" ? "active" : ""}`}
-                  onClick={() => handleChangeOverviewLayoutMode("list")}
-                  title={t("common.shared.view.list", "Dạng danh sách")}
-                >
-                  <List size={16} />
-                </button>
-                <button
-                  className={`view-btn ${overviewLayoutMode === "grid" ? "active" : ""}`}
-                  onClick={() => handleChangeOverviewLayoutMode("grid")}
-                  title={t("common.shared.view.grid", "Dạng thẻ")}
-                >
-                  <LayoutGrid size={16} />
-                </button>
-              </div>
+              <Segmented
+                compact
+                label={t("accounts.card.views", "Cách xem")}
+                value={overviewLayoutMode}
+                onValueChange={handleChangeOverviewLayoutMode}
+                options={[
+                  { value: "grid", label: t("accounts.card.viewCard", "Thẻ") },
+                  { value: "list", label: t("accounts.card.viewRow", "Hàng") },
+                  { value: "compact", label: t("accounts.card.viewCompact", "Gọn") },
+                ]}
+              />
               <MultiSelectFilterDropdown
                 options={tierFilterOptions}
                 selectedValues={filterTypes}
@@ -966,7 +954,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                           ({ groupKey, items, totalCount }, index) => (
                             <div key={groupKey} className="tag-group-section">
                               {renderTagGroupHeader(groupKey, totalCount, index)}
-                              {!tagLayout.isCollapsed(groupKey) && <div className="tag-group-grid codex-accounts-grid">
+                              {!tagLayout.isCollapsed(groupKey) && <div className="tag-group-grid codex-accounts-grid l-acct-grid">
                                 {renderGridCards(items, groupKey)}
                               </div>}
                             </div>
@@ -975,7 +963,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                       </div>
                     </>
                   ) : (
-                    <div className="codex-accounts-grid">
+                    <div className="codex-accounts-grid l-acct-grid">
                       {inlineFolderCards}
                       {renderGridCards(paginatedAccounts)}
                     </div>

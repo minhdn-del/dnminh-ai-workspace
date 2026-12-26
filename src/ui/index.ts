@@ -1,5 +1,6 @@
 import './lua.css';
 
+export { ActionMenu, type ActionMenuProps, type MenuAction, type MenuActions } from './ActionMenu';
 export { Button, type ButtonProps } from './Button';
 export { Card, type CardProps } from './Card';
 export { CommandPalette, type CommandPaletteProps } from './CommandPalette';

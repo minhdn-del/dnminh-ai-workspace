@@ -1400,6 +1400,33 @@
     }
   },
   "accounts": {
+    "card": {
+      "using": "In use",
+      "use": "Use this account",
+      "useAgain": "Open again with this account",
+      "signIn": "Sign in again",
+      "openCli": "Open the command line",
+      "details": "Show details",
+      "more": "More for {{name}}",
+      "select": "Select {{name}}",
+      "left": "left",
+      "used": "used",
+      "refill": "refills {{time}}",
+      "low": "Running low",
+      "empty": "Used up",
+      "refreshed": "Refreshed",
+      "signedIn": "Sign-in",
+      "workspace": "Workspace",
+      "windowStats": "{{requests}} requests, {{tokens}} tokens, about {{cost}}",
+      "lastTime": "Last time",
+      "speed": "Speed",
+      "tags": "Tags",
+      "note": "Note",
+      "views": "View",
+      "viewCard": "Cards",
+      "viewRow": "Rows",
+      "viewCompact": "Compact"
+    },
     "recycleBinDescription": "Deleted accounts are kept locally and can be restored or exported. Restoring an account does not automatically switch accounts or launch the client.",
     "autoSwitch": {
       "notificationTitle": "Antigravity Account Switched",

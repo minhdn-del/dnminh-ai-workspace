@@ -6,7 +6,7 @@ import { useAccountStore } from '../stores/useAccountStore';
 import { emitAccountsChanged } from '../utils/accountSyncEvents';
 import { LOCAL_HISTORY_TIMEOUT } from '../hooks/useLocalHistory';
 import { createPortal } from 'react-dom';
-import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Plug, Copy, Check, LayoutGrid, List, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, Rows3, GripVertical, Eye, EyeOff, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText } from 'lucide-react';
+import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Plug, Copy, Check, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, GripVertical, Eye, EyeOff, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText } from 'lucide-react';
 import * as accountService from '../services/accountService';
 import { getAntigravityTierBadge, getQuotaClass, formatResetTimeDisplay } from '../utils/account';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -22,7 +22,7 @@ import { AntigravityTokenUsageSummary } from '../components/antigravity/Antigrav
 import { FileCorruptedModal } from '../components/FileCorruptedModal';
 import { AccountSelectionToolbar } from '../components/AccountSelectionToolbar';
 import { HeadingActions } from '../components/layout/HeadingActions';
-import { Button } from '../ui';
+import { Button, Segmented } from '../ui';
 import { QuickSettingsPopover } from '../components/QuickSettingsPopover';
 import { PlatformQuotaHistoryButton } from '../components/PlatformQuotaHistoryButton';
 import { MultiSelectFilterDropdown } from '../components/MultiSelectFilterDropdown';
@@ -267,29 +267,17 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
               />
             </div>
 
-            <div className="view-switcher">
-              <button
-                className={`view-btn ${viewMode === 'compact' ? 'active' : ''}`}
-                onClick={() => handleViewModeChange('compact')}
-                title={t('accounts.view.compact')}
-              >
-                <Rows3 size={16} />
-              </button>
-              <button
-                className={`view-btn ${viewMode === 'list' ? 'active' : ''}`}
-                onClick={() => handleViewModeChange('list')}
-                title={t('accounts.view.list')}
-              >
-                <List size={16} />
-              </button>
-              <button
-                className={`view-btn ${viewMode === 'grid' ? 'active' : ''}`}
-                onClick={() => handleViewModeChange('grid')}
-                title={t('accounts.view.grid')}
-              >
-                <LayoutGrid size={16} />
-              </button>
-            </div>
+            <Segmented
+              compact
+              label={t('accounts.card.views', 'Cách xem')}
+              value={viewMode}
+              onValueChange={handleViewModeChange}
+              options={[
+                { value: 'grid', label: t('accounts.card.viewCard', 'Thẻ') },
+                { value: 'list', label: t('accounts.card.viewRow', 'Hàng') },
+                { value: 'compact', label: t('accounts.card.viewCompact', 'Gọn') },
+              ]}
+            />
 
             <MultiSelectFilterDropdown
               options={tierFilterOptions}
