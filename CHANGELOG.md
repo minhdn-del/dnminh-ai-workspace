@@ -35,7 +35,7 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 
 - A sub-session that is stuck asks the main AI first. What the main AI cannot answer comes to you. Permissions are always yours to give.
 - A form for handing out work (goal, files it may change, what done means) and for reporting back (done, checked, remaining).
-- Unsent text and waiting messages are still there after the app restarts, stored encrypted on this computer. Waiting messages go out only when you say so.
+- Unsent text and waiting messages are still there after the app restarts, stored encrypted on this computer. Opening the app does not send what was waiting.
 - A dot on sessions with an answer you have not seen.
 - "Keep the computer awake while the AI works" in Coordination, on by default. The screen still turns off as usual.
 - An option to send waiting messages one by one. By default they are still joined into one.

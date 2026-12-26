@@ -33,7 +33,7 @@
 
 - AI phụ bị vướng thì hỏi AI chính trước. Câu nào AI chính không trả lời chắc được sẽ đến bạn. Việc cần xin quyền vẫn luôn do bạn duyệt.
 - Mẫu giao việc (mục tiêu, tệp được sửa, thế nào là xong) và mẫu báo cáo (đã làm, đã kiểm, còn lại) cho AI phụ.
-- Chữ gõ dở và tin đang chờ còn nguyên sau khi đóng mở app, lưu mã hóa trên máy này. Tin chờ chỉ gửi khi bạn bấm.
+- Chữ gõ dở và tin đang chờ còn nguyên sau khi đóng mở app, lưu mã hóa trên máy này. Mở app lên thì tin chờ chưa tự gửi.
 - Dấu chấm cho phiên có câu trả lời bạn chưa xem.
 - Công tắc "Giữ máy thức khi AI làm việc" trong Điều phối, mặc định bật. Màn hình vẫn tắt như thường.
 - Tùy chọn gửi từng tin một khi có nhiều tin chờ. Mặc định vẫn gộp thành một tin.
