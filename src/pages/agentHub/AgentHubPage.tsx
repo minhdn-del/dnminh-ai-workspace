@@ -3,7 +3,7 @@ import {
   Copy, CornerUpLeft, Undo2, Quote, BookOpen, ChevronUp, ArrowDown, ChevronDown, FolderOpen, LayoutGrid, Maximize2, Plus, SlidersHorizontal, UsersRound, X, Send, ArrowRightLeft, History, Workflow,
 } from 'lucide-react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { Button, foldText, showToast } from '../../ui';
+import { Button, confirmAction, foldText, showToast } from '../../ui';
 import { HeadingActions } from '../../components/layout/HeadingActions';
 import {
   available, addToDraft, bootAgentHub, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, loadHistory, nameOf, openPanel, patch, rewind, run, same, sendChat, short, slotLabel, tell, useBoard, zoom, hub as invokeHub, session as sessionOf, type Identity, type Session,
@@ -94,7 +94,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     const old=ops().notes[s.folder]||'';
     const next=[old,text].filter(Boolean).join('\n');
     if(next.length>3000)return tell('Ghi nhớ tối đa 3.000 ký tự. Bôi đen đoạn ngắn hơn rồi thử lại.');
-    if(!window.confirm('Thêm vào ghi nhớ của '+short(s.folder)+'? AI sẽ thấy ghi nhớ này ở các lượt sau trong dự án.\n\n'+text))return;
+    if(!await confirmAction({title:'Thêm vào ghi nhớ của '+short(s.folder)+'?',text:<>AI sẽ thấy ghi nhớ này ở các lượt sau trong dự án.<br/><br/>{text.length>400?text.slice(0,400)+'…':text}</>,action:'Thêm'}))return;
     if(!persist({notes:{...ops().notes,[s.folder]:next}})||!await flushed())return tell('Chưa lưu được ghi nhớ.');
     tell('Đã thêm vào ghi nhớ của '+short(s.folder)+'.');
   };
@@ -180,7 +180,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
                 patch(s.id,{draft:row.text});bottom.current?.closest('article')?.querySelector('textarea')?.focus();
               }}><CornerUpLeft/></button>
               {row.turn&&a.kind==='codex'&&idle&&<button title="Đưa hội thoại về trước tin này để sửa và gửi lại. Tệp đã sửa vẫn giữ nguyên." aria-label="Sửa từ đây"
-                onClick={()=>{if(window.confirm('Bỏ tin này và mọi lượt sau nó khỏi hội thoại?\nAI sẽ không còn nhớ các lượt đó. Tệp đã sửa vẫn giữ nguyên.'))void rewind(s.id,row)}}><Undo2/></button>}
+                onClick={()=>void confirmAction({title:'Sửa từ tin này?',text:'Tin này và mọi lượt sau nó rời khỏi hội thoại, AI không còn nhớ nữa. Tệp đã sửa vẫn giữ nguyên.',action:'Sửa từ đây',danger:true}).then(yes=>{if(yes)void rewind(s.id,row)})}><Undo2/></button>}
             </div>}
             {row.type === 'reply' && (
               <div className="dh-buttons">

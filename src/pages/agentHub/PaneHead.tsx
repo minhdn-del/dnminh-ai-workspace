@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import {
   ChevronLeft, CircleHelp, Download, Ellipsis, FolderOpen, GitBranch, History, Inbox, Maximize2, Minimize2, PencilLine, Pin, Search, SlidersHorizontal, X,
 } from 'lucide-react';
-import { Button, Popover, Row } from '../../ui';
+import { Button, confirmAction, Popover, Row } from '../../ui';
 import {
   available, drop, exportChat, folder, nameOf, pinLead, selectTree, session as sessionOf, setControl, short, slotLabel, zoom, type Identity, type Session,
 } from './hub';
@@ -28,9 +28,9 @@ export function PaneHead({ s, a, title, small, multiple, focus, searching, searc
   const owner = s.branch && sessionOf(s.branch.owner);
   const act = (run: () => void) => () => { open(false); run(); };
   const pickFolder = () => (s.repo ? showTrees(true) : void folder(s.id));
-  const leave = () => {
+  const leave = async () => {
     const work = !empty || s.draft || s.thread || s.files?.length || s.queuedMessages?.length;
-    if (!work || window.confirm(s.draft ? 'Đóng phiên và bỏ tin đang soạn dở? Hội thoại vẫn được CLI giữ.' : 'Đóng phiên này? Hội thoại vẫn được CLI giữ, mở lại được.')) drop(s.id);
+    if (!work || await confirmAction({ title: s.draft ? 'Đóng phiên và bỏ tin đang soạn?' : 'Đóng phiên này?', text: 'Hội thoại vẫn được giữ, mở lại được trong Hội thoại cũ.', action: 'Đóng phiên' })) drop(s.id);
   };
   return (
     <header className="dh-head">

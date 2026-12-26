@@ -56,10 +56,7 @@ export function SpeedPicker({ s, a }: { s: Session; a: Identity }) {
       <span>Tốc độ</span>
       <Segmented compact label="Tốc độ" value={value}
         options={[{ value: '', label: 'Tự động' }, { value: 'default', label: 'Vừa' }, ...speeds.map((tier) => ({ value: tier, label: speedName(tier) }))]}
-        onValueChange={(speed) => {
-          if (speeds.includes(speed) && !window.confirm('Tốc độ này có thể tính phí thêm hoặc sử dụng hạn mức nhanh hơn. Bật cho phiên hiện tại?')) return;
-          patch(s.id, { speed }, true);
-        }} />
+        onValueChange={(speed) => patch(s.id, { speed }, true)} />
       <small data-warn={speeds.includes(value) || undefined}>{hint}</small>
     </div>
   );

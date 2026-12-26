@@ -7,6 +7,8 @@
 // so many words, for work to move between accounts. The only limits left are
 // switches and numbers the user set.
 import {alarmMismatch,blockedAction,effectiveAccess,nextDue,periods,pooled,transientRead,workerLimit} from './control';
+// Straight from its file: the index brings the style sheet, which the unit tests cannot load.
+import {confirmAction} from '../../ui/Confirm';
 import {appendFiles,splitFiles as mediaForTurn,fileLabel,type DraftFiles,type Pasted} from './attachments';
 import {startProgress,type Timeline,type ActivityEvent,type Option} from './activity';
 import {forget,keep,recall} from './memory';
@@ -416,10 +418,10 @@ function heed(id: string, words: string) {
     : 'Đã tắt tự đổi tài khoản theo tin nhắn của bạn.'}], {}, true);
 }
 /** One confirmation when a session is given full access, not one per message. */
-export function setAccess(id: string, access: Grant) {
+export async function setAccess(id: string, access: Grant) {
   const s = session(id);
   if (!s || s.access === access) return;
-  if (access === 'full' && !window.confirm('Bật toàn quyền cho phiên này?\n\nAI sẽ chạy lệnh, sửa tệp ở mọi nơi trên máy và dùng mạng mà không hỏi lại, cho đến khi bạn tắt.')) return;
+  if (access === 'full' && !await confirmAction({title: 'Bật toàn quyền cho phiên này?', text: 'AI sẽ chạy lệnh, sửa tệp ở mọi nơi trên máy và dùng mạng mà không hỏi lại, cho đến khi bạn tắt.', action: 'Bật toàn quyền', danger: true})) return;
   patch(id, {access}, true);
 }
 export function create(keys: string[],path=board.folder,repo?:Repo) {
@@ -1547,7 +1549,7 @@ export async function createSeparate(key: string, path: string) {
 export async function separate(id:string) {
   const s = session(id);
   if(!s?.repo || busy(s) || s.repo.dirty || !s.repo.head || board.sessions.length>=maxSessions) return;
-  if(!window.confirm('Tạo nhánh và thư mục Git mới từ ' + s.repo.head.slice(0,8) + ' bên cạnh dự án? Thư mục này sẽ được giữ lại khi đóng phiên.'))return;
+  if(!await confirmAction({title:'Tạo thư mục riêng cho phiên?',text:'Workspace tạo một nhánh và thư mục Git mới bên cạnh dự án, từ bản ' + s.repo.head.slice(0,8) + '. Đóng phiên thì thư mục vẫn còn.',action:'Tạo'}))return;
   patch(id,{loading:true});
   try {
     const created=await hub<{folder:string}>({action:'worktree',folder:s.folder,head:s.repo.head,group:s.repo.group,confirm:true});
