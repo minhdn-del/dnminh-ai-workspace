@@ -32,11 +32,3 @@
   background: color-mix(in srgb, var(--danger, var(--danger)) 8%, var(--bg-primary, #fff));
   border-color: color-mix(in srgb, var(--danger, var(--danger)) 35%, transparent);
 }
-
-/* Existing footer actions are square; a translated badge needs intrinsic width. */
-.codex-official-add-action:has(.codex-official-badge) {
-  width: auto;
-  min-width: 32px;
-  gap: 4px;
-  padding-inline: 7px;
-}

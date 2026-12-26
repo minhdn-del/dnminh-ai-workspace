@@ -358,7 +358,7 @@ export function useSettingsPageController() {
   const [codexQuotaAlertSecondaryThreshold, setCodexQuotaAlertSecondaryThreshold] = useState(20);
   const [claudeQuotaAlertEnabled, setClaudeQuotaAlertEnabled] = useState(false);
   const [claudeQuotaAlertThreshold, setClaudeQuotaAlertThreshold] = useState('20');
-  const [claudeQuotaDisplayRemaining, setClaudeQuotaDisplayRemaining] = useState(false);
+  const [claudeQuotaDisplayRemaining, setClaudeQuotaDisplayRemaining] = useState(true);
   const [autoRefreshCustomMode, setAutoRefreshCustomMode] = useState(false);
   const [codexAutoRefreshCustomMode, setCodexAutoRefreshCustomMode] = useState(false);
   const [claudeAutoRefreshCustomMode, setClaudeAutoRefreshCustomMode] = useState(false);
@@ -948,7 +948,7 @@ export function useSettingsPageController() {
       );
       setClaudeQuotaAlertEnabled(config.claude_quota_alert_enabled ?? false);
       setClaudeQuotaAlertThreshold(String(config.claude_quota_alert_threshold ?? 20));
-      const claudeRemainingDisplay = config.claude_quota_display_remaining ?? false;
+      const claudeRemainingDisplay = config.claude_quota_display_remaining ?? true;
       setClaudeQuotaDisplayRemaining(claudeRemainingDisplay);
       setClaudeQuotaDisplayRemainingEnabled(claudeRemainingDisplay);
 

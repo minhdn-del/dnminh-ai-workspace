@@ -5,7 +5,7 @@ import { deferred, loadHookModule, settlePromises } from '../../tests/helpers/re
 import type { AntigravityInstalledVersionInfo } from '../services/antigravityRuntimeService';
 import type { AntigravityRuntimeTarget } from '../utils/antigravityRuntimeTarget';
 
-test('the version badge names the desktop client while scanning and ignores a stale IDE scan', async () => {
+test('the version line stays away while scanning, names the desktop client and ignores a stale IDE scan', async () => {
   const previous = deferred<AntigravityInstalledVersionInfo>();
   const desktop = {
     product_name: 'Antigravity',
@@ -36,13 +36,11 @@ test('the version badge names the desktop client while scanning and ignores a st
     },
   });
 
-  assert.match(renderToStaticMarkup(hook.render(() => hook.exports.AntigravityInstalledVersionBadge())), /Antigravity IDE/);
+  assert.equal(renderToStaticMarkup(hook.render(() => hook.exports.AntigravityInstalledVersionBadge())), '');
   assert.ok(startScan);
   startScan();
   target = 'antigravity';
-  const loading = renderToStaticMarkup(hook.flush());
-  assert.match(loading, /installed-version-name">Desktop</);
-  assert.match(loading, /is-loading/);
+  assert.equal(renderToStaticMarkup(hook.flush()), '');
   assert.ok(startScan);
   startScan();
   await settlePromises();
@@ -50,8 +48,7 @@ test('the version badge names the desktop client while scanning and ignores a st
   previous.resolve({ ...desktop, product_name: 'Antigravity IDE', version: '1.0.0' });
   await settlePromises();
   const detected = renderToStaticMarkup(hook.flush());
-  assert.match(detected, /installed-version-name">Desktop</);
-  assert.match(detected, /v2\.32\.1/);
+  assert.match(detected, />Desktop v2\.32\.1</);
   assert.doesNotMatch(detected, /1\.0\.0/);
   assert.deepEqual(calls, ['antigravity_ide/quick', 'antigravity/quick', 'antigravity/full']);
   hook.unmount();

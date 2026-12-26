@@ -12,9 +12,9 @@ interface OverviewTabsHeaderProps {
 export function OverviewTabsHeader({ active, onNavigate }: OverviewTabsHeaderProps) {
   const { t } = useTranslation();
   const tabs: PageTab<Page>[] = [
-    { id: 'overview', label: t('overview.title'), icon: <Users /> },
+    { id: 'overview', label: t('accounts.tabs.accounts'), icon: <Users /> },
     { id: 'antigravity-usage', label: t('antigravityTokenUsage.tab', 'Mức dùng phiên'), icon: <BarChart3 /> },
-    { id: 'instances', label: t('instances.title', 'Nhiều phiên bản'), icon: <Layers /> },
+    { id: 'instances', label: t('accounts.tabs.instances'), icon: <Layers /> },
   ];
   return <PageTabs tabs={tabs} active={active} onSelect={onNavigate} label="Antigravity" trailing={<AntigravityInstalledVersionBadge />} />;
 }

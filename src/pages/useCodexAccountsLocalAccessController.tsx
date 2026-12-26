@@ -2,7 +2,6 @@ import { useCodexLocalAccessPortRecovery } from "../components/codex/CodexLocalA
 import { summarizeAccountPoolHealth } from "../components/codex/codexLocalAccessModalModel";
 import { reuseCodexServiceJoin } from "../utils/codexServiceJoin";
 import { listChatGptPlanAccounts, chatGptPlanErrorKey } from "../services/chatgptPlanService";
-import { CodexAccountOfficialBadge } from "../components/codex/CodexOfficialBadge";
 import { isCodexChatgptPlanAccount } from "../types/codex";
 import { canChooseCodexServiceAuthorization } from "../utils/codexAccountServiceNavigation";
 import { useChatGptPlanOverview } from "../hooks/useChatGptPlanOverview";
@@ -11,7 +10,7 @@ import { getCodexAccountQuotaError } from "../utils/codexProxyRuntimeError";
 import { summarizeCodexInstanceGateways } from "../utils/codexInstanceGatewaySummary";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
-import { RefreshCw, X, CircleAlert, Info, Link2 } from "lucide-react";
+import { X, CircleAlert, Info } from "lucide-react";
 import * as codexService from "../services/codexService";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { presentWindowsOperationError } from "../utils/windowsOperationDialog";
@@ -1079,32 +1078,6 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
       [addingLocalAccessAccountId, setMessage, t, planOverview.accounts, localAccessAccountIdSet, accounts],
     );
   
-    const renderAddLocalAccessAccountButton = (
-      account: CodexAccount,
-      className: string,
-      iconSize = 14,
-    ) => {
-      if (!canDirectlyAddLocalAccessAccount(account)) return null;
-      const label = t("codex.localAccess.entryAction", "Thêm vào dịch vụ API");
-      return (
-        <button
-          type="button"
-          className={`${className} codex-official-add-action`}
-          onClick={() => void handleAddLocalAccessAccount(account.id)}
-          disabled={addingLocalAccessAccountId !== null}
-          title={label}
-          aria-label={label}
-        >
-          {addingLocalAccessAccountId === account.id ? (
-            <RefreshCw size={iconSize} className="loading-spinner" />
-          ) : (
-            <Link2 size={iconSize} />
-          )}
-          <CodexAccountOfficialBadge account={account} grants={planOverview.accounts} memberIds={localAccessAccountIdSet} />
-        </button>
-      );
-    };
-  
     const handleSaveLocalAccessAccounts = useCallback(
       async (
         accountIds: string[],
@@ -2003,7 +1976,6 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
     openQuotaErrorDetail,
     overviewAccounts,
     planOverview,
-    renderAddLocalAccessAccountButton,
     renderQuotaErrorDetailModal,
     renderQuotaErrorInline,
     requestDeleteGroup,

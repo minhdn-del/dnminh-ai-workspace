@@ -23,7 +23,7 @@ import type { CodexAccount } from "../types/codex";
 import { CODEX_LOCAL_ACCESS_STATUS_KEYS, resolveCodexLocalAccessRuntimeStatus } from "../utils/codexLocalAccessStatus";
 import { CODEX_API_SERVICE_BIND_ID } from "../types/instance";
 import { createCodexOverviewAccountComparator, filterAndSortCodexOverviewAccounts, writeCodexCustomSortActive, writeCodexCustomSortOrder } from "../utils/codexAccountOverview";
-import { buildPaginatedGroups, buildPaginationPageSizeStorageKey, isEveryIdSelected, usePagination } from "../hooks/usePagination";
+import { buildPaginatedGroups, buildPaginationPageSizeStorageKey, usePagination } from "../hooks/usePagination";
 import { getCodexAccountNoteTitle, isPendingOAuthCodexAccount, resolveApiKeyUsageMode, shouldAutoHideBatchDeleteJob } from "./codexAccountsControllerModel";
 import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseController";
 import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthController";
@@ -58,7 +58,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
   | "formatDate"
   | "getResetCreditDetails"
   | "getResetCreditsAvailable"
-  | "getScopedSelectedCount"
   | "groupByTag"
   | "groupDeleteConfirm"
   | "groupFilter"
@@ -138,7 +137,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
   | "tagFilter"
   | "toggleAccountApiKeyVisible"
   | "toggleSelect"
-  | "toggleSelectAll"
   | "untaggedKey"
   | "visibleApiKeyAccountIds"
 >) {
@@ -170,7 +168,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
     formatDate,
     getResetCreditDetails,
     getResetCreditsAvailable,
-    getScopedSelectedCount,
     groupByTag,
     groupDeleteConfirm,
     groupFilter,
@@ -250,7 +247,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
     tagFilter,
     toggleAccountApiKeyVisible,
     toggleSelect,
-    toggleSelectAll,
     untaggedKey,
     visibleApiKeyAccountIds,
   } = context;
@@ -1121,16 +1117,11 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
         }),
       });
     }, [errorAccountIds, setDeleteConfirm, t]);
-    const exportSelectionCount = getScopedSelectedCount(filteredIds);
     const pagination = usePagination({
       items: filteredAccounts,
       storageKey: buildPaginationPageSizeStorageKey("Codex"),
     });
     const paginatedAccounts = pagination.pageItems;
-    const paginatedIds = useMemo(
-      () => codexOverviewMutableAccountIds(paginatedAccounts),
-      [paginatedAccounts],
-    );
     const isCustomSortActive = sortBy === "custom";
     const customSortAccounts = useMemo(() => {
       const accountMap = new Map(
@@ -1238,10 +1229,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
       },
       [setSortBy],
     );
-    const isAllPaginatedSelected = useMemo(
-      () => isEveryIdSelected(selected, paginatedIds),
-      [paginatedIds, selected],
-    );
     const isAllFilteredSelectionActive = useMemo(
       () =>
         isAllFilteredSelected &&
@@ -1250,11 +1237,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
         filteredIds.every((id) => selected.has(id)),
       [filteredIds, isAllFilteredSelected, selected],
     );
-    const canSelectAllFilteredAccounts =
-      !isAllFilteredSelectionActive &&
-      isAllPaginatedSelected &&
-      filteredIds.length > paginatedIds.length;
-  
     useEffect(() => {
       if (isAllFilteredSelected && !isAllFilteredSelectionActive) {
         setIsAllFilteredSelected(false);
@@ -1269,11 +1251,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
       },
       [toggleSelect, overviewAccounts],
     );
-  
-    const handleToggleSelectAllPaginated = useCallback(() => {
-      setIsAllFilteredSelected(false);
-      toggleSelectAll(paginatedIds);
-    }, [paginatedIds, toggleSelectAll]);
   
     const handleSelectAllFilteredAccounts = useCallback(() => {
       if (filteredIds.length === 0) return;
@@ -1679,12 +1656,10 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
     buildAccountLaunchPreviewSummary,
     buildLocalAccessLaunchPreviewActions,
     buildLocalAccessLaunchPreviewSummary,
-    canSelectAllFilteredAccounts,
     compareAccountsBySort,
     confirmCodexDelete,
     customSortAccounts,
     errorAccountIds,
-    exportSelectionCount,
     filteredAccounts,
     filteredIds,
     handleClearBatchDelete,
@@ -1700,10 +1675,8 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
     handleSelectAllFilteredAccounts,
     handleSortByChange,
     handleToggleOverviewAccount,
-    handleToggleSelectAllPaginated,
     hasActiveOverviewFilters,
     isAllFilteredSelectionActive,
-    isAllPaginatedSelected,
     isCustomSortActive,
     moveCustomSortAccount,
     overviewCurrentAccountId,

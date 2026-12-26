@@ -1,8 +1,4 @@
 /* QuickSettingsPopover - Centered Modal */
-.quick-settings-wrapper {
-  position: relative;
-}
-
 /* Overlay backdrop */
 .qs-overlay {
   position: fixed;
@@ -597,12 +593,6 @@
 }
 
 /* Active state for the trigger button */
-.quick-settings-wrapper .btn.active {
-  background: var(--bg-hover);
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
 /* Error message */
 .qs-error {
   display: flex;

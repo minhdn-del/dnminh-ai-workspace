@@ -7,6 +7,7 @@ import './page-tabs.css';
 export interface PageTab<T extends string = string> {
   id: T;
   label: string;
+  /** Shown in the "More" menu only; the row itself is plain words. */
   icon?: ReactNode;
 }
 
@@ -26,13 +27,13 @@ export function PageTabs<T extends string>({ tabs, active, onSelect, label, more
   const [open, setOpen] = useState(false);
   const anchor = useRef<HTMLButtonElement>(null);
   const item = ({ id, label: name, icon }: PageTab<T>, pick: () => void) => (
-    <button key={id} type="button" className="page-tab" aria-current={active === id ? 'page' : undefined} title={name} onClick={pick}>
+    <button key={id} type="button" className="page-tab" aria-current={active === id ? 'page' : undefined} onClick={pick}>
       {icon}<span>{name}</span>
     </button>
   );
   return (
     <div className="page-tabs">
-      <nav className="page-tabs__list" aria-label={label}>{tabs.map((tab) => item(tab, () => onSelect?.(tab.id)))}</nav>
+      <nav className="page-tabs__list" aria-label={label}>{tabs.map(({ id, label: name }) => item({ id, label: name }, () => onSelect?.(id)))}</nav>
       {(more.length > 0 || trailing) && <div className="page-tabs__end">
         {trailing}
         {more.length > 0 && <>

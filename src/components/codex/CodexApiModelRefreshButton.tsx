@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { Button } from "../../ui";
 import { refreshCodexModelData } from "../../services/codexLocalAccessService";
 
 interface Props {
@@ -36,10 +37,9 @@ export function CodexApiModelRefreshButton({ onNotice, onError }: Props) {
   }
 
   return (
-    <button type="button" className="btn btn-secondary btn-sm"
-      disabled={refreshing} aria-busy={refreshing} onClick={() => void refresh()}>
-      <RefreshCw size={14} className={refreshing ? "loading-spinner" : undefined} />
+    <Button variant="quiet" disabled={refreshing} aria-busy={refreshing} onClick={() => void refresh()}>
+      <RefreshCw size={16} aria-hidden="true" className={refreshing ? "l-spin" : undefined} />
       {t("codex.apiService.models.refreshCatalog")}
-    </button>
+    </Button>
   );
 }

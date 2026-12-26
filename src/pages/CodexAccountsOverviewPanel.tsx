@@ -1,14 +1,15 @@
 import { quotaWindowText } from "../utils/locale";
 import { requestCodexOfficialAuthorizationManagement } from "../utils/codexAccountServiceNavigation";
-import { Fragment, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CodexResetHistory } from '../components/codex/CodexResetHistory';
 import { createPortal } from "react-dom";
 import { useModalScrollLock } from "../hooks/useModalScrollLock";
+import { SingleSelectFilterDropdown } from "../components/SingleSelectFilterDropdown";
 import { useEscCloseTopmost } from "../hooks/useEscClose";
 import { useCodexTagGroupLayout } from "../hooks/useCodexTagGroupLayout";
 import { useModalFocusTrap } from "../hooks/useModalFocusTrap";
 import "./CodexAccountDialogs.css";
-import { Plus, RefreshCw, Upload, Trash2, X, Globe, Copy, Check, RotateCw, CircleAlert, Info, Search, ArrowDownWideNarrow, ArrowUp, ArrowDown, GripVertical, Clock, Tag, Eye, EyeOff, FileText, ExternalLink, FolderOpen, FolderPlus, LogOut, Terminal, ChevronDown } from "lucide-react";
+import { Plus, RefreshCw, Search, Upload, Trash2, X, Globe, Copy, Check, RotateCw, CircleAlert, Info, ArrowUp, ArrowDown, GripVertical, Clock, Eye, EyeOff, FileText, ExternalLink, FolderOpen, ListChecks, Settings, Terminal, ChevronDown } from "lucide-react";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { TagEditModal } from "../components/TagEditModal";
 import { ExportJsonModal } from "../components/ExportJsonModal";
@@ -21,11 +22,11 @@ import { CodexLocalAccessModal } from "../components/CodexLocalAccessModal";
 import { CodexInstanceGatewaysModal } from "../components/CodexInstanceGatewaysModal";
 import { CodexAccountPoolHealthModal } from "../components/CodexAccountPoolHealthModal";
 import { isCodexApiKeyAccount, isCodexChatgptPlanAccount, isCodexChatCompletionsApiKeyAccount } from "../types/codex";
-import { HeadingActions } from "../components/layout/HeadingActions";
-import { Button, Segmented } from "../ui";
-import { QuickSettingsPopover } from "../components/QuickSettingsPopover";
-import { MultiSelectFilterDropdown } from "../components/MultiSelectFilterDropdown";
-import { SingleSelectFilterDropdown } from "../components/SingleSelectFilterDropdown";
+import { Button } from "../ui";
+import { AccountsBar, AccountsPickBar } from "../components/accounts/AccountsBar";
+import { AccountsList } from "../components/accounts/AccountsList";
+import { planName } from "../components/accounts/accountMeters";
+import { openQuickSettings, QuickSettingsPopover } from "../components/QuickSettingsPopover";
 import { SingleSelectDropdown } from "../components/SingleSelectDropdown";
 import { formatCodexQuotaPoolPlanLabel, formatCodexQuotaPoolPercent, formatCodexQuotaPoolWindowLabel } from "../utils/codexQuotaPool";
 import type { CodexExportFormat } from "../utils/codexExportFormats";
@@ -73,7 +74,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     batchImportResult,
     batchImportSessionId,
     canOpenFormattedExportSavedDirectory,
-    canSelectAllFilteredAccounts,
     clearAllOverviewFilters,
     clearFilterTypes,
     clearGroupFilter,
@@ -108,7 +108,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     exportJsonHidden,
     exportModalError,
     exportModalErrorScrollKey,
-    exportSelectionCount,
     filteredAccounts,
     filteredIds,
     filterTypes,
@@ -169,14 +168,12 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     handleSubmitQuickSwitch,
     handleToggleExportJsonHidden,
     handleToggleLocalAccessEnabled,
-    handleToggleSelectAllPaginated,
     handleUpdateLocalAccessAccessScope,
     handleUpdateLocalAccessCustomRouting,
     handleUpdateLocalAccessPort,
     handleUpdateLocalAccessRoutingStrategy,
     handleUpdateLocalAccessUpstreamProxyConfig,
     hasActiveOverviewFilters,
-    hasGroupEntryCards,
     instanceGateways,
     instanceGatewaysError,
     instanceGatewaysLoading,
@@ -186,12 +183,11 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     stopInstanceGateway,
     restartInstanceGateway,
     includeExportSensitiveNotes,
-    inlineFolderCards,
     isAllFilteredSelectionActive,
-    isAllPaginatedSelected,
     isCustomSortActive,
     isResetCreditConfirmSubmitting,
     loading,
+    localAccessCard,
     localAccessAddressOptions,
     localAccessCollection,
     localAccessHealthActionBusy,
@@ -218,7 +214,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     planOverview,
     overviewCurrentAccountId,
     overviewLayoutMode,
-    page,
     paginatedAccounts,
     paginatedGroupedAccounts,
     pagination,
@@ -236,10 +231,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     refreshingAll,
     reloadCodexGroups,
     reloadLocalAccessState,
-    renderCompactRows,
-    renderGridCards,
-    renderGroupTableRows,
-    renderTableRows,
+    renderAccount,
     reportExportModalError,
     requestDeleteTag,
     resetCreditConfirmAccount,
@@ -281,7 +273,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     setShowLocalAccessHideConfirm,
     setShowLocalAccessModal,
     setShowLocalAccessQuotaStatsModal,
-    setShowTagFilter,
     setShowTagModal,
     setSortDirection,
     setTagDeleteConfirm,
@@ -293,8 +284,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     showLocalAccessHideConfirm,
     showLocalAccessModal,
     showLocalAccessQuotaStatsModal,
-    showOverviewSelectionBar,
-    showTagFilter,
     showTagModal,
     sortBy,
     sortDirection,
@@ -305,7 +294,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     tagDeleteConfirmError,
     tagDeleteConfirmErrorScrollKey,
     tagFilter,
-    tagFilterRef,
     tierCounts,
     tierFilterOptions,
     toggleFilterTypeValue,
@@ -313,7 +301,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     togglePrivacyMode,
     toggleTagFilterValue,
     updateActiveAccountNoteForm,
-    viewMode,
   } = props;
   const tagLayout = useCodexTagGroupLayout(paginatedGroupedAccounts, availableTags);
   const renderTagGroupHeader = (groupKey: string, totalCount: number, index: number) => {
@@ -372,11 +359,11 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
   const resetCreditDialogRef = useRef<HTMLDivElement>(null);
   useModalFocusTrap(resetCreditDialogRef, Boolean(resetCreditConfirmAccount));
   const [recycleBinOpen, setRecycleBinOpen] = useState(false);
-  const recycleBinButton = (
-    <button type="button" className="btn btn-secondary" onClick={() => setRecycleBinOpen(true)}>
-      <Trash2 size={14} /><span>{t("common.recycleBin.title")}</span>
-    </button>
-  );
+  const [picking, setPicking] = useState(false);
+  const donePicking = () => {
+    setPicking(false);
+    handleClearOverviewSelection();
+  };
   useModalScrollLock(Boolean(quickSwitchAccountId || resetCreditConfirmAccount));
   return (
         <>
@@ -399,351 +386,113 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
             </div>
           )}
 
-          <div className="toolbar">
-            <div className="toolbar-left">
-              <div className="search-box">
-                <Search size={16} className="search-icon" />
-                <input
-                  type="text"
-                  placeholder={t("common.shared.search", "Tìm kiếm tài khoản...")}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                />
-              </div>
-              <Segmented
-                compact
-                label={t("accounts.card.views", "Cách xem")}
-                value={overviewLayoutMode}
-                onValueChange={handleChangeOverviewLayoutMode}
-                options={[
-                  { value: "grid", label: t("accounts.card.viewCard", "Thẻ") },
-                  { value: "list", label: t("accounts.card.viewRow", "Hàng") },
-                  { value: "compact", label: t("accounts.card.viewCompact", "Gọn") },
-                ]}
-              />
-              <MultiSelectFilterDropdown
-                options={tierFilterOptions}
-                selectedValues={filterTypes}
-                allLabel={t("codex.filters.allPlans", {
-                  count: tierCounts.all,
-                  defaultValue: "Mọi gói ({{count}})",
-                })}
-                filterLabel={t("common.shared.filterLabel", "Bộ lọc")}
-                clearLabel={t("accounts.clearFilter", "Xóa bộ lọc")}
-                emptyLabel={t("common.none", "Không có")}
-                ariaLabel={t("common.shared.filterLabel", "Bộ lọc")}
-                onToggleValue={toggleFilterTypeValue}
-                onClear={clearFilterTypes}
-              />
-              <div className="tag-filter" ref={tagFilterRef}>
-                <button
-                  type="button"
-                  className={`tag-filter-btn ${tagFilter.length > 0 ? "active" : ""}`}
-                  onClick={() => setShowTagFilter((prev) => !prev)}
-                  aria-label={t("accounts.filterTags", "Lọc thẻ")}
-                >
-                  <Tag size={14} />
-                  {tagFilter.length > 0
-                    ? `${t("accounts.filterTagsCount", "Thẻ")}(${tagFilter.length})`
-                    : t("accounts.filterTags", "Lọc thẻ")}
-                </button>
-                {showTagFilter && (
-                  <div
-                    ref={page.tagFilterPanelRef}
-                    className={`tag-filter-panel ${page.tagFilterPanelPlacement === "top" ? "open-top" : ""}`}
-                  >
-                    {availableTags.length === 0 ? (
-                      <div className="tag-filter-empty">
-                        {t("accounts.noAvailableTags", "Không có thẻ nào")}
-                      </div>
-                    ) : (
-                      <div
-                        className="tag-filter-options"
-                        style={page.tagFilterScrollContainerStyle}
-                      >
-                        {availableTags.map((tag) => (
-                          <label
-                            key={tag}
-                            className={`tag-filter-option ${tagFilter.includes(tag) ? "selected" : ""}`}
-                          >
-                            <input
-                              type="checkbox"
-                              checked={tagFilter.includes(tag)}
-                              onChange={() => toggleTagFilterValue(tag)}
-                            />
-                            <span className="tag-filter-name">{tag}</span>
-                            <button
-                              type="button"
-                              className="tag-filter-delete"
-                              onClick={(e) => {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                requestDeleteTag(tag);
-                              }}
-                              aria-label={t("accounts.deleteTagAria", {
-                                tag,
-                                defaultValue: "Xóa thẻ {{tag}}",
-                              })}
-                            >
-                              <X size={12} />
-                            </button>
-                          </label>
-                        ))}
-                      </div>
-                    )}
-                    <div className="tag-filter-divider" />
-                    <label className="tag-filter-group-toggle">
-                      <input
-                        type="checkbox"
-                        checked={groupByTag}
-                        onChange={(e) => setGroupByTag(e.target.checked)}
-                      />
-                      <span>{t("accounts.groupByTag", "Nhóm theo thẻ")}</span>
-                    </label>
-                    {(availableTags.length > 0 || tagFilter.length > 0) && (
-                      <div className="tag-filter-actions">
-                        {availableTags.length > 0 && (
-                          <button
-                            type="button"
-                            className="tag-filter-action-btn"
-                            disabled={availableTags.every((tag) => tagFilter.includes(tag))}
-                            onClick={() => {
-                              availableTags.forEach((tag) => {
-                                if (!tagFilter.includes(tag)) toggleTagFilterValue(tag);
-                              });
-                            }}
-                          >
-                            {t("common.selectAll", "Chọn tất cả")}
-                          </button>
-                        )}
-                        {tagFilter.length > 0 && (
-                          <button
-                            type="button"
-                            className="tag-filter-clear"
-                            onClick={clearTagFilter}
-                          >
-                            {t("accounts.clearFilter", "Xóa bộ lọc")}
-                          </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+          <AccountsBar
+            search={searchQuery}
+            onSearch={setSearchQuery}
+            searchLabel={t("common.shared.search", "Tìm kiếm tài khoản...")}
+            views={["grid", "list", "compact"]}
+            view={overviewLayoutMode}
+            onView={handleChangeOverviewLayoutMode}
+            filter={{
+              plans: {
+                options: tierFilterOptions.map(({ value, label }) => ({ value, label: planName(label) })),
+                selected: filterTypes,
+                onToggle: toggleFilterTypeValue,
+              },
+              tags: availableTags,
+              selectedTags: tagFilter,
+              onToggleTag: toggleTagFilterValue,
+              onDeleteTag: requestDeleteTag,
+              groupByTag,
+              onGroupByTag: setGroupByTag,
+              onClear: () => {
+                clearFilterTypes();
+                clearTagFilter();
+              },
+            }}
+            sort={{
+              value: sortBy,
+              options: codexAccountSortOptions,
+              onChange: handleSortByChange,
+              descending: isCustomSortActive ? undefined : {
+                on: sortDirection === "desc",
+                onChange: (on) => setSortDirection(on ? "desc" : "asc"),
+              },
+              onArrange: isCustomSortActive ? () => setShowCustomSortModal(true) : undefined,
+            }}
+            onRefresh={() => {
+              void planOverview.reload();
+              handleRefreshAll();
+            }}
+            refreshing={refreshingAll}
+            refreshDisabled={planOverview.loading || overviewAccounts.length === 0}
+            menu={[
+              {
+                key: "privacy",
+                label: privacyModeEnabled ? t("privacy.showSensitive", "Hiện email") : t("privacy.hideSensitive", "Ẩn email"),
+                icon: privacyModeEnabled ? <Eye size={16} /> : <EyeOff size={16} />,
+                onSelect: togglePrivacyMode,
+              },
+              {
+                key: "pick", label: t("accounts.bar.pick", "Chọn nhiều"), icon: <ListChecks size={16} />, divided: true,
+                disabled: overviewAccounts.length === 0, onSelect: () => setPicking(true),
+              },
+              {
+                key: "groups", label: t("accounts.bar.groups", "Nhóm tài khoản"), icon: <FolderOpen size={16} />,
+                onSelect: () => setShowCodexGroupModal(true),
+              },
+              {
+                key: "export", label: t("accounts.bar.export", "Xuất ra tệp"), icon: <Upload size={16} />,
+                disabled: exporting || filteredIds.length === 0, onSelect: () => void handleExport(filteredIds),
+              },
+              errorAccountIds.length > 0 && {
+                key: "errors", icon: <CircleAlert size={16} />, onSelect: handleClearErrorAccounts,
+                label: `${t("messages.cleanErrorAccountsAction", "Dọn tài khoản ERROR")} (${errorAccountIds.length})`,
+              },
+              {
+                key: "bin", label: t("common.recycleBin.title"), icon: <Trash2 size={16} />,
+                onSelect: () => setRecycleBinOpen(true),
+              },
+              {
+                key: "settings", icon: <Settings size={16} />, divided: true,
+                label: t("accounts.bar.settings", { name: "Codex", defaultValue: "Cài đặt {{name}}" }),
+                onSelect: () => openQuickSettings("codex"),
+              },
+            ]}
+            onAdd={() => openCodexAddModal("tempLogin")}
+          />
+          <QuickSettingsPopover type="codex" />
 
-              <SingleSelectFilterDropdown
-                value={sortBy}
-                options={codexAccountSortOptions}
-                ariaLabel={t("common.shared.sortLabel", "Sắp xếp")}
-                icon={<ArrowDownWideNarrow size={14} />}
-                onChange={handleSortByChange}
-              />
-              {!isCustomSortActive && (
-                <button
-                  className="sort-direction-btn"
-                  onClick={() =>
-                    setSortDirection((prev) =>
-                      prev === "desc" ? "asc" : "desc",
-                    )
-                  }
-                  title={
-                    sortDirection === "desc"
-                      ? t(
-                          "common.shared.sort.descTooltip",
-                          "Giảm dần (nhấn để chuyển Tăng dần)",
-                        )
-                      : t(
-                          "common.shared.sort.ascTooltip",
-                          "Tăng dần (nhấn để chuyển Giảm dần)",
-                        )
-                  }
-                  aria-label={t(
-                    "common.shared.sort.toggleDirection",
-                    "Đổi hướng sắp xếp",
-                  )}
-                >
-                  {sortDirection === "desc" ? <ArrowDown size={15} /> : <ArrowUp size={15} />}
-                </button>
-              )}
-            </div>
-            <div className="toolbar-right">
-              <HeadingActions>
-                <Button variant="primary" onClick={() => openCodexAddModal("tempLogin")}>
-                  <Plus size={17} />{t("common.shared.addAccount", "Thêm tài khoản")}
+          <PlatformGroupTabs
+            groups={codexGroups}
+            activeGroupId={activeGroupId}
+            accounts={accounts}
+            onSelectGroup={(groupId) => groupId === null ? handleLeaveGroup() : handleEnterGroup(groupId)}
+          />
+
+          {(picking || selected.size > 0) && (
+            <AccountsPickBar
+              count={selected.size}
+              allPicked={isAllFilteredSelectionActive}
+              disabled={filteredIds.length === 0}
+              onPickAll={handleSelectAllFilteredAccounts}
+              onDone={donePicking}
+            >
+              <Button variant="quiet" disabled={selected.size === 0} onClick={() => setShowAddToCodexGroupModal(true)}>
+                {t("accounts.bar.toGroup", "Vào nhóm")}
+              </Button>
+              {activeGroup && (
+                <Button variant="quiet" disabled={selected.size === 0} onClick={() => void handleRemoveFromGroup()}>
+                  {t("accounts.bar.outOfGroup", "Ra khỏi nhóm")}
                 </Button>
-              </HeadingActions>
-              <button
-                className="btn btn-secondary icon-only"
-                onClick={() => { void planOverview.reload(); handleRefreshAll(); }}
-                disabled={refreshingAll || planOverview.loading || overviewAccounts.length === 0}
-                title={t("common.shared.refreshAll", "Làm mới tất cả")}
-              >
-                <RefreshCw
-                  size={14}
-                  className={refreshingAll ? "loading-spinner" : ""}
-                />
-              </button>
-              <button
-                className="btn btn-secondary icon-only"
-                onClick={togglePrivacyMode}
-                title={
-                  privacyModeEnabled
-                    ? t("privacy.showSensitive", "Hiện email")
-                    : t("privacy.hideSensitive", "Ẩn email")
-                }
-              >
-                {privacyModeEnabled ? <EyeOff size={14} /> : <Eye size={14} />}
-              </button>
-              <button
-                className="btn btn-secondary export-btn icon-only"
-                onClick={() => void handleExport(filteredIds)}
-                disabled={exporting || filteredIds.length === 0}
-                title={
-                  exportSelectionCount > 0
-                    ? `${t("common.shared.export.title", "Xuất")} (${exportSelectionCount})`
-                    : t("common.shared.export.title", "Xuất")
-                }
-              >
-                <Upload size={14} />
-              </button>
-              {!activeGroupId && (
-                <button
-                  className={`btn btn-secondary icon-only ${groupFilter.length > 0 ? "btn-filter-active" : ""}`}
-                  onClick={() => setShowCodexGroupModal(true)}
-                  title={
-                    groupFilter.length > 0
-                      ? `${t("accounts.groups.manageTitle", "Quản lý nhóm")} (${groupFilter.length})`
-                      : t("accounts.groups.manageTitle", "Quản lý nhóm")
-                  }
-                >
-                  <FolderOpen size={14} />
-                </button>
               )}
-              <QuickSettingsPopover type="codex" />
-            </div>
-          </div>
-
-          {(overviewAccounts.length > 0 || codexGroups.length > 0) && (
-            <div className="codex-overview-selection-bar account-selection-toolbar has-middle codex-overview-account-toolbar">
-              <div className="codex-overview-selection-left">
-                <label className="codex-overview-select-all">
-                  <input
-                    type="checkbox"
-                    checked={isAllPaginatedSelected}
-                            disabled={!paginatedAccounts.some((account) => !isCodexChatgptPlanAccount(account))}
-                    onChange={handleToggleSelectAllPaginated}
-                  />
-                  <span>{t("common.selectAll", "Chọn tất cả")}</span>
-                </label>
-                {selected.size > 0 && !isAllFilteredSelectionActive && (
-                  <>
-                    <span className="codex-overview-selected-count">
-                      {t(
-                        "codex.localAccess.customRoutingSelected",
-                        "Đã chọn {{count}}",
-                      ).replace("{{count}}", String(selected.size))}
-                    </span>
-                    <button
-                      type="button"
-                      className="codex-overview-clear-selection-btn"
-                      onClick={handleClearOverviewSelection}
-                    >
-                      {t("messages.clearSelection", "Bỏ chọn")}
-                    </button>
-                  </>
-                )}
-                {canSelectAllFilteredAccounts && (
-                  <button
-                    type="button"
-                    className="codex-overview-select-filtered-btn"
-                    onClick={handleSelectAllFilteredAccounts}
-                  >
-                    {t("messages.selectAllFilteredAccounts", {
-                      count: filteredIds.length,
-                      defaultValue: "Chọn mọi kết quả {{count}}",
-                    })}
-                  </button>
-                )}
-                {isAllFilteredSelectionActive && (
-                  <>
-                    <span className="codex-overview-selected-count">
-                      {t("messages.selectedAllFilteredAccounts", {
-                        count: filteredIds.length,
-                        defaultValue: "Đã chọn mọi kết quả {{count}}",
-                      })}
-                    </span>
-                    <button
-                      type="button"
-                      className="codex-overview-clear-selection-btn"
-                      onClick={handleClearOverviewSelection}
-                    >
-                      {t("messages.clearSelection", "Bỏ chọn")}
-                    </button>
-                  </>
-                )}
-              </div>
-
-              <div className="account-selection-toolbar-middle">
-                <PlatformGroupTabs
-                  groups={codexGroups}
-                  activeGroupId={activeGroupId}
-                  accounts={accounts}
-                  onSelectGroup={(groupId) => {
-                    if (groupId === null) {
-                      handleLeaveGroup();
-                    } else {
-                      handleEnterGroup(groupId);
-                    }
-                  }}
-                  onOpenManage={() => setShowCodexGroupModal(true)}
-                />
-              </div>
-
-              <div className="codex-overview-selection-actions">
-                {recycleBinButton}
-                {errorAccountIds.length > 0 && (
-                  <button
-                    className="btn btn-danger icon-only codex-overview-clear-error-btn"
-                    onClick={handleClearErrorAccounts}
-                    title={`${t("messages.cleanErrorAccountsAction", "Dọn tài khoản ERROR")} (${errorAccountIds.length})`}
-                  >
-                    <CircleAlert size={14} />
-                  </button>
-                )}
-                {selected.size > 0 && (
-                  <>
-                    <button
-                      className="btn btn-secondary icon-only"
-                      onClick={() => setShowAddToCodexGroupModal(true)}
-                      title={
-                        activeGroupId
-                          ? `${t("accounts.groups.moveToGroup")} (${selected.size})`
-                          : `${t("codex.groups.addToGroup", "Thêm vào nhóm")} (${selected.size})`
-                      }
-                    >
-                      <FolderPlus size={14} />
-                    </button>
-                    {activeGroup && (
-                      <button
-                        className="btn btn-secondary icon-only"
-                        onClick={() => void handleRemoveFromGroup()}
-                        title={t("accounts.groups.removeFromGroup")}
-                        aria-label={t("accounts.groups.removeFromGroup")}
-                      >
-                        <LogOut size={14} />
-                      </button>
-                    )}
-                    <button
-                      className="btn btn-danger icon-only"
-                      onClick={handleCodexBatchDelete}
-                      title={`${t("common.delete", "Xóa")} (${selected.size})`}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </>
-                )}
-              </div>
-            </div>
+              <Button variant="quiet" disabled={selected.size === 0 || exporting} onClick={() => void handleExport(filteredIds)}>
+                {t("accounts.bar.exportPicked", "Xuất")}
+              </Button>
+              <Button variant="quiet" disabled={selected.size === 0} onClick={handleCodexBatchDelete}>
+                {t("accounts.bar.toBin", "Bỏ vào thùng rác")}
+              </Button>
+            </AccountsPickBar>
           )}
 
           {loading && overviewAccounts.length === 0 ? (
@@ -751,7 +500,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
               <RefreshCw size={24} className="loading-spinner" />
               <p>{t("common.loading", "Đang tải...")}</p>
             </div>
-          ) : overviewAccounts.length === 0 && !hasGroupEntryCards ? (
+          ) : overviewAccounts.length === 0 ? (
             <div className="empty-state">
               <Globe size={48} />
               <h3>{t("common.shared.empty.title", "Chưa có tài khoản")}</h3>
@@ -776,13 +525,11 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                   <Plus size={16} />
                   {t("common.shared.addAccount", "Thêm tài khoản")}
                 </button>
-                {recycleBinButton}
               </div>
             </div>
-          ) : filteredAccounts.length === 0 && !hasGroupEntryCards ? (
+          ) : filteredAccounts.length === 0 ? (
             <div className="empty-state">
               <h3>{t("common.shared.noMatch.title", "Không có tài khoản phù hợp")}</h3>
-              {recycleBinButton}
               <p>
                 {t("common.shared.noMatch.desc", "Thử điều chỉnh tìm kiếm hoặc bộ lọc")}
               </p>
@@ -888,184 +635,18 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                   </button>
                 </div>
               )}
-              {overviewLayoutMode === "compact" ? (
-                <>
-                  {inlineFolderCards && (
-                    <div className="codex-group-entry-grid">
-                      {inlineFolderCards}
-                    </div>
-                  )}
-                  {groupByTag ? (
-                    <div className="tag-group-list">
-                      {tagLayout.visible.map(
-                        ({ groupKey, items, totalCount }, index) => (
-                          <div key={groupKey} className="tag-group-section">
-                            {renderTagGroupHeader(groupKey, totalCount, index)}
-                            {!tagLayout.isCollapsed(groupKey) && <div className="codex-compact-list">
-                              {renderCompactRows(items, groupKey)}
-                            </div>}
-                          </div>
-                        ),
-                      )}
-                    </div>
-                  ) : (
-                    <div className="codex-compact-list">
-                      {renderCompactRows(paginatedAccounts)}
-                    </div>
-                  )}
-                </>
-              ) : viewMode === "grid" ? (
-                <div className="grid-view-container">
-                  {!showOverviewSelectionBar &&
-                    paginatedAccounts.length > 0 && (
-                      <div
-                        className="grid-view-header"
-                        style={{ marginBottom: "12px", paddingLeft: "4px" }}
-                      >
-                        <label
-                          style={{
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: "8px",
-                            cursor: "pointer",
-                            fontSize: "13px",
-                            color: "var(--text-color)",
-                          }}
-                        >
-                          <input
-                            type="checkbox"
-                            checked={isAllPaginatedSelected}
-                            disabled={!paginatedAccounts.some((account) => !isCodexChatgptPlanAccount(account))}
-                            onChange={handleToggleSelectAllPaginated}
-                          />
-                          {t("common.selectAll", "Chọn tất cả")}
-                        </label>
-                      </div>
-                    )}
-                  {groupByTag ? (
-                    <>
-                      {inlineFolderCards && (
-                        <div className="codex-group-entry-grid">
-                          {inlineFolderCards}
-                        </div>
-                      )}
-                      <div className="tag-group-list">
-                        {tagLayout.visible.map(
-                          ({ groupKey, items, totalCount }, index) => (
-                            <div key={groupKey} className="tag-group-section">
-                              {renderTagGroupHeader(groupKey, totalCount, index)}
-                              {!tagLayout.isCollapsed(groupKey) && <div className="tag-group-grid codex-accounts-grid l-acct-grid">
-                                {renderGridCards(items, groupKey)}
-                              </div>}
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    </>
-                  ) : (
-                    <div className="codex-accounts-grid l-acct-grid">
-                      {inlineFolderCards}
-                      {renderGridCards(paginatedAccounts)}
-                    </div>
-                  )}
-                </div>
-              ) : groupByTag ? (
-                <>
-                  {inlineFolderCards && (
-                    <div className="codex-group-entry-grid">
-                      {inlineFolderCards}
-                    </div>
-                  )}
-                  <div className="account-table-container grouped">
-                    <table className="account-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: 40 }}>
-                            {showOverviewSelectionBar ? null : (
-                              <input
-                                type="checkbox"
-                                checked={isAllPaginatedSelected}
-                            disabled={!paginatedAccounts.some((account) => !isCodexChatgptPlanAccount(account))}
-                                onChange={handleToggleSelectAllPaginated}
-                              />
-                            )}
-                          </th>
-                          <th style={{ width: 260 }}>
-                            {t("common.shared.columns.email", "E-mail")}
-                          </th>
-                          <th style={{ width: 140 }}>
-                            {t("common.shared.columns.plan", "Gói")}
-                          </th>
-                          <th style={{ width: 150 }}>
-                            {t("codex.subscription.column", "Hết hạn")}
-                          </th>
-                          <th>{t("accounts.columns.quota", "Trạng thái hạn mức")}</th>
-                          <th className="sticky-action-header table-action-header">
-                            {t("common.shared.columns.actions", "Hành động")}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {tagLayout.visible.map(
-                          ({ groupKey, items, totalCount }, index) => (
-                            <Fragment key={groupKey}>
-                              <tr className="tag-group-row">
-                                <td colSpan={6}>
-                                  {renderTagGroupHeader(groupKey, totalCount, index)}
-                                </td>
-                              </tr>
-                              {!tagLayout.isCollapsed(groupKey) && renderTableRows(items, groupKey)}
-                            </Fragment>
-                          ),
-                        )}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {inlineFolderCards && (
-                    <div className="codex-group-entry-grid">
-                      {inlineFolderCards}
-                    </div>
-                  )}
-                  <div className="account-table-container">
-                    <table className="account-table">
-                      <thead>
-                        <tr>
-                          <th style={{ width: 40 }}>
-                            {showOverviewSelectionBar ? null : (
-                              <input
-                                type="checkbox"
-                                checked={isAllPaginatedSelected}
-                            disabled={!paginatedAccounts.some((account) => !isCodexChatgptPlanAccount(account))}
-                                onChange={handleToggleSelectAllPaginated}
-                              />
-                            )}
-                          </th>
-                          <th style={{ width: 260 }}>
-                            {t("common.shared.columns.email", "E-mail")}
-                          </th>
-                          <th style={{ width: 140 }}>
-                            {t("common.shared.columns.plan", "Gói")}
-                          </th>
-                          <th style={{ width: 150 }}>
-                            {t("codex.subscription.column", "Hết hạn")}
-                          </th>
-                          <th>{t("accounts.columns.quota", "Trạng thái hạn mức")}</th>
-                          <th className="sticky-action-header table-action-header">
-                            {t("common.shared.columns.actions", "Hành động")}
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {renderGroupTableRows()}
-                        {renderTableRows(paginatedAccounts)}
-                      </tbody>
-                    </table>
-                  </div>
-                </>
-              )}
+              <AccountsList
+                view={overviewLayoutMode}
+                items={paginatedAccounts}
+                groups={groupByTag ? tagLayout.visible.map(({ groupKey, items, totalCount }, index) => ({
+                  key: groupKey, items, collapsed: tagLayout.isCollapsed(groupKey),
+                  header: renderTagGroupHeader(groupKey, totalCount, index),
+                })) : null}
+                render={(account, layout, groupKey) => renderAccount(account, layout, {
+                  groupKey, picking,
+                  siblings: tagLayout.visible.find((group) => groupByTag && group.groupKey === groupKey)?.items ?? paginatedAccounts,
+                })}
+              />
             </>
           )}
 
@@ -1083,6 +664,8 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
             onPreviousPage={pagination.goToPreviousPage}
             onNextPage={pagination.goToNextPage}
           />
+
+          {localAccessCard}
 
           {<CodexAddAccountDialog {...props} />}
 

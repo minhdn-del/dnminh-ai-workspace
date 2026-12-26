@@ -3,7 +3,6 @@ import { CodexChatGptProfileAction, type CodexChatGptProfileControls } from '../
 import { CodexDeviceRestrictionBadge } from "../components/codex/CodexDeviceRestrictions";
 import { formatModelProviderUsageInteger, formatModelProviderUsageTokenCount, resolveNewApiQuotaSnapshot } from "../services/modelProviderUsageService";
 import { ModelProviderUsagePanel } from "../components/model-provider/ModelProviderUsagePanel";
-import { codexDailyUsageMetrics } from "../components/codex/CodexDailyUsagePanel";
 import { isCodexOfficialApiAccount } from "../types/codex";
 import { OpenAIOfficialUsagePanel } from '../components/codex/OpenAIOfficialUsagePanel';
 import { CodexRemoteServiceDetails } from '../components/codex/CodexRemoteServiceDetails';
@@ -14,11 +13,11 @@ import { mergeCodexCardOrder } from "../utils/codexCardOrder";
 import { writeCodexCustomSortActive, writeCodexCustomSortOrder } from "../utils/codexAccountOverview";
 import { RefreshCw, Upload, Trash2, X, Power, Database, Copy, Check, Play, RotateCw, CircleAlert, Info, Calendar, Tag, Eye, EyeOff, FileText, ExternalLink, Pencil, PenLine, FolderPlus, ChevronRight, Wrench, Terminal, Link2, Waypoints, Shield, ArrowLeftRight } from "lucide-react";
 import { AccountLastUsed } from '../components/AccountLastUsed';
-import { AccountCard, AccountFacts, AccountMeters, AccountPill, AccountRowActions, type AccountMainAction } from '../components/accounts/AccountCard';
-import { metersFromMetrics } from '../components/accounts/accountMeters';
+import { AccountCard, AccountFacts, AccountPill, type AccountCardLayout, type AccountMainAction } from '../components/accounts/AccountCard';
+import { metersFromMetrics, planName } from '../components/accounts/accountMeters';
 import { CodexIcon } from '../components/icons/CodexIcon';
 import { Button, type MenuActions } from '../ui';
-import { isCodexApiKeyAccount, isCodexAgentIdentityAccount, isCodexChatCompletionsApiKeyAccount } from "../types/codex";
+import { isCodexApiKeyAccount } from "../types/codex";
 import { isVerboseCodexQuotaErrorMessage, summarizeCodexQuotaErrorMessage } from "../utils/codexQuotaError";
 import { getCodexAccountRefreshFeedback, type CodexAccountRefreshMessage } from "../utils/codexQuotaRefreshFeedback";
 import { CodexQuotaMiniRows } from "../components/codex/CodexQuotaMiniRows";
@@ -34,7 +33,7 @@ import { formatCodexWindowCostUsd, formatCodexWindowRequestCount, formatCodexWin
 import { CodexTeamQuotaHistory } from "../components/codex/CodexTeamQuotaHistory";
 import { isCodexAccountReauthRequired, isCodexApiUsableReauthNotice, isCodexRefreshTokenNoticeOnly, isCodexRefreshTokenReusedAccount, isCodexServerRevokedReauth } from "../utils/codexSwitchAuthFailure";
 import { CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY } from "../utils/codexLaunchPreviewInstancePreference";
- import { isDeepSeekAccount, isMoonshotBalanceUrl, shouldShowCodexApiKeyUsagePanel } from "../utils/codexDeepSeekAccess";
+ import { isDeepSeekAccount, shouldShowCodexApiKeyUsagePanel } from "../utils/codexDeepSeekAccess";
 import { SingleSelectDropdown } from "../components/SingleSelectDropdown";
 import { CODEX_API_SERVICE_BIND_ID } from "../types/instance";
 import { formatCodexQuotaPoolPlanLabel, formatCodexQuotaPoolPercent, formatCodexQuotaPoolWindowLabel } from "../utils/codexQuotaPool";
@@ -147,11 +146,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
   | "refreshingGroupId"
   | "refreshingSubscriptionAccountId"
   | "removingGroupAccountIds"
-  | "renderAccountNoteButton"
-  | "renderAddLocalAccessAccountButton"
-  | "renderApiKeyRevealLine"
   | "renderApiKeyUsagePanel"
-  | "renderOAuthBindingLine"
   | "renderQuotaErrorInline"
   | "renderResetCreditControls"
   | "requestDeleteGroup"
@@ -286,11 +281,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     refreshApiKeyUsageByAccountId,
     refreshing,
     refreshingSubscriptionAccountId,
-    renderAccountNoteButton,
-    renderAddLocalAccessAccountButton,
-    renderApiKeyRevealLine,
     renderApiKeyUsagePanel,
-    renderOAuthBindingLine,
     renderQuotaErrorInline,
     renderResetCreditControls,
     resolveAccountMeta,
@@ -423,164 +414,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
       writeCodexCustomSortActive(true);
     },
   });
-  const renderCompactRows = (
-      items: typeof filteredAccounts,
-      groupKey?: string,
-    ) =>
-      items.map((account) => {
-        const presentation = resolvePresentation(account);
-        const isCurrent = overviewCurrentAccountId === account.id;
-        const isSelected = selected.has(account.id);
-        const isApiKeyAccount = isCodexApiKeyAccount(account);
-        const serverRevokedReauth = isCodexServerRevokedReauth(account);
-        const refreshTokenReusedState = isCodexRefreshTokenReusedAccount(account);
-        const reauthNoticeOnly =
-          !serverRevokedReauth &&
-          !refreshTokenReusedState &&
-          isCodexApiUsableReauthNotice(account);
-        const isAgentIdentityAccount = isCodexAgentIdentityAccount(account);
-        const switchOrLaunchBlockedReason =
-          getCodexSwitchOrLaunchBlockedReason(account);
-        const isChatCompletionsApiKey =
-          isCodexChatCompletionsApiKeyAccount(account);
-        const compactOfficialQuotaItems = applyWindowStatsToQuotaItems(
-          account,
-          presentation.quotaItems,
-        ).filter((item) => item.key === "primary" || item.key === "secondary");
-        const subscriptionInfo = resolveSubscriptionPresentation(account);
-        const showCompactExpiry =
-          !isApiKeyAccount && !isAgentIdentityAccount;
-        const showSubscriptionRefreshAction =
-          !isApiKeyAccount &&
-          !isAgentIdentityAccount &&
-          subscriptionInfo.bucket !== "access_token_only";
-        const isSubscriptionRefreshPending =
-          refreshingSubscriptionAccountId === account.id ||
-          accountRefreshStates.get(account.id) === "pending" ||
-          refreshing === account.id;
-        return (
-          <div
-            key={groupKey ? `${groupKey}-${account.id}` : account.id}
-            className={`codex-compact-row ${isCurrent ? "current" : ""} ${isSelected ? "selected" : ""}`}
-          >
-            <div className="codex-compact-header">
-              <div className="codex-compact-select">
-                <input
-                  type="checkbox"
-                  checked={isSelected}
-                  onChange={() => handleToggleOverviewAccount(account.id)}
-                />
-              </div>
-              <span
-                className="codex-compact-email"
-                title={maskAccountText(presentation.displayName)}
-              >
-                {maskAccountText(presentation.displayName)}
-              </span>
-              {!isApiKeyAccount &&
-                !refreshTokenReusedState &&
-                (account.requires_reauth || serverRevokedReauth) && (
-                <span
-                  className={`codex-status-pill ${reauthNoticeOnly ? "quota-refresh" : "quota-error"} codex-client-auth-status-pill`}
-                  title={account.reauth_reason || t("codex.authError.badge", "Lỗi ủy quyền")}
-                >
-                  <CircleAlert size={11} />
-                  {t("codex.authError.badge", "Lỗi ủy quyền")}
-                </span>
-              )}
-              <CodexDeviceRestrictionBadge accountId={account.id} />
-            </div>
-            <CodexAccountOfficialBadge account={account} grants={planOverview.accounts} memberIds={localAccessAccountIdSet} />
-            <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} createdAt={account.created_at} formatDate={formatDate} />
-            <div className="codex-compact-quotas">
-              {isApiKeyAccount ? (
-                (!hideRelayQuota || apiKeyUsageMap[account.id]?.summary?.cockpit || shouldShowCodexApiKeyUsagePanel(account, hideRelayQuota)) &&
-                (isOpenAIOfficialUsageAccount(account) || isMoonshotBalanceUrl(account.api_base_url)
-                  ? renderApiKeyUsagePanel(account, resolveUsageProviderForApiKeyAccount(account), 'table')
-                  : codexDailyUsageMetrics(apiKeyUsageMap[account.id]?.summary, t).map(item => (
-                  <span key={`${account.id}-${item.key}`} className="codex-compact-quota" title={`${item.label} ${item.value}`}>
-                    <span className="codex-compact-dot" /><span>{item.label}</span>
-                    <span className="codex-compact-quota-value high">{item.value}</span>
-                  </span>
-                )))
-              ) : !isChatCompletionsApiKey && (
-                <>{account.plan_type !== 'self_serve_business_usage_based' && <CodexQuotaMiniRows items={compactOfficialQuotaItems} t={t} />}<CodexTeamQuotaHistory account={account} /></>
-              )}
-              {showCompactExpiry && (
-                <span className="codex-compact-expiry-wrap">
-                  <span
-                    className={`codex-compact-expiry ${subscriptionInfo.tone}`}
-                    title={subscriptionInfo.titleText}
-                  >
-                    {subscriptionInfo.valueText}
-                  </span>
-                  {showSubscriptionRefreshAction && (
-                    <button
-                      type="button"
-                      className="codex-subscription-refresh-btn"
-                      onClick={() =>
-                        void handleRefreshSubscriptionInfo(account.id)
-                      }
-                      disabled={isSubscriptionRefreshPending}
-                      title={t("common.refresh", "Làm mới")}
-                      aria-label={t("common.refresh", "Làm mới")}
-                    >
-                      {t("common.refresh", "Làm mới")}
-                    </button>
-                  )}
-                </span>
-              )}
-            </div>
-            <div className="codex-compact-actions">
-              {renderResetCreditControls(account)}
-              <CodexSpeedControl scope="account" account={account} compact disabled={!!switching}
-                onError={(text) => setMessage(text ? { text, tone: "error" } : null)} />
-              {renderAddLocalAccessAccountButton(
-                account,
-                "codex-compact-api-service-btn",
-                13,
-              )}
-              {isCodexAccountReauthRequired(account) && (
-                <button
-                  type="button"
-                  className="codex-compact-note-btn codex-compact-reauthorize-btn"
-                  onClick={() => openCodexAddModal("tempLogin", account)}
-                  title={t("common.reauthorize", "Ủy quyền lại")}
-                  aria-label={t("common.reauthorize", "Ủy quyền lại")}
-                >
-                  <RefreshCw size={13} />
-                </button>
-              )}
-              {!isApiKeyAccount && (
-                <button
-                  className={`codex-compact-note-btn ${hasCodexAccountNoteDetails(account) ? "has-note" : ""}`}
-                  onClick={() => openAccountNoteModal(account)}
-                  title={
-                    getCodexAccountNoteTitle(account, "") ||
-                    t("codex.accountNote.emptyTitle", "Thêm ghi chú tài khoản")
-                  }
-                  aria-label={t("codex.accountNote.title", "Ghi chú tài khoản")}
-                >
-                  <FileText size={13} />
-                </button>
-              )}
-              <button
-                className={`codex-compact-switch-btn ${!isCurrent ? "success" : ""}`}
-                onClick={() => handleSwitch(account.id)}
-                disabled={!!switching || Boolean(switchOrLaunchBlockedReason)}
-                title={switchOrLaunchBlockedReason || t("codex.switch", "Chuyển")}
-              >
-                {switching === account.id ? (
-                  <RefreshCw size={14} className="loading-spinner" />
-                ) : (
-                  <Play size={14} />
-                )}
-              </button>
-            </div>
-          </div>
-        );
-      });
-  
+
     type OverviewAccount = (typeof accounts)[number];
 
     /** Everything a card and a table row show about one account. */
@@ -1132,95 +966,97 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
       );
     };
 
-    const renderGridCards = (items: typeof filteredAccounts, groupKey?: string) =>
-      items.map((account) => {
-        const info = describeAccount(account);
-        const { subscriptionInfo } = info;
-        const showOwnQuota = !info.isApiKeyAccount && !info.showApiKeyUsagePanel;
-        const showIssueLine = showOwnQuota && info.hasQuotaError && !info.isPendingOAuthAccount;
-        const subscriptionEnds = !info.isApiKeyAccount &&
-          (subscriptionInfo.tone === "expired" || subscriptionInfo.tone === "warning");
-        const resetCreditControls = (getResetCreditsAvailable(account) ?? 1) > 0
-          ? renderResetCreditControls(account)
-          : null;
-        return withChatGpt(
-          account,
-          groupKey ? `${groupKey}-${account.id}` : account.id,
-          (chatGpt) => (
-            <AccountCard
-              {...cardProps(account.id, items.map((item) => item.id))}
-              name={info.name}
-              heading={info.isApiKeyAccount && editingApiKeyNameId === account.id
-                ? renderAccountNameEditor(account, "account-email")
-                : undefined}
-              onRename={() => handleAccountNameDoubleClick(account)}
-              subtitle={info.isApiKeyAccount
-                ? info.apiProviderName
-                : info.meta.accountContextText || info.meta.signedInWithText}
-              icon={<CodexIcon size={20} />}
-              current={info.isCurrent}
-              selected={selected.has(account.id)}
-              selecting={selected.size > 0}
-              onToggleSelected={() => handleToggleOverviewAccount(account.id)}
-              badges={
-                <>
-                  <CodexDeviceRestrictionBadge accountId={account.id} />
-                  {info.hasQuotaError && !showIssueLine && renderAccountIssuePill(info)}
-                  {subscriptionEnds && (
-                    <AccountPill
-                      tone={subscriptionInfo.tone === "expired" ? "danger" : "warn"}
-                      icon={<Calendar />}
-                      title={subscriptionInfo.titleText}
-                    >
-                      {t("codex.subscription.label", "Hết hạn gói")}: {subscriptionInfo.valueText}
-                    </AccountPill>
-                  )}
-                  {renderLocalAccessPill(account, info)}
-                  {resetCreditControls}
-                  <CodexAccountProxyButton account={account} onlyBound />
-                </>
-              }
-              meters={accountMeters(account, info)}
-              plan={
-                <span title={info.isOfficialApi ? t("codex.officialApi.hint") : undefined}>
-                  {info.planLabel}
-                </span>
-              }
-              tags={(account.tags || []).map((tag) => tag.trim()).filter(Boolean)}
-              action={accountMainAction(account, info)}
-              menu={accountMenu(account, info, chatGpt)}
-              busy={isAccountBusy(account, info)}
-              details={(close) => renderAccountDetails(account, info, close)}
-            >
-              {info.showApiKeyUsagePanel && (
-                <div className="codex-quota-section">
-                  {renderApiKeyUsagePanel(account, info.apiKeyUsageProvider)}
-                </div>
-              )}
-              {showOwnQuota && <CodexTeamQuotaHistory account={account} />}
-              {showIssueLine && renderAccountIssue(account, info, false)}
-              {showOwnQuota && !showIssueLine && info.quotaItems.length === 0 && (
-                <div className="l-acct__window">
-                  {t("common.shared.quota.noData", "Không có dữ liệu hạn mức")}
-                </div>
-              )}
-              <CodexAccountProxyCard account={account} placement="summary" />
-              <CodexAccountProxyCard account={account} placement="detailed" />
-              {renderAccountRefreshFeedback(account.id)}
-            </AccountCard>
-          ),
-        );
-      });
+    /** One account as a card, a row or a short line; the siblings are where a dragged card may land. */
+    const renderAccount = (
+      account: OverviewAccount,
+      layout: AccountCardLayout,
+      { groupKey, picking, siblings }: { groupKey?: string; picking: boolean; siblings: readonly OverviewAccount[] },
+    ) => {
+      const info = describeAccount(account);
+      const { subscriptionInfo } = info;
+      const isCard = layout === "card";
+      const showOwnQuota = !info.isApiKeyAccount && !info.showApiKeyUsagePanel;
+      const showIssueLine = showOwnQuota && info.hasQuotaError && !info.isPendingOAuthAccount && layout !== "compact";
+      const subscriptionEnds = !info.isApiKeyAccount &&
+        (subscriptionInfo.tone === "expired" || subscriptionInfo.tone === "warning");
+      const resetCreditControls = (getResetCreditsAvailable(account) ?? 1) > 0
+        ? renderResetCreditControls(account)
+        : null;
+      return withChatGpt(
+        account,
+        groupKey ? `${groupKey}-${account.id}` : account.id,
+        (chatGpt) => (
+          <AccountCard
+            {...(isCard ? cardProps(account.id, siblings.map((item) => item.id)) : undefined)}
+            layout={layout}
+            name={info.name}
+            heading={info.isApiKeyAccount && editingApiKeyNameId === account.id
+              ? renderAccountNameEditor(account, "account-email")
+              : undefined}
+            onRename={() => handleAccountNameDoubleClick(account)}
+            subtitle={info.isApiKeyAccount
+              ? info.apiProviderName
+              : info.meta.accountContextText || info.meta.signedInWithText}
+            icon={<CodexIcon size={20} />}
+            current={info.isCurrent}
+            selected={selected.has(account.id)}
+            selecting={picking || selected.size > 0}
+            onToggleSelected={() => handleToggleOverviewAccount(account.id)}
+            badges={
+              <>
+                <CodexDeviceRestrictionBadge accountId={account.id} />
+                {info.hasQuotaError && !showIssueLine && renderAccountIssuePill(info)}
+                {subscriptionEnds && (
+                  <AccountPill
+                    tone={subscriptionInfo.tone === "expired" ? "danger" : "warn"}
+                    icon={<Calendar />}
+                    title={subscriptionInfo.titleText}
+                  >
+                    {t("codex.subscription.label", "Hết hạn gói")}: {subscriptionInfo.valueText}
+                  </AccountPill>
+                )}
+                {renderLocalAccessPill(account, info)}
+                {resetCreditControls}
+                <CodexAccountProxyButton account={account} onlyBound />
+              </>
+            }
+            meters={accountMeters(account, info)}
+            plan={
+              <span title={info.isOfficialApi ? t("codex.officialApi.hint") : undefined}>
+                {planName(info.planLabel)}
+              </span>
+            }
+            tags={(account.tags || []).map((tag) => tag.trim()).filter(Boolean)}
+            action={accountMainAction(account, info)}
+            menu={accountMenu(account, info, chatGpt)}
+            busy={isAccountBusy(account, info)}
+            details={(close) => renderAccountDetails(account, info, close)}
+          >
+            {info.showApiKeyUsagePanel && (isCard ? (
+              <div className="codex-quota-section">
+                {renderApiKeyUsagePanel(account, info.apiKeyUsageProvider)}
+              </div>
+            ) : renderApiKeyUsagePanel(account, info.apiKeyUsageProvider, "table"))}
+            {showOwnQuota && <CodexTeamQuotaHistory account={account} />}
+            {showIssueLine && renderAccountIssue(account, info, !isCard)}
+            {showOwnQuota && !showIssueLine && info.quotaItems.length === 0 && (
+              <div className="l-acct__window">
+                {t("common.shared.quota.noData", "Không có dữ liệu hạn mức")}
+              </div>
+            )}
+            {isCard && <CodexAccountProxyCard account={account} placement="summary" />}
+            {isCard && <CodexAccountProxyCard account={account} placement="detailed" />}
+            {renderAccountRefreshFeedback(account.id)}
+          </AccountCard>
+        ),
+      );
+    };
 
     const renderLocalAccessInlineCard = () => {
       if (!localAccessEntryVisible) {
         return null;
       }
   
-      const isGridLocalAccessCard = overviewLayoutMode === "grid";
-      const showLocalAccessDetails = isGridLocalAccessCard
-        ? true
-        : localAccessDetailsExpanded;
       const baseUrl = resolveLocalAccessBaseUrl();
       const apiKeyDisplay = !localAccessCollection
         ? CODEX_LOCAL_ACCESS_FALLBACK_API_KEY_MASK
@@ -1292,22 +1128,11 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
       return (
         <div
           key="codex-local-access-card"
-          className={`codex-account-card folder-inline-card codex-local-access-card codex-local-access-card--${overviewLayoutMode} ${
+          className={`codex-account-card folder-inline-card codex-local-access-card codex-local-access-card--list ${
             isLocalAccessCurrent ? "current" : ""
-          } ${showLocalAccessDetails ? "is-expanded" : "is-collapsed"}`}
+          } ${localAccessDetailsExpanded ? "is-expanded" : "is-collapsed"}`}
         >
           <div className="folder-inline-header codex-local-access-header">
-            {isGridLocalAccessCard ? (
-              <>
-                <div className="folder-inline-info">
-                  <div className="codex-local-access-title-row">
-                    <span className="codex-local-access-current-mode">
-                      {t("codex.localAccess.title", "Dịch vụ API")}
-                    </span>
-                  </div>
-                </div>
-              </>
-            ) : (
               <div
                 className="codex-local-access-summary-trigger"
                 role="button"
@@ -1321,7 +1146,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                   setLocalAccessDetailsExpanded((current) => !current);
                 }}
                 title={
-                  showLocalAccessDetails
+                  localAccessDetailsExpanded
                     ? t("codex.localAccess.collapseDetails", "Thu gọn")
                     : t("codex.localAccess.expandDetails", "Mở chi tiết")
                 }
@@ -1337,7 +1162,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                   </div>
                 </div>
               </div>
-            )}
             <div className="codex-local-access-header-actions">
               <button
                 type="button"
@@ -1378,7 +1202,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
               >
                 {localAccessStatusText}
               </span>
-              {!isGridLocalAccessCard && (
                 <button
                   type="button"
                   className="folder-icon-btn codex-local-access-toggle-btn"
@@ -1386,12 +1209,12 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                     setLocalAccessDetailsExpanded((current) => !current)
                   }
                   title={
-                    showLocalAccessDetails
+                    localAccessDetailsExpanded
                       ? t("codex.localAccess.collapseDetails", "Thu gọn")
                       : t("codex.localAccess.expandDetails", "Mở chi tiết")
                   }
                   aria-label={
-                    showLocalAccessDetails
+                    localAccessDetailsExpanded
                       ? t("codex.localAccess.collapseDetails", "Thu gọn")
                       : t("codex.localAccess.expandDetails", "Mở chi tiết")
                   }
@@ -1399,11 +1222,10 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                   <ChevronRight
                     size={16}
                     className={`codex-local-access-toggle-icon ${
-                      showLocalAccessDetails ? "is-open" : ""
+                      localAccessDetailsExpanded ? "is-open" : ""
                     }`}
                   />
                 </button>
-              )}
               <button
                 type="button"
                 className="folder-icon-btn codex-local-access-close-btn"
@@ -1424,7 +1246,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
           <div className="account-sub-line"><CodexAccountProxyButton account={apiServiceProxyAccount(t("codex.localAccess.title"))} /></div>
           <CodexAccountProxyCard account={apiServiceProxyAccount(t("codex.localAccess.title"))} placement="summary" />
           <CodexAccountProxyCard account={apiServiceProxyAccount(t("codex.localAccess.title"))} placement="detailed" />
-          {showLocalAccessDetails && (
+          {localAccessDetailsExpanded && (
             <>
               <div className="codex-local-access-meta">
                 <div className="codex-local-access-row">
@@ -1885,187 +1707,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
       );
     };
   
-    const renderInlineFolderCards = () => {
-      const cards: ReactElement[] = [];
-      const localAccessCard = renderLocalAccessInlineCard();
-      if (localAccessCard) {
-        cards.push(localAccessCard);
-      }
-      return cards.length > 0 ? cards : null;
-    };
-  
-    const renderTableRows = (items: typeof filteredAccounts, groupKey?: string) =>
-      items.map((account) => {
-        const info = describeAccount(account);
-        const { subscriptionInfo } = info;
-        const signInLine = `${info.meta.signedInWithText} | ${accountIdLabel}: ${info.accountIdText}`;
-        const apiProviderLine = `${t("codex.api.provider.label", "Nhà cung cấp")}: ${info.apiProviderName}`;
-        const apiBaseUrlLine = `${t("codex.api.baseUrl", "Base URL")}: ${info.apiBaseUrlText}`;
-        const displayPlanClass = info.isCockpitAccount ? "codex-cockpit" : info.isOfficialApi ? info.planClass : info.isQuotaAwareApiKeyAccount
-          ? "new-api-exclusive"
-          : info.planClass;
-        const resetCreditControls = renderResetCreditControls(account);
-        return (
-          <tr
-            key={groupKey ? `${groupKey}-${account.id}` : account.id}
-            className={`${info.isCurrent ? "current" : ""} ${info.isPendingOAuthAccount ? "pending-auth" : ""} ${info.isQuotaAwareApiKeyAccount ? "api-key-usage-account" : ""}`}
-          >
-            <td>
-              <input
-                type="checkbox"
-                checked={selected.has(account.id)}
-                aria-label={t("accounts.card.select", { name: info.name, defaultValue: "Chọn {{name}}" })}
-                onChange={() => handleToggleOverviewAccount(account.id)}
-              />
-            </td>
-            <td>
-              <div className="account-cell">
-                <div className="account-main-line">
-                  {info.isApiKeyAccount && editingApiKeyNameId === account.id ? (
-                    renderAccountNameEditor(account, "account-email-text")
-                  ) : (
-                    <span
-                      className={`account-email-text ${info.isApiKeyAccount ? "editable" : ""}`}
-                      title={info.name}
-                      onDoubleClick={() => handleAccountNameDoubleClick(account)}
-                    >
-                      {info.name}
-                    </span>
-                  )}
-                  <CodexDeviceRestrictionBadge accountId={account.id} />
-                </div>
-                {renderAccountRefreshFeedback(account.id)}
-                <div className="account-sub-line codex-account-meta-inline">
-                  {info.meta.accountContextText && (
-                    <span
-                      className="codex-login-subline"
-                      title={info.meta.accountContextText}
-                    >
-                      {t("codex.workspaceName", "Không gian: {{name}}", { name: info.meta.accountContextText })}
-                    </span>
-                  )}
-                  {renderLocalAccessPill(account, info)}
-                  {!info.isApiKeyAccount && hasCodexAccountNoteDetails(account) && renderAccountNoteButton(account)}
-                  {resetCreditControls}
-                  <CodexAccountProxyButton account={account} />
-                  <CodexSpeedControl scope="account" account={account} compact disabled={!!switching}
-                    onError={(text) => setMessage(text ? { text, tone: "error" } : null)} />
-                </div>
-                {renderResetCreditControls(account, 'expiry')}
-                {!info.isApiKeyAccount && (
-                  <div className="account-sub-line codex-account-meta-inline">
-                    <span className="codex-login-subline" title={signInLine}>
-                      {info.meta.signedInWithText} | {accountIdLabel}:{" "}
-                      {maskAccountText(info.accountIdText)}
-                    </span>
-                  </div>
-                )}
-                {info.isApiKeyAccount && (
-                  <>
-                    <div className="account-sub-line codex-account-meta-inline">
-                      {renderApiKeyRevealLine(account)}
-                    </div>
-                    {renderOAuthBindingLine(account)}
-                    <div className="account-sub-line codex-account-meta-inline">
-                      <span className="codex-login-subline" title={apiProviderLine}>
-                        {apiProviderLine}
-                      </span>
-                    </div>
-                    <div className="account-sub-line codex-account-meta-inline">
-                      <span className="codex-login-subline" title={apiBaseUrlLine}>
-                        {apiBaseUrlLine}
-                      </span>
-                    </div>
-                  </>
-                )}
-                {info.hasQuotaError && (
-                  <div className="account-sub-line">{renderAccountIssuePill(info)}</div>
-                )}
-              </div>
-            </td>
-            <td>
-              <span className={`tier-badge ${displayPlanClass}`}
-                title={info.isOfficialApi ? t("codex.officialApi.hint") : undefined}>
-                {info.planLabel}
-              </span>
-            </td>
-            <td>
-              {info.isApiKeyAccount ? (
-                <span className="codex-subscription-table-empty">-</span>
-              ) : (
-                <div
-                  className="codex-subscription-table-cell"
-                  title={subscriptionInfo.titleText}
-                >
-                  <div className="codex-subscription-table-head">
-                    <span
-                      className={`codex-subscription-badge ${subscriptionInfo.tone}`}
-                    >
-                      {subscriptionInfo.valueText}
-                    </span>
-                    {info.showSubscriptionRefreshAction && (
-                      <button
-                        type="button"
-                        className="codex-subscription-refresh-btn"
-                        onClick={() =>
-                          void handleRefreshSubscriptionInfo(account.id)
-                        }
-                        disabled={info.isSubscriptionRefreshPending}
-                        title={t("common.refresh", "Làm mới")}
-                        aria-label={t("common.refresh", "Làm mới")}
-                      >
-                        {t("common.refresh", "Làm mới")}
-                      </button>
-                    )}
-                  </div>
-                  {subscriptionInfo.timestampMs != null && (
-                    <span className="codex-subscription-date">
-                      {subscriptionInfo.detailText}
-                    </span>
-                  )}
-                </div>
-              )}
-            </td>
-            <td>
-              {info.showApiKeyUsagePanel ? (
-                renderApiKeyUsagePanel(account, info.apiKeyUsageProvider, "table")
-              ) : isCodexChatCompletionsApiKeyAccount(account) || (info.isApiKeyAccount && hideRelayQuota) ? (
-                <span className="codex-subscription-table-empty">-</span>
-              ) : (
-                <>
-                  <AccountMeters meters={accountMeters(account, info)} dense />
-                  <CodexTeamQuotaHistory account={account} />
-                  {info.quotaItems.length === 0 && (
-                    <div className="l-acct__window">
-                      {t("common.shared.quota.noData", "Không có dữ liệu hạn mức")}
-                    </div>
-                  )}
-                  {!info.isPendingOAuthAccount && info.hasQuotaError && renderAccountIssue(account, info, true)}
-                </>
-              )}
-            </td>
-            <td className="sticky-action-cell table-action-cell">
-              {withChatGpt(account, account.id, (chatGpt) => (
-                <AccountRowActions
-                  name={info.name}
-                  current={info.isCurrent}
-                  action={accountMainAction(account, info)}
-                  menu={accountMenu(account, info, chatGpt)}
-                  busy={isAccountBusy(account, info)}
-                />
-              ))}
-            </td>
-          </tr>
-        );
-      });
-
-    const renderGroupTableRows = () => null;
-  
-    const inlineFolderCards = renderInlineFolderCards();
-    const hasGroupEntryCards = Boolean(
-      inlineFolderCards && inlineFolderCards.length > 0,
-    );
-    const showOverviewSelectionBar = paginatedAccounts.length > 0;
+    const localAccessCard = renderLocalAccessInlineCard();
     const externalImportRunning = [
       "receiving",
       "fetching",
@@ -2480,13 +2122,8 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     externalImportSteps,
     handleCopyExternalImportErrors,
     handleViewExternalImportAccounts,
-    hasGroupEntryCards,
-    inlineFolderCards,
     renderApiKeyUsageDetailModal,
-    renderCompactRows,
-    renderGridCards,
-    renderGroupTableRows,
-    renderTableRows,
-    showOverviewSelectionBar,
+    localAccessCard,
+    renderAccount,
   };
 }

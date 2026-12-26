@@ -1433,7 +1433,9 @@
       "views": "View",
       "viewCard": "Cards",
       "viewRow": "Rows",
-      "viewCompact": "Compact"
+      "viewCompact": "Compact",
+      "lineLeft": "{{label}} {{value}} left",
+      "lineUsed": "{{label}} {{value}} used"
     },
     "recycleBinDescription": "Deleted accounts are kept locally and can be restored or exported. Restoring an account does not automatically switch accounts or launch the client.",
     "autoSwitch": {
@@ -1503,7 +1505,8 @@
       "descTooltip": "Desc, click to switch to Asc",
       "ascTooltip": "Asc, click to switch to Desc",
       "toggleDirection": "Toggle sort direction",
-      "plan": "By plan"
+      "plan": "By plan",
+      "lastUsed": "By last use"
     },
     "filterTags": "Filter Tags",
     "filterTagsCount": "Tags",
@@ -1629,7 +1632,12 @@
     },
     "tabs": {
       "oauth": "OAuth Authorization",
-      "import": "Import"
+      "import": "Import",
+      "accounts": "Accounts",
+      "instances": "Copies",
+      "sessions": "Conversations",
+      "providers": "Providers",
+      "network": "Network"
     },
     "oauth": {
       "authorizing": "Authorizing OAuth...",
@@ -1686,11 +1694,43 @@
     },
     "compact": {
       "hide": "Hide",
-      "show": "Show"
+      "show": "Show",
+      "title": "Model groups in the compact view",
+      "color": "Change the color of {{name}}",
+      "pickColor": "Color {{number}}",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down",
+      "showGroup": "Show {{name}}"
     },
     "switched": "Switched to {{email}}",
     "plan": {
       "personal": "Personal"
+    },
+    "bar": {
+      "filter": "Filter",
+      "filtering": "Filtering ({{count}})",
+      "filterTitle": "Filter accounts",
+      "noTags": "No tags yet.",
+      "deleteTag": "Delete tag {{tag}}",
+      "byTag": "Group by tag",
+      "clear": "Clear filter",
+      "sort": "Sort",
+      "sortTitle": "Sort by",
+      "descending": "Highest and newest first",
+      "arrange": "Rearrange",
+      "more": "More",
+      "add": "Add",
+      "pick": "Pick several",
+      "picked": "{{count}} picked",
+      "pickAll": "Pick all",
+      "done": "Done",
+      "groups": "Account groups",
+      "toGroup": "Add to group",
+      "outOfGroup": "Remove from group",
+      "export": "Export to file",
+      "exportPicked": "Export",
+      "toBin": "Move to trash",
+      "settings": "{{name}} settings"
     }
   },
   "overview": {
@@ -1743,7 +1783,7 @@
   "messages": {
     "deleteConfirm": "Are you sure you want to delete this account?",
     "batchDeleteConfirm": "Are you sure you want to delete {{count}} selected accounts?",
-    "cleanErrorAccountsAction": "Clean ERROR Accounts",
+    "cleanErrorAccountsAction": "Clean up broken accounts",
     "cleanErrorAccountsConfirm": "Delete {{count}} ERROR account(s) in the current scope?",
     "selectAllFilteredAccounts": "Select all matching {{count}}",
     "selectedAllFilteredAccounts": "All matching {{count}} selected",
@@ -3955,11 +3995,11 @@
       "openPage": "Open API Service",
       "openFullPage": "View All Features",
       "tabs": {
-        "overview": "Service Overview",
-        "keys": "Client Keys",
+        "overview": "Overview",
+        "keys": "Keys",
         "accounts": "Account Pool",
-        "models": "Models & Capabilities",
-        "logs": "Stats & Logs"
+        "models": "Models",
+        "logs": "Log"
       },
       "statsRange": {
         "today": "Today",
@@ -4042,14 +4082,14 @@
         "capabilityDesc": "gpt-image-2 is shown or hidden automatically based on the service switch, account plan, and recorded image capability state.",
         "rulesTitle": "Model Rules",
         "claudeCodePreset": "Claude Code preset",
-        "aliasTitle": "Model Aliases",
+        "aliasTitle": "Short names",
         "aliasPlaceholder": "gpt-5 => g5; add + to keep the original model",
-        "excludedTitle": "Hidden Models",
+        "excludedTitle": "Not allowed",
         "excludedPlaceholder": "One model or wildcard per line, e.g. gpt-5-*",
         "saveRules": "Save Rules",
         "rulesSaved": "Model rules saved",
         "pricingAction": "Pricing",
-        "refreshCatalog": "Refresh Models",
+        "refreshCatalog": "Update models and prices",
         "refreshComplete": "Models and prices checked.",
         "refreshFailed": "Could not refresh models or prices. Current data is still in use.",
         "refreshModelsFailed": "Could not refresh models. Current models are still in use.",
@@ -4090,17 +4130,43 @@
         "pricingRepriceSuperseded": "New pricing received; switching to the latest reprice job",
         "pricingRepriceRunning": "Updating historical estimates {{processed}} / {{total}}; {{updated}} updated",
         "pricingRepriceCompleted": "Historical estimates updated",
-        "pricingRepriceSaveBlocked": "Historical estimate update in progress; save after it finishes"
+        "pricingRepriceSaveBlocked": "Historical estimate update in progress; save after it finishes",
+        "find": "Find a model",
+        "repriceShort": "Recount old costs",
+        "priceTitle": "Models and prices",
+        "priceHint": "USD per 1 million tokens. An estimate, not a bill",
+        "priceEdit": "Edit prices",
+        "noMatch": "No model matches",
+        "name": "Model",
+        "in": "In",
+        "cached": "In, cached",
+        "out": "Out",
+        "copyName": "Copy name",
+        "nameCopied": "Copied {{name}}",
+        "images": "Images",
+        "imagesHint": "Needs an account whose plan allows it",
+        "mapTitle": "Rename models per account",
+        "accounts": "{{count}} accounts",
+        "blockTitle": "Block models per account",
+        "blocked": "{{count}} accounts block models",
+        "rulesCard": "Short names and hidden models",
+        "aliasHint": "One pair per line. Add + to keep the original name too",
+        "excludedHint": "One model per line",
+        "claudeCode": "Use for Claude Code",
+        "claudeCodeHint": "Writes the service address and key into Claude Code settings on this machine"
       },
       "accountPools": {
-        "title": "Named account pools",
+        "title": "Account groups",
         "add": "Add account pool",
         "name": "Pool name",
         "deleteHint": "Linked keys keep their current account scope after this pool is deleted.",
         "detach": "Unlink pool",
         "saved": "Account pool saved",
         "removed": "Account pool deleted",
-        "detached": "Key unlinked from the pool"
+        "detached": "Key unlinked from the pool",
+        "hint": "Name a group and use it for several keys",
+        "addShort": "Add group",
+        "deleteTitle": "Delete group \"{{name}}\"?"
       },
       "keys": {
         "lastUsed": "Last used",
@@ -4152,7 +4218,16 @@
         "excludedModels": "Excluded Models",
         "excludedModelsPlaceholder": "One model or wildcard per line",
         "savePolicy": "Save Policy",
-        "policySaved": "API key policy saved"
+        "policySaved": "API key policy saved",
+        "intro": "One key per app, so you can see who uses how much and turn each off.",
+        "create": "Create key",
+        "rowLastUsed": "Last used {{time}}",
+        "rowNeverUsed": "Not used yet",
+        "rowRequests": "{{count}} requests",
+        "rowLimit": "{{used}} of {{limit}} tokens used",
+        "rowEdit": "Edit",
+        "rowSwitch": "Key {{name}}",
+        "rowRotate": "Replace the key"
       },
       "routing": {
         "optionsTitle": "Routing Options",
@@ -4319,6 +4394,68 @@
         "progress": "Recovering account configuration ({{attempt}}/{{total}})",
         "partialUnavailable": "Some accounts are unavailable. Other accounts can still serve requests. Check account and Key bindings.",
         "unavailable": "Account configuration needs recovery. Check account and Key bindings, then retry."
+      },
+      "card": {
+        "starting": "The service is starting",
+        "running": "The service is running",
+        "off": "The service is off",
+        "refreshing": "refreshing accounts {{done}}/{{total}}",
+        "localHint": "Port {{port}}. Other apps on this computer can share your Codex accounts.",
+        "lanHint": "Port {{port}}. Other apps on your home network can share your Codex accounts.",
+        "offHint": "Turn it on to let other apps share your Codex accounts.",
+        "test": "Try",
+        "use": "Use in Codex",
+        "inUse": "In use by Codex",
+        "useHint": "Codex on this computer goes through the API service",
+        "settings": "Settings",
+        "settingsTitle": "API service settings",
+        "switch": "API service",
+        "restart": "Restart the service",
+        "restartHint": "Requests in progress are cut off",
+        "timeouts": "Timeouts and retries",
+        "timeoutsHint": "How long to wait before trying another account"
+      },
+      "overview": {
+        "connect": "How to connect",
+        "connectHint": "Paste these two lines into the other app",
+        "address": "Address",
+        "copy": "Copy",
+        "showKey": "Show the key",
+        "hideKey": "Hide the key",
+        "who": "Who can use it",
+        "thisPc": "This computer",
+        "lan": "Home network",
+        "lanAddress": "Address for other computers",
+        "more": "Port, proxy and formats",
+        "portTitle": "Port",
+        "port": "port {{port}}",
+        "fixPort": "Free a taken port",
+        "host": "Host name in the address",
+        "hostHint": "Only changes the address given to other apps",
+        "proxy": "Proxy",
+        "proxyHint": "Leave empty to use the common one",
+        "serving": "Accounts in service",
+        "usable": "{{available}}/{{total}} usable",
+        "cooling": "{{count}} resting",
+        "errors": "Errors",
+        "detail": "Details",
+        "pick": "Choose",
+        "requestCount": "{{count}} requests",
+        "instancePorts": "Ports of single Codex copies",
+        "noInstancePorts": "No Codex copy has a port of its own.",
+        "run": "Run",
+        "rerun": "Restart",
+        "requests": "Requests",
+        "success": "{{rate}} successful",
+        "successShort": "Successful",
+        "inOut": "{{input}} in, {{output}} out. {{images}} images",
+        "cached": "Read from cache",
+        "cachedHint": "The higher, the cheaper",
+        "cost": "API value",
+        "wait": "{{value}} s average wait",
+        "chartHint": "Number of requests",
+        "by": "Group by",
+        "name": "Name"
       }
     },
     "apiKey": {
@@ -5644,7 +5781,8 @@
       "loading": "Detecting installed version",
       "missing": "No installed version detected",
       "detecting": "Detecting",
-      "notFound": "No version detected"
+      "notFound": "No version detected",
+      "none": "{{name}}: not found on this computer"
     }
   },
   "dashboard": {
@@ -5808,8 +5946,8 @@
     },
     "quota": {
       "title": "Quota",
-      "fiveHour": "Current session",
-      "sevenDay": "Current week (all models)",
+      "fiveHour": "5 hours",
+      "sevenDay": "7 days",
       "empty": "No quota",
       "unsupported": "Not refreshable",
       "resetAt": "{{label}} resets: {{time}}",
@@ -5990,7 +6128,8 @@
     "errors": {
       "profileMissing": "Claude profile folder not found. Open Claude once and try again.",
       "cookieSnapshotTooLarge": "The cookie database is too large to read safely."
-    }
+    },
+    "useIn": "Switch accounts for"
   },
   "chatgptPlan": {
     "callbackReceived": "Authorization callback received. Return to Workspace to view the result.",

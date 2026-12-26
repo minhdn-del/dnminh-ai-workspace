@@ -580,7 +580,7 @@ export function QuickSettingsPopover({
       configRef.current = cfg;
       setConfig(cfg);
       setClaudeQuotaDisplayRemainingEnabled(
-        Boolean(cfg.claude_quota_display_remaining),
+        cfg.claude_quota_display_remaining ?? true,
       );
       setAutoSwitchDisplayGroups(groups);
       setAntigravityAccounts(nextAntigravityAccounts || []);
@@ -2666,7 +2666,7 @@ export function QuickSettingsPopover({
                     <label className="qs-switch">
                       <input
                         type="checkbox"
-                        checked={Boolean(config.claude_quota_display_remaining)}
+                        checked={config.claude_quota_display_remaining ?? true}
                         onChange={(e) => {
                           const enabled = e.target.checked;
                           setClaudeQuotaDisplayRemainingEnabled(enabled);
@@ -2693,17 +2693,9 @@ export function QuickSettingsPopover({
     </div>
   ) : null;
 
-  return (
-    <div className="quick-settings-wrapper">
-      <button
-        className={`btn btn-secondary icon-only ${isOpen ? 'active' : ''}`}
-        onClick={() => setIsOpen(!isOpen)}
-        title={getTitle()}
-        aria-label={getTitle()}
-      >
-        <Settings size={14} />
-      </button>
-      {overlayContent && createPortal(overlayContent, document.body)}
-    </div>
-  );
+  return overlayContent && createPortal(overlayContent, document.body);
 }
+
+/** Opens the settings of one platform; the page of that platform has to be on screen. */
+export const openQuickSettings = (type: QuickSettingsType) =>
+  window.dispatchEvent(new CustomEvent('quick-settings:open', { detail: { type } }));

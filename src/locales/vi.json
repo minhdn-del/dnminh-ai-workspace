@@ -1433,7 +1433,9 @@
       "views": "Cách xem",
       "viewCard": "Thẻ",
       "viewRow": "Hàng",
-      "viewCompact": "Gọn"
+      "viewCompact": "Gọn",
+      "lineLeft": "{{label}} còn {{value}}",
+      "lineUsed": "{{label}} đã dùng {{value}}"
     },
     "recycleBinDescription": "Các tài khoản đã xóa được lưu cục bộ và có thể khôi phục hoặc xuất. Khi khôi phục, ứng dụng không tự chuyển tài khoản đang dùng hoặc khởi chạy trình khách.",
     "autoSwitch": {
@@ -1498,7 +1500,8 @@
       "descTooltip": "Giảm dần, nhấn để chuyển Tăng dần",
       "ascTooltip": "Tăng dần, nhấn để chuyển Giảm dần",
       "toggleDirection": "Đổi hướng sắp xếp",
-      "plan": "Theo gói"
+      "plan": "Theo gói",
+      "lastUsed": "Theo lần dùng gần nhất"
     },
     "filterTags": "Lọc nhãn",
     "filterTagsCount": "Nhãn",
@@ -1588,7 +1591,12 @@
     },
     "tabs": {
       "oauth": "Ủy quyền OAuth",
-      "import": "Nhập"
+      "import": "Nhập",
+      "accounts": "Tài khoản",
+      "instances": "Nhiều bản chạy",
+      "sessions": "Hội thoại",
+      "providers": "Nhà cung cấp",
+      "network": "Đường mạng"
     },
     "oauth": {
       "authorizing": "Đang xác thực OAuth...",
@@ -1644,7 +1652,7 @@
       "quotaRefreshPolicyHint": "Chính sách làm mới hạn mức của nhóm có ưu tiên cao nhất: kế thừa nền tảng, khoảng tùy chỉnh hoặc tắt"
     },
     "switchHistory": {
-      "title": "Lịch sử chuyển đổi",
+      "title": "Lịch sử chuyển tài khoản",
       "empty": "Chưa có lịch sử chuyển đổi",
       "success": "Thành công",
       "failed": "Thất bại",
@@ -1681,7 +1689,13 @@
     },
     "compact": {
       "hide": "Ẩn",
-      "show": "Hiển thị"
+      "show": "Hiển thị",
+      "title": "Nhóm mô hình ở dáng Gọn",
+      "color": "Đổi màu {{name}}",
+      "pickColor": "Màu {{number}}",
+      "up": "Đưa {{name}} lên",
+      "down": "Đưa {{name}} xuống",
+      "showGroup": "Hiện {{name}}"
     },
     "switched": "Đã chuyển sang {{email}}",
     "plan": {
@@ -1691,7 +1705,33 @@
     "refreshTime": "Lần làm mới",
     "lastSwitchTimeFull": "Lần chuyển: {{time}}",
     "refreshTimeFull": "Lần làm mới: {{time}}",
-    "toggleTimeMode": "Hiển thị thời gian chuyển hoặc làm mới"
+    "toggleTimeMode": "Hiển thị thời gian chuyển hoặc làm mới",
+    "bar": {
+      "filter": "Lọc",
+      "filtering": "Đang lọc ({{count}})",
+      "filterTitle": "Lọc tài khoản",
+      "noTags": "Chưa có nhãn nào.",
+      "deleteTag": "Xóa nhãn {{tag}}",
+      "byTag": "Xếp theo nhãn",
+      "clear": "Bỏ lọc",
+      "sort": "Sắp xếp",
+      "sortTitle": "Sắp xếp theo",
+      "descending": "Nhiều, mới lên trước",
+      "arrange": "Xếp lại thứ tự",
+      "more": "Việc khác",
+      "add": "Thêm",
+      "pick": "Chọn nhiều",
+      "picked": "Đã chọn {{count}}",
+      "pickAll": "Chọn hết",
+      "done": "Xong",
+      "groups": "Nhóm tài khoản",
+      "toGroup": "Vào nhóm",
+      "outOfGroup": "Ra khỏi nhóm",
+      "export": "Xuất ra tệp",
+      "exportPicked": "Xuất",
+      "toBin": "Bỏ vào thùng rác",
+      "settings": "Cài đặt {{name}}"
+    }
   },
   "overview": {
     "title": "Tổng quan tài khoản",
@@ -1743,7 +1783,7 @@
   "messages": {
     "deleteConfirm": "Bạn có chắc chắn muốn xóa tài khoản này không?",
     "batchDeleteConfirm": "Bạn có chắc chắn muốn xóa {{count}} tài khoản đã chọn không?",
-    "cleanErrorAccountsAction": "Dọn tài khoản ERROR",
+    "cleanErrorAccountsAction": "Dọn tài khoản lỗi",
     "cleanErrorAccountsConfirm": "Xóa {{count}} tài khoản ERROR trong phạm vi hiện tại?",
     "selectAllFilteredAccounts": "Chọn mọi kết quả {{count}}",
     "selectedAllFilteredAccounts": "Đã chọn mọi kết quả {{count}}",
@@ -2489,7 +2529,7 @@
         "daily": "Ngày",
         "weekly": "Tuần",
         "monthly": "Tháng",
-        "custom": "Tùy chỉnh",
+        "custom": "Tự chọn",
         "start": "Bắt đầu",
         "end": "Kết thúc",
         "apply": "Áp dụng",
@@ -3943,11 +3983,11 @@
       "openPage": "Mở dịch vụ API",
       "openFullPage": "Xem tất cả tính năng",
       "tabs": {
-        "overview": "Tổng quan dịch vụ",
-        "keys": "Khóa máy khách",
+        "overview": "Tổng quan",
+        "keys": "Khóa",
         "accounts": "Nhóm tài khoản",
-        "models": "Mô hình và năng lực",
-        "logs": "Thống kê và nhật ký"
+        "models": "Mô hình",
+        "logs": "Nhật ký"
       },
       "statsRange": {
         "today": "Hôm nay",
@@ -3993,14 +4033,14 @@
         "capabilityDesc": "gpt-image-2 được tự động hiển thị hoặc ẩn theo công tắc dịch vụ, gói tài khoản và trạng thái năng lực ảnh đã ghi nhận.",
         "rulesTitle": "Quy tắc mô hình",
         "claudeCodePreset": "Mẫu Claude Code",
-        "aliasTitle": "Bí danh mô hình",
+        "aliasTitle": "Tên gọi tắt",
         "aliasPlaceholder": "gpt-5 => g5; thêm + để giữ mô hình gốc",
-        "excludedTitle": "Mô hình ẩn",
+        "excludedTitle": "Không cho dùng",
         "excludedPlaceholder": "Mỗi dòng một mô hình hoặc mẫu, ví dụ gpt-5-*",
         "saveRules": "Lưu quy tắc",
         "rulesSaved": "Đã lưu quy tắc mô hình",
         "pricingAction": "Giá",
-        "refreshCatalog": "Làm mới mô hình",
+        "refreshCatalog": "Cập nhật danh sách và giá",
         "refreshComplete": "Đã kiểm tra mô hình và giá.",
         "refreshFailed": "Không thể làm mới mô hình và giá. Tiếp tục dùng dữ liệu hiện tại.",
         "refreshModelsFailed": "Không thể làm mới mô hình. Tiếp tục dùng danh mục hiện tại.",
@@ -4041,17 +4081,43 @@
         "pricingRepriceSuperseded": "Đã nhận giá mới; chuyển sang tác vụ tính lại mới nhất",
         "pricingRepriceRunning": "Đang cập nhật ước tính {{processed}} / {{total}}; đã cập nhật {{updated}}",
         "pricingRepriceCompleted": "Đã cập nhật ước tính lịch sử",
-        "pricingRepriceSaveBlocked": "Đang tính lại ước tính; hãy lưu sau khi xong"
+        "pricingRepriceSaveBlocked": "Đang tính lại ước tính; hãy lưu sau khi xong",
+        "find": "Tìm mô hình",
+        "repriceShort": "Tính lại tiền cũ",
+        "priceTitle": "Mô hình và giá",
+        "priceHint": "USD cho mỗi 1 triệu token. Chỉ để ước tính, không phải hóa đơn",
+        "priceEdit": "Sửa giá",
+        "noMatch": "Không có mô hình nào khớp",
+        "name": "Mô hình",
+        "in": "Vào",
+        "cached": "Vào, từ đệm",
+        "out": "Ra",
+        "copyName": "Chép tên",
+        "nameCopied": "Đã chép tên {{name}}",
+        "images": "Tạo ảnh",
+        "imagesHint": "Cần tài khoản có gói hỗ trợ",
+        "mapTitle": "Đổi tên mô hình theo tài khoản",
+        "accounts": "{{count}} tài khoản",
+        "blockTitle": "Chặn mô hình theo tài khoản",
+        "blocked": "{{count}} tài khoản đang chặn",
+        "rulesCard": "Tên gọi tắt và mô hình ẩn",
+        "aliasHint": "Mỗi dòng một cặp. Thêm dấu + để giữ cả tên gốc",
+        "excludedHint": "Mỗi dòng một mô hình",
+        "claudeCode": "Dùng cho Claude Code",
+        "claudeCodeHint": "Ghi địa chỉ và khóa của dịch vụ vào cài đặt Claude Code trên máy này"
       },
       "accountPools": {
-        "title": "Nhóm tài khoản có tên",
+        "title": "Nhóm tài khoản",
         "add": "Thêm nhóm tài khoản",
         "name": "Tên nhóm",
         "deleteHint": "Các khóa được liên kết giữ nguyên phạm vi tài khoản khi xóa nhóm.",
         "detach": "Hủy liên kết nhóm",
         "saved": "Đã lưu nhóm tài khoản",
         "removed": "Đã xóa nhóm tài khoản",
-        "detached": "Đã hủy liên kết khóa khỏi nhóm"
+        "detached": "Đã hủy liên kết khóa khỏi nhóm",
+        "hint": "Đặt tên cho một nhóm rồi gán cho nhiều khóa",
+        "addShort": "Thêm nhóm",
+        "deleteTitle": "Xóa nhóm \"{{name}}\"?"
       },
       "keys": {
         "policyTitle": "Chính sách mô hình",
@@ -4103,7 +4169,16 @@
         "savePolicy": "Lưu chính sách",
         "policySaved": "Đã lưu chính sách mô hình của Key",
         "lastUsed": "Dùng gần nhất",
-        "routingAccounts": "Tài khoản định tuyến"
+        "routingAccounts": "Tài khoản định tuyến",
+        "intro": "Mỗi app một khóa, để biết ai dùng bao nhiêu và tắt riêng được.",
+        "create": "Tạo khóa",
+        "rowLastUsed": "Dùng gần nhất {{time}}",
+        "rowNeverUsed": "Chưa dùng",
+        "rowRequests": "{{count}} yêu cầu",
+        "rowLimit": "đã dùng {{used}} trong {{limit}} token",
+        "rowEdit": "Sửa",
+        "rowSwitch": "Bật khóa {{name}}",
+        "rowRotate": "Đổi khóa mới"
       },
       "routing": {
         "optionsTitle": "Tùy chọn định tuyến",
@@ -4307,6 +4382,68 @@
         "progress": "Đang khôi phục cấu hình tài khoản ({{attempt}}/{{total}})",
         "partialUnavailable": "Một số tài khoản không khả dụng. Các tài khoản khác vẫn có thể xử lý yêu cầu. Kiểm tra liên kết tài khoản với Key.",
         "unavailable": "Cần khôi phục cấu hình tài khoản. Kiểm tra liên kết tài khoản với Key rồi thử lại."
+      },
+      "card": {
+        "starting": "Dịch vụ đang khởi động",
+        "running": "Dịch vụ đang chạy",
+        "off": "Dịch vụ đang tắt",
+        "refreshing": "đang làm mới tài khoản {{done}}/{{total}}",
+        "localHint": "Cổng {{port}}. App khác trên máy này dùng chung được tài khoản Codex.",
+        "lanHint": "Cổng {{port}}. App khác trong mạng nhà dùng chung được tài khoản Codex.",
+        "offHint": "Bật lên để app khác dùng chung các tài khoản Codex của bạn.",
+        "test": "Thử",
+        "use": "Cho Codex dùng",
+        "inUse": "Codex đang dùng",
+        "useHint": "Codex trên máy này sẽ đi qua Dịch vụ API",
+        "settings": "Cài đặt",
+        "settingsTitle": "Cài đặt Dịch vụ API",
+        "switch": "Bật dịch vụ API",
+        "restart": "Chạy lại dịch vụ",
+        "restartHint": "Các yêu cầu đang chạy sẽ bị ngắt",
+        "timeouts": "Thời gian chờ và thử lại",
+        "timeoutsHint": "Chờ bao lâu thì đổi tài khoản khác"
+      },
+      "overview": {
+        "connect": "Cách nối",
+        "connectHint": "Dán hai dòng này vào app khác",
+        "address": "Địa chỉ",
+        "copy": "Chép",
+        "showKey": "Hiện khóa",
+        "hideKey": "Ẩn khóa",
+        "who": "Ai dùng được",
+        "thisPc": "Máy này",
+        "lan": "Mạng trong nhà",
+        "lanAddress": "Địa chỉ cho máy khác",
+        "more": "Cổng, đường mạng, dạng kết nối",
+        "portTitle": "Cổng",
+        "port": "cổng {{port}}",
+        "fixPort": "Sửa cổng bị chiếm",
+        "host": "Tên máy trong địa chỉ",
+        "hostHint": "Chỉ đổi địa chỉ đưa cho app khác",
+        "proxy": "Đường mạng",
+        "proxyHint": "Để trống là dùng chung",
+        "serving": "Tài khoản đang phục vụ",
+        "usable": "{{available}}/{{total}} dùng được",
+        "cooling": "{{count}} đang nghỉ",
+        "errors": "Lỗi",
+        "detail": "Chi tiết",
+        "pick": "Chọn",
+        "requestCount": "{{count}} yêu cầu",
+        "instancePorts": "Cổng riêng của từng bản Codex",
+        "noInstancePorts": "Chưa bản Codex nào có cổng riêng.",
+        "run": "Chạy",
+        "rerun": "Chạy lại",
+        "requests": "Yêu cầu",
+        "success": "Thành công {{rate}}",
+        "successShort": "Thành công",
+        "inOut": "Vào {{input}}, ra {{output}}. {{images}} ảnh",
+        "cached": "Đọc từ bộ đệm",
+        "cachedHint": "Càng cao càng đỡ tốn",
+        "cost": "Quy ra tiền API",
+        "wait": "Chờ trung bình {{value}} giây",
+        "chartHint": "Số yêu cầu",
+        "by": "Xem theo",
+        "name": "Tên"
       }
     },
     "apiKey": {
@@ -5644,7 +5781,8 @@
       "loading": "Đang phát hiện phiên bản đã cài",
       "missing": "Không phát hiện phiên bản đã cài",
       "detecting": "Đang phát hiện",
-      "notFound": "Không phát hiện phiên bản"
+      "notFound": "Không phát hiện phiên bản",
+      "none": "{{name}}: chưa thấy cài trên máy"
     }
   },
   "dashboard": {
@@ -5800,8 +5938,8 @@
     },
     "quota": {
       "title": "Hạn mức",
-      "fiveHour": "Phiên hiện tại",
-      "sevenDay": "Tuần hiện tại (tất cả mô hình)",
+      "fiveHour": "5 giờ",
+      "sevenDay": "7 ngày",
       "empty": "Chưa có hạn mức",
       "unsupported": "Không làm mới",
       "resetAt": "{{label}} đặt lại: {{time}}",
@@ -5990,7 +6128,8 @@
     "errors": {
       "profileMissing": "Không tìm thấy thư mục hồ sơ Claude. Hãy mở Claude một lần rồi thử lại.",
       "cookieSnapshotTooLarge": "Cơ sở dữ liệu cookie quá lớn để đọc an toàn."
-    }
+    },
+    "useIn": "Đổi tài khoản cho"
   },
   "chatgptPlan": {
     "callbackReceived": "Đã nhận phản hồi ủy quyền. Quay lại DNMINH AI Workspace để xem kết quả.",

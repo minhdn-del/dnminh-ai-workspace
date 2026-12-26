@@ -6,6 +6,7 @@ import {
   type CodexStatsRangeKey,
   type CodexStatsTimeRange,
 } from "../utils/codexStatsRange";
+import { Segmented } from "../ui";
 import "./CodexStatsRangePicker.css";
 
 interface CodexStatsRangePickerProps {
@@ -41,11 +42,12 @@ export function CodexStatsRangePicker({
     setValidationError("");
   }, [range.endInput, range.startInput]);
 
-  const presets = [
-    { key: "daily" as const, label: t("codex.localAccess.statsRange.daily", "Ngày") },
-    { key: "rolling7d" as const, label: t("codex.sessionUsage.range.7d", "7 ngày") },
-    { key: "weekly" as const, label: t("codex.localAccess.statsRange.weekly", "Tuần") },
-    { key: "monthly" as const, label: t("codex.localAccess.statsRange.monthly", "Tháng") },
+  const presets: { key: CodexStatsRangeKey; label: string }[] = [
+    { key: "daily", label: t("codex.apiService.statsRange.today", "Hôm nay") },
+    { key: "rolling7d", label: t("codex.sessionUsage.range.7d", "7 ngày") },
+    { key: "weekly", label: t("codex.apiService.statsRange.thisWeek", "Tuần này") },
+    { key: "monthly", label: t("codex.apiService.statsRange.thisMonth", "Tháng này") },
+    { key: "custom", label: t("codex.localAccess.statsRange.custom", "Tự chọn") },
   ];
 
   const applyCustomRange = (nextStartInput: string, nextEndInput: string) => {
@@ -63,32 +65,10 @@ export function CodexStatsRangePicker({
 
   return (
     <div className={`codex-stats-range-picker${compact ? " is-compact" : ""}`}>
-      <div className="codex-stats-range-tabs" role="tablist" aria-label={t("codex.localAccess.statsRange.label", "Khoảng thống kê")}>
-        {presets.map((preset) => (
-          <button
-            key={preset.key}
-            type="button"
-            role="tab"
-            className={value === preset.key ? "active" : ""}
-            aria-selected={value === preset.key}
-            disabled={disabled}
-            onClick={() => onPresetChange(preset.key, buildCodexStatsTimeRange(preset.key))}
-          >
-            {preset.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          role="tab"
-          className={value === "custom" ? "active" : ""}
-          aria-selected={value === "custom"}
-          disabled={disabled}
-          onClick={() => applyCustomRange(startInput, endInput)}
-        >
-          {t("codex.localAccess.statsRange.custom", "Tùy chỉnh")}
-        </button>
-      </div>
-      <div className="codex-stats-range-fields">
+      <Segmented compact label={t("codex.localAccess.statsRange.label", "Khoảng thống kê")} value={value}
+        options={presets.map(({ key, label }) => ({ value: key, label, disabled }))}
+        onValueChange={(key) => key === "custom" ? applyCustomRange(startInput, endInput) : onPresetChange(key, buildCodexStatsTimeRange(key))} />
+      {value === "custom" && <div className="codex-stats-range-fields">
         <label>
           <span>{t("codex.localAccess.statsRange.start", "Bắt đầu")}</span>
           <input
@@ -118,7 +98,7 @@ export function CodexStatsRangePicker({
             }}
           />
         </label>
-      </div>
+      </div>}
       {(validationError || error) && (
         <div className="codex-stats-range-error" role="alert">
           {validationError || error}

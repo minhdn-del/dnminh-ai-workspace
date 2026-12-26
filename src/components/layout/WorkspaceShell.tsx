@@ -7,7 +7,7 @@ import { approvalTarget } from '../../pages/agentHub/control';
 import { BoardBadge } from '../../pages/agentHub/BoardBadge';
 import { Button, Rail, SilkStrip, type RailItem } from '../../ui';
 import { isReducedMotionEnabled } from '../../utils/reducedMotion';
-import { entryFrom, placeOf, placesIn, sectionLabels, type Place, type Section } from './places';
+import { claudePage, entryFrom, placeOf, placesIn, rememberClaudePage, sectionLabels, type Place, type Section } from './places';
 import { HeadingSlot } from './HeadingActions';
 import { QuickSearch } from './QuickSearch';
 import { SessionList } from './SessionList';
@@ -58,8 +58,9 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
 
   const go = useCallback((to: Place) => {
     if (to.view) changeView(to.view);
-    setPage(to.page);
+    setPage(to.id === 'claude' ? claudePage() : to.page);
   }, [setPage]);
+  useEffect(() => rememberClaudePage(page), [page]);
   const openSession = useCallback((id: string) => {
     zoom(id);
     setPage('agent-hub');

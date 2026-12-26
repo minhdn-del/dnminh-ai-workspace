@@ -13,6 +13,8 @@ test('every page belongs to a section, and each Agent Hub view to its own place'
   assert.equal(placeOf('agent-hub', 'usage').section, 'accounts');
   assert.equal(placeOf('agent-hub', 'connections').section, 'tools');
   assert.equal(placeOf('antigravity-usage', 'agents').id, 'overview');
+  // Claude Desktop and Claude Code are two choices on one tab.
+  assert.equal(placeOf('claude-cli', 'agents').id, 'claude');
   // The hub keeps its last view while another page is open; that must not move the marker.
   assert.equal(placeOf('codex', 'board').id, 'codex');
 });
@@ -38,6 +40,7 @@ test('places are found by the words people use for them', () => {
   assert.equal(first('khoa api'), 'codex-api');
   assert.equal(first('chatgpt web'), 'browser');
   assert.equal(first('gemini'), 'overview');
+  assert.equal(first('claude code'), 'claude');
   assert.equal(first('mcp'), 'tools');
   assert.equal(first('hen gio'), 'plans');
   assert.equal(first('ke toan'), 'shop');

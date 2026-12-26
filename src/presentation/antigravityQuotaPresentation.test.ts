@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
 import type { TFunction } from 'i18next';
 import type { Account, ModelQuota } from '../types/account';
-import { AntigravityQuotaSection } from '../components/AntigravityQuotaSection';
+import { antigravityMeters } from '../components/accounts/accountMeters';
 import { buildAccountTierCounts, buildAccountTierFilterOptions } from '../utils/accountFilters';
 import {
   buildAntigravityAccountPresentation,
@@ -21,6 +19,8 @@ const t = ((key: string, defaultValue?: string | Record<string, unknown>, vars?:
     ? base.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in params ? String(params[k]) : `{{${k}}}`))
     : base;
 }) as unknown as TFunction;
+const shown = (items: Parameters<typeof antigravityMeters>[0]) =>
+  antigravityMeters(items, { weeklyLimit: 'weeklyLimitReached', resetTitle: () => '' }).map(({ key, percent, note }) => [key, percent, note]);
 const futureReset = new Date(Date.now() + 6 * 60 * 60 * 1000).toISOString();
 function account(models: ModelQuota[], stale = false): Account {
   return {
@@ -95,14 +95,7 @@ test('list disclosure shows each real model and keeps account-wide windows separ
     ['Gemini Pro High', 60, futureReset],
     ['Gemini Pro Low', 90, futureReset],
   ]);
-  const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, modelItems, t }));
-  const [windows, detail] = html.split('<details');
-  assert.match(windows, /Claude · 5h.*?100%/);
-  assert.match(windows, /Claude · Weekly.*?0%/);
-  assert.doesNotMatch(windows, /Gemini 4 Argon/);
-  assert.match(detail, /Claude Sonnet.*0%.*Gemini Pro High.*60%.*Gemini Pro Low.*90%/);
-  assert.doesNotMatch(detail, /Weekly|3p-5h|gemini-argon-wtu-weekly/);
-  assert.match(renderToStaticMarkup(createElement(AntigravityQuotaSection, { items: [], modelItems, t })), /Gemini Pro Low/);
+  assert.deepEqual(shown(items), [['claude:5h', 100, undefined], ['claude:weekly', 0, undefined]]);
 });
 
 test('explicit quota buckets keep percentages and distant reset times unchanged', () => {
@@ -119,11 +112,9 @@ test('explicit quota buckets keep percentages and distant reset times unchanged'
     { key: 'gemini:weekly', label: 'Gemini (Weekly)', percentage: 0, resetTime: futureReset },
     { key: 'carbon:weekly', label: 'Gemini 4 Carbon (Weekly)', percentage: 91, resetTime: futureReset },
   ]);
-  const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, t }));
-  assert.equal((html.match(/class="ag-quota-cell /g) || []).length, 5);
-  assert.match(html, /Gemini 4 Carbon \(Weekly\)/);
-  assert.doesNotMatch(html, /Gemini 4 Argon \(Weekly\)/);
-  assert.match(html, /91%/);
+  assert.deepEqual(shown(items).map(([key, percent]) => [key, percent]), [
+    ['gemini:5h', 100], ['gemini:weekly', 0], ['claude:5h', 0], ['claude:weekly', 42], ['carbon:weekly', 91],
+  ]);
   const otherAccount = account([model('gemini-5h', 0), model('gemini-weekly', 35)]);
   assert.deepEqual(getAntigravityQuotaDisplayItems(otherAccount, []).map(({ key, percentage }) => [key, percentage]), [
     ['gemini:5h', 0], ['gemini:weekly', 35],
@@ -135,13 +126,10 @@ test('a confirmed exhausted Claude week makes the short window inactive across q
   const fixture = account([model('3p-5h', 63), weekly, model('gemini-5h', 100), model('gemini-weekly', 86)]);
   fixture.quota!.subscription_tier = 'PRO';
   const items = getAntigravityQuotaDisplayItems(fixture, []);
-  for (const isList of [false, true]) {
-    const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, isList, t }));
-    assert.match(html, /Claude · 5h.*?weeklyLimitReached/);
-    assert.doesNotMatch(html, /63%/);
-    assert.match(html, /Claude · Weekly.*?0%/);
-    assert.match(html, /Gemini · 5h.*?100%/);
-  }
+  assert.deepEqual(shown(items), [
+    ['gemini:5h', 100, undefined], ['gemini:weekly', 86, undefined],
+    ['claude:5h', 0, 'weeklyLimitReached'], ['claude:weekly', 0, undefined],
+  ]);
   const preview = buildQuotaPreviewLines(buildAntigravityAccountPresentation(fixture, [], t).quotaItems);
   assert.match(preview[0].title, /weeklyLimitReached/);
   assert.doesNotMatch(preview[0].text, /63%/);
@@ -154,9 +142,7 @@ test('a confirmed exhausted Claude week makes the short window inactive across q
     [{ ...weekly, reset_time: '2020-01-01T00:00:00Z' }, false],
   ] as const) {
     const possible = account([model('3p-5h', 63), bucket], stale);
-    const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items: getAntigravityQuotaDisplayItems(possible, []), t }));
-    assert.match(html, /Claude · 5h.*?63%/);
-    assert.doesNotMatch(html, /weeklyLimitReached/);
+    assert.deepEqual(shown(getAntigravityQuotaDisplayItems(possible, []))[0], ['claude:5h', 63, undefined]);
   }
 });
 
@@ -194,8 +180,6 @@ test('Carbon has a separate weekly quota and keeps its model-level rows', () => 
   assert.deepEqual(modelItems.map(({ label }) => label), [
     'Gemini 4 Carbon (High)', 'Gemini 4 Hydrogen (High)',
   ]);
-  const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, modelItems, t }));
-  assert.match(html, /Gemini 4 Carbon \(Weekly\).*?21%/);
 });
 
 test('free tier accounts show weekly quota without 5h rows', () => {
@@ -209,10 +193,6 @@ test('free tier accounts show weekly quota without 5h rows', () => {
   const items = getAntigravityQuotaDisplayItems(freeAccount, []);
   assert.deepEqual(items.map((i) => i.key), ['claude:weekly', 'gemini:weekly', 'carbon:weekly']);
   assert.equal(items.some((i) => i.key.endsWith(':5h')), false);
-  const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, t }));
-  assert.match(html, /Weekly/);
-  assert.doesNotMatch(html, /· 5h/);
-  assert.doesNotMatch(html, /Gemini 4 Argon/);
 });
 
 test('free accounts show cached weekly buckets separately from current model percentages', () => {
@@ -225,9 +205,6 @@ test('free accounts show cached weekly buckets separately from current model per
     ['claude:weekly', 28, true],
   ]);
   assert.deepEqual(getAntigravityModelQuotaDisplayItems(free).map(({ percentage }) => percentage), [100, 100]);
-  const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, t }));
-  assert.match(html, /cachedRefreshFailed/);
-  assert.doesNotMatch(html, /100%/);
 });
 
 test('removed Argon quota pool and legacy Argon buckets never render a weekly row or model row', () => {
@@ -252,12 +229,6 @@ test('removed Argon quota pool and legacy Argon buckets never render a weekly ro
   assert.deepEqual(modelItems.map(({ key }) => key), [
     'gemini-4-argon-high', 'gemini-3.1-pro-high', 'gemini-3.1-pro-low', 'claude-sonnet',
   ]);
-  const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, t }));
-  assert.match(html, /25%/);
-  assert.match(html, /60%/);
-  assert.match(html, /0%/);
-  assert.doesNotMatch(html, /Gemini 4 Argon \(Weekly\)|91%|88%|77%|66%/);
-  assert.doesNotMatch(html, /quota-empty/);
 });
 
 test('only the Claude/Gemini windows are shown, aliases are not duplicated', () => {
@@ -284,19 +255,10 @@ test('Carbon quota stays separate from shared Gemini quota and model details', (
   ]);
 });
 
-for (const isList of [false, true]) {
-  test(`missing windows render no-data rather than full progress (list=${isList})`, () => {
-    const items = getAntigravityQuotaDisplayItems(account([model('gemini-5h', 25)]), []);
-    const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, isList, t }));
-    assert.match(html, /25%/);
-    assert.doesNotMatch(html, /100%/);
-    assert.equal((html.match(/>—</g) || []).length, 3);
-    assert.equal((html.match(/style="width:/g) || []).length, 1);
-    const empty = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items: [], isList, t }));
-    assert.match(empty, /overview.noQuotaData/);
-    assert.doesNotMatch(empty, /100%/);
-  });
-}
+test('missing windows stay missing rather than reading as full', () => {
+  assert.deepEqual(shown(getAntigravityQuotaDisplayItems(account([model('gemini-5h', 25)]), [])), [['gemini:5h', 25, undefined]]);
+  assert.deepEqual(shown([]), []);
+});
 
 test('stale summary warns only on cached buckets, including shared presentation and previews', () => {
   const cached = account([model('gemini-5h', 25), model('gemini-pro-high', 40)], true);
@@ -307,11 +269,8 @@ test('stale summary warns only on cached buckets, including shared presentation 
   assert.match(presentation.quotaItems[0].resetText ?? '', /common.shared.quota.cachedRefreshFailed/);
   assert.equal(presentation.quotaItems.length, 1);
   assert.match(buildQuotaPreviewLines(presentation.quotaItems)[0].title, /cachedRefreshFailed/);
-  const html = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, t }));
-  assert.match(html, /common.shared.quota.cachedRefreshFailed/);
   const noCachedBuckets = getAntigravityQuotaDisplayItems(account([model('custom-model', 40)], true), []);
-  const noWarning = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items: noCachedBuckets, t }));
-  assert.doesNotMatch(noWarning, /cachedRefreshFailed/);
+  assert.equal(noCachedBuckets.some((item) => item.stale), false);
 });
 
 test('isAccountNeedsReauth accurately identifies re-authorization required accounts', () => {
@@ -335,21 +294,6 @@ test('isAccountNeedsReauth accurately identifies re-authorization required accou
     quota_error: { code: 403, message: 'Verify', validation_url: 'https://accounts.google.com/signin/continue', timestamp: 123 },
   };
   assert.equal(isAccountNeedsReauth(validationUrlAcc), true);
-});
-
-test('AntigravityQuotaSection renders cachedNeedsReauth warning when isNeedsReauth is true', () => {
-  const cached = account([model('gemini-5h', 25)], true);
-  const items = getAntigravityQuotaDisplayItems(cached, []);
-
-  // When isNeedsReauth is true, displays cachedNeedsReauth
-  const htmlReauth = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, isNeedsReauth: true, t }));
-  assert.match(htmlReauth, /⚠️ Cần xác minh web để tiếp tục/);
-  assert.match(htmlReauth, /quota-reauth-warning/);
-
-  // When isNeedsReauth is false, displays cachedRefreshFailed
-  const htmlNormal = renderToStaticMarkup(createElement(AntigravityQuotaSection, { items, isNeedsReauth: false, t }));
-  assert.match(htmlNormal, /common\.shared\.quota\.cachedRefreshFailed/);
-  assert.doesNotMatch(htmlNormal, /quota-reauth-warning/);
 });
 
 test('Antigravity card time picker can show the quota refresh time without selecting the card', async () => {

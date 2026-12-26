@@ -1,0 +1,61 @@
+/* The API service page, on the shared cards and rows. */
+.main-content.codex-api-service-page { width: min(1080px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.api-overview, .codex-api-service-page .codex-api-service-content, .codex-api-service-page .codex-api-service-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.api-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.api-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.api-note { margin: 0; padding: 4px 20px 16px; color: var(--l-muted); font-size: 13px; line-height: 20px; }
+.api-pad { display: grid; gap: 12px; padding: 0 20px 16px; }
+.api-status .l-row__trailing { flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+
+.api-find { position: relative; display: inline-flex; align-items: center; }
+.api-find svg { position: absolute; left: 12px; color: var(--l-muted); pointer-events: none; }
+.api-find .l-input { width: 260px; padding-inline-start: 36px; }
+
+.api-fold > summary { display: flex; align-items: center; gap: 8px; width: fit-content; min-height: 40px; padding: 0 4px; color: var(--l-muted); font-size: 13.5px; font-weight: 600; list-style: none; cursor: pointer; }
+.api-fold > summary::-webkit-details-marker { display: none; }
+.api-fold > summary:hover { color: var(--l-text); }
+.api-fold > summary:focus-visible { outline: 2px solid var(--l-accent); border-radius: 8px; }
+.api-fold > summary svg { transition: transform .2s var(--l-out); }
+.api-fold[open] > summary svg { transform: rotate(90deg); }
+.api-fold__body { display: grid; gap: 14px; padding-top: 6px; }
+
+.api-row--stack { flex-wrap: wrap; }
+.api-row--stack > .l-row__trailing { flex: 1 1 100%; justify-content: flex-start; }
+.api-port { width: 96px; }
+.api-proxy { flex: 1; min-width: 200px; }
+.api-provider-quota { display: inline-flex; align-items: center; gap: 10px; }
+.api-meter { width: 90px; }
+.api-percent { min-width: 42px; text-align: end; font-variant-numeric: tabular-nums; }
+.api-by { display: inline-flex; }
+
+.api-table__scroll { overflow-x: auto; padding: 0 8px 8px; }
+.api-table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.api-table th, .api-table td { height: 42px; padding: 0 12px; text-align: end; white-space: nowrap; }
+.api-table th { height: 34px; color: var(--l-muted); font-size: 12.5px; font-weight: 600; }
+.api-table :is(th, td):first-child { text-align: start; }
+.api-table tbody tr + tr td { border-top: 1px solid var(--l-line); }
+.api-table tbody tr:hover td { background: var(--l-tint); }
+
+.api-rules { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
+.api-rules label { display: grid; gap: 6px; font-size: 13.5px; font-weight: 600; }
+.api-rules textarea { width: 100%; height: auto; padding: 10px 12px; resize: vertical; font-family: Consolas, monospace; }
+.api-rules small { color: var(--l-muted); font-size: 12.5px; font-weight: 400; }
+
+/* Keys: one card, a line between rows, details open inside the row. */
+.codex-api-service-page .api-keys .codex-api-service-key-card { padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.codex-api-service-page .api-keys .codex-api-service-key-card + .codex-api-service-key-card { box-shadow: inset 0 1px 0 var(--l-line); }
+.codex-api-service-page .api-keys .codex-api-service-key-policy { margin: 0; padding: 4px 20px 18px; border: 0; background: none; }
+.api-key-name { display: grid; gap: 6px; max-width: 360px; font-size: 13px; font-weight: 600; }
+.codex-api-service-page .codex-api-service-panel { padding: 16px 20px; border: 0; border-radius: 16px; background: var(--l-surface); box-shadow: var(--l-shadow); }
+.api-back { align-self: start; }
+
+/* Request log: filters on one line, the hint is the label. */
+.api-logs .codex-api-request-log-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.api-logs .codex-api-request-log-filters label > span:first-child:not(:only-child) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.api-settings { width: min(620px, 94vw); }
+.api-settings__speed { display: grid; gap: 10px; }
+.api-settings .codex-api-service-panel { padding: 0; background: none; box-shadow: none; }
+
+@container (max-width: 860px) { .api-two, .api-rules { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1040px) { .api-two, .api-rules { grid-template-columns: minmax(0, 1fr); } }

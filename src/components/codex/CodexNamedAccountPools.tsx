@@ -1,7 +1,7 @@
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SingleSelectDropdown } from "../SingleSelectDropdown";
+import { Button, Card, confirmAction, Row } from "../../ui";
 import type { CodexAccount } from "../../types/codex";
 import type { CodexLocalAccessAccountPool } from "../../types/codexLocalAccess";
 import { selectCodexApiKeyScopeAccounts } from "../../utils/codexApiKeyAccountScope";
@@ -13,7 +13,6 @@ interface Props {
   accounts: CodexAccount[];
   busy: boolean;
   maskAccountText: (value: string) => string;
-  onCreateKey: (poolId?: string) => Promise<void>;
   onSave: (poolId: string | null, label: string, accountIds: string[]) => Promise<boolean>;
   onRemove: (poolId: string) => Promise<boolean>;
 }
@@ -21,74 +20,40 @@ interface Props {
 type Draft = { id: string | null; label: string; accountIds: string[] };
 
 export function CodexNamedAccountPools({
-  pools, accounts, busy, maskAccountText, onCreateKey, onSave, onRemove,
+  pools, accounts, busy, maskAccountText, onSave, onRemove,
 }: Props) {
   const { t } = useTranslation();
-  const [poolId, setPoolId] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [removePoolId, setRemovePoolId] = useState<string | null>(null);
-  const selectedPool = pools.find((pool) => pool.id === poolId);
   const poolLabel = t("codex.apiService.accountPools.title");
   const selectableAccounts = draft ? selectCodexApiKeyScopeAccounts({
     accounts, scopedAccountIds: draft.accountIds,
   }) : [];
 
-  return (
-    <div className="codex-named-pools">
-      <div className="codex-named-pools-actions">
-        <SingleSelectDropdown
-          ariaLabel={poolLabel}
-          value={poolId}
-          options={[
-            { value: "", label: t("codex.apiService.keys.accountScopeModeInherit") },
-            ...pools.map((pool) => ({ value: pool.id, label: pool.label })),
-          ]}
-          onChange={setPoolId}
-          placeholder={t("common.none")}
-          disabled={busy}
-        />
-        <button type="button" className="btn btn-primary btn-sm"
-          onClick={() => void onCreateKey(selectedPool?.id)}
-          disabled={busy || Boolean(poolId && !selectedPool)}>
-          <Plus size={14} />
-          {t("codex.localAccess.apiKeyAdd")}
-        </button>
-      </div>
+  const remove = async (pool: CodexLocalAccessAccountPool) => {
+    if (!await confirmAction({
+      title: t("codex.apiService.accountPools.deleteTitle", { name: pool.label }),
+      text: t("codex.apiService.accountPools.deleteHint"),
+      action: t("common.delete"),
+      danger: true,
+    })) return;
+    if (await onRemove(pool.id) && draft?.id === pool.id) setDraft(null);
+  };
 
-      <details className="codex-named-pools-manager">
-        <summary>{poolLabel}</summary>
-        <div className="codex-named-pools-editor">
-          {pools.map((pool) => (
-            <div className="codex-named-pools-row" key={pool.id}>
-              <span>
-                <strong>{pool.label}</strong>
-                <small>{t("codex.apiService.keys.accountScopeSelected", { count: pool.accountIds.length })}</small>
-              </span>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
-                onClick={() => { setRemovePoolId(null); setDraft(pool); }}>
-                {t("common.edit")}
-              </button>
-              <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
-                onClick={() => setRemovePoolId(pool.id)}>
-                {t("common.delete")}
-              </button>
-              {removePoolId === pool.id && (
-                <div className="codex-named-pools-remove">
-                  <p>{t("codex.apiService.accountPools.deleteHint")}</p>
-                  <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
-                    onClick={() => setRemovePoolId(null)}>{t("common.cancel")}</button>
-                  <button type="button" className="btn btn-danger btn-sm" disabled={busy}
-                    onClick={async () => {
-                      if (!await onRemove(pool.id)) return;
-                      setRemovePoolId(null);
-                      if (draft?.id === pool.id) setDraft(null);
-                      if (poolId === pool.id) setPoolId("");
-                    }}>{t("common.confirm")}</button>
-                </div>
-              )}
-            </div>
-          ))}
-          {draft ? (
+  return (
+    <Card className="codex-named-pools" title={poolLabel} subtitle={t("codex.apiService.accountPools.hint")}
+      action={!draft && <Button variant="quiet" disabled={busy} onClick={() => setDraft({ id: null, label: "", accountIds: [] })}>
+        <Plus size={16} aria-hidden="true" />{t("codex.apiService.accountPools.addShort")}
+      </Button>}>
+      {pools.map((pool) => (
+        <Row key={pool.id} title={pool.label}
+          subtitle={t("codex.apiService.keys.accountScopeSelected", { count: pool.accountIds.length })}
+          trailing={<>
+            <Button variant="quiet" disabled={busy} onClick={() => setDraft(pool)}>{t("codex.apiService.keys.rowEdit")}</Button>
+            <Button variant="quiet" iconOnly disabled={busy} title={t("common.delete")} aria-label={`${t("common.delete")} ${pool.label}`}
+              onClick={() => void remove(pool)}><Trash2 size={16} /></Button>
+          </>} />
+      ))}
+      {draft && (
             <form className="codex-named-pools-form" onSubmit={async (event) => {
               event.preventDefault();
               if (busy || !draft.label.trim()) return;
@@ -129,14 +94,7 @@ export function CodexNamedAccountPools({
                 </button>
               </div>
             </form>
-          ) : (
-            <button type="button" className="btn btn-secondary btn-sm" disabled={busy}
-              onClick={() => { setRemovePoolId(null); setDraft({ id: null, label: "", accountIds: [] }); }}>
-              <Plus size={14} />{t("codex.apiService.accountPools.add")}
-            </button>
-          )}
-        </div>
-      </details>
-    </div>
+      )}
+    </Card>
   );
 }

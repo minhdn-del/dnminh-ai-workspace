@@ -4,8 +4,7 @@ import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilt
 import { useAccountFormLoad } from '../hooks/useAccountFormLoad'
 import { isWindowsRuntime } from '../utils/windowsOperationError'
 import { previewDurableUiSetting, readDurableUiSetting, saveDurableUiSetting } from '../utils/durableUiSettings';
-import { useState, useEffect, useMemo, useRef, useCallback, Fragment, MouseEvent as ReactMouseEvent } from 'react'
-import { createPortal } from 'react-dom'
+import { useState, useEffect, useMemo, useRef, useCallback, MouseEvent as ReactMouseEvent } from 'react'
 import {
   Upload,
   Trash2,
@@ -17,9 +16,6 @@ import {
   CircleAlert,
   Play,
   RotateCw,
-  GripVertical,
-  Eye,
-  EyeOff,
   Tag,
   FileText,
   Gauge,
@@ -30,12 +26,12 @@ import { AccountLastUsed } from '../components/AccountLastUsed'
 import {
   AccountCard,
   AccountFacts,
-  AccountMeters,
   AccountPill,
-  AccountRowActions,
   type AccountMainAction,
 } from '../components/accounts/AccountCard'
-import { antigravityMeters } from '../components/accounts/accountMeters'
+import { AccountsList } from '../components/accounts/AccountsList'
+import { antigravityMeters, planName } from '../components/accounts/accountMeters'
+import { CompactGroupsDialog, GROUP_COLORS } from '../components/antigravity/CompactGroupsDialog'
 import { AntigravityIcon } from '../components/icons/AntigravityIcon'
 import { Button, type MenuActions } from '../ui'
 import { AntigravityLaunchDialog } from '../components/AntigravityLaunchDialog'
@@ -59,7 +55,6 @@ import { useEscClose } from '../hooks/useEscClose'
 import { useMfaCountdown } from '../hooks/useMfaCountdown'
 import { useEnterConfirm } from '../hooks/useEnterConfirm'
 import { AntigravityGcpTosBadge } from '../components/AntigravityGcpTosBadge'
-import { AntigravityQuotaSection } from '../components/AntigravityQuotaSection'
 import { useAntigravityRecycleJob } from '../hooks/useAntigravityRecycleJob'
 import { isAntigravityDeletionRefresh } from '../utils/accountSyncEvents'
 import {
@@ -76,7 +71,6 @@ import {
 } from '../services/groupService'
 import { openUrl } from '@tauri-apps/plugin-opener'
 import {
-  getAntigravityModelQuotaDisplayItems,
   getAntigravityQuotaDisplayItems,
   isAccountNeedsReauth,
 } from '../presentation/platformAccountPresentation'
@@ -91,7 +85,6 @@ import {
   mergeIdListsPreferExisting,
   subscribeUserMemory,
 } from '../utils/userMemory'
-import styles from '../styles/CompactView.module.css'
 import { parseFileCorruptedError, type FileCorruptedError } from '../components/FileCorruptedModal'
 import {
   isPrivacyModeEnabledByDefault,
@@ -657,26 +650,9 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   // Compact view model sorting
   const [compactGroupOrder, setCompactGroupOrder] = useState<string[]>([])
-  const [draggedGroupId, setDraggedGroupId] = useState<string | null>(null)
   const [hiddenGroups, setHiddenGroups] = useState<Set<string>>(new Set())
   const [groupColors, setGroupColors] = useState<Record<string, number>>({})
-  const [showColorPicker, setShowColorPicker] = useState<string | null>(null)
-  const [colorPickerPos, setColorPickerPos] = useState<{
-    top: number
-    left: number
-  } | null>(null)
-
-  // Available color options
-  const colorOptions = [
-    { index: 0, color: '#8b5cf6', name: 'Purple' },
-    { index: 1, color: '#3b82f6', name: 'Blue' },
-    { index: 2, color: '#14b8a6', name: 'Teal' },
-    { index: 3, color: '#f59e0b', name: 'Orange' },
-    { index: 4, color: '#ec4899', name: 'Pink' },
-    { index: 5, color: '#ef4444', name: 'Red' },
-    { index: 6, color: '#22c55e', name: 'Green' },
-    { index: 7, color: '#6366f1', name: 'Indigo' }
-  ]
+  const [showCompactGroups, setShowCompactGroups] = useState(false)
 
   const showAddModalRef = useRef(showAddModal)
   const addTabRef = useRef(addTab)
@@ -684,7 +660,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const addStatusRef = useRef(addStatus)
   const oauthAccountNoteFormRef = useRef(oauthAccountNoteForm)
   const addTargetGroupIdRef = useRef<string | null>(null)
-  const colorPickerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     showAddModalRef.current = showAddModal
@@ -1171,8 +1146,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     [paginatedIds, selected]
   )
 
-  const hasVisibleAccountGroups = false
-
   const tierCounts = useMemo(
     () => buildAccountTierCounts(accounts),
     [accounts]
@@ -1250,61 +1223,20 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
 
   const setGroupColor = (groupId: string, colorIndex: number) => {
     previewDurableUiSetting('compactGroupColors', JSON.stringify({ ...groupColors, [groupId]: colorIndex }))
-    setShowColorPicker(null)
-    setColorPickerPos(null)
   }
 
-  // Open color picker with position calculation
-  const openColorPicker = useCallback(
-    (e: React.MouseEvent, groupId: string, isOpen: boolean) => {
-      e.stopPropagation()
-      if (isOpen) {
-        setShowColorPicker(null)
-        setColorPickerPos(null)
-      } else {
-        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect()
-        setColorPickerPos({
-          top: rect.bottom + 6,
-          left: rect.left + rect.width / 2
-        })
-        setShowColorPicker(groupId)
-      }
-    },
-    []
-  )
-
-  // Drag-and-drop sorting handler - using mouse events for smooth animation
-  const handleDragStart = (e: React.MouseEvent, groupId: string) => {
-    e.preventDefault()
-    e.stopPropagation()
-    setDraggedGroupId(groupId)
-  }
-
-  const handleDragMove = (targetGroupId: string) => {
-    if (!draggedGroupId || draggedGroupId === targetGroupId) return
-
-    const newOrder = [...compactGroupOrder]
-    const draggedIndex = newOrder.indexOf(draggedGroupId)
-    const targetIndex = newOrder.indexOf(targetGroupId)
-
-    if (draggedIndex !== -1 && targetIndex !== -1) {
-      newOrder.splice(draggedIndex, 1)
-      newOrder.splice(targetIndex, 0, draggedGroupId)
-      setCompactGroupOrder(newOrder)
+  const moveGroup = async (groupId: string, step: -1 | 1) => {
+    const order = getOrderedDisplayGroups().map((group) => group.id)
+    const from = order.indexOf(groupId)
+    if (from < 0 || !order[from + step]) return
+    ;[order[from], order[from + step]] = [order[from + step], order[from]]
+    setCompactGroupOrder(order)
+    try {
+      await updateGroupOrder(order)
+      await saveDurableUiSetting('compactGroupOrder', JSON.stringify(order))
+    } catch (e) {
+      console.error('Failed to save group order:', e)
     }
-  }
-
-  const handleDragEnd = async () => {
-    if (draggedGroupId && compactGroupOrder.length > 0) {
-      // Persist order to backend and localStorage
-      try {
-        await updateGroupOrder(compactGroupOrder)
-        await saveDurableUiSetting('compactGroupOrder', JSON.stringify(compactGroupOrder))
-      } catch (e) {
-        console.error('Failed to save group order:', e)
-      }
-    }
-    setDraggedGroupId(null)
   }
 
   useEffect(() => {
@@ -1343,24 +1275,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       if (unlisten) unlisten()
     }
   }, [fetchAccounts, fetchCurrentAccount, grouping.reloadGroups, refreshQuota])
-
-  // Click outside to close color picker
-  useEffect(() => {
-    if (!showColorPicker) return
-
-    const handleClickOutside = (e: MouseEvent) => {
-      if (
-        colorPickerRef.current &&
-        !colorPickerRef.current.contains(e.target as Node)
-      ) {
-        setShowColorPicker(null)
-        setColorPickerPos(null)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [showColorPicker])
 
   useEffect(() => {
     let unlistenUrl: UnlistenFn | undefined
@@ -2185,11 +2099,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     await exportModal.startExport(ids)
   }
 
-  const exportSelectionCount = filteredAccounts.reduce(
-    (count, account) => count + (selected.has(account.id) ? 1 : 0),
-    0,
-  )
-
   const toggleSelect = (id: string) => {
     const next = new Set(selected)
     if (next.has(id)) next.delete(id)
@@ -2857,64 +2766,83 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     )
   }
 
-  const renderGridCards = (items: Account[], groupKey?: string) =>
-    items.map((account) => {
-      const tierBadge = getAntigravityTierBadge(account.quota)
-      return (
-        <AccountCard
-          key={groupKey ? `${groupKey}-${account.id}` : account.id}
-          name={maskAccountText(account.email)}
-          icon={<AntigravityIcon className="" />}
-          subtitle={account.notes?.trim() || undefined}
-          current={currentAccount?.id === account.id}
-          selected={selected.has(account.id)}
-          selecting={selected.size > 0}
-          onToggleSelected={() => toggleSelect(account.id)}
-          badges={renderAccountBadges(account)}
-          meters={accountMeters(account)}
-          plan={<span title={tierBadge.rawTier || tierBadge.label}>{tierBadge.label}</span>}
-          tags={accountTagNames(account)}
-          action={accountMainAction(account)}
-          menu={accountMenu(account)}
-          busy={refreshing.has(account.id)}
-          details={(close) => renderAccountDetails(account, close)}
-        >
-          {renderQuotaNotes(account)}
-        </AccountCard>
-      )
+  const compactGroups = getOrderedDisplayGroups().map((group, index) => ({
+    id: group.id,
+    name: group.name,
+    models: group.models,
+    color: getGroupColorIndex(group.id, index) % GROUP_COLORS.length,
+    hidden: hiddenGroups.has(group.id),
+  }))
+
+  /** The model groups the person chose, in their order: "Gemini 80%, Claude 60%". */
+  const renderCompactQuota = (account: Account) => {
+    const quotas = getAccountQuotas(account)
+    if (account.quota?.is_forbidden || Object.keys(quotas).length === 0) return undefined
+    const settings: GroupSettings = {
+      groupMappings: Object.fromEntries(compactGroups.flatMap(({ id, models }) => models.map((model) => [model, id]))),
+      groupNames: {},
+      groupOrder: compactGroups.map(({ id }) => id),
+      updatedAt: 0,
+      updatedBy: 'desktop',
+    }
+    const shown = compactGroups.flatMap(({ id, name, color, hidden }) => {
+      const left = hidden ? null : calculateGroupQuota(id, quotas, settings)
+      return left === null ? [] : [{ id, name, color, left }]
     })
-
-  // Folder cards are tabs at the top now, not part of accounts-grid
-  const renderInlineFolderCards = () => null
-
-  const renderGridView = () => {
-    return (
-      <div className="grid-view-container">
-        {!groupByTag ? (
-          <div className="l-acct-grid">
-            {renderInlineFolderCards()}
-            {renderGridCards(paginatedAccounts)}
-          </div>
-        ) : (
-          <div className="tag-group-list">
-            {paginatedGroupedAccounts.map(({ groupKey, items, totalCount }) => (
-              <div key={groupKey} className="tag-group-section">
-                <div className="tag-group-header">
-                  <span className="tag-group-title">
-                    {resolveGroupLabel(groupKey)}
-                  </span>
-                  <span className="tag-group-count">{totalCount}</span>
-                </div>
-                <div className="tag-group-grid l-acct-grid">
-                  {renderGridCards(items, groupKey)}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    )
+    if (shown.length === 0) return `${calculateOverallQuota(quotas)}%`
+    return shown.map(({ id, name, color, left }) => (
+      <span key={id} className="l-acct-models__name"><i style={{ background: GROUP_COLORS[color] }} />{name} {left}%</span>
+    ))
   }
+
+  /** Every account on screen; picking shows the check boxes. */
+  const renderAccounts = (picking: boolean) => (
+    <AccountsList
+      view={viewMode}
+      items={paginatedAccounts}
+      groups={groupByTag ? paginatedGroupedAccounts.map(({ groupKey, items, totalCount }) => ({
+        key: groupKey, title: resolveGroupLabel(groupKey), items, count: totalCount,
+      })) : null}
+      render={(account, layout, groupKey) => {
+        const tierBadge = getAntigravityTierBadge(account.quota)
+        return (
+          <AccountCard
+            key={groupKey ? `${groupKey}-${account.id}` : account.id}
+            layout={layout}
+            name={maskAccountText(account.email)}
+            icon={<AntigravityIcon className="" />}
+            subtitle={account.notes?.trim() || undefined}
+            current={currentAccount?.id === account.id}
+            selected={selected.has(account.id)}
+            selecting={picking || selected.size > 0}
+            onToggleSelected={() => toggleSelect(account.id)}
+            badges={renderAccountBadges(account)}
+            meters={accountMeters(account)}
+            summary={layout === 'compact' ? renderCompactQuota(account) : undefined}
+            plan={<span title={tierBadge.rawTier || tierBadge.label}>{planName(tierBadge.label)}</span>}
+            tags={accountTagNames(account)}
+            action={accountMainAction(account)}
+            menu={accountMenu(account)}
+            busy={refreshing.has(account.id)}
+            details={(close) => renderAccountDetails(account, close)}
+          >
+            {renderQuotaNotes(account)}
+          </AccountCard>
+        )
+      }}
+    />
+  )
+
+  const compactGroupsDialog = (
+    <CompactGroupsDialog
+      open={showCompactGroups}
+      onClose={() => setShowCompactGroups(false)}
+      groups={compactGroups}
+      onToggle={toggleGroupVisibility}
+      onColor={setGroupColor}
+      onMove={(groupId, step) => void moveGroup(groupId, step)}
+    />
+  )
 
   const handleExportSingle = async (account: Account) => {
     const baseName = account.email.includes('@')
@@ -2925,421 +2853,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     setIncludeExportSensitiveNotes(false)
     await exportModal.startExport([account.id], baseName)
   }
-
-  // Compact view: email and quota percent only
-	  const renderCompactView = () => {
-    const orderedGroups = getOrderedDisplayGroups()
-    const visibleGroups = orderedGroups.filter((g) => !hiddenGroups.has(g.id))
-
-    const groupSettings: GroupSettings = {
-      groupMappings: {},
-      groupNames: {},
-      groupOrder: orderedGroups.map((g) => g.id),
-      updatedAt: 0,
-      updatedBy: 'desktop'
-    }
-    for (const group of orderedGroups) {
-      groupSettings.groupNames[group.id] = group.name
-      for (const modelId of group.models) {
-        groupSettings.groupMappings[modelId] = group.id
-      }
-    }
-
-    const renderCompactCards = (items: Account[]) =>
-      items.map((account) => {
-        const isCurrent = currentAccount?.id === account.id
-        const tierBadge = getAntigravityTierBadge(account.quota)
-        const credits = getAvailableAICreditsDisplay(account)
-        const creditsText = credits === '' ? '' : `${t('common.shared.credits.availableAiCredits')}: ${credits}`
-        const quotas = getAccountQuotas(account)
-        const overallQuota = calculateOverallQuota(quotas)
-        const isSelected = selected.has(account.id)
-        const isDisabled = account.disabled
-        const isForbidden = Boolean(account.quota?.is_forbidden)
-        const warning = refreshWarnings[account.email]
-        const warningLabel =
-          warning?.kind === 'auth'
-            ? t('accounts.status.authInvalid')
-            : t('accounts.status.refreshFailed')
-        const warningTitle = warning?.message || ''
-        const forbiddenTitle = t('accounts.status.forbidden_tooltip')
-        const disabledTitle = isDisabled
-          ? `${t('accounts.status.disabled')}${account.disabled_reason ? `: ${account.disabled_reason}` : ''}`
-          : ''
-        const statusHints = []
-        if (warning) statusHints.push(warningTitle || warningLabel)
-        if (isDisabled) statusHints.push(disabledTitle || t('accounts.status.disabled'))
-        if (isForbidden) statusHints.push(forbiddenTitle)
-        const statusTitle = statusHints.join(' / ')
-
-        // Quotas of the visible groups in order, without hidden or empty ones
-        const groupQuotas = visibleGroups
-          .map((group) => {
-            const colorIdx = getGroupColorIndex(
-              group.id,
-              orderedGroups.findIndex((g) => g.id === group.id) % 8
-            )
-            const percentage = calculateGroupQuota(
-              group.id,
-              quotas,
-              groupSettings
-            )
-            return {
-              id: group.id,
-              name: group.name,
-              percentage,
-              color: colorOptions[colorIdx]?.color || colorOptions[0].color
-            }
-          })
-          .filter((gq) => gq.percentage !== null) as Array<{
-            id: string
-            name: string
-            percentage: number
-            color: string
-          }>
-
-        const isSwitching = switching === account.id
-
-        return (
-          <div
-            key={account.id}
-            className={`${styles.card} ${styles.antigravityCard} ${isCurrent ? styles.cardCurrent : ''} ${isSelected ? styles.cardSelected : ''} ${isSwitching ? styles.cardSwitching : ''}`}
-            onClick={() => {
-              if (!switching) toggleSelect(account.id)
-            }}
-            title={maskAccountText(account.email)}
-            style={{ pointerEvents: switching ? 'none' : undefined }}
-          >
-            <input
-              type="checkbox"
-              checked={isSelected}
-              onChange={(e) => {
-                e.stopPropagation()
-                toggleSelect(account.id)
-              }}
-              onClick={(e) => e.stopPropagation()}
-            />
-            <span
-              className={`${styles.email} ${tierBadge.tier === 'PRO' || tierBadge.tier === 'ULTRA' ? styles.emailGradient : ''}`}
-            >
-              {(warning || isDisabled || isForbidden) && (
-                <span className={styles.statusIcon} title={statusTitle}>
-                  !
-                </span>
-              )}
-              <span className={styles.emailText}>
-                {maskAccountText(account.email)}
-              </span>
-            </span>
-            <span className={`tier-badge ${tierBadge.className}`} title={tierBadge.rawTier || tierBadge.label}>
-              {tierBadge.label}
-            </span>
-            <div className={styles.quotas}>
-              {groupQuotas.length > 0 ? (
-                groupQuotas.map((gq) => (
-                  <span
-                    key={gq.id}
-                    className={`${styles.quota} ${gq.percentage >= 50 ? styles.quotaHigh : gq.percentage >= 20 ? styles.quotaMedium : styles.quotaLow}`}
-                    title={gq.name}
-                  >
-                    <span
-                      className={styles.dot}
-                      style={{ background: gq.color }}
-                    />
-                    <span className={styles.quotaGroupName}>{gq.name}</span>
-                    {gq.percentage}%
-                  </span>
-                ))
-              ) : (
-                <span
-                  className={`${styles.quota} ${overallQuota >= 50 ? styles.quotaHigh : overallQuota >= 20 ? styles.quotaMedium : styles.quotaLow}`}
-                >
-                  {overallQuota}%
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              className={`${styles.noteBtn} ${hasAntigravityAccountNoteDetails(account) ? styles.noteBtnActive : ''}`}
-              onClick={(event) => {
-                event.stopPropagation()
-                openAccountNoteModal(account)
-              }}
-              title={hasAntigravityAccountNoteDetails(account) ? t('accounts.accountNote.short', 'Ghi chú') : t('accounts.accountNote.emptyTitle', 'Thêm ghi chú tài khoản')}
-              aria-label={t('accounts.accountNote.title', 'Ghi chú tài khoản')}
-            >
-              <FileText size={12} />
-              <span>{hasAntigravityAccountNoteDetails(account) ? t('accounts.accountNote.short', 'Ghi chú') : t('accounts.accountNote.addShort', 'Thêm')}</span>
-            </button>
-            <button
-              type="button"
-              className={styles.switchBtn}
-              onClick={(e) => {
-                e.stopPropagation()
-                handleSwitch(account.id)
-              }}
-              disabled={isSwitching}
-              title={
-                isCurrent
-                  ? t('accounts.actions.switch')
-                  : t('accounts.actions.switchTo')
-              }
-              aria-label={
-                isCurrent
-                  ? t('accounts.actions.switch')
-                  : t('accounts.actions.switchTo')
-              }
-            >
-              <Play size={12} />
-            </button>
-            <div className={styles.antigravityAccountMeta}>
-              {creditsText && <span className={styles.antigravityCredits} title={creditsText}>{creditsText}</span>}
-              <AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} refreshAt={account.quota?.last_updated} createdAt={account.created_at} formatDate={formatDate} />
-            </div>
-          </div>
-        )
-      })
-
-	    return (
-	      <>
-	        <div className={styles.container}>
-          {/* Legend: drag to sort, choose colors, show or hide */}
-          {orderedGroups.length > 0 && (
-            <div
-              className={styles.legend}
-              onMouseUp={handleDragEnd}
-              onMouseLeave={handleDragEnd}
-            >
-              {orderedGroups.map((group, index) => {
-                const colorIdx = getGroupColorIndex(group.id, index % 8)
-                const isHidden = hiddenGroups.has(group.id)
-                const isPickerOpen = showColorPicker === group.id
-
-                return (
-                  <span
-                    key={group.id}
-                    className={`${styles.legendItem} ${draggedGroupId === group.id ? styles.legendItemDragging : ''} ${draggedGroupId && draggedGroupId !== group.id ? styles.legendItemDropTarget : ''} ${isHidden ? styles.legendItemHidden : ''}`}
-                    onMouseEnter={() => handleDragMove(group.id)}
-                  >
-                    {/* Only the handle starts a drag */}
-                    <GripVertical
-                      size={12}
-                      className={styles.gripIcon}
-                      onMouseDown={(e) => handleDragStart(e, group.id)}
-                    />
-
-                    <span
-                      className={styles.legendDotWrapper}
-                      onClick={(e) => openColorPicker(e, group.id, isPickerOpen)}
-                    >
-                      <span
-                        className={styles.legendDot}
-                        style={{
-                          background:
-                            colorOptions[colorIdx]?.color || colorOptions[0].color
-                        }}
-                      />
-                    </span>
-
-                    <span className={styles.legendName}>{group.name}</span>
-
-                    <button
-                      className={styles.visibilityBtn}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        toggleGroupVisibility(group.id)
-                      }}
-                      title={
-                        isHidden
-                          ? t('accounts.compact.show', 'Hiển thị')
-                          : t('accounts.compact.hide', 'Ẩn')
-                      }
-                    >
-                      {isHidden ? <EyeOff size={12} /> : <Eye size={12} />}
-                    </button>
-                  </span>
-                )
-              })}
-            </div>
-          )}
-
-	          {groupByTag ? (
-	            <div className="tag-group-list">
-	              {paginatedGroupedAccounts.map(({ groupKey, items, totalCount }) => (
-                <div key={groupKey} className="tag-group-section">
-                  <div className="tag-group-header">
-                    <span className="tag-group-title">
-                      {resolveGroupLabel(groupKey)}
-                    </span>
-                    <span className="tag-group-count">
-                      {totalCount}
-                    </span>
-                  </div>
-                  <div className={`tag-group-grid ${styles.grid}`}>
-                    {renderCompactCards(items)}
-                  </div>
-                </div>
-              ))}
-            </div>
-	          ) : (
-	            <>
-	              {hasVisibleAccountGroups && (
-	                <div className="accounts-grid">{renderInlineFolderCards()}</div>
-	              )}
-	              <div className={styles.grid}>{renderCompactCards(paginatedAccounts)}</div>
-	            </>
-	          )}
-	        </div>
-
-        {/* Color Picker Portal - rendered to body */}
-        {showColorPicker &&
-          colorPickerPos &&
-          createPortal(
-            <div
-              ref={colorPickerRef}
-              className={styles.colorPickerPortal}
-              style={{
-                position: 'fixed',
-                top: colorPickerPos.top,
-                left: colorPickerPos.left,
-                transform: 'translateX(-50%)',
-                zIndex: 9999
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {colorOptions.map((opt) => {
-                const groupId = showColorPicker
-                const currentColorIdx = getGroupColorIndex(
-                  groupId,
-                  orderedGroups.findIndex((g) => g.id === groupId) % 8
-                )
-                return (
-                  <span
-                    key={opt.index}
-                    className={`${styles.colorOption} ${currentColorIdx === opt.index ? styles.colorOptionActive : ''}`}
-                    style={{ background: opt.color }}
-                    onClick={() => setGroupColor(groupId, opt.index)}
-                    title={opt.name}
-                  />
-                )
-              })}
-            </div>,
-            document.body
-          )}
-      </>
-    )
-  }
-
-  const renderListRows = (items: Account[], groupKey?: string) =>
-    items.map((account) => {
-      const isCurrent = currentAccount?.id === account.id
-      const tierBadge = getAntigravityTierBadge(account.quota)
-      const name = maskAccountText(account.email)
-      const tags = accountTagNames(account)
-      const note = account.notes?.trim()
-      const modelItems = getAntigravityModelQuotaDisplayItems(account)
-
-      return (
-        <tr
-          key={groupKey ? `${groupKey}-${account.id}` : account.id}
-          className={isCurrent ? 'current' : ''}
-        >
-          <td>
-            <input
-              type="checkbox"
-              checked={selected.has(account.id)}
-              onChange={() => toggleSelect(account.id)}
-            />
-          </td>
-          <td>
-            <div className="account-cell">
-              <div className="account-main-line">
-                <span className="account-email-text" title={name}>{name}</span>
-                <span className={`tier-badge ${tierBadge.className}`} title={tierBadge.rawTier || tierBadge.label}>
-                  {tierBadge.label}
-                </span>
-              </div>
-              <div className="l-acct__badges">{renderAccountBadges(account)}</div>
-              {(tags.length > 0 || note) && (
-                <div className="antigravity-account-list-metadata">
-                  {tags.slice(0, 2).map((tag, index) => (
-                    <span key={`${tag}-${index}`} className="tag-pill" title={tag}>{tag}</span>
-                  ))}
-                  {tags.length > 2 && (
-                    <span className="tag-pill more" title={tags.slice(2).join(', ')}>+{tags.length - 2}</span>
-                  )}
-                  {note && <span className="antigravity-account-list-note" title={note}>{note}</span>}
-                </div>
-              )}
-            </div>
-          </td>
-          <td>
-            <AccountMeters dense meters={accountMeters(account)} />
-            {renderQuotaNotes(account)}
-            {modelItems.length > 0 && !account.quota?.is_forbidden && (
-              <AntigravityQuotaSection items={[]} modelItems={modelItems} isList t={t} />
-            )}
-          </td>
-          <td>
-            {account.last_switched_at != null && account.last_switched_at > 0
-              ? formatDate(account.last_switched_at)
-              : t('common.none')}
-          </td>
-          <td className="sticky-action-cell table-action-cell">
-            <AccountRowActions
-              name={name}
-              current={isCurrent}
-              action={accountMainAction(account)}
-              menu={accountMenu(account)}
-              busy={refreshing.has(account.id)}
-            />
-          </td>
-        </tr>
-      )
-    })
-
-  const renderListView = () => (
-    <div className={`account-table-container${groupByTag ? ' grouped' : ''}`}>
-      <table className="account-table">
-        <thead>
-          <tr>
-            <th style={{ width: 40 }}>
-              <input
-                type="checkbox"
-                checked={allPaginatedSelected}
-                onChange={toggleSelectAll}
-              />
-            </th>
-            <th style={{ width: 220 }}>{t('accounts.columns.email')}</th>
-            <th>{t('accounts.columns.quota')}</th>
-            <th>{t('accounts.lastSwitchTime')}</th>
-            <th className="sticky-action-header table-action-header">
-              {t('accounts.columns.actions')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {groupByTag
-            ? paginatedGroupedAccounts.map(({ groupKey, items, totalCount }) => (
-              <Fragment key={groupKey}>
-                <tr className="tag-group-row">
-                  <td colSpan={5}>
-                    <div className="tag-group-header">
-                      <span className="tag-group-title">
-                        {resolveGroupLabel(groupKey)}
-                      </span>
-                      <span className="tag-group-count">{totalCount}</span>
-                    </div>
-                  </td>
-                </tr>
-                {renderListRows(items, groupKey)}
-              </Fragment>
-            ))
-            : renderListRows(paginatedAccounts)}
-        </tbody>
-      </table>
-    </div>
-  )
 
   return {
     launchAccount: accounts.find((account) => account.id === launchAccountId),
@@ -3399,7 +2912,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     exportAccountIdsRef,
     exporting,
     exportModal,
-    exportSelectionCount,
     exportSensitiveRefreshSeqRef,
     fetchAccountNoteMailPreviewForUrl,
     fileCorruptedError,
@@ -3440,7 +2952,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     handleTokenImport,
     handleViewModeChange,
     hasAntigravityAccountNoteFormDetails,
-    hasVisibleAccountGroups,
     importing,
     includeExportSensitiveNotes,
     includeExportSensitiveNotesRef,
@@ -3472,10 +2983,10 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     refreshing,
     refreshingAll,
     reloadAccountGroups: grouping.reloadGroups,
-    renderCompactView,
+    renderAccounts,
+    compactGroupsDialog,
+    openCompactGroups: () => setShowCompactGroups(true),
     renderErrorMessage,
-    renderGridView,
-    renderListView,
     requestDeleteTag,
     resetAddModalState,
     resetCustomSortOrder,
@@ -3539,7 +3050,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     tagDeleteConfirmError,
     tagDeleteConfirmErrorScrollKey,
     tagFilter,
-    tierCounts,
     tierFilterOptions,
     toggleFilterTypeValue,
     togglePrivacyMode,

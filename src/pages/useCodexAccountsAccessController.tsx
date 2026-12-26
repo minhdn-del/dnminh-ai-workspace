@@ -7,7 +7,6 @@ import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName
 import { isCodexRemoteGateway } from '../utils/codexRemotePresentation';
 import { listenSafely as listen } from "../utils/tauriEventListener";
 import { useState, useEffect, useMemo, useCallback, useRef, type ReactElement } from "react";
-import { RefreshCw, CircleAlert, Eye, EyeOff, Link2 } from "lucide-react";
 import * as codexService from "../services/codexService";
 import { readCodexAccountForEditing, useCodexAccountStore } from "../stores/useCodexAccountStore";
 import { useAccountFormLoad } from "../hooks/useAccountFormLoad";
@@ -118,7 +117,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     oauthBindingTargetKind,
     oauthBindingWeeklyReserveDraft,
     oauthBindingWeeklyReserveInputRef,
-    openCodexAddModal,
     page,
     quickSwitchAccount,
     quickSwitchSubmitting,
@@ -204,7 +202,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     updateApiKeyBoundOAuthAccount,
     updateApiKeyCredentials,
     validateApiKeyCredentialInputs,
-    visibleApiKeyAccountIds,
   } = context;
 
   useEffect(() => {
@@ -2759,106 +2756,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
       [t],
     );
 
-    const renderApiKeyRevealLine = useCallback(
-      (account: CodexAccount): ReactElement => {
-        const visible = visibleApiKeyAccountIds.has(account.id);
-        const label = t("codex.addModal.token", "API Key");
-        const value = resolveApiKeyDisplayText(account, visible);
-        const line = `${label}: ${value}`;
-        const actionLabel = visible
-          ? t("codex.api.hideApiKey", "Ẩn API Key")
-          : t("codex.api.showApiKey", "Hiện API Key");
-        return (
-          <button
-            type="button"
-            className="codex-api-key-reveal-line"
-            onClick={() => toggleAccountApiKeyVisible(account.id)}
-            title={
-              visible
-                ? line
-                : t("codex.api.apiKeyHiddenHint", "API Key đã bị ẩn. Nhấp để hiển thị.")
-            }
-            aria-label={actionLabel}
-          >
-            <span className="codex-login-subline">{line}</span>
-            {visible ? <EyeOff size={12} /> : <Eye size={12} />}
-          </button>
-        );
-      },
-      [
-        resolveApiKeyDisplayText,
-        t,
-        toggleAccountApiKeyVisible,
-        visibleApiKeyAccountIds,
-      ],
-    );
-
-    const renderOAuthBindingLine = useCallback(
-      (account: CodexAccount): ReactElement => {
-        const boundAccount = resolveBoundOAuthAccount(account);
-        const label = t("codex.api.oauthBinding.label", "Liên kết OAuth");
-        const value = boundAccount
-          ? maskAccountText(
-              boundAccount.account_name || boundAccount.email || boundAccount.id,
-            )
-          : t("codex.api.oauthBinding.unbound", "Chưa liên kết");
-        const line = `${label}: ${value}`;
-        const boundOAuthNeedsReauth = Boolean(boundAccount?.requires_reauth);
-        const boundOAuthIssueText =
-          boundAccount?.reauth_reason?.trim() ||
-          t(
-            "codex.switchAuth.reauthorizeDescription",
-            "Không thể làm mới thông tin đăng nhập và access_token không còn dùng được cho dịch vụ API. Hãy ủy quyền lại tài khoản để tiếp tục.",
-          );
-        return (
-          <div className="account-sub-line codex-provider-inline-line codex-oauth-binding-line">
-            <span
-              className="codex-login-subline codex-provider-inline-text"
-              title={line}
-            >
-              {line}
-            </span>
-            {boundOAuthNeedsReauth && (
-              <span
-                className="codex-status-pill quota-error"
-                title={boundOAuthIssueText}
-              >
-                <CircleAlert size={12} />
-                {t("codex.authError.badge", "Lỗi ủy quyền")}
-              </span>
-            )}
-            {boundOAuthNeedsReauth && boundAccount && (
-              <button
-                type="button"
-                className="codex-provider-inline-switch codex-oauth-binding-action"
-                onClick={() => openCodexAddModal("oauth", boundAccount)}
-                title={t("common.reauthorize", "Ủy quyền lại")}
-              >
-                <RefreshCw size={11} />
-                {t("common.reauthorize", "Ủy quyền lại")}
-              </button>
-            )}
-            <button
-              type="button"
-              className="codex-provider-inline-switch codex-oauth-binding-action"
-              onClick={() => openOAuthBindingModal(account)}
-              title={t("codex.api.oauthBinding.action", "Liên kết OAuth")}
-            >
-              <Link2 size={11} />
-              {t("codex.api.oauthBinding.actionShort", "Liên kết")}
-            </button>
-          </div>
-        );
-      },
-      [
-        maskAccountText,
-        openCodexAddModal,
-        openOAuthBindingModal,
-        resolveBoundOAuthAccount,
-        t,
-      ],
-    );
-
     const resolveApiProviderDisplayName = useCallback(
       (account: CodexAccount): string => {
         if (isCodexRemoteGateway(account, apiKeyUsageMap[account.id]?.summary)) {
@@ -3272,9 +3169,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     prepareCodexCliLaunch,
     refreshApiKeyUsage,
     refreshApiKeyUsageByAccountId,
-    renderApiKeyRevealLine,
     renderApiKeyUsagePanel,
-    renderOAuthBindingLine,
     resolveApiKeyDisplayText,
     resolveApiProviderDisplayName,
     resolveBoundOAuthAccount,

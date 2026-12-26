@@ -63,7 +63,7 @@ const settings = {
     valid: (value: string) => ['default', 'outline', 'soft', 'mono'].includes(value),
     event: 'agtools:codex-plan-badge-style-changed', detail: (value: string | null) => value ?? 'default',
   },
-  'agtools.claude.quota_display_remaining.v1': {
+  'agtools.claude.quota_display_remaining.v2': {
     valid: bool, event: 'claude-quota-display-remaining-changed',
   },
   'agtools.claude.accounts_view_mode': {

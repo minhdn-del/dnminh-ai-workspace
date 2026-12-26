@@ -137,55 +137,10 @@
   color: var(--text-muted);
 }
 
-.installed-version-badge {
-  display: inline-flex;
-  align-items: center;
-  max-width: 100%;
-  height: 30px;
-  gap: 7px;
-  padding: 0 11px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg-card);
+.installed-version {
   color: var(--text-secondary);
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.5;
+  font-size: 12.5px;
   white-space: nowrap;
-}
-
-.installed-version-dot {
-  flex: 0 0 auto;
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-  background: var(--success);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
-}
-
-.installed-version-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.installed-version-value {
-  flex: 0 0 auto;
-  color: var(--primary);
-  font-variant-numeric: tabular-nums;
-}
-
-.installed-version-badge.is-loading .installed-version-dot {
-  background: #94a3b8;
-  box-shadow: 0 0 0 3px rgba(148, 163, 184, 0.16);
-}
-
-.installed-version-badge.is-missing .installed-version-dot {
-  background: var(--warning);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus-ring) 32%, transparent);
 }
 
 .platform-header-title {

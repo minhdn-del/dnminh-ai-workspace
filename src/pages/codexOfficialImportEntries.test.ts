@@ -99,29 +99,29 @@ for (const file of ['./useCodexAccountsBaseController.tsx', './useCodexAccountsA
   }
 }
 
-test('compact and table add actions carry the same official badge and use the shared join handler', () => {
-  const source = parse('./useCodexAccountsLocalAccessController.tsx');
-  const declaration = all(source, (node) => ts.isVariableDeclaration(node) && node.name.getText(source) === 'renderAddLocalAccessAccountButton')[0] as ts.VariableDeclaration;
-  assert.ok(declaration.initializer);
+test('every account view carries the official badge and joins the service through the shared handler', () => {
+  const source = parse('./useCodexAccountsRenderers.tsx');
+  const initializer = (name: string) => (all(source, (node) => ts.isVariableDeclaration(node) && node.name.getText(source) === name)[0] as ts.VariableDeclaration).initializer!.getText(source);
   const requests: string[] = [];
   const grant = { id: 'grant' };
   const ids = new Set<string>();
-  const jsxRuntime = require('react/jsx-runtime');
-  const render = evaluate(`(${declaration.initializer.getText(source)})`, {
-    canDirectlyAddLocalAccessAccount: () => true, t: (key: string) => key,
-    addingLocalAccessAccountId: null, handleAddLocalAccessAccount: (id: string) => requests.push(id),
-    planOverview: { accounts: [grant] }, localAccessAccountIdSet: ids,
-    CodexAccountOfficialBadge: 'OfficialBadge', RefreshCw: 'Spinner', Link2: 'Link',
-    jsx_runtime_1: jsxRuntime,
-  });
+  const context = {
+    Fragment: 'Fragment', AccountPill: 'Pill', Link2: 'Link', CodexAccountOfficialBadge: 'OfficialBadge',
+    ...Object.fromEntries(['RotateCw', 'Play', 'Terminal', 'ExternalLink', 'Waypoints', 'Shield', 'ArrowLeftRight', 'Database', 'PenLine', 'Pencil', 'Tag', 'FileText', 'Upload', 'Trash2'].map((icon) => [icon, icon])),
+    planOverview: { accounts: [grant] }, localAccessAccountIdSet: ids, t: (key: string) => key,
+    addingLocalAccessAccountId: null, cliLaunchingAccountId: null, switching: null,
+    canDirectlyAddLocalAccessAccount: () => true, canUseCodexAccountProxy: () => false, hasCodexAccountNoteDetails: () => false,
+    handleAddLocalAccessAccount: (id: string) => requests.push(id),
+    jsx_runtime_1: require('react/jsx-runtime'),
+  };
   const account = { id: 'source' };
-  const node = render(account, 'action-btn');
-  assert.match(node.props.className, /codex-official-add-action/);
-  const badge = node.props.children.find((child: any) => child?.type === 'OfficialBadge');
+  const pill = evaluate(`(${initializer('renderLocalAccessPill')})`, context)(account, { isInLocalAccess: false });
+  const badge = pill.props.children.find((child: any) => child?.type === 'OfficialBadge');
   assert.equal(badge.props.account, account);
   assert.equal(badge.props.memberIds, ids);
   assert.equal(badge.props.grants[0], grant);
-  node.props.onClick();
+  const menu = evaluate(`(${initializer('accountMenu')})`, context)(account, {}, null);
+  menu.find((item: any) => item?.key === 'api-add').onSelect();
   assert.deepEqual(requests, ['source']);
 });
 

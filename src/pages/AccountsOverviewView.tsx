@@ -6,27 +6,23 @@ import { useAccountStore } from '../stores/useAccountStore';
 import { emitAccountsChanged } from '../utils/accountSyncEvents';
 import { LOCAL_HISTORY_TIMEOUT } from '../hooks/useLocalHistory';
 import { createPortal } from 'react-dom';
-import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Plug, Copy, Check, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, GripVertical, Eye, EyeOff, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText } from 'lucide-react';
+import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Plug, Copy, Check, ChartLine, CircleAlert, Info, RotateCw, History, ArrowUp, ArrowDown, GripVertical, Layers, ListChecks, Settings, Eye, EyeOff, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText } from 'lucide-react';
 import * as accountService from '../services/accountService';
 import { getAntigravityTierBadge, getQuotaClass, formatResetTimeDisplay } from '../utils/account';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { TagEditModal } from '../components/TagEditModal';
 import { ExportJsonModal } from '../components/ExportJsonModal';
 import { PaginationControls } from '../components/PaginationControls';
-import { SingleSelectFilterDropdown } from '../components/SingleSelectFilterDropdown';
 import { ModalErrorMessage } from '../components/ModalErrorMessage';
 import { ANTIGRAVITY_RESET_SORT_PREFIX } from '../utils/antigravityAccountSort';
 import { OverviewTabsHeader } from '../components/OverviewTabsHeader';
-import { AntigravityCommonSettings } from '../components/antigravity/AntigravityDesktopSettings';
-import { AntigravityTokenUsageSummary } from '../components/antigravity/AntigravityTokenUsageSummary';
 import { FileCorruptedModal } from '../components/FileCorruptedModal';
 import { AccountSelectionToolbar } from '../components/AccountSelectionToolbar';
-import { HeadingActions } from '../components/layout/HeadingActions';
-import { Button, Segmented } from '../ui';
-import { QuickSettingsPopover } from '../components/QuickSettingsPopover';
-import { PlatformQuotaHistoryButton } from '../components/PlatformQuotaHistoryButton';
-import { MultiSelectFilterDropdown } from '../components/MultiSelectFilterDropdown';
-import { AccountTagFilterDropdown } from '../components/AccountTagFilterDropdown';
+import { Button } from '../ui';
+import { AccountsBar } from '../components/accounts/AccountsBar';
+import { planName } from '../components/accounts/accountMeters';
+import { openQuickSettings, QuickSettingsPopover } from '../components/QuickSettingsPopover';
+import { PlatformQuotaHistoryDialog } from '../components/PlatformQuotaHistoryDialog';
 import { ANTIGRAVITY_CLIENT_LABELS, ANTIGRAVITY_DESKTOP_CLIENTS } from '../utils/antigravityRuntimeTarget';
 import type { AccountsFilterType, useAccountsPageController } from "./AccountsPage";
 
@@ -86,7 +82,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     exportAccountIdsRef,
     exporting,
     exportModal,
-    exportSelectionCount,
     exportSensitiveRefreshSeqRef,
     fetchAccountNoteMailPreviewForUrl,
     fileCorruptedError,
@@ -125,7 +120,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     handleTokenImport,
     handleViewModeChange,
     hasAntigravityAccountNoteFormDetails,
-    hasVisibleAccountGroups,
     importing,
     includeExportSensitiveNotes,
     includeExportSensitiveNotesRef,
@@ -155,10 +149,10 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     privacyModeEnabled,
     refreshing,
     refreshingAll,
-    renderCompactView,
+    renderAccounts,
+    compactGroupsDialog,
+    openCompactGroups,
     renderErrorMessage,
-    renderGridView,
-    renderListView,
     requestDeleteTag,
     resetAddModalState,
     resetCustomSortOrder,
@@ -215,7 +209,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     tagDeleteConfirmError,
     tagDeleteConfirmErrorScrollKey,
     tagFilter,
-    tierCounts,
     tierFilterOptions,
     toggleFilterTypeValue,
     togglePrivacyMode,
@@ -226,11 +219,12 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     viewMode,
   } = props;
   const [recycleBinOpen, setRecycleBinOpen] = useState(false);
-  const recycleBinButton = (
-    <button type="button" className="btn btn-secondary" onClick={() => setRecycleBinOpen(true)}>
-      <Trash2 size={14} /><span>{t('common.recycleBin.title')}</span>
-    </button>
-  );
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const donePicking = () => {
+    setPicking(false);
+    setSelected(new Set());
+  };
 
   return (
     <>
@@ -245,236 +239,135 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
           }}
         />
       )}
+      {historyOpen && (
+        <PlatformQuotaHistoryDialog
+          platform="antigravity"
+          accounts={accounts.map((account) => ({
+            value: account.id, label: maskAccountText(account.email), createdAt: account.created_at,
+          }))}
+          onClose={() => setHistoryOpen(false)}
+        />
+      )}
+      {compactGroupsDialog}
+      <QuickSettingsPopover key={antigravityRuntimeTarget} type="antigravity" antigravityRuntimeTarget={antigravityRuntimeTarget} />
       <main className="main-content accounts-page">
         <OverviewTabsHeader
           active="overview"
           onNavigate={onNavigate}
         />
 
-        <AntigravityTokenUsageSummary
-          onOpenDetail={() => onNavigate?.('antigravity-usage')}
+        <AccountsBar
+          search={searchQuery}
+          onSearch={setSearchQuery}
+          searchLabel={t('accounts.search')}
+          views={['grid', 'list', 'compact']}
+          view={viewMode}
+          onView={handleViewModeChange}
+          filter={{
+            plans: {
+              options: tierFilterOptions.map(({ value, label }) => ({ value, label: planName(label) })),
+              selected: filterTypes,
+              onToggle: (value) => toggleFilterTypeValue(value as AccountsFilterType),
+            },
+            tags: availableTags,
+            selectedTags: tagFilter,
+            onToggleTag: toggleTagFilterValue,
+            onDeleteTag: requestDeleteTag,
+            groupByTag,
+            onGroupByTag: setGroupByTag,
+            onClear: () => {
+              clearFilterTypes();
+              clearTagFilter();
+            },
+          }}
+          sort={{
+            value: sortBy,
+            onChange: handleSortByChange,
+            options: [
+              { value: 'overall', label: t('accounts.sort.overall', 'Theo tổng hạn mức') },
+              { value: 'created_at', label: t('accounts.sort.createdAt', 'Theo thời gian tạo') },
+              { value: 'last_switched_at', label: t('accounts.lastSwitchTime') },
+              ...displayGroups.map((group) => ({
+                value: group.id,
+                label: t('accounts.sort.byGroup', { group: group.name, defaultValue: 'Theo hạn mức {{group}}' }),
+              })),
+              ...displayGroups.map((group) => ({
+                value: `${ANTIGRAVITY_RESET_SORT_PREFIX}${group.id}`,
+                label: t('accounts.sort.byGroupReset', { group: group.name, defaultValue: 'Theo thời gian đặt lại {{group}}' }),
+              })),
+              { value: 'custom', label: t('common.shared.sort.custom') },
+            ],
+            descending: isCustomSortActive ? undefined : {
+              on: sortDirection === 'desc',
+              onChange: (on) => setSortDirection(on ? 'desc' : 'asc'),
+            },
+            onArrange: isCustomSortActive ? () => setShowCustomSortModal(true) : undefined,
+          }}
+          onRefresh={() => void handleRefreshAll()}
+          refreshing={refreshingAll}
+          menu={[
+            {
+              key: 'privacy',
+              label: privacyModeEnabled ? t('privacy.showSensitive', 'Hiện email') : t('privacy.hideSensitive', 'Ẩn email'),
+              icon: privacyModeEnabled ? <Eye size={16} /> : <EyeOff size={16} />,
+              onSelect: togglePrivacyMode,
+            },
+            {
+              key: 'pick', label: t('accounts.bar.pick', 'Chọn nhiều'), icon: <ListChecks size={16} />, divided: true,
+              disabled: accounts.length === 0, onSelect: () => setPicking(true),
+            },
+            {
+              key: 'groups', label: t('accounts.bar.groups', 'Nhóm tài khoản'), icon: <FolderOpen size={16} />,
+              onSelect: () => grouping.setShowManageModal(true),
+            },
+            viewMode === 'compact' && {
+              key: 'models', label: t('accounts.compact.title', 'Nhóm mô hình ở dáng Gọn'), icon: <Layers size={16} />,
+              onSelect: openCompactGroups,
+            },
+            {
+              key: 'export', icon: <Upload size={16} />, disabled: exporting || filteredAccounts.length === 0,
+              label: t('accounts.bar.export', 'Xuất ra tệp'),
+              onSelect: () => void handleExport(),
+            },
+            {
+              key: 'history', label: t('codex.quotaHistory.title'), icon: <ChartLine size={16} />,
+              onSelect: () => setHistoryOpen(true),
+            },
+            antigravitySeamlessSwitchUnlocked && {
+              key: 'switches', label: t('accounts.switchHistory.title', 'Lịch sử chuyển đổi'), icon: <History size={16} />,
+              onSelect: () => void openSwitchHistoryModal(),
+            },
+            {
+              key: 'bin', label: t('common.recycleBin.title'), icon: <Trash2 size={16} />,
+              onSelect: () => setRecycleBinOpen(true),
+            },
+            {
+              key: 'settings', icon: <Settings size={16} />, divided: true,
+              label: t('accounts.bar.settings', { name: 'Antigravity', defaultValue: 'Cài đặt {{name}}' }),
+              onSelect: () => openQuickSettings('antigravity'),
+            },
+          ]}
+          onAdd={() => openAddModal('oauth')}
         />
 
-        <div className="toolbar">
-          <div className="toolbar-left">
-            <div className="search-box">
-              <Search size={16} className="search-icon" />
-              <input
-                type="text"
-                placeholder={t('accounts.search')}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-              />
-            </div>
-
-            <Segmented
-              compact
-              label={t('accounts.card.views', 'Cách xem')}
-              value={viewMode}
-              onValueChange={handleViewModeChange}
-              options={[
-                { value: 'grid', label: t('accounts.card.viewCard', 'Thẻ') },
-                { value: 'list', label: t('accounts.card.viewRow', 'Hàng') },
-                { value: 'compact', label: t('accounts.card.viewCompact', 'Gọn') },
-              ]}
-            />
-
-            <MultiSelectFilterDropdown
-              options={tierFilterOptions}
-              selectedValues={filterTypes}
-              allLabel={t('accounts.filter.all', { count: tierCounts.all })}
-              filterLabel={t('accounts.filterLabel', 'Lọc tài khoản')}
-              clearLabel={t('accounts.clearFilter', 'Xóa bộ lọc')}
-              emptyLabel={t('common.none', 'Không có')}
-              ariaLabel={t('accounts.filterLabel', 'Lọc tài khoản')}
-              onToggleValue={(value) => toggleFilterTypeValue(value as AccountsFilterType)}
-              onClear={clearFilterTypes}
-            />
-
-            <AccountTagFilterDropdown
-              availableTags={availableTags}
-              selectedTags={tagFilter}
-              onToggleTag={toggleTagFilterValue}
-              onClear={clearTagFilter}
-              onDeleteTag={requestDeleteTag}
-              groupByTag={groupByTag}
-              onToggleGroupByTag={setGroupByTag}
-            />
-            <SingleSelectFilterDropdown
-              value={sortBy}
-              options={[
-                {
-                  value: 'overall',
-                  label: t('accounts.sort.overall', 'Theo tổng hạn mức'),
-                },
-                {
-                  value: 'created_at',
-                  label: t('accounts.sort.createdAt', 'Theo thời gian tạo'),
-                },
-                {
-                  value: 'last_switched_at',
-                  label: t('accounts.lastSwitchTime'),
-                },
-                ...displayGroups.map((group) => ({
-                  value: group.id,
-                  label: t('accounts.sort.byGroup', {
-                    group: group.name,
-                    defaultValue: 'Theo hạn mức {{group}}',
-                  }),
-                })),
-                ...displayGroups.map((group) => ({
-                  value: `${ANTIGRAVITY_RESET_SORT_PREFIX}${group.id}`,
-                  label: t('accounts.sort.byGroupReset', {
-                    group: group.name,
-                    defaultValue: 'Theo thời gian đặt lại {{group}}',
-                  }),
-                })),
-                {
-                  value: 'custom',
-                  label: t('common.shared.sort.custom'),
-                },
-              ]}
-              ariaLabel={t('accounts.sortLabel', 'Sắp xếp')}
-              icon={<ArrowDownWideNarrow size={14} />}
-              onChange={handleSortByChange}
-            />
-
-            {/* Button for the sort direction / custom order */}
-            {!isCustomSortActive ? (
-              <button
-                className="sort-direction-btn"
-                onClick={() =>
-                  setSortDirection((prev) => (prev === 'desc' ? 'asc' : 'desc'))
-                }
-                title={
-                  sortDirection === 'desc'
-                    ? t('accounts.sort.descTooltip', 'Giảm dần, nhấn để chuyển Tăng dần')
-                    : t('accounts.sort.ascTooltip', 'Tăng dần, nhấn để chuyển Giảm dần')
-                }
-                aria-label={t('accounts.sort.toggleDirection', 'Đổi hướng sắp xếp')}
-              >
-                {sortDirection === 'desc' ? <ArrowDown size={15} /> : <ArrowUp size={15} />}
-              </button>
-            ) : (
-              <button
-                className="sort-direction-btn"
-                onClick={() => setShowCustomSortModal(true)}
-                title={t('common.shared.sort.customSettingsTooltip')}
-                aria-label={t('common.shared.sort.customSettingsTooltip')}
-              >
-                <Wrench size={14} />
-              </button>
-            )}
-          </div>
-
-          <div className="toolbar-right">
-            <HeadingActions>
-              <Button variant="primary" onClick={() => openAddModal('oauth')}><Plus size={17} />{t('accounts.addAccount')}</Button>
-            </HeadingActions>
-            <button
-              className="btn btn-secondary icon-only"
-              onClick={handleRefreshAll}
-              disabled={refreshingAll}
-              title={t('accounts.refreshAll')}
-              aria-label={t('accounts.refreshAll')}
-            >
-              <RefreshCw
-                size={14}
-                className={refreshingAll ? 'loading-spinner' : ''}
-              />
-            </button>
-            {antigravitySeamlessSwitchUnlocked && (
-              <button
-                className="btn btn-secondary icon-only"
-                onClick={openSwitchHistoryModal}
-                title={t('accounts.switchHistory.title', 'Lịch sử chuyển đổi')}
-                aria-label={t('accounts.switchHistory.title', 'Lịch sử chuyển đổi')}
-              >
-                <History size={14} />
-              </button>
-            )}
-            <button
-              className="btn btn-secondary icon-only"
-              onClick={togglePrivacyMode}
-              title={
-                privacyModeEnabled
-                  ? t('privacy.showSensitive', 'Hiện email')
-                  : t('privacy.hideSensitive', 'Ẩn email')
-              }
-              aria-label={
-                privacyModeEnabled
-                  ? t('privacy.showSensitive', 'Hiện email')
-                  : t('privacy.hideSensitive', 'Ẩn email')
-              }
-            >
-              {privacyModeEnabled ? <EyeOff size={14} /> : <Eye size={14} />}
-            </button>
-            <button
-              className="btn btn-secondary export-btn icon-only"
-              onClick={handleExport}
-              disabled={exporting || filteredAccounts.length === 0}
-              title={
-                exportSelectionCount > 0
-                  ? `${t('accounts.export')} (${exportSelectionCount})`
-                  : t('accounts.export')
-              }
-              aria-label={
-                exportSelectionCount > 0
-                  ? `${t('accounts.export')} (${exportSelectionCount})`
-                  : t('accounts.export')
-              }
-            >
-              <Upload size={14} />
-            </button>
-            {!grouping.activeGroupId && (
-              <button
-                className="btn btn-secondary icon-only"
-                onClick={() => grouping.setShowManageModal(true)}
-                title={t('accounts.groups.manageTitle')}
-                aria-label={t('accounts.groups.manageTitle')}
-              >
-                <FolderOpen size={14} />
-              </button>
-            )}
-            <PlatformQuotaHistoryButton platform="antigravity" accounts={accounts.map((account) => ({
-              value: account.id, label: maskAccountText(account.email), createdAt: account.created_at,
-            }))} />
-            <QuickSettingsPopover
-              key={antigravityRuntimeTarget}
-              type="antigravity"
-              antigravityRuntimeTarget={antigravityRuntimeTarget}
-            />
-          </div>
-        </div>
-
-        <AntigravityCommonSettings />
-
-        {(accounts.length > 0 || grouping.groups.length > 0) && (
-          <AccountSelectionToolbar
-            selectedCount={selected.size}
-            allSelected={allPaginatedSelected}
-            disabled={paginatedIds.length === 0}
-            onToggleSelectAll={toggleSelectAll}
-            onClearSelection={() => setSelected(new Set())}
-            grouping={grouping}
-            accounts={accounts}
-            selectedIds={Array.from(selected)}
-            alwaysActions={recycleBinButton}
-            actions={(
-              <>
-                <button
-                  className="btn btn-danger icon-only"
-                  onClick={handleBatchDelete}
-                  disabled={selected.size === 0}
-                  title={`${t('common.recycleBin.move')} (${selected.size})`}
-                  aria-label={`${t('common.recycleBin.move')} (${selected.size})`}
-                >
-                  <Trash2 size={14} />
-                </button>
-              </>
-            )}
-          />
-        )}
+        <AccountSelectionToolbar
+          picking={picking}
+          allSelected={allPaginatedSelected}
+          disabled={paginatedIds.length === 0}
+          onToggleSelectAll={toggleSelectAll}
+          onDone={donePicking}
+          grouping={grouping}
+          accounts={accounts}
+          selectedIds={Array.from(selected)}
+          actions={<>
+            <Button variant="quiet" disabled={selected.size === 0 || exporting} onClick={() => void handleExport()}>
+              {t('accounts.bar.exportPicked', 'Xuất')}
+            </Button>
+            <Button variant="quiet" disabled={selected.size === 0} onClick={handleBatchDelete}>
+              {t('accounts.bar.toBin', 'Bỏ vào thùng rác')}
+            </Button>
+          </>}
+        />
 
         {message && (
           <div
@@ -524,22 +417,14 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                 <Plus size={18} />
                 {t('accounts.empty.btn')}
               </button>
-              {recycleBinButton}
             </div>
           </div>
-        ) : filteredAccounts.length === 0 && !hasVisibleAccountGroups ? (
+        ) : filteredAccounts.length === 0 ? (
           <div className="empty-state">
             <h3>{t('accounts.noMatch.title')}</h3>
             <p>{t('accounts.noMatch.desc')}</p>
-            {recycleBinButton}
           </div>
-        ) : viewMode === 'grid' ? (
-          renderGridView()
-        ) : viewMode === 'list' ? (
-          renderListView()
-        ) : (
-          renderCompactView()
-        )}
+        ) : renderAccounts(picking)}
 
         <PaginationControls
           totalItems={pagination.totalItems}

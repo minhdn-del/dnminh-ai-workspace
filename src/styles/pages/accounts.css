@@ -412,16 +412,6 @@
   margin: 0;
 }
 
-/* #1287 denser Codex account cards — hit real Codex DOM classes */
-.codex-accounts-page .codex-accounts-grid .codex-account-card {
-  padding: 12px 14px;
-  gap: 12px;
-}
-.codex-accounts-page .codex-accounts-grid .codex-account-card .card-actions {
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
 /* Tech-Badge - Compact */
 .tier-badge {
   padding: 2px 6px;

@@ -8,7 +8,6 @@ import { useSampledRevision } from "../hooks/useSampledRevision";
 import { budgetDraft, parseBudgetDraft } from '../utils/codexKeyBudget';
 import { parseModelRuleText } from '../utils/codexApiKeyModelRules';
 import { codexServiceOriginalAccounts } from "../utils/chatgptPlanOverview";
-import { useChatGptPlanOverview } from "../hooks/useChatGptPlanOverview";
 import { codexServiceRelatedEndpointIds } from "../utils/chatgptPlanOverview";
 import {
   useCallback,
@@ -85,9 +84,6 @@ import type {
   CodexLocalAccessUsageEventPage,
 } from "../types/codexLocalAccess";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
-import {
-  summarizeCodexQuotaPool,
-} from "../utils/codexQuotaPool";
 import { filterCodexLocalAccessAccountIds } from "../utils/codexLocalAccessAccounts";
 import { requestCodexOpenAddAccount } from "../utils/codexAddAccountRequest";
 import { scrollElementTo } from "../utils/reducedMotion";
@@ -819,9 +815,7 @@ export function useCodexApiServicePageController() {
   const apiKeyStatsById = new Map(
     (selectedStatsWindow?.apiKeys ?? []).map((item) => [item.apiKeyId, item]),
   );
-  const totals = selectedStatsWindow?.totals;
   const memberIds = collection?.accountIds ?? [];
-  const planGrants = useChatGptPlanOverview(collection?.accountIds, collection?.officialAccountBindings);
   const localAccessAccounts = useMemo(() => codexServiceOriginalAccounts(accounts, collection?.accountIds), [accounts, collection?.accountIds]);
   const memberAccounts = useMemo(
     () =>
@@ -875,10 +869,6 @@ export function useCodexApiServicePageController() {
     state?.accountHealth.forEach((item) => next.set(item.accountId, item));
     return next;
   }, [state?.accountHealth]);
-  const quotaPoolSummary = useMemo(
-    () => summarizeCodexQuotaPool(memberAccounts, { sourceAccounts: accounts, grants: planGrants.accounts, displaySourceIds: planGrants.displaySourceIds }),
-    [memberAccounts, accounts, planGrants.accounts, planGrants.displaySourceIds],
-  );
   const baseUrl = state?.baseUrl || FALLBACK_BASE_URL;
   const displayBaseUrl =
     addressKind === "lan" && state?.lanBaseUrl ? state.lanBaseUrl : baseUrl;
@@ -1084,14 +1074,6 @@ export function useCodexApiServicePageController() {
   const pricingRepriceActive = manualRepriceRunning || pricingRepriceProgress?.phase === "started" ||
     pricingRepriceProgress?.phase === "running" ||
     pricingRepriceProgress?.phase === "superseded";
-  const avgLatency =
-    totals && totals.successCount > 0
-      ? totals.totalLatencyMs / totals.successCount
-      : 0;
-  const successRate =
-    totals && totals.requestCount > 0
-      ? Math.round((totals.successCount / totals.requestCount) * 100)
-      : 0;
   const formatRequestResultDetail = (
     usage?: CodexLocalAccessUsageStats | null,
   ) =>
@@ -1134,10 +1116,6 @@ export function useCodexApiServicePageController() {
       defaultValue: "{{value}}",
     });
   };
-  const imageUnavailableCount =
-    state?.accountHealth.filter(
-      (item) => item.imageGenerationStatus === "unavailable",
-    ).length ?? 0;
   const cooldownCount =
     state?.accountHealth.reduce(
       (sum, item) => sum + item.cooldowns.length,
@@ -3498,77 +3476,6 @@ export function useCodexApiServicePageController() {
       icon: <Activity />,
     },
   ];
-  const statsLogTabs: Array<{ key: StatsLogTab; label: string }> = [
-    { key: "logs", label: t("codex.localAccess.requestLogTitle", "Nhật ký yêu cầu") },
-    {
-      key: "accounts",
-      label: t("codex.localAccess.accountStatsTitle", "Theo tài khoản"),
-    },
-    {
-      key: "models",
-      label: t("codex.localAccess.modelStatsTitle", "Theo mô hình"),
-    },
-    {
-      key: "keys",
-      label: t("codex.localAccess.apiKeyStatsTitle", "Theo khóa"),
-    },
-  ];
-
-  const summaryCards = [
-    {
-      key: "requests",
-      label: t("codex.localAccess.stats.requests", "Yêu cầu"),
-      value: formatCompactNumber(totals?.requestCount ?? 0),
-      detail: formatRequestResultDetail(totals),
-    },
-    {
-      key: "images",
-      label: t("codex.localAccess.stats.images", "Yêu cầu ảnh"),
-      value: formatCompactNumber(totals?.imageRequestCount ?? 0),
-      detail: t("codex.localAccess.stats.imagesDetail", {
-        generate: formatCompactNumber(totals?.imageGenerationRequestCount ?? 0),
-        edit: formatCompactNumber(totals?.imageEditRequestCount ?? 0),
-        blocked: formatCompactNumber(
-          totals?.imageGenerationCapabilityFailureCount ?? 0,
-        ),
-        defaultValue: "Tạo {{generate}} / Sửa {{edit}} / Quyền {{blocked}}",
-      }),
-    },
-    {
-      key: "tokens",
-      label: t("codex.localAccess.stats.tokens", "Token"),
-      value: formatCompactNumber(totals?.totalTokens ?? 0),
-      detail: `${t("codex.localAccess.stats.tokensDetail", {
-        input: formatCompactNumber(totals?.inputTokens ?? 0),
-        output: formatCompactNumber(totals?.outputTokens ?? 0),
-        defaultValue: "Đầu vào {{input}} / Đầu ra {{output}}",
-      })} / ${t("codex.localAccess.stats.cached", "Bộ đệm")} ${formatCompactNumber(totals?.cachedTokens ?? 0)}`,
-    },
-    {
-      key: "cost",
-      label: t("codex.localAccess.stats.estimatedCost", "Giá trị ước tính"),
-      value: formatUsdCost(totals?.estimatedCostUsd ?? 0),
-      detail: t(
-        "codex.localAccess.stats.estimatedCostDetail",
-        "Cộng dồn từ ảnh chụp giá của từng yêu cầu",
-      ),
-    },
-    {
-      key: "latency",
-      label: t("codex.localAccess.stats.avgLatency", "Độ trễ TB"),
-      value: formatLatencyMs(avgLatency),
-      detail: t("codex.localAccess.stats.successRate", {
-        rate: successRate,
-        defaultValue: "Tỷ lệ thành công {{rate}}%",
-      }),
-    },
-    {
-      key: "inputText",
-      label: t("codex.apiService.logs.inputTextCharacters"),
-      value: totals?.inputText?.characters.toLocaleString(uiLocale()) ?? "—",
-      detail: filteredStatsWindow && totals?.requestCount ? formatInputTextCoverage(totals) : "",
-    },
-  ];
   const requestLogEvents = requestLogResult?.events ?? [];
   const requestLogTotal = requestLogResult?.total ?? 0;
   const requestLogCurrentPage = requestLogResult?.page ?? requestLogPage;
@@ -3747,7 +3654,6 @@ export function useCodexApiServicePageController() {
     hasRequestLogFilters,
     healthByAccountId,
     healthModalOpen,
-    imageUnavailableCount,
     immediateSseResponseDraft,
     keyVisible,
     localAccessAccounts,
@@ -3765,6 +3671,7 @@ export function useCodexApiServicePageController() {
     memberView,
     modelAliasesText,
     modelIds,
+    modelPricingRows,
     normalizeAddressKind,
     normalizeRequestLogPageSize,
     notice,
@@ -3780,7 +3687,6 @@ export function useCodexApiServicePageController() {
     pricingRepriceProgress,
     pricingRepriceStatusText,
     proxyInput,
-    quotaPoolSummary,
     reloadState,
     removeAccountModelMappingRow,
     REQUEST_LOG_PAGE_SIZE_OPTIONS,
@@ -3884,11 +3790,9 @@ export function useCodexApiServicePageController() {
     state,
     stats,
     statsLogTab,
-    statsLogTabs,
     statsRange,
     statsRangeError,
     statsTimeRange,
-    summaryCards,
     t,
     testChatInput,
     testChatMessages,

@@ -10,12 +10,6 @@
   animation: fadeUp 0.5s ease;
 }
 
-.codex-accounts-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 20px;
-}
-
 .codex-group-entry-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));

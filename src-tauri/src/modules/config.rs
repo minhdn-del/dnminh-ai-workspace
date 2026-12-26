@@ -278,6 +278,9 @@ pub struct UserConfig {
     /// Show Claude quota as remaining percent; false keeps the used percent
     #[serde(default = "default_claude_quota_display_remaining")]
     pub claude_quota_display_remaining: bool,
+    /// Set once the former default, the used percent, has been switched to what is left.
+    #[serde(default = "default_claude_quota_left_migrated")]
+    pub claude_quota_left_migrated: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
@@ -580,7 +583,10 @@ fn default_codex_quota_alert_secondary_threshold() -> i32 {
     20
 }
 fn default_claude_quota_display_remaining() -> bool {
-    false
+    true
+}
+fn default_claude_quota_left_migrated() -> bool {
+    true
 }
 fn default_claude_quota_alert_enabled() -> bool {
     false
@@ -682,6 +688,7 @@ impl Default for UserConfig {
             codex_quota_alert_secondary_threshold: default_codex_quota_alert_secondary_threshold(),
             claude_quota_alert_enabled: default_claude_quota_alert_enabled(),
             claude_quota_display_remaining: default_claude_quota_display_remaining(),
+            claude_quota_left_migrated: default_claude_quota_left_migrated(),
             claude_quota_alert_threshold: default_claude_quota_alert_threshold(),
         }
     }
@@ -1198,6 +1205,9 @@ pub fn load_user_config() -> Result<UserConfig, String> {
                 json!(default_claude_quota_display_remaining()),
             );
         }
+        if !obj.contains_key("claude_quota_left_migrated") {
+            obj.insert("claude_quota_left_migrated".to_string(), json!(false));
+        }
     }
 
     let mut config: UserConfig = match serde_json::from_value(value) {
@@ -1242,6 +1252,7 @@ pub fn load_user_config() -> Result<UserConfig, String> {
         config.auto_backup_retention_days_migrated = true;
     }
     let startup_minimized_migrated = apply_startup_minimized_default_off_migration(&mut config);
+    let claude_quota_migrated = apply_claude_quota_left_migration(&mut config);
     config.auto_backup_retention_days =
         sanitize_auto_backup_retention_days(config.auto_backup_retention_days);
     config.auto_backup_last_backup_at = config.auto_backup_last_backup_at.and_then(|value| {
@@ -1253,10 +1264,10 @@ pub fn load_user_config() -> Result<UserConfig, String> {
         }
     });
 
-    if startup_minimized_migrated {
+    if startup_minimized_migrated || claude_quota_migrated {
         if let Err(error) = persist_user_config(&config) {
             crate::modules::logger::log_warn(&format!(
-                "Không lưu được việc tắt tự thu nhỏ khi mở, lần chạy này vẫn áp dụng, lần mở sau sẽ thử lại: {}",
+                "Không lưu được cài đặt mặc định mới, lần chạy này vẫn áp dụng, lần mở sau sẽ thử lại: {}",
                 error
             ));
         }
@@ -1271,6 +1282,17 @@ fn apply_startup_minimized_default_off_migration(config: &mut UserConfig) -> boo
     }
     config.startup_minimized = false;
     config.startup_minimized_default_off_migrated = true;
+    true
+}
+
+/// Every account now shows what is left. The former default for Claude was the used percent,
+/// so an old config is switched once; a later choice in the settings stays.
+fn apply_claude_quota_left_migration(config: &mut UserConfig) -> bool {
+    if config.claude_quota_left_migrated {
+        return false;
+    }
+    config.claude_quota_display_remaining = true;
+    config.claude_quota_left_migrated = true;
     true
 }
 
@@ -1670,6 +1692,21 @@ mod tests {
         ));
         assert!(legacy_cfg.startup_minimized);
         assert!(legacy_cfg.startup_minimized_default_off_migrated);
+    }
+
+    #[test]
+    fn claude_quota_shows_what_is_left_and_old_configs_switch_once() {
+        assert!(UserConfig::default().claude_quota_display_remaining);
+        let mut old: UserConfig = serde_json::from_value(serde_json::json!({
+            "claude_quota_display_remaining": false,
+            "claude_quota_left_migrated": false,
+        }))
+        .expect("an old config must still load");
+        assert!(super::apply_claude_quota_left_migration(&mut old));
+        assert!(old.claude_quota_display_remaining);
+        old.claude_quota_display_remaining = false;
+        assert!(!super::apply_claude_quota_left_migration(&mut old));
+        assert!(!old.claude_quota_display_remaining);
     }
 
     #[test]

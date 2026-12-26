@@ -6,16 +6,16 @@ import {
   getClaudeRemainingQuotaClass,
 } from '../types/claude.ts';
 
-const STORAGE_KEY = 'agtools.claude.quota_display_remaining.v1';
+const STORAGE_KEY = 'agtools.claude.quota_display_remaining.v2';
 export const CLAUDE_QUOTA_DISPLAY_REMAINING_CHANGED_EVENT =
   'claude-quota-display-remaining-changed';
 
-/** Default: used% (previous product behavior). Remaining% is opt-in. */
+/** What is left, unless the settings ask for the used percent. */
 export function isClaudeQuotaDisplayRemainingEnabled(): boolean {
   try {
-    return readDurableUiSetting(STORAGE_KEY) === '1';
+    return readDurableUiSetting(STORAGE_KEY) !== '0';
   } catch {
-    return false;
+    return true;
   }
 }
 
