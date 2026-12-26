@@ -1566,9 +1566,8 @@ mod tests {
         use serde_json::json;
 
         for path in [
-            "/Applications/Antigravity.app/Contents/MacOS/Antigravity",
             r"C:\Users\fixture\AppData\Local\Programs\Antigravity\Antigravity.exe",
-            "/opt/Antigravity/antigravity",
+            r"D:\Apps\Antigravity\Antigravity.exe",
         ] {
             let mut old = json!({"antigravity_app_path": path});
             super::split_legacy_antigravity_app_path(old.as_object_mut().unwrap());
@@ -1577,8 +1576,8 @@ mod tests {
             assert!(config.antigravity_app_path.is_empty());
         }
         for mut config in [
-            json!({"antigravity_app_path": "/Applications/Antigravity IDE.app"}),
-            json!({"antigravity_app_path": "/opt/custom-app", "antigravity_legacy_app_path": ""}),
+            json!({"antigravity_app_path": r"C:\Programs\Antigravity IDE\Antigravity IDE.exe"}),
+            json!({"antigravity_app_path": r"C:\Programs\Antigravity\Antigravity.exe", "antigravity_legacy_app_path": ""}),
         ] {
             let expected = config.clone();
             super::split_legacy_antigravity_app_path(config.as_object_mut().unwrap());
