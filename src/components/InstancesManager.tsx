@@ -21,20 +21,20 @@ import {
   Pencil,
   Copy,
   Trash2,
-  Terminal,
   FolderOpen,
   Square,
   ChevronDown,
   ChevronLeft,
   X,
   Search,
-  ArrowDownWideNarrow,
   RefreshCw,
-  ExternalLink,
   Eye,
   EyeOff,
   ArrowDown,
   ArrowUp,
+  Check,
+  Monitor,
+  SquareTerminal,
 } from "lucide-react";
 import { confirm as confirmDialog, open } from "@tauri-apps/plugin-dialog";
 import md5 from "blueimp-md5";
@@ -92,8 +92,8 @@ import {
 } from "../services/codexInstanceService";
 import { CodexSpeedSelect } from "./codex/CodexSpeedSelect";
 import { SingleSelectDropdown } from "./SingleSelectDropdown";
-import { SingleSelectFilterDropdown } from "./SingleSelectFilterDropdown";
 import type { CodexAppSpeed } from "../types/codex";
+import { ActionMenu, Button, Card, Row, type MenuActions } from "../ui";
 import { getCodexExperimentalModelErrorMessage } from "../utils/codexExperimentalModel";
 import { isCodexInstanceAccountConflict } from "../utils/codexInstanceLaunchConflict";
 import { presentWindowsOperationError } from "../utils/windowsOperationDialog";
@@ -210,6 +210,7 @@ interface InstancesManagerProps<TAccount extends AccountLike> {
     launchMode: InstanceLaunchMode,
   ) => boolean;
   toolbarExtraActions?: ReactNode;
+  extraMenuActions?: MenuActions;
 }
 
 const INSTANCE_AUTO_REFRESH_INTERVAL_MS = 10_000;
@@ -604,6 +605,7 @@ export function InstancesManager<TAccount extends AccountLike>({
   resolveStartSuccessMessage,
   isAccountAllowedForLaunchMode,
   toolbarExtraActions,
+  extraMenuActions,
 }: InstancesManagerProps<TAccount>) {
   const { t, i18n } = useTranslation();
   const copyTimeoutDuration = useMemo(
@@ -635,7 +637,6 @@ export function InstancesManager<TAccount extends AccountLike>({
   const [fileCorruptedError, setFileCorruptedError] =
     useState<FileCorruptedError | null>(null);
   const [refreshing, setRefreshing] = useState(false);
-  const [openInlineMenuId, setOpenInlineMenuId] = useState<string | null>(null);
   const [runningNoticeInstance, setRunningNoticeInstance] =
     useState<InstanceProfile | null>(null);
   const [deleteConfirmInstance, setDeleteConfirmInstance] =
@@ -716,6 +717,7 @@ export function InstancesManager<TAccount extends AccountLike>({
   );
   const isCodexApp = appType === "codex";
   const isClaudeApp = appType === "claude";
+  const appName = isCodexApp ? "Codex" : isClaudeApp ? "Claude" : "Antigravity";
   const supportsLaunchModeSelect = isCodexApp || isClaudeApp;
   const modelRoutingProviderAccounts = useMemo(
     () => (isCodexApp ? eligibleCodexModelRoutingAccounts(accounts) : []),
@@ -918,7 +920,7 @@ export function InstancesManager<TAccount extends AccountLike>({
     let inFlight = false;
     const timer = window.setInterval(() => {
       if (document.visibilityState === "hidden") return;
-      if (openInlineMenuId || showModal) return;
+      if (showModal) return;
       if (inFlight) return;
       inFlight = true;
       Promise.all([refreshInstances(), fetchAccounts()])
@@ -930,7 +932,7 @@ export function InstancesManager<TAccount extends AccountLike>({
         });
     }, INSTANCE_AUTO_REFRESH_INTERVAL_MS);
     return () => window.clearInterval(timer);
-  }, [fetchAccounts, openInlineMenuId, refreshInstances, showModal]);
+  }, [fetchAccounts, refreshInstances, showModal]);
 
   useEffect(() => {
     if (!error) return;
@@ -1055,7 +1057,6 @@ export function InstancesManager<TAccount extends AccountLike>({
   const openCreateModal = () => {
     copyAutoNameRef.current = "";
     lastAppliedCopySourceRef.current = "";
-    setOpenInlineMenuId(null);
     resetForm(true);
     setEditing(null);
     setShowModal(true);
@@ -1064,7 +1065,6 @@ export function InstancesManager<TAccount extends AccountLike>({
   const openDuplicateModal = (instance: InstanceProfile) => {
     copyAutoNameRef.current = "";
     lastAppliedCopySourceRef.current = "";
-    setOpenInlineMenuId(null);
     resetForm(true);
     setEditing(null);
     setFormInitMode("copy");
@@ -1102,7 +1102,6 @@ export function InstancesManager<TAccount extends AccountLike>({
 
   const openEditModal = (instance: InstanceProfile) => {
     formModelManagementSession.current += 1;
-    setOpenInlineMenuId(null);
     setEditing(instance);
     setFormName(
       instance.isDefault
@@ -1176,7 +1175,6 @@ export function InstancesManager<TAccount extends AccountLike>({
   }, [isCodexApp, onInstanceStarted]);
 
   const closeModal = () => {
-    setOpenInlineMenuId(null);
     setShowModal(false);
     resetForm();
     setEditing(null);
@@ -2434,48 +2432,6 @@ export function InstancesManager<TAccount extends AccountLike>({
     }
   };
 
-  const handleInlineBindChange = async (
-    instance: InstanceProfile,
-    nextId: string | null,
-  ) => {
-    if (!nextId) return;
-    const normalizedNextId = resolveBindAccountValue(nextId);
-    const sameSelection = (instance.bindAccountId || null) === normalizedNextId;
-    if (sameSelection && !instance.followLocalAccount) return;
-    setActionLoading(instance.id);
-    try {
-      await updateInstance({
-        instanceId: instance.id,
-        bindAccountId: normalizedNextId,
-        followLocalAccount: instance.isDefault ? false : undefined,
-        deferBindAccountApplication: isCodexApp,
-      });
-    } catch (e) {
-      setMessage({ text: String(e), tone: "error" });
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
-  const handleInlineSpeedChange = async (
-    instance: InstanceProfile,
-    speed: CodexAppSpeed,
-  ) => {
-    if (!isCodexApp) return;
-    setActionLoading(instance.id);
-    try {
-      await updateInstance({
-        instanceId: instance.id,
-        appSpeed: speed,
-      });
-      setMessage({ text: t("instances.messages.speedUpdated", "Đã cập nhật tốc độ") });
-    } catch (e) {
-      setMessage({ text: String(e), tone: "error" });
-    } finally {
-      setActionLoading(null);
-    }
-  };
-
   return (
     <>
       {fileCorruptedError && (
@@ -2485,97 +2441,65 @@ export function InstancesManager<TAccount extends AccountLike>({
         />
       )}
 
+      <p className="instances-about">{t("instances.about", { app: appName })}</p>
       <div className="toolbar instances-toolbar">
         <div className="toolbar-left">
           <div className="search-box">
             <Search size={16} className="search-icon" />
             <input
               type="text"
-              placeholder={t("instances.search", "Tìm kiếm phiên bản")}
+              placeholder={t("instances.search")}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
             />
           </div>
-          <SingleSelectFilterDropdown
-            value={sortField}
-            options={[
-              { value: "createdAt", label: t("instances.sort.createdAt", "Theo thời gian tạo") },
-              { value: "lastLaunchedAt", label: t("instances.sort.lastLaunchedAt", "Theo thời gian khởi chạy") },
-            ]}
-            ariaLabel={t("instances.sort.label", "Sắp xếp")}
-            icon={<ArrowDownWideNarrow size={14} />}
-            onChange={(value) => previewDurableUiSetting(sortKeys.sortField, value)}
-          />
-          <button
-            className="sort-direction-btn"
-            onClick={() =>
-              previewDurableUiSetting(sortKeys.sortDirection, sortDirection === "asc" ? "desc" : "asc")
-            }
-            title={
-              sortDirection === "asc"
-                ? t("instances.sort.ascTooltip", "Hiện tại: tăng dần, bấm để chuyển sang giảm dần")
-                : t("instances.sort.descTooltip", "Hiện tại: giảm dần, bấm để chuyển sang tăng dần")
-            }
-            aria-label={t("instances.sort.toggleDirection", "Chuyển hướng sắp xếp")}
-          >
-            {sortDirection === "asc" ? <ArrowUp size={15} /> : <ArrowDown size={15} />}
-          </button>
-          <button
-            className="sort-direction-btn"
-            onClick={togglePrivacyMode}
-            title={
-              privacyModeEnabled
-                ? t("privacy.showSensitive", "Hiện email")
-                : t("privacy.hideSensitive", "Ẩn email")
-            }
-            aria-label={
-              privacyModeEnabled
-                ? t("privacy.showSensitive", "Hiện email")
-                : t("privacy.hideSensitive", "Ẩn email")
-            }
-          >
-            {privacyModeEnabled ? <EyeOff size={14} /> : <Eye size={14} />}
-          </button>
         </div>
         <div className="toolbar-right">
-          <button
-            className="btn btn-primary icon-only"
-            onClick={openCreateModal}
-            title={t("instances.actions.create", "Phiên bản mới")}
-            aria-label={t("instances.actions.create", "Phiên bản mới")}
-          >
-            <Plus size={16} />
-          </button>
-          <button
-              className="btn btn-secondary icon-only"
-              onClick={handleStartAll}
-              disabled={bulkActionLoading || restartingAll}
-              title={t("instances.actions.startAll", "Bắt đầu tất cả")}
-              aria-label={t("instances.actions.startAll", "Bắt đầu tất cả")}
-            >
-              <Play size={16} />
-            </button>
+          <Button variant="quiet" onClick={handleStartAll} disabled={bulkActionLoading || restartingAll}>
+            <Play size={16} aria-hidden="true" />{t("instances.actions.startAll")}
+          </Button>
           {supportsStopControl && (
-            <button
-              className="btn btn-secondary icon-only"
-              onClick={handleCloseAll}
-              disabled={bulkActionLoading || restartingAll}
-              title={t("instances.actions.stopAll", "Dừng tất cả")}
-              aria-label={t("instances.actions.stopAll", "Dừng tất cả")}
-            >
-              <Square size={16} />
-            </button>
+            <Button variant="quiet" onClick={handleCloseAll} disabled={bulkActionLoading || restartingAll}>
+              <Square size={16} aria-hidden="true" />{t("instances.actions.stopAll")}
+            </Button>
           )}
-          <button
-            className="btn btn-secondary icon-only"
-            onClick={handleRefresh}
-            disabled={refreshing || bulkActionLoading || restartingAll}
-            title={t("instances.actions.refresh", "Làm mới")}
-            aria-label={t("instances.actions.refresh", "Làm mới")}
-          >
-            <RefreshCw size={16} className={refreshing ? "icon-spin" : ""} />
-          </button>
           {toolbarExtraActions}
+          <ActionMenu
+            label={t("instances.actions.more")}
+            busy={refreshing}
+            items={[
+              ...(extraMenuActions ?? []),
+              {
+                key: "refresh",
+                label: t("instances.actions.refresh"),
+                icon: <RefreshCw size={16} />,
+                onSelect: () => void handleRefresh(),
+                disabled: refreshing || bulkActionLoading || restartingAll,
+              },
+              {
+                key: "privacy",
+                label: privacyModeEnabled ? t("privacy.showSensitive") : t("privacy.hideSensitive"),
+                icon: privacyModeEnabled ? <Eye size={16} /> : <EyeOff size={16} />,
+                onSelect: togglePrivacyMode,
+              },
+              ...(["createdAt", "lastLaunchedAt"] as const).map((field, index) => ({
+                key: field,
+                label: t(`instances.sort.${field}`),
+                icon: sortField === field ? <Check size={16} /> : <span />,
+                onSelect: () => previewDurableUiSetting(sortKeys.sortField, field),
+                divided: index === 0,
+              })),
+              {
+                key: "direction",
+                label: t(sortDirection === "asc" ? "instances.sort.toDescending" : "instances.sort.toAscending"),
+                icon: sortDirection === "asc" ? <ArrowDown size={16} /> : <ArrowUp size={16} />,
+                onSelect: () => previewDurableUiSetting(sortKeys.sortDirection, sortDirection === "asc" ? "desc" : "asc"),
+              },
+            ]}
+          />
+          <Button variant="primary" onClick={openCreateModal}>
+            <Plus size={16} aria-hidden="true" />{t("instances.actions.create")}
+          </Button>
         </div>
       </div>
 
@@ -2611,245 +2535,106 @@ export function InstancesManager<TAccount extends AccountLike>({
           </button>
         </div>
       ) : (
-        <div
-          className={`instances-list${
-            isCodexApp ? " instances-list-codex" : ""
-          }`}
-        >
-          <div className="instances-list-header">
-            <div></div>
-            <div>{t("instances.columns.instance", "Phiên bản")}</div>
-            <div></div>
-            <div>{t("instances.columns.email", "Tài khoản")}</div>
-            {isCodexApp && <div>{t("instances.columns.speed", "Tốc độ")}</div>}
-            <div>PID</div>
-            <div>{t("instances.columns.actions", "Hành động")}</div>
-          </div>
+        <Card className="instances-list">
           {filteredInstances.map((instance) => {
-            const {
-              missing: accountMissing,
-            } = resolveAccount(instance);
             const isInstanceStarting = startingInstanceIdSet.has(instance.id);
-            const isInstanceStopping = stoppingInstanceIdSet.has(instance.id);
             const isInstanceBusy =
               actionLoading === instance.id ||
               isInstanceStarting ||
-              isInstanceStopping;
+              stoppingInstanceIdSet.has(instance.id);
+            const blocked = isInstanceBusy || restartingAll || bulkActionLoading;
             const isTerminalLaunchInstance = usesTerminalLaunch(instance);
             const launchMode = resolveInstanceLaunchMode(instance);
-            const statusClass = restartingAll
-              ? "restarting"
+            const { account, missing } = resolveAccount(instance);
+            const accountLabel = missing
+              ? t("instances.quota.accountMissing")
+              : isApiServiceBindId(instance.bindAccountId)
+                ? resolveApiServiceLabel()
+                : account
+                  ? maskAccountText(resolveAccountDisplayText(account))
+                  : t("instances.labels.unbound");
+            const args = instance.extraArgs?.trim();
+            const details = [
+              supportsLaunchModeSelect && t(launchMode === "cli" ? "instances.form.launchModeCli" : "instances.form.launchModeApp"),
+              accountLabel,
+              isCodexApp && t("instances.labels.speed", { speed: t(`codex.speed.${instance.appSpeed ?? "standard"}`).toLocaleLowerCase() }),
+              isCodexApp && instance.modelRouting?.enabled && t("instances.labels.manyProviders"),
+            ].filter(Boolean).join(", ");
+            const status = restartingAll
+              ? t("instances.status.restarting")
               : isInstanceStarting
-                ? "starting"
+                ? t("instances.status.starting")
                 : instance.running
-                  ? "running"
-                  : isTerminalLaunchInstance && instance.lastLaunchedAt
-                    ? "ready"
-                    : "stopped";
-            const statusLabel = restartingAll
-              ? t("instances.status.restarting", "Đang khởi động lại")
-              : isInstanceStarting
-                ? t("instances.status.starting", "Bắt đầu")
-                : instance.running
-                  ? t("instances.status.running", "Đang chạy")
-                  : isTerminalLaunchInstance && instance.lastLaunchedAt
-                    ? t("instances.status.ready", "Sẵn sàng")
-                    : t("instances.status.stopped", "Đã dừng");
+                  ? t("instances.status.running")
+                  : "";
+            const name = instance.isDefault ? t("instances.defaultName") : instance.name;
             return (
-              <div
-                className={`instance-item ${openInlineMenuId === instance.id ? "dropdown-open" : ""}`}
+              <Row
                 key={instance.id}
-              >
-                <div className="instance-select">
-                  {/* Future: checkbox for bulk selection */}
-                </div>
-                <div className="instance-main-info">
-                  <div className="instance-title-row">
-                    <span
-                      className="instance-name"
-                      title={
-                        instance.isDefault
-                          ? t("instances.defaultName", "Phiên bản mặc định")
-                          : instance.name
-                      }
-                    >
-                      {instance.isDefault
-                        ? t("instances.defaultName", "Phiên bản mặc định")
-                        : instance.name}
-                    </span>
-                    {(isCodexApp || isClaudeApp) && (
-                      <span
-                        className={`instance-launch-mode-badge ${launchMode}`}
-                      >
-                        {launchMode === "cli"
-                          ? t("instances.form.launchModeCli", "CLI")
-                        : t("instances.form.launchModeApp", "Bản desktop")}
-                      </span>
+                leading={launchMode === "cli" || isTerminalLaunchInstance ? <SquareTerminal size={18} /> : <Monitor size={18} />}
+                title={name}
+                tone={missing ? "attention" : "muted"}
+                subtitle={<>{details}{args && <>, <code title={args}>{args}</code></>}</>}
+                trailing={
+                  <span className="instance-actions">
+                    {status && <span className="account-card-current" title={instance.lastPid ? `PID ${instance.lastPid}` : undefined}>{status}</span>}
+                    {instance.running && !isTerminalLaunchInstance && (
+                      <Button variant="quiet" onClick={() => handleLocateInstance(instance)} disabled={blocked}>
+                        {t("instances.actions.openWindow")}
+                      </Button>
                     )}
-                    {isCodexApp && instance.modelRouting?.enabled && (
-                      <span className="instance-model-routing-badge">
-                        {t("instances.form.modelRouting.statusBadge")}
-                      </span>
+                    {instance.running && !isTerminalLaunchInstance ? (
+                      <Button variant="soft" onClick={() => handleStop(instance)} disabled={blocked}>
+                        <Square size={16} aria-hidden="true" />{t("instances.actions.stop")}
+                      </Button>
+                    ) : (
+                      <Button variant="soft" onClick={() => handleStart(instance)} disabled={blocked}>
+                        <Play size={16} aria-hidden="true" />{t("instances.actions.start")}
+                      </Button>
                     )}
-                  </div>
-                  {instance.extraArgs?.trim() && (
-                    <div className="instance-sub-info">
-                      <span className="info-item" title={instance.extraArgs}>
-                        <Terminal size={12} />
-                        {t("instances.labels.argsPresent", "Có args")}
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="instance-status-cell">
-                  <span className={`instance-status ${statusClass}`}>
-                    {statusLabel}
-                  </span>
-                </div>
-
-                <div className="instance-account">
-                    <InlineAccountSelect
-                      value={instance.bindAccountId || null}
-                      onChange={(nextId) =>
-                        handleInlineBindChange(instance, nextId)
-                      }
-                      accounts={accounts}
-                      launchMode={launchMode}
-                      filterAccountsForLaunchMode={filterAccountsForLaunchMode}
-                      getAccountSearchText={getAccountSearchText}
-                      resolveAccountDisplayText={resolveAccountDisplayText}
-                      isApiServiceBindId={isApiServiceBindId}
-                      resolveBoundAccount={resolveBoundAccount}
-                      renderAccountQuotaPreview={renderAccountQuotaPreview}
-                      renderAccountBadge={renderAccountBadge}
-                      maskAccountText={maskAccountText}
-                      resolveApiServiceLabel={resolveApiServiceLabel}
-                      renderAccountMenuItems={renderAccountMenuItems}
-                      disabled={isInstanceBusy}
-                      missing={accountMissing}
-                      placeholder={t("instances.labels.unbound", "Chưa liên kết")}
-                      unboundLabel={t("instances.form.unbound", "Chưa liên kết")}
-                      selectAccountLabel={t(
-                        "instances.form.selectAccount",
-                        "Chọn tài khoản",
-                      )}
-                      missingAccountLabel={t(
-                        "instances.quota.accountMissing",
-                        "Không tìm thấy tài khoản",
-                      )}
-                      followCurrentLabel={t(
-                        "instances.form.followCurrent",
-                        "Theo tài khoản hiện tại",
-                      )}
-                      instanceId={instance.id}
-                      currentOpenId={openInlineMenuId}
-                      onOpenChange={(open) => {
-                        setOpenInlineMenuId(open ? instance.id : null);
-                      }}
-                    />
-                </div>
-
-                {isCodexApp && (
-                  <div className="instance-speed">
-                    <CodexSpeedSelect
-                      value={instance.appSpeed ?? "standard"}
-                      onChange={(speed) =>
-                        void handleInlineSpeedChange(instance, speed)
-                      }
+                    <ActionMenu
+                      label={t("instances.actions.moreFor", { name })}
                       busy={isInstanceBusy}
-                      compact
-                      preferredPlacement="top"
-                      ariaLabel={t("codex.speed.title", "Tốc độ")}
+                      items={[
+                        {
+                          key: "edit",
+                          label: t("instances.actions.edit"),
+                          hint: t("instances.actions.editHint"),
+                          icon: <Pencil size={16} />,
+                          onSelect: () => openEditModal(instance),
+                          disabled: blocked,
+                        },
+                        instance.running && !isTerminalLaunchInstance && {
+                          key: "again",
+                          label: t("instances.actions.startAgain"),
+                          icon: <Play size={16} />,
+                          onSelect: () => void handleStart(instance),
+                          disabled: blocked,
+                        },
+                        {
+                          key: "copy",
+                          label: t("instances.actions.duplicate"),
+                          icon: <Copy size={16} />,
+                          onSelect: () => openDuplicateModal(instance),
+                          disabled: blocked,
+                        },
+                        !instance.isDefault && {
+                          key: "delete",
+                          label: t("common.delete"),
+                          icon: <Trash2 size={16} />,
+                          onSelect: () => handleDelete(instance),
+                          disabled: blocked,
+                          danger: true,
+                          divided: true,
+                        },
+                      ]}
                     />
-                  </div>
-                )}
-
-                <div className="instance-pid">
-                  {instance.running ? (
-                    <span className="pid-value">{instance.lastPid ?? "-"}</span>
-                  ) : null}
-                </div>
-
-                <div className="instance-actions">
-                  <button
-                    className="icon-button"
-                    title={t("instances.actions.start", "Bắt đầu")}
-                    onClick={() => handleStart(instance)}
-                    disabled={
-                      isInstanceBusy || restartingAll || bulkActionLoading
-                    }
-                  >
-                    <Play size={16} />
-                  </button>
-                  {!isTerminalLaunchInstance && (
-                    <button
-                      className="icon-button"
-                      title={t("instances.actions.openWindow", "Mở cửa sổ")}
-                      onClick={() => handleLocateInstance(instance)}
-                      disabled={
-                        !instance.running ||
-                        isInstanceBusy ||
-                        restartingAll ||
-                        bulkActionLoading
-                      }
-                    >
-                      <ExternalLink size={16} />
-                    </button>
-                  )}
-                  {!isTerminalLaunchInstance && (
-                    <button
-                      className="icon-button danger"
-                      title={t("instances.actions.stop", "Dừng")}
-                      onClick={() => handleStop(instance)}
-                      disabled={
-                        !instance.running ||
-                        isInstanceBusy ||
-                        restartingAll ||
-                        bulkActionLoading
-                      }
-                    >
-                      <Square size={16} />
-                    </button>
-                  )}
-                  <button
-                    className="icon-button"
-                    title={t("instances.actions.duplicate")}
-                    onClick={() => openDuplicateModal(instance)}
-                    disabled={
-                      isInstanceBusy || restartingAll || bulkActionLoading
-                    }
-                  >
-                    <Copy size={16} />
-                  </button>
-                  <button
-                    className="icon-button"
-                    title={t("instances.actions.edit", "Chỉnh sửa")}
-                    onClick={() => openEditModal(instance)}
-                    disabled={
-                      isInstanceBusy || restartingAll || bulkActionLoading
-                    }
-                  >
-                    <Pencil size={16} />
-                  </button>
-                  <button
-                    className="icon-button danger"
-                    title={t("common.delete", "Xóa")}
-                    onClick={() => handleDelete(instance)}
-                    disabled={
-                      instance.isDefault ||
-                      isInstanceBusy ||
-                      restartingAll ||
-                      bulkActionLoading
-                    }
-                  >
-                    <Trash2 size={16} />
-                  </button>
-                </div>
-              </div>
+                  </span>
+                }
+              />
             );
           })}
-        </div>
+        </Card>
       )}
 
       {deleteConfirmInstance && (

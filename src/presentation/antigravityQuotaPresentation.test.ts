@@ -95,7 +95,10 @@ test('list disclosure shows each real model and keeps account-wide windows separ
     ['Gemini Pro High', 60, futureReset],
     ['Gemini Pro Low', 90, futureReset],
   ]);
-  assert.deepEqual(shown(items), [['claude:5h', 100, undefined], ['claude:weekly', 0, undefined]]);
+  // An old record has no Gemini windows of its own, so its models stand in; Argon never does.
+  assert.deepEqual(shown(items).map(([key, percent]) => [key, percent]), [
+    ['gemini:5h', 60], ['gemini:weekly', 90], ['claude:5h', 100], ['claude:weekly', 0],
+  ]);
 });
 
 test('explicit quota buckets keep percentages and distant reset times unchanged', () => {

@@ -1,5 +1,5 @@
 /* The API service page, on the shared cards and rows. */
-.main-content.codex-api-service-page { width: min(1080px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.codex-api-service-page.codex-api-service-page { width: min(1080px, 100%); margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .api-overview, .codex-api-service-page .codex-api-service-content, .codex-api-service-page .codex-api-service-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 .api-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
 .api-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }

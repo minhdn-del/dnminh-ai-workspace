@@ -1,6 +1,6 @@
 import { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Plus } from 'lucide-react';
+import type { MenuActions } from '../../ui';
 import type { InstanceStoreState } from '../../stores/createInstanceStore';
 import type { InstanceLaunchMode, InstanceProfile } from '../../types/instance';
 import { InstancesManager } from '../InstancesManager';
@@ -39,6 +39,7 @@ interface PlatformInstancesContentProps<TAccount extends AccountLike> {
   resolveStartSuccessMessage?: (instance: InstanceProfile) => string;
   isAccountAllowedForLaunchMode?: (account: TAccount, launchMode: InstanceLaunchMode) => boolean;
   toolbarExtraActions?: ReactNode;
+  extraMenuActions?: MenuActions;
 }
 
 export function PlatformInstancesContent<TAccount extends AccountLike>({
@@ -61,6 +62,7 @@ export function PlatformInstancesContent<TAccount extends AccountLike>({
   resolveStartSuccessMessage,
   isAccountAllowedForLaunchMode,
   toolbarExtraActions,
+  extraMenuActions,
 }: PlatformInstancesContentProps<TAccount>) {
   const { t } = useTranslation();
 
@@ -71,8 +73,7 @@ export function PlatformInstancesContent<TAccount extends AccountLike>({
           <h3>{t(unsupportedTitleKey, unsupportedTitleDefault)}</h3>
           <p>{t(unsupportedDescKey, unsupportedDescDefault)}</p>
           <button className="btn btn-primary" disabled>
-            <Plus size={16} />
-            {t('instances.actions.create', 'Phiên bản mới')}
+            {t('instances.actions.create')}
           </button>
         </div>
       </div>
@@ -96,6 +97,7 @@ export function PlatformInstancesContent<TAccount extends AccountLike>({
         resolveStartSuccessMessage={resolveStartSuccessMessage}
         isAccountAllowedForLaunchMode={isAccountAllowedForLaunchMode}
         toolbarExtraActions={toolbarExtraActions}
+        extraMenuActions={extraMenuActions}
       />
     </div>
   );

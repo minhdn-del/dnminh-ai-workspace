@@ -40,7 +40,7 @@ const HOUR_MS = 3_600_000;
 
 /**
  * Moment a quota fills up again, as short as it can be said: "18:55" within 20 hours,
- * "16:55 thứ Ba" within a week, "05/01" later. Empty when unknown or already past.
+ * "thứ Ba" within a week, "05/01" later. Empty when unknown or already past.
  */
 export function refillClock(value: string | number | null | undefined, now = Date.now()): string {
   const date = toDate(value);
@@ -53,8 +53,8 @@ export function refillClock(value: string | number | null | undefined, now = Dat
   const vietnamese = uiLocale() === 'vi';
   // A day short of a week, so the name never means today.
   if (wait < 6 * 24 * HOUR_MS) {
-    const day = date.toLocaleDateString(uiLocale(), { weekday: vietnamese ? 'long' : 'short' });
-    return vietnamese ? `${time} ${day.replace(/^Thứ/, 'thứ')}` : `${day} ${time}`;
+    const day = date.toLocaleDateString(uiLocale(), { weekday: 'long' });
+    return day.replace(/^Thứ/, 'thứ');
   }
   const day = two(date.getDate());
   const month = two(date.getMonth() + 1);

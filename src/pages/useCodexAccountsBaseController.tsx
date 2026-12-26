@@ -316,7 +316,7 @@ export function useCodexAccountsBaseController() {
     }, [codexGroups, codexGroupsReady]);
 
     const overviewLayoutMode =
-      normalizeCodexOverviewLayoutMode(useDurableUiSetting(CODEX_OVERVIEW_LAYOUT_MODE_KEY)) ?? "list";
+      normalizeCodexOverviewLayoutMode(useDurableUiSetting(CODEX_OVERVIEW_LAYOUT_MODE_KEY)) ?? "grid";
     const [hideRelayQuota, setHideRelayQuota] = useState(true);
     const store = useCodexAccountStore();
     const codexInstanceStore = useCodexInstanceStore();

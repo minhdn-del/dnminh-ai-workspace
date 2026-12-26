@@ -5,7 +5,7 @@ import { remaining } from './coordination';
 import { controls } from './control';
 import { accountName, duration, logo, state } from './identity';
 import { useOps } from './operations';
-import { when } from './wording';
+import { planName, refillClock } from '../../components/accounts/accountMeters';
 
 /** Below this the account is named at the top of the page. */
 const short = 15;
@@ -29,10 +29,10 @@ export function Quotas({ manage }: { manage: () => void }) {
         {care.length > 0 && <div className="wk-note" role="status"><span><b>{care.length} tài khoản cần bạn để ý.</b> {care.join(', ')}.</span><Button onClick={manage}>Xem</Button></div>}
         <Card title="Còn lại bao nhiêu" subtitle="Tài khoản sắp hết xếp trước"
           action={<Button variant="quiet" disabled={busy} onClick={() => void refresh()}><RefreshCw size={16} className={busy ? 'dh-spin' : undefined} />Làm mới</Button>}>
-          {metered.map((a) => <Row key={keyOf(a)} className="wk-account" onPick={manage} leading={logo(a, 18)} title={accountName(keyOf(a))} subtitle={[a.plan && 'gói ' + a.plan, a.email].filter(Boolean).join(', ')}
+          {metered.map((a) => <Row key={keyOf(a)} className="wk-account" onPick={manage} leading={logo(a, 18)} title={accountName(keyOf(a))} subtitle={[a.plan && planName(a.plan), a.email].filter(Boolean).join(', ')}
             trailing={windows(a).map((q, i) => {
               const left = Math.max(0, Math.round(100 - q.used));
-              return <span className="wk-window" key={i} data-low={left < short || undefined}><Meter value={left} label={duration(q.minutes) + ' còn lại'} />{duration(q.minutes)} {left}%{q.reset ? ', đầy ' + when(q.reset * 1000) : ''}</span>;
+              return <span className="wk-window" key={i} data-low={left < short || undefined}><Meter value={left} label={duration(q.minutes) + ' còn lại'} />{duration(q.minutes)} {left}%{refillClock(q.reset) && ', đầy ' + refillClock(q.reset)}</span>;
             })} />)}
           {!metered.length && <div className="wk-blank"><strong>{busy ? 'Đang đọc…' : 'Chưa có số liệu'}</strong><span>Phần còn lại do từng CLI báo về.</span></div>}
         </Card>

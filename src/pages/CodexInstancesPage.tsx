@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Play, RefreshCw, Settings, X } from "lucide-react";
+import { History, RefreshCw, Settings, X } from "lucide-react";
+import { Button } from "../ui";
 import { confirm as confirmDialog } from "@tauri-apps/plugin-dialog";
 import { useTranslation } from "react-i18next";
 import { PlatformInstancesContent } from "../components/platform/PlatformInstancesContent";
@@ -609,30 +610,9 @@ export function CodexInstancesContent({
   };
 
   const syncAllRecordsSettingsButton = (
-    <div className="codex-sync-records-actions">
-      <button type="button" className="btn btn-secondary icon-only"
-        disabled={!instanceStore.instances.length}
-        onClick={() => setShowResumeSettings(true)}
-        title={t("codex.instances.sessionResume.title")}
-        aria-label={t("codex.instances.sessionResume.title")}>
-        <Play size={16} />
-      </button>
-      <button
-        type="button"
-        className="btn btn-secondary icon-only"
-        onClick={() => setShowSyncSettingsModal(true)}
-        title={t(
-          "codex.instances.syncAllRecords.settingsTitle",
-          "Cài đặt bản ghi phiên bản",
-        )}
-        aria-label={t(
-          "codex.instances.syncAllRecords.settingsTitle",
-          "Cài đặt bản ghi phiên bản",
-        )}
-      >
-        <Settings size={16} />
-      </button>
-    </div>
+    <Button variant="quiet" onClick={() => setShowSyncSettingsModal(true)}>
+      <RefreshCw size={16} aria-hidden="true" />{t("codex.instances.syncAllRecords.open")}
+    </Button>
   );
 
   const cliLaunchAccount = launchModal?.accountId ? accountMap.get(launchModal.accountId) : undefined;
@@ -689,6 +669,13 @@ export function CodexInstancesContent({
               : t("instances.messages.started", "Đã bắt đầu phiên bản")
           }
           toolbarExtraActions={syncAllRecordsSettingsButton}
+          extraMenuActions={[{
+            key: "resume",
+            label: t("codex.instances.sessionResume.title"),
+            icon: <History size={16} />,
+            onSelect: () => setShowResumeSettings(true),
+            disabled: !instanceStore.instances.length,
+          }]}
         />
       </div>
 

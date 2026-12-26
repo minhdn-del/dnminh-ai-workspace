@@ -21,7 +21,7 @@ async function harness(options: { read?: (options: unknown) => Promise<unknown[]
   }));
   const store = { instances: [], listSessionsAcrossInstances: options.read ?? (async () => sessions),
     getSessionTokenStatsAcrossInstances: async () => [] };
-  const t = (key: string) => key;
+  const t = (key: string, vars?: { count?: number }) => vars?.count === undefined ? key : `${key} ${vars.count}`;
   const error = { message: null, scrollKey: 0, set() {} };
   const h = loadHookModule(new URL('./CodexSessionManager.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t, i18n: { resolvedLanguage: 'en' } }) },
@@ -35,30 +35,39 @@ async function harness(options: { read?: (options: unknown) => Promise<unknown[]
     '../../utils/usageReadDeadline': { withUsageReadDeadline: options.deadline ?? ((promise: Promise<unknown>) => promise) },
     '../ModalErrorMessage': { ModalErrorMessage: 'error', useModalErrorState: () => error },
     '../SingleSelectDropdown': { SingleSelectDropdown: 'dropdown' },
+    '../../ui': { ActionMenu: 'menu', Button: 'button', Card: 'section', Select: 'select-box', showToast() {} },
     './CodexSessionVisibilityRepairModal': { CodexSessionVisibilityRepairModal: 'repair-dialog' },
-    './CodexSessionUsagePanel': { CodexSessionUsagePanel: 'usage-panel', CodexSessionUsageSummary: 'usage-summary' },
+    './CodexSessionUsagePanel': { CodexSessionUsagePanel: 'usage-panel' },
   }, { localStorage: { getItem: () => null }, window: { setTimeout, clearTimeout }, console });
   h.render(() => h.exports.CodexSessionManager());
   await settlePromises(); h.flush(); await settlePromises();
   const rendered = () => nodes(h.flush());
+  /** A button, or an entry of the "..." menu. */
+  const buttons = (key: string) => rendered().flatMap((node) => {
+    if (node.type === 'button') return text(node).includes(key) ? [node] : [];
+    if (node.type !== 'menu') return [];
+    return node.props.items.filter((item: any) => item.label === key)
+      .map((item: any) => ({ props: { disabled: item.disabled, onClick: item.onSelect } }));
+  });
   const button = (key: string) => {
-    const matches = rendered().filter((node) => node.type === 'button' && (node.props['aria-label'] ?? text(node)).includes(prefix + key));
-    assert.equal(matches.length, 1, `${key} must have exactly one button`);
+    const matches = buttons(prefix + key);
+    assert.ok(matches.length > 0, `${key} must have a button`);
     return matches[0];
   };
   const groups = () => rendered().filter((node) => node.props?.className === 'codex-session-folder__checkbox');
   const rows = () => rendered().filter((node) => node.props?.className === 'codex-session-row__checkbox');
+  /** The bar with the batch actions is there only while something is selected. */
   const assertCount = (count: number) => {
     for (const action of ['copyToInstance', 'exportSessions', 'moveToTrash']) {
-      const node = button(action);
-      assert.equal(node.props.disabled, count === 0);
-      const counters = nodes(node).filter((item) => item.props?.className === 'codex-session-manager__action-count');
-      assert.equal(counters.length, 1);
-      assert.equal(text(counters[0]), `(${count})`);
-      assert.equal(counters[0].props.style.minWidth, '4ch', 'count width must not depend on selection');
+      const matches = buttons(prefix + action);
+      assert.equal(matches.length, count === 0 ? 0 : 1);
+      if (count) assert.equal(matches[0].props.disabled, false);
     }
+    const bar = rendered().filter((node) => node.props?.className === 'codex-session-manager__picked');
+    assert.equal(bar.length, count === 0 ? 0 : 1);
+    if (count) assert.ok(text(bar[0]).startsWith(`codex.sessionManager.selectedCount ${count}`));
   };
-  return { h, rendered, button, groups, rows, assertCount };
+  return { h, rendered, button, buttons, groups, rows, assertCount };
 }
 
 test('rapid batched group toggles use the latest selection and preserve other groups', async () => {
@@ -80,7 +89,7 @@ test('rapid batched group toggles use the latest selection and preserve other gr
   } finally { app.h.unmount(); }
 });
 
-test('single, group and select-all changes keep exactly one batch action and correct counts', async () => {
+test('single, group and select-all changes keep one batch bar with the right count', async () => {
   const app = await harness();
   try {
     app.assertCount(0);
@@ -133,7 +142,7 @@ test('selection toolbar overrides inherited fading transitions and reserves nume
 test('a session-list deadline releases the loading controls instead of trapping the page', async () => {
   const app = await harness({ read: () => new Promise(() => {}), deadline: () => Promise.reject(new Error('Đọc số liệu quá thời gian chờ.')) });
   try {
-    assert.equal(app.rendered().find((node) => node.type === 'button' && text(node).includes('common.refresh')).props.disabled, false);
+    assert.equal(app.buttons('common.refresh')[0].props.disabled, false);
     assert.match(text(app.h.flush()), /quá thời gian chờ/);
   } finally { app.h.unmount(); }
 });
@@ -154,6 +163,6 @@ test('a debounced title change during an older read fetches the latest query aft
     assert.equal(reads[1].query.titleQuery, 'latest title');
     reads[1].task.resolve([]);
     await settlePromises(); app.h.flush();
-    assert.equal(app.rendered().find((node) => node.type === 'button' && text(node).includes('common.refresh')).props.disabled, false);
+    assert.equal(app.buttons('common.refresh')[0].props.disabled, false);
   } finally { app.h.unmount(); }
 });

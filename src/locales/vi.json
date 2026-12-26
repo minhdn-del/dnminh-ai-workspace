@@ -547,7 +547,7 @@
       "refreshSuccess": "Đã làm mới",
       "refreshFailed": "Làm mới thất bại: {{error}}",
       "refreshQuota": "Làm mới hạn mức",
-      "search": "Tìm kiếm tài khoản...",
+      "search": "Tìm tên, email, nhãn",
       "sort": {
         "name": "Theo tên",
         "customReset": "Đặt lại thứ tự",
@@ -714,28 +714,30 @@
   "instances": {
     "title": "Nhiều phiên bản",
     "subtitle": "Hồ sơ riêng biệt để chạy song song nhiều tài khoản.",
-    "defaultName": "Phiên bản mặc định",
-    "search": "Tìm kiếm phiên bản",
+    "defaultName": "Bản mặc định",
+    "search": "Tìm bản",
     "sort": {
-      "label": "Sắp xếp",
-      "createdAt": "Theo thời gian tạo",
-      "lastLaunchedAt": "Theo thời gian khởi chạy",
-      "ascTooltip": "Hiện tại: tăng dần, bấm để chuyển sang giảm dần",
-      "descTooltip": "Hiện tại: giảm dần, bấm để chuyển sang tăng dần",
-      "toggleDirection": "Chuyển hướng sắp xếp"
+      "createdAt": "Xếp theo ngày tạo",
+      "lastLaunchedAt": "Xếp theo lần mở gần nhất",
+      "toDescending": "Xếp giảm dần",
+      "toAscending": "Xếp tăng dần"
     },
     "actions": {
-      "duplicate": "Nhân bản phiên bản",
-      "create": "Phiên bản mới",
+      "duplicate": "Tạo bản sao",
+      "create": "Bản mới",
       "refresh": "Làm mới",
-      "startAll": "Bắt đầu tất cả",
-      "stopAll": "Dừng tất cả",
-      "start": "Bắt đầu",
-      "stop": "Dừng",
+      "startAll": "Mở tất cả",
+      "stopAll": "Tắt tất cả",
+      "start": "Mở",
+      "stop": "Tắt",
       "openFolder": "Mở thư mục",
-      "edit": "Chỉnh sửa",
+      "edit": "Sửa",
       "selectPath": "Chọn đường dẫn",
-      "openWindow": "Mở cửa sổ"
+      "openWindow": "Hiện cửa sổ",
+      "startAgain": "Mở lại",
+      "editHint": "Tên, tài khoản, cách mở",
+      "more": "Việc khác với các bản",
+      "moreFor": "Việc khác với {{name}}"
     },
     "bulkConfirm": {
       "startAll": "Bắt đầu tất cả các phiên bản đang dừng?",
@@ -743,16 +745,18 @@
     },
     "status": {
       "firstLaunchInitializing": "Đang chuẩn bị lần khởi động đầu tiên…",
-      "running": "Đang chạy",
+      "running": "Đang mở",
       "stopped": "Đã dừng",
       "restarting": "Đang khởi động lại",
-      "starting": "Bắt đầu",
+      "starting": "Đang mở…",
       "ready": "Sẵn sàng"
     },
     "labels": {
       "path": "Thư mục",
       "unbound": "Chưa liên kết",
-      "argsPresent": "Có args"
+      "argsPresent": "Có args",
+      "speed": "tốc độ {{speed}}",
+      "manyProviders": "dùng nhiều nhà cung cấp"
     },
     "columns": {
       "instance": "Phiên bản",
@@ -761,8 +765,8 @@
       "speed": "Tốc độ"
     },
     "empty": {
-      "title": "Không có phiên bản nào",
-      "desc": "Tạo một thư mục cấu hình riêng biệt để khởi động nhanh nhiều phiên bản."
+      "title": "Chưa có bản nào",
+      "desc": "Tạo một bản để mở thêm cửa sổ với tài khoản khác."
     },
     "modal": {
       "createTitle": "Tạo phiên bản mới",
@@ -952,7 +956,8 @@
       "command": "Lệnh khởi chạy",
       "hint": "Sao chép lệnh để chạy thủ công hoặc chạy trực tiếp trong terminal.",
       "runInTerminal": "Chạy trong terminal"
-    }
+    },
+    "about": "Mỗi bản là một cửa sổ {{app}} riêng, dùng tài khoản riêng, mở cùng lúc được."
   },
   "settings": {
     "instanceCleanup": {
@@ -1369,7 +1374,6 @@
       "sea": "Biển đêm"
     },
     "groups": {
-      "display": "Màu, cỡ và chuyển động",
       "openClose": "Khi mở và đóng",
       "accounts": "Tài khoản",
       "tools": "Công cụ",
@@ -1445,7 +1449,7 @@
       "notificationTitle": "Đã tự động đổi tài khoản Antigravity",
       "notificationBody": "Đã tự động chuyển từ {{from}} (còn {{fromQuota}}) sang {{to}} (còn {{toQuota}}). Các cuộc trò chuyện đang mở vẫn gắn với tài khoản cũ. Hãy tạo cuộc trò chuyện mới hoặc khởi động lại ứng dụng để áp dụng thay đổi."
     },
-    "search": "Tìm kiếm tài khoản...",
+    "search": "Tìm tên, email, nhãn",
     "addAccount": "Thêm tài khoản",
     "refreshAll": "Làm mới tất cả",
     "export": "Xuất",
@@ -1978,7 +1982,9 @@
       "intervalInvalid": "Nhập số nguyên từ 1 đến 1440.",
       "empty": "Không có mẫu hạn mức trong khoảng này.",
       "readFailed": "Không tải được lịch sử hạn mức.",
-      "noAccount": "Thêm tài khoản có gói Codex để xem lịch sử hạn mức."
+      "noAccount": "Thêm tài khoản có gói Codex để xem lịch sử hạn mức.",
+      "remaining": "Phần trăm còn lại",
+      "period": "Khoảng thời gian"
     },
     "thresholds": {
       "shortCycle": "Hạn mức ngắn hạn",
@@ -2151,7 +2157,8 @@
         "settingsSubtitle": "Quản lý cách đồng bộ bản ghi nhiều phiên bản Codex",
         "settingsTitle": "Cài đặt bản ghi phiên bản",
         "title": "Đồng bộ tất cả bản ghi phiên bản",
-        "tooltip": "Đồng bộ tất cả bản ghi phiên bản"
+        "tooltip": "Đồng bộ tất cả bản ghi phiên bản",
+        "open": "Đồng bộ hội thoại"
       },
       "restartStrategy": {
         "safe": {
@@ -2771,7 +2778,8 @@
       "requestDetail": {
         "invalidRequestId": "ID yêu cầu không hợp lệ.",
         "settingsChanged": "Cài đặt đã được thay đổi bởi thao tác khác. Hãy thử lại."
-      }
+      },
+      "open": "Mở"
     },
     "local": {
       "desc": "Nhập tài khoản hiện tại từ ~/.codex/auth.json",
@@ -2942,22 +2950,27 @@
       "title": "Quản lý phiên",
       "desc": "Đồng bộ, sửa hiển thị, dọn dẹp và khôi phục nằm cùng một chỗ: dùng các nút phía trên để đồng bộ phiên, sửa hiển thị hoặc khôi phục từ thùng rác; bên dưới mở từng dự án để xem và chuyển phiên vào thùng rác.",
       "actions": {
-        "moveToTrash": "Chuyển vào thùng rác",
-        "syncSessions": "Đồng bộ phiên",
+        "moveToTrash": "Bỏ vào thùng rác",
+        "syncSessions": "Đồng bộ",
         "expand": "Mở rộng",
         "collapse": "Thu gọn",
         "repairVisibility": "Sửa hiển thị",
         "repairIndex": "Sửa chỉ mục trò chuyện",
         "restoreSessions": "Khôi phục phiên",
-        "exportSessions": "Xuất phiên",
-        "importSessions": "Nhập phiên",
+        "exportSessions": "Xuất",
+        "importSessions": "Nhập",
         "copySessionId": "Sao chép ID phiên",
         "openLocation": "Mở vị trí",
         "selectAllSessions": "Chọn mọi phiên",
         "clearSelectedSessions": "Bỏ chọn",
-        "copyToInstance": "Sao chép sang phiên bản",
+        "copyToInstance": "Chép sang bản khác",
         "trash": "Thùng rác",
-        "openRollout": "Mở tệp phiên"
+        "openRollout": "Mở tệp phiên",
+        "more": "Việc khác với hội thoại",
+        "moreFor": "Việc khác với {{name}}",
+        "usage": "Mức dùng",
+        "selectGroup": "Chọn mọi hội thoại của {{name}}",
+        "selectOne": "Chọn {{name}}"
       },
       "confirm": {
         "title": "Chuyển vào thùng rác",
@@ -2966,15 +2979,15 @@
         "repairVisibilityMessage": "Cập nhật các bản ghi state DB chính thức của Codex dùng để điều khiển danh sách phiên ở thanh bên. Các tệp state DB được sao lưu trước khi ghi."
       },
       "empty": {
-        "title": "Chưa có phiên nào để quản lý",
-        "desc": "Không tìm thấy bản ghi phiên nào trong tập hợp phiên bản hiện tại.",
-        "searchTitle": "Không tìm thấy phiên phù hợp",
-        "searchDesc": "Hãy điều chỉnh từ khóa tiêu đề."
+        "title": "Chưa có hội thoại nào",
+        "desc": "Hội thoại của Codex trên máy này sẽ hiện ở đây.",
+        "searchTitle": "Không có hội thoại nào khớp",
+        "searchDesc": "Đổi từ khóa hoặc bộ lọc."
       },
       "search": {
         "titleLabel": "Tiêu đề",
         "contentLabel": "Nội dung hội thoại",
-        "titlePlaceholder": "Tìm theo tiêu đề",
+        "titlePlaceholder": "Tìm theo tên",
         "contentPlaceholder": "Tìm trong nội dung hội thoại",
         "apply": "Tìm",
         "clear": "Xóa"
@@ -2994,15 +3007,16 @@
         "trashSummaryRunningHint": "Các phiên bản đang chạy có thể cần làm mới hoặc khởi động lại để hiển thị thay đổi",
         "trashSummaryFallbackHint": "Việc xóa chính thức chưa hoàn tất ở {{count}} phiên bản; tệp đã được xóa trực tiếp và Codex sẽ đồng bộ sau khi khởi động lại",
         "trashSummaryRebuildFailedHint": "Việc dựng lại chỉ mục thanh bên chính thức chưa hoàn tất ở {{count}} phiên bản; Codex sẽ tải lại sau khi khởi động lại",
-        "trashSummaryEmpty": "Các cuộc trò chuyện đã chọn không tồn tại trong tập hợp phiên bản hiện tại, không cần xử lý"
+        "trashSummaryEmpty": "Các cuộc trò chuyện đã chọn không tồn tại trong tập hợp phiên bản hiện tại, không cần xử lý",
+        "copiedId": "Đã chép mã hội thoại."
       },
-      "groupCount": "{{count}} phiên",
+      "groupCount": "{{count}} hội thoại",
       "updatedAt": "Đã cập nhật",
       "labels": {
         "sessionId": "ID phiên",
         "tokenUsage": "Mức dùng token"
       },
-      "locationRunning": " (đang chạy)",
+      "locationRunning": " (đang mở)",
       "untitled": "Phiên chưa đặt tên",
       "restoreModal": {
         "title": "Thùng rác",
@@ -3203,7 +3217,7 @@
         "emptyFilteredTitle": "Không có phiên phù hợp",
         "emptyFilteredDesc": "Điều chỉnh tìm kiếm, nguồn hoặc trạng thái chọn rồi thử lại."
       },
-      "kindFilter": "Loại phiên",
+      "kindFilter": "Loại",
       "kind": {
         "conversation": "Hội thoại",
         "external": "Ngoài",
@@ -3215,7 +3229,10 @@
         "hint": "Phiên này tồn tại trên nhiều instance. Chọn instance để mở vị trí tệp:",
         "rolloutHint": "Phiên này tồn tại trên nhiều instance. Chọn instance để mở tệp phiên:",
         "running": "Đang chạy"
-      }
+      },
+      "placeFilter": "Bản Codex",
+      "anyPlace": "Mọi bản",
+      "selectedCount": "Đã chọn {{count}}"
     },
     "sessionUsage": {
       "analysis": {

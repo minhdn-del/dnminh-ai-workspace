@@ -80,7 +80,7 @@ export function LogViewer() {
     content: visibleRawContent, level: levelFilter, pattern: contentFilter, regex: useRegex,
   });
   const displayedContent = filtered.content;
-  const rows = useMemo(() => readLog(displayedContent), [displayedContent]);
+  const rows = useMemo(() => readLog(displayedContent).reverse(), [displayedContent]);
   const filterError = filtered.error ? t(`logViewer.search.errors.${filtered.error}`) : '';
   useEffect(() => {
     if (filterError) { filterInputRef.current?.focus(); filterInputRef.current?.scrollIntoView({ block: 'nearest' }); }

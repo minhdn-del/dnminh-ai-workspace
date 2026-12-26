@@ -11,7 +11,7 @@ export function SettingsAppearancePanel({
 }: SettingsPageViewProps) {
   return (
     <div className="settings-panel">
-      <SettingsGroup title={t('settings.groups.display')}>
+      <SettingsGroup>
         <SettingsRow title={t('settings.general.theme')} wide>
           <Segmented
             compact

@@ -1,10 +1,11 @@
 import { uiLocale } from '../../utils/locale';
 import { useDurableUiSetting } from '../../hooks/useDurableUiSetting';
-import { type MouseEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { confirm as confirmDialog, open as openFileDialog, save as saveFileDialog } from '@tauri-apps/plugin-dialog';
 import { listen, type UnlistenFn } from '@tauri-apps/api/event';
-import { Check, ChevronDown, ChevronRight, Copy, Download, Eye, FileText, Folder, FolderOpen, Minimize2, RefreshCw, RotateCcw, Search, Trash2, Upload, Wrench, X } from 'lucide-react';
+import { ChartColumn, Check, ChevronDown, Copy, Download, Eye, FileText, Folder, FolderOpen, Minimize2, RefreshCw, RotateCcw, Search, Trash2, Upload, Wrench, X } from 'lucide-react';
+import { ActionMenu, Button, Card, Select, showToast } from '../../ui';
 import { ModalErrorMessage, useModalErrorState } from '../ModalErrorMessage';
 import { SingleSelectDropdown, type SingleSelectOption } from '../SingleSelectDropdown';
 import { useEscClose } from '../../hooks/useEscClose';
@@ -30,10 +31,7 @@ import {
 } from '../../utils/codexSessionFilters';
 import { CodexSessionVisibilityRepairModal } from './CodexSessionVisibilityRepairModal';
 import { withUsageReadDeadline } from '../../utils/usageReadDeadline';
-import {
-  CodexSessionUsagePanel,
-  CodexSessionUsageSummary,
-} from './CodexSessionUsagePanel';
+import { CodexSessionUsagePanel } from './CodexSessionUsagePanel';
 
 type SessionManagerView = 'list' | 'usage';
 
@@ -110,8 +108,9 @@ function buildGroups(sessions: CodexSessionRecord[]): SessionGroup[] {
     );
 }
 
-function buildDefaultExpandedGroups(_groups: SessionGroup[]): string[] {
-  return [];
+/** Reading the token counts of every project at once would be slow: only the newest open by themselves. */
+function buildDefaultExpandedGroups(groups: SessionGroup[]): string[] {
+  return groups.slice(0, 3).map((group) => group.cwd);
 }
 
 function resolveGroupLabel(cwd: string, projectName?: string | null): string {
@@ -279,7 +278,6 @@ export function CodexSessionManager() {
   const [transferTask, setTransferTask] = useState<SessionTransferTask | null>(null);
   const [showTransferModal, setShowTransferModal] = useState(false);
   const [message, setMessage] = useState<MessageState | null>(null);
-  const [copiedSessionId, setCopiedSessionId] = useState<string | null>(null);
   const [tokenStatsBySessionId, setTokenStatsBySessionId] = useState<SessionTokenStatsMap>({});
   const [loadingTokenGroupCwds, setLoadingTokenGroupCwds] = useState<string[]>([]);
   const [loadedTokenGroupCwds, setLoadedTokenGroupCwds] = useState<string[]>([]);
@@ -330,14 +328,24 @@ export function CodexSessionManager() {
   const loadSessionsPromiseRef = useRef<Promise<void> | null>(null);
   const latestTitleSearchRef = useRef(appliedTitleSearch);
   latestTitleSearchRef.current = appliedTitleSearch;
-  const copyResetTimerRef = useRef<number | null>(null);
   const tokenStatsVersionRef = useRef(0);
   const transferTaskIdRef = useRef<string | null>(null);
   const locale = i18n.resolvedLanguage || i18n.language || 'vi';
 
+  const placeOptions = useMemo(
+    () => [
+      { value: '', label: t('codex.sessionManager.anyPlace') },
+      ...[...new Set(sessions.flatMap((session) => session.locations.map((location) => location.instanceName)))]
+        .map((name) => ({ value: name, label: name })),
+    ],
+    [sessions, t],
+  );
+  const [placeFilter, setPlaceFilter] = useState('');
+  const shownPlace = placeOptions.some((option) => option.value === placeFilter) ? placeFilter : '';
   const visibleSessions = useMemo(
-    () => filterCodexSessionsByKind(sessions, sessionKindFilter),
-    [sessionKindFilter, sessions],
+    () => filterCodexSessionsByKind(sessions, sessionKindFilter)
+      .filter((session) => !shownPlace || session.locations.some((location) => location.instanceName === shownPlace)),
+    [sessionKindFilter, sessions, shownPlace],
   );
   const groupedSessions = useMemo(() => buildGroups(visibleSessions), [visibleSessions]);
   const allSessionIds = useMemo(
@@ -527,8 +535,8 @@ export function CodexSessionManager() {
     trashedSessions.every((session) => selectedTrashIdSet.has(session.sessionId));
   const trashBusy = restoring || purgingTrash || loadingTrash;
   const instanceCount = instances.length;
+  const working = loading || deleting || syncing || syncingToInstance || repairingVisibility;
   const hasAppliedSearch = Boolean(appliedTitleSearch);
-  const hasSearchInput = Boolean(titleSearchInput.trim());
   const transferProgress = transferTask?.progress ?? null;
   const transferPercent = clampPercent(transferProgress?.percent);
   const transferRunning = transferTask?.status === 'running';
@@ -713,9 +721,6 @@ export function CodexSessionManager() {
 
   useEffect(() => {
     return () => {
-      if (copyResetTimerRef.current !== null) {
-        window.clearTimeout(copyResetTimerRef.current);
-      }
     };
   }, []);
 
@@ -932,17 +937,6 @@ export function CodexSessionManager() {
     } catch (error) {
       setMessage({ text: String(error), tone: 'error' });
     }
-  };
-
-  const handleClearSearch = () => {
-    setTitleSearchInput('');
-    setMessage(null);
-
-    if (!appliedTitleSearch) {
-      return;
-    }
-
-    setAppliedTitleSearch('');
   };
 
   const handleOpenRepair = (kind: 'visibility' | 'history') => {
@@ -1571,12 +1565,9 @@ export function CodexSessionManager() {
   };
 
   const handleOpenSessionTarget = (
-    event: MouseEvent<HTMLButtonElement>,
     session: CodexSessionRecord,
     action: 'location' | 'rollout',
   ) => {
-    event.preventDefault();
-    event.stopPropagation();
     setMessage(null);
     if (session.locations.length > 1) {
       // Require explicit choice when ambiguous (#1510); use an in-app picker so the
@@ -1589,17 +1580,15 @@ export function CodexSessionManager() {
   };
 
   const handleOpenSessionLocation = (
-    event: MouseEvent<HTMLButtonElement>,
     session: CodexSessionRecord,
   ) => {
-    handleOpenSessionTarget(event, session, 'location');
+    handleOpenSessionTarget(session, 'location');
   };
 
   const handleOpenSessionRollout = (
-    event: MouseEvent<HTMLButtonElement>,
     session: CodexSessionRecord,
   ) => {
-    handleOpenSessionTarget(event, session, 'rollout');
+    handleOpenSessionTarget(session, 'rollout');
   };
 
   const handleCloseSessionLocationPicker = () => {
@@ -1626,26 +1615,13 @@ export function CodexSessionManager() {
     return t('codex.sessionManager.importModal.statusInvalid', 'Không hợp lệ');
   };
 
-  const handleCopySessionId = async (event: MouseEvent<HTMLButtonElement>, sessionId: string) => {
-    event.preventDefault();
-    event.stopPropagation();
-
+  const handleCopySessionId = async (sessionId: string) => {
     try {
       await navigator.clipboard.writeText(sessionId);
-      setCopiedSessionId(sessionId);
-      if (copyResetTimerRef.current !== null) {
-        window.clearTimeout(copyResetTimerRef.current);
-      }
-      copyResetTimerRef.current = window.setTimeout(() => {
-        setCopiedSessionId((current) => (current === sessionId ? null : current));
-        copyResetTimerRef.current = null;
-      }, 1200);
+      showToast({ message: t('codex.sessionManager.messages.copiedId') });
     } catch (error) {
       console.error('Failed to copy session id:', error);
-      setMessage({
-        text: t('common.shared.export.copyFailed', 'Sao chép thất bại, vui lòng sao chép thủ công'),
-        tone: 'error',
-      });
+      setMessage({ text: t('common.shared.export.copyFailed'), tone: 'error' });
     }
   };
 
@@ -1664,171 +1640,116 @@ export function CodexSessionManager() {
       ) : null}
       {sessionView === 'list' ? (
       <>
-      <CodexSessionUsageSummary onOpenDetail={() => setSessionView('usage')} />
-      <div className="codex-session-manager__header">
-        <div className="codex-session-manager__search">
-          <label className="codex-session-search-field">
-            <div className="codex-session-search-field__control">
-              <Search size={14} />
-              <input
-                type="text"
-                value={titleSearchInput}
-                onChange={(event) => setTitleSearchInput(event.target.value)}
-                placeholder={t('codex.sessionManager.search.titlePlaceholder', 'Tìm theo tiêu đề')}
-                disabled={loading}
-              />
-            </div>
-          </label>
-          <button
-            className="btn btn-secondary codex-session-manager__search-button"
-            type="button"
-            onClick={handleClearSearch}
-            disabled={loading || (!hasSearchInput && !hasAppliedSearch)}
-          >
-            <X size={14} />
-            {t('codex.sessionManager.search.clear', 'Xóa')}
-          </button>
-          <SingleSelectDropdown
-            className="codex-session-manager__kind-filter"
-            value={sessionKindFilter}
+      <div className="codex-session-manager__bar">
+        <span className="codex-session-manager__find">
+          <Search size={16} aria-hidden="true" />
+          <input
+            type="text"
+            className="l-input"
+            value={titleSearchInput}
+            onChange={(event) => setTitleSearchInput(event.target.value)}
+            placeholder={t('codex.sessionManager.search.titlePlaceholder')}
+            aria-label={t('codex.sessionManager.search.titlePlaceholder')}
             disabled={loading}
-            options={sessionKindOptions}
-            onChange={(value) => setSessionKindFilter(value as CodexSessionKindFilter)}
-            ariaLabel={t('codex.sessionManager.kindFilter', 'Loại phiên')}
-            menuWidth={160}
-            menuMaxHeight={220}
           />
-        </div>
-        <div className="codex-session-manager__actions">
-          <div className="codex-session-manager__action-group is-maintenance">
-            <button
-              className="btn btn-secondary codex-session-manager__action-button"
-              type="button"
-              onClick={() => void handleSyncSessions()}
-              disabled={syncing || syncingToInstance || repairingVisibility || deleting || loading || instanceCount < 2}
-              title={
-                instanceCount < 2
-                  ? t('codex.sessionManager.messages.syncNeedTwo', 'Cần ít nhất hai phiên bản để đồng bộ phiên')
-                  : t('codex.sessionManager.actions.syncSessions', 'Đồng bộ phiên')
-              }
-            >
-              <RefreshCw size={14} className={syncing ? 'icon-spin' : undefined} />
-              {t('codex.sessionManager.actions.syncSessions', 'Đồng bộ phiên')}
-            </button>
-            <button
-              className="btn btn-secondary codex-session-manager__action-button"
-              type="button"
-              onClick={() => void handleOpenImportModal()}
-              disabled={loading || syncing || syncingToInstance || repairingVisibility || deleting || exporting || importing || loadingImportPreview}
-            >
-              <Upload size={14} className={loadingImportPreview ? 'icon-spin' : undefined} />
-              {t('codex.sessionManager.actions.importSessions', 'Nhập phiên')}
-            </button>
-            <button
-              className="btn btn-secondary codex-session-manager__action-button"
-              type="button"
-              onClick={() => handleOpenRepair('visibility')}
-              disabled={repairingVisibility || loading || deleting || syncing || syncingToInstance || exporting}
-            >
-              <Eye size={14} />
-              {t('codex.sessionManager.actions.repairVisibility', 'Sửa hiển thị')}
-            </button>
-            <button
-              className="btn btn-secondary codex-session-manager__action-button"
-              type="button"
-              onClick={() => handleOpenRepair('history')}
-              disabled={repairingVisibility || loading || deleting || syncing || syncingToInstance || exporting}
-            >
-              <Wrench size={14} />
-              {t('codex.sessionManager.actions.repairIndex')}
-            </button>
-            <button
-              className="btn btn-secondary codex-session-manager__action-button"
-              type="button"
-              onClick={() => void handleOpenRestoreModal()}
-              disabled={loading || syncing || syncingToInstance || repairingVisibility || deleting || restoring || purgingTrash}
-            >
-              <Trash2 size={14} />
-              {t('codex.sessionManager.actions.trash', 'Thùng rác')}
-            </button>
-            <button
-              className="btn btn-secondary codex-session-manager__action-button"
-              type="button"
-              onClick={() => void handleRefresh()}
-              disabled={loading || deleting || syncing || syncingToInstance || repairingVisibility}
-            >
-              <RefreshCw size={14} className={loading ? 'icon-spin' : undefined} />
-              {t('common.refresh', 'Làm mới')}
-            </button>
-          </div>
-          {allSessionIds.length > 0 && (
-            <div className="codex-session-manager__action-group is-selection">
-              <button
-                className="btn btn-secondary codex-session-manager__action-button"
-                type="button"
-                onClick={toggleAllSessions}
-                disabled={loading || allSessionIds.length === 0}
-                title={
-                  allSessionsSelected
-                    ? t('codex.sessionManager.actions.clearSelectedSessions', 'Bỏ chọn')
-                    : t('codex.sessionManager.actions.selectAllSessions', 'Chọn mọi phiên')
-                }
-                aria-label={
-                  allSessionsSelected
-                    ? t('codex.sessionManager.actions.clearSelectedSessions', 'Bỏ chọn')
-                    : t('codex.sessionManager.actions.selectAllSessions', 'Chọn mọi phiên')
-                }
-              >
-                {allSessionsSelected ? <X size={14} /> : <Check size={14} />}
-                <span className="codex-session-manager__selection-toggle-label" aria-hidden="true">
-                  <span style={{ visibility: allSessionsSelected ? 'hidden' : 'visible' }}>
-                    {t('codex.sessionManager.actions.selectAllSessions', 'Chọn mọi phiên')}
-                  </span>
-                  <span style={{ visibility: allSessionsSelected ? 'visible' : 'hidden' }}>
-                    {t('codex.sessionManager.actions.clearSelectedSessions', 'Bỏ chọn')}
-                  </span>
-                </span>
-              </button>
-              <button
-                className="btn btn-secondary codex-session-manager__action-button"
-                type="button"
-                onClick={() => void handleOpenSyncTargetModal()}
-                disabled={syncing || syncingToInstance || repairingVisibility || deleting || loading || exporting || selectedIds.length === 0}
-              >
-                <Copy size={14} className={syncingToInstance ? 'icon-spin' : undefined} />
-                {t('codex.sessionManager.actions.copyToInstance', 'Sao chép sang phiên bản')}
-                <span className="codex-session-manager__action-count" style={{ minWidth: `${String(allSessionIds.length).length + 2}ch` }}>
-                  ({selectedIds.length})
-                </span>
-              </button>
-              <button
-                className="btn btn-secondary codex-session-manager__action-button"
-                type="button"
-                onClick={() => void handleExportSessions()}
-                disabled={syncing || syncingToInstance || repairingVisibility || deleting || loading || loadingExportPreview || exporting || selectedIds.length === 0}
-              >
-                <Download size={14} className={loadingExportPreview || exporting ? 'icon-spin' : undefined} />
-                {t('codex.sessionManager.actions.exportSessions', 'Xuất phiên')}
-                <span className="codex-session-manager__action-count" style={{ minWidth: `${String(allSessionIds.length).length + 2}ch` }}>
-                  ({selectedIds.length})
-                </span>
-              </button>
-              <button
-                className="btn btn-danger codex-session-manager__action-button"
-                type="button"
-                onClick={() => void handleMoveToTrash()}
-                disabled={deleting || loading || syncing || syncingToInstance || repairingVisibility || selectedIds.length === 0}
-              >
-                <Trash2 size={14} />
-                {t('codex.sessionManager.actions.moveToTrash', 'Chuyển vào thùng rác')}
-                <span className="codex-session-manager__action-count" style={{ minWidth: `${String(allSessionIds.length).length + 2}ch` }}>
-                  ({selectedIds.length})
-                </span>
-              </button>
-            </div>
-          )}
-        </div>
+        </span>
+        <Select
+          label={t('codex.sessionManager.kindFilter')}
+          value={sessionKindFilter}
+          disabled={loading}
+          options={sessionKindOptions}
+          onValueChange={(value) => setSessionKindFilter(value as CodexSessionKindFilter)}
+        />
+        {placeOptions.length > 2 && (
+          <Select label={t('codex.sessionManager.placeFilter')} value={shownPlace} options={placeOptions} onValueChange={setPlaceFilter} />
+        )}
+        <span className="codex-session-manager__gap" />
+        <Button
+          variant="quiet"
+          onClick={() => void handleOpenImportModal()}
+          disabled={working || exporting || importing || loadingImportPreview}
+        >
+          <Download size={16} aria-hidden="true" />{t('codex.sessionManager.actions.importSessions')}
+        </Button>
+        <Button
+          variant="quiet"
+          onClick={() => void handleSyncSessions()}
+          disabled={working || instanceCount < 2}
+          title={instanceCount < 2 ? t('codex.sessionManager.messages.syncNeedTwo') : undefined}
+        >
+          <RefreshCw size={16} className={syncing ? 'icon-spin' : undefined} aria-hidden="true" />{t('codex.sessionManager.actions.syncSessions')}
+        </Button>
+        <ActionMenu
+          label={t('codex.sessionManager.actions.more')}
+          busy={loading}
+          items={[
+            {
+              key: 'refresh',
+              label: t('common.refresh'),
+              icon: <RefreshCw size={16} />,
+              onSelect: () => void handleRefresh(),
+              disabled: working,
+            },
+            {
+              key: 'all',
+              label: t(allSessionsSelected ? 'codex.sessionManager.actions.clearSelectedSessions' : 'codex.sessionManager.actions.selectAllSessions'),
+              icon: allSessionsSelected ? <X size={16} /> : <Check size={16} />,
+              onSelect: toggleAllSessions,
+              disabled: loading || allSessionIds.length === 0,
+            },
+            {
+              key: 'usage',
+              label: t('codex.sessionManager.actions.usage'),
+              icon: <ChartColumn size={16} />,
+              onSelect: () => setSessionView('usage'),
+            },
+            {
+              key: 'visibility',
+              label: t('codex.sessionManager.actions.repairVisibility'),
+              icon: <Eye size={16} />,
+              onSelect: () => handleOpenRepair('visibility'),
+              disabled: working || exporting,
+              divided: true,
+            },
+            {
+              key: 'index',
+              label: t('codex.sessionManager.actions.repairIndex'),
+              icon: <Wrench size={16} />,
+              onSelect: () => handleOpenRepair('history'),
+              disabled: working || exporting,
+            },
+            {
+              key: 'trash',
+              label: t('codex.sessionManager.actions.trash'),
+              icon: <Trash2 size={16} />,
+              onSelect: () => void handleOpenRestoreModal(),
+              disabled: working || restoring || purgingTrash,
+            },
+          ]}
+        />
       </div>
+
+      {selectedIds.length > 0 && (
+        <div className="codex-session-manager__picked" role="status">
+          <strong>{t('codex.sessionManager.selectedCount', { count: selectedIds.length })}</strong>
+          <Button variant="quiet" onClick={() => void handleOpenSyncTargetModal()} disabled={working || exporting}>
+            {t('codex.sessionManager.actions.copyToInstance')}
+          </Button>
+          <Button
+            variant="quiet"
+            onClick={() => void handleExportSessions()}
+            disabled={working || loadingExportPreview || exporting}
+          >
+            {t('codex.sessionManager.actions.exportSessions')}
+          </Button>
+          <Button variant="danger" onClick={() => void handleMoveToTrash()} disabled={working}>
+            {t('codex.sessionManager.actions.moveToTrash')}
+          </Button>
+          <Button variant="primary" onClick={() => setSelectedIds([])}>
+            {t('codex.sessionManager.actions.clearSelectedSessions')}
+          </Button>
+        </div>
+      )}
 
       {message ? (
         <div className={`message-bar ${message.tone === 'error' ? 'error' : 'success'}`}>{message.text}</div>
@@ -1876,7 +1797,6 @@ export function CodexSessionManager() {
 
       {!loading && groupedSessions.length === 0 ? (
         <div className="empty-state codex-session-manager__empty">
-          <Folder size={42} className="empty-icon" />
           <h3>
             {hasAppliedSearch
               ? t('codex.sessionManager.empty.searchTitle', 'Không tìm thấy phiên phù hợp')
@@ -1897,119 +1817,82 @@ export function CodexSessionManager() {
             const allSelected = groupSessionIds.every((id) => selectedIdSet.has(id));
             const isExpanded = expandedGroups.includes(group.cwd);
             const isTokenStatsLoading = loadingTokenGroupSet.has(group.cwd);
+            const groupLabel = resolveGroupLabel(group.cwd, group.projectName);
             return (
-              <section className="codex-session-folder" key={group.cwd}>
+              <Card className="codex-session-folder" key={group.cwd}>
                 <div className="codex-session-folder__row">
-                  <div className="codex-session-folder__left">
-                    <button
-                      className="codex-session-folder__expand"
-                      type="button"
-                      onClick={() => toggleGroupExpanded(group.cwd)}
-                      aria-label={
-                        isExpanded
-                          ? t('codex.sessionManager.actions.collapse', 'Thu gọn')
-                          : t('codex.sessionManager.actions.expand', 'Mở rộng')
-                      }
-                    >
-                      {isExpanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                    </button>
-                    <input
-                      className="codex-session-folder__checkbox"
-                      type="checkbox"
-                      checked={allSelected && groupSessionIds.length > 0}
-                      onChange={() => toggleGroupSelection(groupSessionIds)}
-                    />
-                    <Folder size={16} className="codex-session-folder__icon" />
-                    <button
-                      className="codex-session-folder__label"
-                      type="button"
-                      onClick={() => toggleGroupExpanded(group.cwd)}
-                      title={group.cwd}
-                    >
-                      {resolveGroupLabel(group.cwd, group.projectName)}
-                    </button>
-                  </div>
-                  <span className="codex-session-folder__time">
-                    {group.latestUpdatedAt ? formatElapsedTime(group.latestUpdatedAt, locale) : t('common.unknown')}
-                  </span>
+                  <button
+                    className="codex-session-folder__expand"
+                    type="button"
+                    onClick={() => toggleGroupExpanded(group.cwd)}
+                    aria-expanded={isExpanded}
+                    title={group.cwd}
+                  >
+                    <span>
+                      <strong>{groupLabel}</strong>
+                      <small>{t('codex.sessionManager.groupCount', { count: group.sessions.length })}</small>
+                    </span>
+                    <ChevronDown size={16} aria-hidden="true" />
+                  </button>
+                  <input
+                    className="codex-session-folder__checkbox"
+                    type="checkbox"
+                    aria-label={t('codex.sessionManager.actions.selectGroup', { name: groupLabel })}
+                    checked={allSelected && groupSessionIds.length > 0}
+                    onChange={() => toggleGroupSelection(groupSessionIds)}
+                  />
                 </div>
-                {isExpanded ? (
-                  <div className="codex-session-folder__children">
-                    {group.sessions.map((session) => {
-                      const hasRunningLocation = session.locations.some((location) => location.running);
-                      const tokenText = formatTokenStats(tokenStatsBySessionId[session.sessionId]);
-                      return (
-                        <div className="codex-session-row" key={session.sessionId}>
-                          <label className="codex-session-row__left">
-                            <input
-                              className="codex-session-row__checkbox"
-                              type="checkbox"
-                              checked={selectedIdSet.has(session.sessionId)}
-                              onChange={() => toggleSession(session.sessionId)}
-                            />
-                            <div className="codex-session-row__content">
-                              <span className="codex-session-row__title" title={session.title}>
-                                {session.title || t('codex.sessionManager.untitled', 'Phiên chưa đặt tên')}
-                              </span>
-                              <span className="codex-session-row__meta">
-                                {session.locations.map((location) => location.instanceName).join(' / ')}
-                                {hasRunningLocation
-                                  ? t('codex.sessionManager.locationRunning', ' (đang chạy)')
-                                  : ''}
-                              </span>
-                              <span className="codex-session-row__meta codex-session-row__session-id" title={session.sessionId}>
-                                {t('codex.sessionManager.labels.sessionId', 'ID phiên')}: {formatSessionId(session.sessionId)}
-                              </span>
-                            </div>
-                          </label>
-                          <div className="codex-session-row__right">
-                            <button
-                              className={`codex-session-row__copy-button${copiedSessionId === session.sessionId ? ' is-copied' : ''}`}
-                              type="button"
-                              onClick={(event) => void handleCopySessionId(event, session.sessionId)}
-                              title={t('codex.sessionManager.actions.copySessionId', 'Sao chép ID phiên')}
-                              aria-label={t('codex.sessionManager.actions.copySessionId', 'Sao chép ID phiên')}
-                            >
-                              {copiedSessionId === session.sessionId ? <Check size={14} /> : <Copy size={14} />}
-                            </button>
-                            <button
-                              className="codex-session-row__copy-button"
-                              type="button"
-                              onClick={(event) => void handleOpenSessionLocation(event, session)}
-                              title={t('codex.sessionManager.actions.openLocation', 'Mở vị trí')}
-                              aria-label={t('codex.sessionManager.actions.openLocation', 'Mở vị trí')}
-                            >
-                              <FolderOpen size={14} />
-                            </button>
-                            <button
-                              className="codex-session-row__copy-button"
-                              type="button"
-                              onClick={(event) => void handleOpenSessionRollout(event, session)}
-                              title={t('codex.sessionManager.actions.openRollout', 'Mở tệp phiên')}
-                              aria-label={t('codex.sessionManager.actions.openRollout', 'Mở tệp phiên')}
-                            >
-                              <FileText size={14} />
-                            </button>
-                            {tokenText ? (
-                              <span className="codex-session-row__tokens" title={t('codex.sessionManager.labels.tokenUsage', 'Mức dùng token')}>
-                                {tokenText}
-                              </span>
-                            ) : null}
-                            {!tokenText && isTokenStatsLoading ? (
-                              <span className="codex-session-row__tokens" title={t('common.loading', 'Đang tải...')}>
-                                <RefreshCw size={12} className="icon-spin" />
-                              </span>
-                            ) : null}
-                            <span className="codex-session-row__time">
-                              {session.updatedAt ? formatElapsedTime(session.updatedAt, locale) : t('common.unknown')}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : null}
-              </section>
+                {isExpanded && group.sessions.map((session) => {
+                  const title = session.title || t('codex.sessionManager.untitled');
+                  const tokenText = formatTokenStats(tokenStatsBySessionId[session.sessionId]);
+                  const places = session.locations.map((location) => location.instanceName).join(' / ');
+                  const running = session.locations.some((location) => location.running) ? t('codex.sessionManager.locationRunning') : '';
+                  return (
+                    <div className="l-row l-row--plain" key={session.sessionId}>
+                      <input
+                        className="codex-session-row__checkbox"
+                        type="checkbox"
+                        aria-label={t('codex.sessionManager.actions.selectOne', { name: title })}
+                        checked={selectedIdSet.has(session.sessionId)}
+                        onChange={() => toggleSession(session.sessionId)}
+                      />
+                      <span className="l-row__main">
+                        <span className="l-row__title" title={session.title}>{title}</span>
+                        <span className="l-row__subtitle" title={session.sessionId}>
+                          {[session.updatedAt ? formatElapsedTime(session.updatedAt, locale) : '', places + running].filter(Boolean).join(', ')}
+                        </span>
+                      </span>
+                      <span className="codex-session-row__tokens" title={t('codex.sessionManager.labels.tokenUsage')}>
+                        {tokenText || (isTokenStatsLoading && <RefreshCw size={12} className="icon-spin" />)}
+                      </span>
+                      <ActionMenu
+                        label={t('codex.sessionManager.actions.moreFor', { name: title })}
+                        items={[
+                          {
+                            key: 'copy',
+                            label: t('codex.sessionManager.actions.copySessionId'),
+                            hint: formatSessionId(session.sessionId),
+                            icon: <Copy size={16} />,
+                            onSelect: () => void handleCopySessionId(session.sessionId),
+                          },
+                          {
+                            key: 'folder',
+                            label: t('codex.sessionManager.actions.openLocation'),
+                            icon: <FolderOpen size={16} />,
+                            onSelect: () => void handleOpenSessionLocation(session),
+                          },
+                          {
+                            key: 'file',
+                            label: t('codex.sessionManager.actions.openRollout'),
+                            icon: <FileText size={16} />,
+                            onSelect: () => void handleOpenSessionRollout(session),
+                          },
+                        ]}
+                      />
+                    </div>
+                  );
+                })}
+              </Card>
             );
           })}
         </div>

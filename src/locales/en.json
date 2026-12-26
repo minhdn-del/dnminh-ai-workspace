@@ -552,7 +552,7 @@
       "refreshSuccess": "Refresh successful",
       "refreshFailed": "Refresh failed: {{error}}",
       "refreshQuota": "Refresh Quota",
-      "search": "Search accounts...",
+      "search": "Find a name, email or label",
       "sort": {
         "name": "By name",
         "customReset": "Reset custom order",
@@ -714,28 +714,30 @@
   "instances": {
     "title": "Instances",
     "subtitle": "Isolated profiles for multi-account parallel runs.",
-    "defaultName": "Default Instance",
-    "search": "Search instances",
+    "defaultName": "Default copy",
+    "search": "Find a copy",
     "sort": {
-      "label": "Sort",
-      "createdAt": "By creation time",
-      "lastLaunchedAt": "By launch time",
-      "ascTooltip": "Current: ascending, click to switch to descending",
-      "descTooltip": "Current: descending, click to switch to ascending",
-      "toggleDirection": "Toggle sort direction"
+      "createdAt": "Sort by date created",
+      "lastLaunchedAt": "Sort by last opened",
+      "toDescending": "Sort descending",
+      "toAscending": "Sort ascending"
     },
     "actions": {
-      "duplicate": "Duplicate instance",
-      "create": "New Instance",
+      "duplicate": "Duplicate",
+      "create": "New copy",
       "refresh": "Refresh",
-      "startAll": "Start All",
-      "stopAll": "Stop All",
-      "start": "Start",
-      "stop": "Stop",
+      "startAll": "Open all",
+      "stopAll": "Close all",
+      "start": "Open",
+      "stop": "Close",
       "openFolder": "Open Folder",
       "edit": "Edit",
       "selectPath": "Select Folder",
-      "openWindow": "Open Window"
+      "openWindow": "Show window",
+      "startAgain": "Open again",
+      "editHint": "Name, account, how it opens",
+      "more": "More for all copies",
+      "moreFor": "More for {{name}}"
     },
     "bulkConfirm": {
       "startAll": "Start all stopped instances?",
@@ -743,16 +745,18 @@
     },
     "status": {
       "firstLaunchInitializing": "Preparing first launch…",
-      "running": "Running",
+      "running": "Open",
       "stopped": "Stopped",
       "ready": "Ready",
       "restarting": "Restarting",
-      "starting": "Starting"
+      "starting": "Opening…"
     },
     "labels": {
       "path": "Directory",
       "argsPresent": "Args Set",
-      "unbound": "Unbound"
+      "unbound": "Unbound",
+      "speed": "{{speed}} speed",
+      "manyProviders": "several providers"
     },
     "columns": {
       "instance": "Instance",
@@ -761,8 +765,8 @@
       "speed": "Speed"
     },
     "empty": {
-      "title": "No instances yet",
-      "desc": "Create an isolated profile to quickly spin up multiple instances."
+      "title": "No copies yet",
+      "desc": "Create a copy to open another window with a different account."
     },
     "modal": {
       "createTitle": "New Instance",
@@ -952,7 +956,8 @@
     "delete": {
       "title": "Delete Instance",
       "message": "Delete instance {{name}}? Its registration will be removed and managed instance folders moved to the trash. Custom and protected folders will be kept."
-    }
+    },
+    "about": "Each copy is its own {{app}} window with its own account, and they can run together."
   },
   "settings": {
     "instanceCleanup": {
@@ -1369,7 +1374,6 @@
       "sea": "Night sea"
     },
     "groups": {
-      "display": "Color, size and motion",
       "openClose": "Opening and closing",
       "accounts": "Accounts",
       "tools": "Tools",
@@ -1445,7 +1449,7 @@
       "notificationTitle": "Antigravity Account Switched",
       "notificationBody": "Automatically switched from {{from}} ({{fromQuota}} left) to {{to}} ({{toQuota}} left). Active chats stay on the previous account—start a new chat or restart the client to apply."
     },
-    "search": "Search accounts...",
+    "search": "Find a name, email or label",
     "addAccount": "Add Account",
     "refreshAll": "Refresh All",
     "export": "Export",
@@ -1978,7 +1982,9 @@
       "intervalInvalid": "Enter a whole number from 1 to 1440.",
       "empty": "No quota samples in this period.",
       "readFailed": "Could not load quota history.",
-      "noAccount": "Add a Codex subscription account to see its quota history."
+      "noAccount": "Add a Codex subscription account to see its quota history.",
+      "remaining": "Percent left",
+      "period": "Period"
     },
     "thresholds": {
       "shortCycle": "Short-cycle quota",
@@ -2151,7 +2157,8 @@
         "settingsSubtitle": "Manage Codex multi-instance record sync behavior",
         "settingsTitle": "Instance Record Settings",
         "title": "Sync All Instance Records",
-        "tooltip": "Sync all instance records"
+        "tooltip": "Sync all instance records",
+        "open": "Sync conversations"
       },
       "restartStrategy": {
         "safe": {
@@ -2905,7 +2912,8 @@
       "requestDetail": {
         "invalidRequestId": "Invalid request ID.",
         "settingsChanged": "Settings changed in another operation. Please retry."
-      }
+      },
+      "open": "Open"
     },
     "api": {
       "baseUrl": "Base URL",
@@ -3584,14 +3592,14 @@
       "title": "Session Manager",
       "desc": "Sync, visibility repair, cleanup, and restore live here together: use the top actions to sync sessions, repair session visibility, or restore from Trash, then expand each project to review and trash sessions.",
       "actions": {
-        "moveToTrash": "Move to Trash",
-        "syncSessions": "Sync Sessions",
-        "copyToInstance": "Copy to Instance",
+        "moveToTrash": "Move to trash",
+        "syncSessions": "Sync",
+        "copyToInstance": "Copy to another copy",
         "repairVisibility": "Repair Visibility",
         "repairIndex": "Repair chat index",
         "restoreSessions": "Restore Sessions",
-        "exportSessions": "Export Sessions",
-        "importSessions": "Import Sessions",
+        "exportSessions": "Export",
+        "importSessions": "Import",
         "copySessionId": "Copy Session ID",
         "openLocation": "Open Location",
         "selectAllSessions": "Select All Sessions",
@@ -3599,7 +3607,12 @@
         "expand": "Expand",
         "collapse": "Collapse",
         "trash": "Trash",
-        "openRollout": "Open session file"
+        "openRollout": "Open session file",
+        "more": "More for conversations",
+        "moreFor": "More for {{name}}",
+        "usage": "Usage",
+        "selectGroup": "Select every conversation of {{name}}",
+        "selectOne": "Select {{name}}"
       },
       "confirm": {
         "title": "Move to Trash",
@@ -3608,15 +3621,15 @@
         "repairVisibilityMessage": "Updates the official Codex state DB records that control sidebar session visibility. The state DB files are backed up before writing."
       },
       "empty": {
-        "title": "No sessions to manage",
-        "desc": "No session records were found in the current instance set.",
-        "searchTitle": "No matching sessions found",
-        "searchDesc": "Adjust the title keywords and try again."
+        "title": "No conversations yet",
+        "desc": "Codex conversations on this computer show up here.",
+        "searchTitle": "No conversation matches",
+        "searchDesc": "Change the words or the filter."
       },
       "search": {
         "titleLabel": "Title",
         "contentLabel": "Conversation",
-        "titlePlaceholder": "Search titles",
+        "titlePlaceholder": "Find by name",
         "contentPlaceholder": "Search conversation content",
         "apply": "Search",
         "clear": "Clear"
@@ -3636,15 +3649,16 @@
         "trashSummaryRunningHint": "Running instances may need a refresh or restart before the change appears",
         "trashSummaryFallbackHint": "Official deletion did not finish for {{count}} instances; files were removed directly and Codex will sync after a restart",
         "trashSummaryRebuildFailedHint": "Official sidebar index rebuild did not finish for {{count}} instances; Codex will reload it after a restart",
-        "trashSummaryEmpty": "The selected conversations are not present in the current instance set, nothing to do"
+        "trashSummaryEmpty": "The selected conversations are not present in the current instance set, nothing to do",
+        "copiedId": "Conversation ID copied."
       },
-      "groupCount": "{{count}} sessions",
+      "groupCount": "{{count}} conversations",
       "updatedAt": "Updated",
       "labels": {
         "sessionId": "Session ID",
         "tokenUsage": "Token Usage"
       },
-      "locationRunning": " (running)",
+      "locationRunning": " (open)",
       "untitled": "Untitled session",
       "restoreModal": {
         "title": "Trash",
@@ -3845,7 +3859,7 @@
         "emptyFilteredTitle": "No sessions match",
         "emptyFilteredDesc": "Adjust search, source, or selection state and try again."
       },
-      "kindFilter": "Session type",
+      "kindFilter": "Kind",
       "kind": {
         "conversation": "Chats",
         "external": "External",
@@ -3857,7 +3871,10 @@
         "hint": "This session exists on multiple instances. Choose which instance to open the file location in:",
         "rolloutHint": "This session exists on multiple instances. Choose which instance to open the session file in:",
         "running": "Running"
-      }
+      },
+      "placeFilter": "Codex copy",
+      "anyPlace": "Every copy",
+      "selectedCount": "{{count}} selected"
     },
     "sessionUsage": {
       "analysis": {

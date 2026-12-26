@@ -13,8 +13,8 @@ before(async () => {
 
 test('a refill time is only as long as it needs to be', () => {
   assert.equal(refillClock(at(28, 18, 55), now), '18:55');
-  assert.equal(refillClock(at(29, 16, 55), now), '16:55 thứ Ba');
-  assert.equal(refillClock(at(31, 9, 5), now), '09:05 thứ Năm');
+  assert.equal(refillClock(at(29, 16, 55), now), 'thứ Ba');
+  assert.equal(refillClock(at(31, 9, 5), now), 'thứ Năm');
   assert.equal(refillClock(new Date(2027, 0, 5, 9, 0).getTime(), now), '05/01');
 });
 

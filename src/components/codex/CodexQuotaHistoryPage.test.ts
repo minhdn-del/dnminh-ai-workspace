@@ -16,6 +16,7 @@ function elements(value: unknown): Element[] {
 test("the quota page queries its selected account, date and minute interval and discards stale responses", async (context) => {
   context.mock.timers.enable({ apis: ["setTimeout"] });
   const Dropdown = () => null;
+  const Segmented = () => null;
   const Details = () => null;
   const jobs: { args: { accountId: string; from: number; to: number; intervalMinutes: number }; result: ReturnType<typeof deferred<chart.QuotaHistory>> }[] = [];
   let recorded: ((event: { payload: string[] }) => void) | undefined;
@@ -35,10 +36,9 @@ test("the quota page queries its selected account, date and minute interval and 
         (value as Record<string, unknown> | undefined)?.[part], vi) ?? key,
       i18n: { language: "vi" },
     }) },
-    "../SingleSelectDropdown": { SingleSelectDropdown: Dropdown },
+    "../../ui": { Button: "button", Card: "section", Select: Dropdown, Segmented },
     "./CodexQuotaHistoryDetails": { CodexQuotaHistoryDetails: Details },
     "./CodexQuotaHistorySettings": { CodexQuotaHistorySettings: () => null },
-    "./CodexAccountPlanBadge": { CodexAccountPlanBadge: "planBadge" },
     "../../stores/useCodexAccountStore": { useCodexAccountStore: (select: (state: unknown) => unknown) =>
       select({ currentAccount, refreshQuota: async (id: string) => { refreshed.push(id); } }) },
     "../../types/codex": { isCodexApiKeyAccount: () => false },
@@ -60,12 +60,13 @@ test("the quota page queries its selected account, date and minute interval and 
   h.flush();
   context.mock.timers.tick(100);
   assert.equal(jobs[0].args.accountId, "a");
-  assert.equal(node((el) => el.type === Dropdown).props.options[0].badge.type, "planBadge");
-  assert.deepEqual(elements(h.flush()).filter((el) => el.type === "button" && "aria-pressed" in el.props)
-    .map((el) => el.props.children), ["Biểu đồ", "Chi tiết", "Ngày", "Tuần", "Tháng", "Tùy chỉnh"]);
-  node((el) => el.type === Dropdown).props.onChange("b");
+  assert.deepEqual(elements(h.flush()).filter((el) => el.type === Segmented)
+    .map((el) => el.props.options.map(({ label }: { label: string }) => label)), [["Ngày", "Tuần", "Tháng", "Tự chọn"], ["Biểu đồ", "Chi tiết"]]);
+  const choose = (value: string) => node((el) => el.type === Segmented && el.props.options.some((option: { value: string }) => option.value === value))
+    .props.onValueChange(value);
+  node((el) => el.type === Dropdown).props.onValueChange("b");
   node((el) => el.type === "input").props.onChange({ target: { value: "7" } });
-  node((el) => el.type === "button" && el.props.children === "Tuần").props.onClick();
+  choose("thisWeek");
   h.flush();
   context.mock.timers.tick(100);
   const week = chart.quotaHistoryDateRange("thisWeek", 0);
@@ -77,12 +78,12 @@ test("the quota page queries its selected account, date and minute interval and 
   const history = { points, shortConsumed: null, weeklyConsumed: 11, intervalMinutes: 7 };
   jobs[1].result.resolve(history);
   await settlePromises();
-  node((el) => el.type === "button" && el.props.children === "Chi tiết").props.onClick();
+  choose("details");
   const details = node((el) => el.type === Details);
   assert.equal(details.props.history, history);
   assert.equal(node((el) => el.type === Dropdown).props.value, "b");
   assert.equal(node((el) => el.type === "input").props.value, "7");
-  assert.equal(node((el) => el.type === "button" && el.props.children === "Tuần").props["aria-pressed"], true);
+  node((el) => el.type === Segmented && el.props.value === "thisWeek");
   assert.equal(jobs.length, 2);
   recorded?.({ payload: ["a"] });
   context.mock.timers.tick(250);
@@ -90,10 +91,10 @@ test("the quota page queries its selected account, date and minute interval and 
   recorded?.({ payload: ["b"] });
   context.mock.timers.tick(250);
   assert.equal(jobs.length, 3);
-  node((el) => el.props["aria-label"] === vi.common.refresh).props.onClick();
+  node((el) => el.type === "button" && "aria-busy" in el.props).props.onClick();
   await settlePromises();
   assert.deepEqual(refreshed, ["b"]);
-  node((el) => el.type === "button" && el.props.children === "Tùy chỉnh").props.onClick();
+  choose("custom");
   const changeDate = (value: string, index: number) => {
     elements(h.flush()).filter((el) => el.props.type === "date")[index].props.onChange({ target: { value } });
   };
@@ -110,7 +111,7 @@ test("the quota page queries its selected account, date and minute interval and 
     accountId: "b", intervalMinutes: 7,
     from: new Date(2026, 1, 1).getTime(), to: new Date(2026, 1, 2).getTime(),
   });
-  node((el) => el.props["aria-label"] === vi.common.refresh).props.onClick();
+  node((el) => el.type === "button" && "aria-busy" in el.props).props.onClick();
   await settlePromises();
   assert.deepEqual(refreshed, ["b"]);
   h.unmount();

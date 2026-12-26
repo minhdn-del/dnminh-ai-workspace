@@ -1,4 +1,3 @@
-import { uiLocale } from "../utils/locale";
 import { CodexChatGptProfileAction, type CodexChatGptProfileControls } from '../components/codex/CodexChatGptProfileAction';
 import { CodexDeviceRestrictionBadge } from "../components/codex/CodexDeviceRestrictions";
 import { formatModelProviderUsageInteger, formatModelProviderUsageTokenCount, resolveNewApiQuotaSnapshot } from "../services/modelProviderUsageService";
@@ -11,34 +10,27 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactElement } fro
 import { useCodexCardReorder } from "../hooks/useCodexCardReorder";
 import { mergeCodexCardOrder } from "../utils/codexCardOrder";
 import { writeCodexCustomSortActive, writeCodexCustomSortOrder } from "../utils/codexAccountOverview";
-import { RefreshCw, Upload, Trash2, X, Power, Database, Copy, Check, Play, RotateCw, CircleAlert, Info, Calendar, Tag, Eye, EyeOff, FileText, ExternalLink, Pencil, PenLine, FolderPlus, ChevronRight, Wrench, Terminal, Link2, Waypoints, Shield, ArrowLeftRight } from "lucide-react";
+import { RefreshCw, Upload, Trash2, X, Database, Copy, Check, Play, RotateCw, CircleAlert, Info, Calendar, Tag, Eye, EyeOff, FileText, ExternalLink, Pencil, PenLine, Terminal, Link2, Waypoints, Shield, ArrowLeftRight, Server } from "lucide-react";
 import { AccountLastUsed } from '../components/AccountLastUsed';
 import { AccountCard, AccountFacts, AccountPill, type AccountCardLayout, type AccountMainAction } from '../components/accounts/AccountCard';
 import { metersFromMetrics, planName } from '../components/accounts/accountMeters';
 import { CodexIcon } from '../components/icons/CodexIcon';
-import { Button, type MenuActions } from '../ui';
+import { Button, Card, Row, type MenuActions } from '../ui';
 import { isCodexApiKeyAccount } from "../types/codex";
-import { isVerboseCodexQuotaErrorMessage, summarizeCodexQuotaErrorMessage } from "../utils/codexQuotaError";
 import { getCodexAccountRefreshFeedback, type CodexAccountRefreshMessage } from "../utils/codexQuotaRefreshFeedback";
 import { CodexQuotaMiniRows } from "../components/codex/CodexQuotaMiniRows";
 import { CodexAccountProxyButton } from "../components/codex/CodexAccountProxyButton";
 import { CodexAccountOfficialBadge } from "../components/codex/CodexOfficialBadge";
-import { CodexServiceEmptyMembers } from "../components/codex/CodexServiceEmptyMembers";
 import { chatGptPlanSourceMemberIds } from "../utils/chatgptPlanOverview";
-import { apiServiceProxyAccount } from "../services/codexProxyTargetService";
 import { CodexSpeedControl } from "../components/codex/CodexSpeedControl";
 import { CodexAccountProxyCard } from "../components/codex/CodexAccountProxyCard";
 import { canUseCodexAccountProxy, requestCodexAccountProxy } from "../utils/codexAccountProxy";
 import { formatCodexWindowCostUsd, formatCodexWindowRequestCount, formatCodexWindowTokenCount, type CodexWindowStats } from "../utils/codexWindowStats";
 import { CodexTeamQuotaHistory } from "../components/codex/CodexTeamQuotaHistory";
 import { isCodexAccountReauthRequired, isCodexApiUsableReauthNotice, isCodexRefreshTokenNoticeOnly, isCodexRefreshTokenReusedAccount, isCodexServerRevokedReauth } from "../utils/codexSwitchAuthFailure";
-import { CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY } from "../utils/codexLaunchPreviewInstancePreference";
  import { isDeepSeekAccount, shouldShowCodexApiKeyUsagePanel } from "../utils/codexDeepSeekAccess";
-import { SingleSelectDropdown } from "../components/SingleSelectDropdown";
-import { CODEX_API_SERVICE_BIND_ID } from "../types/instance";
-import { formatCodexQuotaPoolPlanLabel, formatCodexQuotaPoolPercent, formatCodexQuotaPoolWindowLabel } from "../utils/codexQuotaPool";
 import { CODEX_LOCAL_ACCESS_STATUS_KEYS, resolveCodexLocalAccessRuntimeStatus } from "../utils/codexLocalAccessStatus";
-import { CODEX_LOCAL_ACCESS_FALLBACK_API_KEY_MASK, getCodexAccountNoteTitle, hasCodexAccountNoteDetails, isPendingOAuthCodexAccount, resolveApiKeyUsageMode } from "./codexAccountsControllerModel";
+import { getCodexAccountNoteTitle, hasCodexAccountNoteDetails, isPendingOAuthCodexAccount, resolveApiKeyUsageMode } from "./codexAccountsControllerModel";
 import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseController";
 import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthController";
 import type { useCodexAccountsAccessController } from "./useCodexAccountsAccessController";
@@ -203,8 +195,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     apiKeyUsageDetailAccount,
     apiKeyUsageMap,
     applyWindowStatsToQuotaItems,
-    batchImportOpen,
-    boundLocalAccessOAuthAccount,
     canDirectlyAddLocalAccessAccount,
     canRefreshApiKeyUsage,
     clearInlineRename,
@@ -220,16 +210,9 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     getResetCreditsAvailable,
     handleAccountNameDoubleClick,
     handleAddLocalAccessAccount,
-    handleCopyLocalAccessValue,
     handleDelete,
     handleExportByIds,
-    handleHideLocalAccessEntry,
-    openLocalAccessPortRecovery,
     handleLaunchCodexCli,
-    handleLaunchLocalAccessCli,
-    handleLocalAccessAddressKindChange,
-    handleQuickRefreshLocalAccessQuota,
-    handleQuickToggleLocalAccessEnabled,
     handleRefreshSubscriptionInfo,
     handleRemoveLocalAccessAccount,
     handleSubmitInlineRename,
@@ -239,38 +222,15 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     importApiServiceGuideCount,
     inlineRenameDiscardRef,
     localAccessAccountIdSet,
-    localAccessAccountPoolHealthHasIssue,
-    localAccessAccountPoolHealthSummary,
-    localAccessAddressOptions,
-    localAccessBusy,
     localAccessCollection,
-    localAccessCopiedField,
-    localAccessDetailsExpanded,
     localAccessEntryVisible,
-    instanceGatewaySummary,
-    instanceGatewaysLoading,
-    localAccessKeyVisible,
-    localAccessLaunchCurrent,
-    localAccessPortKilling,
-    localAccessQuotaHiddenCount,
-    localAccessQuotaPoolLabels,
-    localAccessQuotaPreviewItems,
-    localAccessRefreshing,
-    localAccessScopeLabel,
-    localAccessStarting,
     localAccessState,
     maskAccountText,
     openAccountNoteModal,
     openApiKeyCredentialsModal,
     openCodexAddModal,
-    openCodexApiServicePage,
-    openLocalAccessMemberPicker,
     openOAuthBindingModal,
-    openLocalAccessOAuthBindingModal,
-    openLocalAccessPanel,
-    openInstanceGateways,
     openQuickSwitchProviderModal,
-    openQuotaErrorDetail,
     openTagModal,
     planOverview,
     overviewAccounts,
@@ -288,7 +248,6 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     resolveApiKeyDisplayText,
     resolveApiProviderDisplayName,
     resolveBoundOAuthAccount,
-    resolveLocalAccessBaseUrl,
     resolvePresentation,
     resolveQuotaErrorMeta,
     resolveSingleExportBaseName,
@@ -297,21 +256,14 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
     resolveVisibleQuotaItems,
     savingApiKeyNameId,
     selected,
-    selectedLocalAccessAddressKind,
     setActiveTab,
     setApiKeyUsageDetailAccountId,
     customSortOrder,
     setCustomSortOrder,
     setEditingApiKeyNameValue,
     setExternalImportSyncError,
-    setImportApiServiceGuideCount,
-    restoreLaunchPreviewInstanceId,
     setLocalAccessDetailsExpanded,
-    setLocalAccessKeyVisible,
-    setLocalAccessLaunchPreviewOpen,
     setMessage,
-    setShowLocalAccessHealthModal,
-    setShowLocalAccessQuotaStatsModal,
     setSortBy,
     shouldOfferReauthorizeAction,
     switching,
@@ -1052,662 +1004,23 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
       );
     };
 
-    const renderLocalAccessInlineCard = () => {
-      if (!localAccessEntryVisible) {
-        return null;
-      }
-  
-      const baseUrl = resolveLocalAccessBaseUrl();
-      const apiKeyDisplay = !localAccessCollection
-        ? CODEX_LOCAL_ACCESS_FALLBACK_API_KEY_MASK
-        : localAccessKeyVisible
-          ? localAccessCollection.apiKey
-          : `${localAccessCollection.apiKey.slice(0, 10)}••••••••••••`;
-      const localAccessOAuthBindingLabel = t(
-        "codex.api.oauthBinding.label",
-        "Liên kết OAuth",
-      );
-      const localAccessOAuthBindingValue = boundLocalAccessOAuthAccount
-        ? maskAccountText(
-            boundLocalAccessOAuthAccount.account_name ||
-              boundLocalAccessOAuthAccount.email ||
-              boundLocalAccessOAuthAccount.id,
-          )
-        : t("codex.api.oauthBinding.unbound", "Chưa liên kết");
-      const localAccessOAuthBindingLine = `${localAccessOAuthBindingLabel}: ${localAccessOAuthBindingValue}`;
-      const localAccessBoundOAuthNeedsReauth = Boolean(
-        boundLocalAccessOAuthAccount?.requires_reauth,
-      );
-      const localAccessBoundOAuthIssueText =
-        boundLocalAccessOAuthAccount?.reauth_reason?.trim() ||
-        t(
-          "codex.switchAuth.reauthorizeDescription",
-          "Không thể làm mới thông tin đăng nhập và access_token không còn dùng được cho dịch vụ API. Hãy ủy quyền lại tài khoản để tiếp tục.",
-        );
-      const quotaReserveStatus = localAccessState?.quotaReserveStatus ?? null;
-      const quotaReserveWarningLine =
-        quotaReserveStatus?.warning &&
-        quotaReserveStatus.effectiveWindow &&
-        quotaReserveStatus.effectiveRemainingPercent != null &&
-        quotaReserveStatus.effectiveReservePercent != null
-          ? `${
-              quotaReserveStatus.effectiveWindow === "weekly"
-                ? t(
-                    "codex.localAccess.oauthBinding.quotaReserveWeeklyLabel",
-                    "Giữ lại theo tuần",
-                  )
-                : t(
-                    "codex.localAccess.oauthBinding.quotaReserveHourlyLabel",
-                    "Giữ lại 5 giờ",
-                  )
-            }: ${Number(quotaReserveStatus.effectiveRemainingPercent.toFixed(2))}% / ${quotaReserveStatus.effectiveReservePercent}%`
-          : null;
-      const quotaRuntimeLine = quotaReserveStatus ? [
-        (localAccessCollection?.gatewayMode ?? "native") === "native"
-          ? t("codex.localAccess.oauthBinding.quotaInFlight", { count: quotaReserveStatus.inFlight ?? 0 }) : null,
-        quotaReserveStatus.strict
-          ? `${t("codex.localAccess.oauthBinding.safetyMargin")} ${quotaReserveStatus.safetyMarginPercent} ${t("codex.localAccess.oauthBinding.safetyMarginUnit")}` : null,
-        quotaReserveStatus.awaitingConfirmation
-          ? t("codex.localAccess.oauthBinding.quotaWaiting")
-          : !quotaReserveStatus.snapshotFresh
-            ? t("codex.localAccess.oauthBinding.quotaStale")
-            : quotaReserveStatus.blocked ? t("codex.localAccess.oauthBinding.quotaProtected") : null,
-        quotaReserveStatus.snapshotUpdatedAt
-          ? t("codex.localAccess.oauthBinding.quotaUpdated", { time: new Date(quotaReserveStatus.snapshotUpdatedAt * 1000).toLocaleTimeString(uiLocale()) }) : null,
-      ].filter(Boolean).join(" · ") : null;
-      const localAccessStatusTone = resolveCodexLocalAccessRuntimeStatus(
-        localAccessCollection,
-        localAccessState,
-      );
-      const localAccessStatusText = t(CODEX_LOCAL_ACCESS_STATUS_KEYS[localAccessStatusTone]);
-      const isLocalAccessCurrent = localAccessLaunchCurrent;
-      const localAccessMemberCountLabel = t("codex.localAccess.accountCount", {
-        count: localAccessState?.memberCount ?? 0,
-        defaultValue: "{{count}} tài khoản",
-      });
-      return (
-        <div
-          key="codex-local-access-card"
-          className={`codex-account-card folder-inline-card codex-local-access-card codex-local-access-card--list ${
-            isLocalAccessCurrent ? "current" : ""
-          } ${localAccessDetailsExpanded ? "is-expanded" : "is-collapsed"}`}
-        >
-          <div className="folder-inline-header codex-local-access-header">
-              <div
-                className="codex-local-access-summary-trigger"
-                role="button"
-                tabIndex={0}
-                onClick={() =>
-                  setLocalAccessDetailsExpanded((current) => !current)
-                }
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" && event.key !== " ") return;
-                  event.preventDefault();
-                  setLocalAccessDetailsExpanded((current) => !current);
-                }}
-                title={
-                  localAccessDetailsExpanded
-                    ? t("codex.localAccess.collapseDetails", "Thu gọn")
-                    : t("codex.localAccess.expandDetails", "Mở chi tiết")
-                }
-              >
-                <div className="folder-inline-info">
-                  <div className="codex-local-access-title-row">
-                    <span className="codex-local-access-current-mode">
-                      {t("codex.localAccess.title", "Dịch vụ API")}
-                    </span>
-                    <span className="codex-local-access-summary-text">
-                      {localAccessMemberCountLabel}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            <div className="codex-local-access-header-actions">
-              <button
-                type="button"
-                className={`codex-local-access-instance-gateways${
-                  instanceGatewaySummary.issues > 0 ? " has-issue" : ""
-                }${instanceGatewaySummary.total === 0 ? " is-empty" : ""}`}
-                onClick={openInstanceGateways}
-                title={t("codex.instanceGateways.title", "Cổng instance")}
-                aria-label={t("codex.instanceGateways.title", "Cổng instance")}
-              >
-                {instanceGatewaysLoading ? (
-                  <RefreshCw size={12} className="loading-spinner" />
-                ) : (
-                  <Waypoints size={13} />
-                )}
-                <span>
-                  {instanceGatewaySummary.total > 0
-                    ? t("codex.instanceGateways.entryCount", {
-                        count: instanceGatewaySummary.total,
-                        defaultValue: "Cổng instance {{count}}",
-                      })
-                    : t("codex.instanceGateways.entry", "Cổng instance")}
-                </span>
-                {instanceGatewaySummary.issues > 0 && (
-                  <span className="codex-local-access-instance-gateways-issue">
-                    {t("codex.instanceGateways.issueCount", {
-                      count: instanceGatewaySummary.issues,
-                      defaultValue: "{{count}} bất thường",
-                    })}
-                  </span>
-                )}
-              </button>
-              {isLocalAccessCurrent && (
-                <span className="current-tag">{t("codex.current", "Hiện tại")}</span>
-              )}
-              <span
-                className={`codex-local-access-status ${localAccessStatusTone}`}
-              >
-                {localAccessStatusText}
-              </span>
-                <button
-                  type="button"
-                  className="folder-icon-btn codex-local-access-toggle-btn"
-                  onClick={() =>
-                    setLocalAccessDetailsExpanded((current) => !current)
-                  }
-                  title={
-                    localAccessDetailsExpanded
-                      ? t("codex.localAccess.collapseDetails", "Thu gọn")
-                      : t("codex.localAccess.expandDetails", "Mở chi tiết")
-                  }
-                  aria-label={
-                    localAccessDetailsExpanded
-                      ? t("codex.localAccess.collapseDetails", "Thu gọn")
-                      : t("codex.localAccess.expandDetails", "Mở chi tiết")
-                  }
-                >
-                  <ChevronRight
-                    size={16}
-                    className={`codex-local-access-toggle-icon ${
-                      localAccessDetailsExpanded ? "is-open" : ""
-                    }`}
-                  />
-                </button>
-              <button
-                type="button"
-                className="folder-icon-btn codex-local-access-close-btn"
-                onClick={() => void handleHideLocalAccessEntry()}
-                title={t(
-                  "codex.localAccess.hideEntryAction",
-                  "Ẩn mục Dịch vụ API",
-                )}
-                aria-label={t(
-                  "codex.localAccess.hideEntryAction",
-                  "Ẩn mục Dịch vụ API",
-                )}
-              >
-                <X size={14} />
-              </button>
-            </div>
-          </div>
-          <div className="account-sub-line"><CodexAccountProxyButton account={apiServiceProxyAccount(t("codex.localAccess.title"))} /></div>
-          <CodexAccountProxyCard account={apiServiceProxyAccount(t("codex.localAccess.title"))} placement="summary" />
-          <CodexAccountProxyCard account={apiServiceProxyAccount(t("codex.localAccess.title"))} placement="detailed" />
-          {localAccessDetailsExpanded && (
-            <>
-              <div className="codex-local-access-meta">
-                <div className="codex-local-access-row">
-                  <div className="codex-local-access-label codex-local-access-address-select">
-                    <SingleSelectDropdown
-                      value={selectedLocalAccessAddressKind}
-                      options={localAccessAddressOptions}
-                      onChange={handleLocalAccessAddressKindChange}
-                      menuClassName="codex-local-access-address-menu"
-                      menuWidth={92}
-                      menuMaxHeight={120}
-                      disabled={localAccessAddressOptions.length < 2}
-                      ariaLabel={t("codex.localAccess.addressKind", "Loại địa chỉ")}
-                    />
-                  </div>
-                  <code className="codex-local-access-code" title={baseUrl}>
-                    {baseUrl || "-"}
-                  </code>
-                  <div className="codex-local-access-row-actions">
-                    <button
-                      type="button"
-                      className="folder-icon-btn"
-                      onClick={() =>
-                        void handleCopyLocalAccessValue("baseUrl", baseUrl)
-                      }
-                      title={t("common.copy", "Sao chép")}
-                      disabled={!baseUrl}
-                    >
-                      {localAccessCopiedField === "baseUrl" ? (
-                        <Check size={14} />
-                      ) : (
-                        <Copy size={14} />
-                      )}
-                    </button>
-                  </div>
-                </div>
-                <div className="codex-local-access-row">
-                  <span className="codex-local-access-label">
-                    {t("codex.localAccess.apiKey", "Khóa")}
-                  </span>
-                  <code
-                    className="codex-local-access-code"
-                    title={localAccessKeyVisible ? localAccessCollection?.apiKey : undefined}
-                  >
-                    {apiKeyDisplay}
-                  </code>
-                  <div className="codex-local-access-row-actions">
-                    <button
-                      type="button"
-                      className="folder-icon-btn"
-                      onClick={() =>
-                        setLocalAccessKeyVisible((current) => !current)
-                      }
-                      title={
-                        localAccessKeyVisible
-                          ? t("codex.localAccess.hideKey", "Ẩn khóa")
-                          : t("codex.localAccess.showKey", "Hiện khóa")
-                      }
-                      disabled={!localAccessCollection}
-                    >
-                      {localAccessKeyVisible ? (
-                        <EyeOff size={14} />
-                      ) : (
-                        <Eye size={14} />
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      className="folder-icon-btn"
-                      onClick={() =>
-                        void handleCopyLocalAccessValue(
-                          "apiKey",
-                          localAccessCollection?.apiKey || "",
-                        )
-                      }
-                      title={t("common.copy", "Sao chép")}
-                      disabled={!localAccessCollection}
-                    >
-                      {localAccessCopiedField === "apiKey" ? (
-                        <Check size={14} />
-                      ) : (
-                        <Copy size={14} />
-                      )}
-                    </button>
-                  </div>
-                </div>
-                <div className="account-sub-line codex-provider-inline-line codex-oauth-binding-line codex-local-access-oauth-line">
-                  <span
-                    className="codex-login-subline codex-provider-inline-text"
-                    title={localAccessOAuthBindingLine}
-                  >
-                    {localAccessOAuthBindingLine}
-                  </span>
-                  {localAccessBoundOAuthNeedsReauth && (
-                    <span
-                      className="codex-status-pill quota-error"
-                      title={localAccessBoundOAuthIssueText}
-                    >
-                      <CircleAlert size={12} />
-                      {t("codex.authError.badge", "Lỗi ủy quyền")}
-                    </span>
-                  )}
-                  {localAccessBoundOAuthNeedsReauth &&
-                    boundLocalAccessOAuthAccount && (
-                      <button
-                        type="button"
-                        className="codex-provider-inline-switch codex-oauth-binding-action"
-                        onClick={() =>
-                          openCodexAddModal(
-                            "oauth",
-                            boundLocalAccessOAuthAccount,
-                          )
-                        }
-                        title={t("common.reauthorize", "Ủy quyền lại")}
-                        disabled={localAccessBusy}
-                      >
-                        <RefreshCw size={11} />
-                        {t("common.reauthorize", "Ủy quyền lại")}
-                      </button>
-                    )}
-                  <button
-                    type="button"
-                    className="codex-provider-inline-switch codex-oauth-binding-action"
-                    onClick={() => openLocalAccessOAuthBindingModal()}
-                    title={t("codex.api.oauthBinding.action", "Liên kết OAuth")}
-                    disabled={localAccessBusy}
-                  >
-                    <Link2 size={11} />
-                    {t("codex.api.oauthBinding.actionShort", "Liên kết")}
-                  </button>
-                </div>
-                {quotaRuntimeLine && <div className="codex-local-access-quota-runtime">{quotaRuntimeLine}</div>}
-                {quotaReserveWarningLine && (
-                  <div
-                    className={`codex-local-access-quota-reserve-warning ${
-                      quotaReserveStatus?.blocked ? "is-blocked" : "is-near"
-                    }`}
-                    title={t(
-                      "codex.localAccess.oauthBinding.quotaReserveDesc",
-                      "Dịch vụ API chỉ dùng tài khoản OAuth này khi hạn mức còn lại của 5 giờ và tuần đều cao hơn mức giữ lại.",
-                    )}
-                  >
-                    <CircleAlert size={13} />
-                    <span>{quotaReserveWarningLine}</span>
-                  </div>
-                )}
-              </div>
-  
-              {localAccessQuotaPreviewItems.length > 0 && (
-                <div
-                  className="codex-local-access-pool-row"
-                  aria-label={localAccessQuotaPoolLabels.title}
-                >
-                  {localAccessQuotaPreviewItems.map((item) => (
-                    <div key={item.key} className="codex-local-access-pool-pill">
-                      <strong>
-                        {formatCodexQuotaPoolPlanLabel(item, t('chatgptPlan.officialFlow.badge'), { pending: t('chatgptPlan.officialFlow.bindingChecking'), invalid: t('chatgptPlan.officialFlow.bindingInvalid') })} ({item.count})
-                      </strong>
-                      {item.windows.map((window) => (
-                        <span key={window.key}>
-                          {formatCodexQuotaPoolWindowLabel(
-                            window.label,
-                            localAccessQuotaPoolLabels.weekly,
-                          )}{" "}
-                          {formatCodexQuotaPoolPercent(window.percentage)}
-                        </span>
-                      ))}
-                    </div>
-                  ))}
-                  {localAccessQuotaHiddenCount > 0 && (
-                    <button
-                      type="button"
-                      className="codex-local-access-pool-more"
-                      onClick={() => setShowLocalAccessQuotaStatsModal(true)}
-                      title={t(
-                        "codex.localAccess.quotaPool.viewFull",
-                        "Xem thống kê đầy đủ",
-                      )}
-                      aria-label={t(
-                        "codex.localAccess.quotaPool.viewFull",
-                        "Xem thống kê đầy đủ",
-                      )}
-                    >
-                      +{localAccessQuotaHiddenCount}
-                    </button>
-                  )}
-                </div>
-              )}
-  
-              {localAccessCollection && localAccessAccountPoolHealthSummary.total === 0 && (
-                <CodexServiceEmptyMembers onManage={openLocalAccessMemberPicker} disabled={localAccessBusy} />
-              )}
-              {localAccessAccountPoolHealthSummary.total > 0 && (
-                <button
-                  type="button"
-                  className={`codex-local-access-health-summary${
-                    localAccessAccountPoolHealthHasIssue ? " has-issue" : ""
-                  }`}
-                  title={t("codex.localAccess.accountPoolHealth.detail", {
-                    available: localAccessAccountPoolHealthSummary.available,
-                    total: localAccessAccountPoolHealthSummary.total,
-                    abnormal: localAccessAccountPoolHealthSummary.abnormal,
-                    cooldown: localAccessAccountPoolHealthSummary.cooldown,
-                    missing: localAccessAccountPoolHealthSummary.missing,
-                    authError: localAccessAccountPoolHealthSummary.authError,
-                    quotaLimited:
-                      localAccessAccountPoolHealthSummary.quotaLimited,
-                    defaultValue:
-                      "OK {{available}}/{{total}}, lỗi {{abnormal}}, chờ {{cooldown}}, thiếu {{missing}}, auth {{authError}}, hạn mức {{quotaLimited}}",
-                  })}
-                  onClick={() => setShowLocalAccessHealthModal(true)}
-                  aria-label={t(
-                    "codex.localAccess.accountPoolHealth.openDetails",
-                    "Xem lỗi tài khoản",
-                  )}
-                >
-                  <span className="codex-local-access-health-summary-title">
-                    {t("codex.localAccess.accountPoolHealth.title", "Trạng thái tài khoản")}
-                  </span>
-                  <span className="codex-local-access-health-summary-value">
-                    {localAccessAccountPoolHealthSummary.available ===
-                    localAccessAccountPoolHealthSummary.total &&
-                    localAccessAccountPoolHealthSummary.abnormal === 0 &&
-                    localAccessAccountPoolHealthSummary.cooldown === 0
-                      ? t("codex.localAccess.accountPoolHealth.allAvailable", {
-                          count: localAccessAccountPoolHealthSummary.total,
-                          defaultValue: "Tất cả OK {{count}}",
-                        })
-                      : t("codex.localAccess.accountPoolHealth.availableRatio", {
-                          available:
-                            localAccessAccountPoolHealthSummary.available,
-                          total: localAccessAccountPoolHealthSummary.total,
-                          defaultValue: "Tốt {{available}}/{{total}}",
-                        })}
-                  </span>
-                  {(localAccessAccountPoolHealthSummary.abnormal > 0 ||
-                    localAccessAccountPoolHealthSummary.cooldown > 0) && (
-                    <span className="codex-local-access-health-summary-value">
-                      {t("codex.localAccess.accountPoolHealth.issueSummary", {
-                        abnormal: localAccessAccountPoolHealthSummary.abnormal,
-                        cooldown: localAccessAccountPoolHealthSummary.cooldown,
-                        defaultValue: "Lỗi {{abnormal}} · Chờ {{cooldown}}",
-                      })}
-                    </span>
-                  )}
-                  {Boolean(localAccessCollection?.pausedAccountIds?.length) && (
-                    <span className="codex-local-access-health-summary-value">
-                      {t('codex.localAccess.accountPoolHealth.paused')} {new Set(
-                        localAccessCollection?.pausedAccountIds?.map((id) =>
-                          localAccessState?.serviceMembers?.find((member) => member.accountId === id)?.sourceAccountId
-                            ?? localAccessCollection.officialAccountSourceIds?.[id] ?? id),
-                      ).size}
-                    </span>
-                  )}
-                </button>
-              )}
-  
-              {localAccessState?.lastError && (
-                <div className="quota-error-inline">
-                  <CircleAlert size={14} />
-                  <span
-                    className="quota-error-inline-text"
-                    title={summarizeCodexQuotaErrorMessage(
-                      localAccessState.lastError,
-                    )}
-                  >
-                    {summarizeCodexQuotaErrorMessage(localAccessState.lastError)}
-                  </span>
-                  {isVerboseCodexQuotaErrorMessage(
-                    localAccessState.lastError,
-                  ) && (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-outline quota-error-action"
-                      onClick={() =>
-                        openQuotaErrorDetail(
-                          t("codex.localAccess.title", "Dịch vụ API"),
-                          localAccessState.lastError ?? "",
-                        )
-                      }
-                      title={t("codex.quotaError.viewDetails", "Chi tiết")}
-                    >
-                      {t("codex.quotaError.viewDetails", "Chi tiết")}
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className="folder-icon-btn codex-local-access-error-action"
-                    onClick={openLocalAccessPortRecovery}
-                    title={t("codex.localAccess.portRecoveryTitle")}
-                    aria-label={t("codex.localAccess.portRecoveryTitle")}
-                    disabled={localAccessBusy || !localAccessCollection}
-                  >
-                    {localAccessPortKilling ? (
-                      <RefreshCw size={14} className="loading-spinner" />
-                    ) : (
-                      <Wrench size={14} />
-                    )}
-                  </button>
-                </div>
-              )}
-  
-              <div className="codex-card-bottom codex-local-access-card-bottom">
-                <span className="card-date">
-                  {t("codex.localAccess.footerHint", {
-                    scope: localAccessScopeLabel,
-                    defaultValue: "Phạm vi truy cập: {{scope}}",
-                  })}
-                </span>
-                <CodexSpeedControl scope="api" disabled={localAccessBusy || localAccessStarting}
-                  onError={(text) => setMessage(text ? { text, tone: "error" } : null)} />
-                <div
-                  className={`card-footer codex-local-access-footer ${
-                    importApiServiceGuideCount !== null &&
-                    !batchImportOpen &&
-                    !externalImportProgress.visible
-                      ? "has-import-guide"
-                      : ""
-                  }`}
-                >
-                  <div className="card-actions">
-                    <button
-                      className="card-action-btn"
-                      onClick={openLocalAccessMemberPicker}
-                      title={t("common.shared.addAccount", "Thêm tài khoản")}
-                      disabled={localAccessBusy}
-                    >
-                      <FolderPlus size={14} />
-                    </button>
-                    <button
-                      className="card-action-btn"
-                      onClick={() => void handleLaunchLocalAccessCli()}
-                      title={t("common.cliQuickLaunch", "Mở CLI")}
-                      disabled={
-                        localAccessBusy ||
-                        !localAccessCollection ||
-                        cliLaunchingAccountId === CODEX_API_SERVICE_BIND_ID
-                      }
-                    >
-                      {cliLaunchingAccountId === CODEX_API_SERVICE_BIND_ID ? (
-                        <RefreshCw size={14} className="loading-spinner" />
-                      ) : (
-                        <Terminal size={14} />
-                      )}
-                    </button>
-                    <button
-                      className="card-action-btn"
-                      onClick={openLocalAccessPanel}
-                      title={t("codex.localAccess.dashboardAction", "Bảng dịch vụ")}
-                      disabled={localAccessBusy}
-                    >
-                      <Database size={14} />
-                    </button>
-                    <button
-                      className="card-action-btn"
-                      onClick={openCodexApiServicePage}
-                      title={t("codex.apiService.openPage", "Mở dịch vụ API")}
-                      disabled={localAccessBusy}
-                    >
-                      <ExternalLink size={14} />
-                    </button>
-                    <button
-                      className="card-action-btn"
-                      onClick={() => void handleQuickRefreshLocalAccessQuota()}
-                      title={t("common.shared.refreshQuota", "Làm mới hạn mức")}
-                      disabled={localAccessBusy || !localAccessCollection}
-                    >
-                      <RotateCw
-                        size={14}
-                        className={localAccessRefreshing ? "loading-spinner" : ""}
-                      />
-                    </button>
-                    <div className="codex-import-api-service-guide-anchor">
-                      {importApiServiceGuideCount !== null &&
-                        !batchImportOpen &&
-                        !externalImportProgress.visible && (
-                          <div
-                            className="codex-local-access-gateway-guide codex-import-api-service-anchor-guide"
-                            role="dialog"
-                            aria-label={t(
-                              "codex.importApiService.guideTitle",
-                              "Đã thêm tài khoản vào dịch vụ API",
-                            )}
-                            onClick={(event) => event.stopPropagation()}
-                          >
-                            <button
-                              type="button"
-                              className="codex-local-access-gateway-guide-close"
-                              onClick={() => setImportApiServiceGuideCount(null)}
-                              aria-label={t("common.close", "Đóng")}
-                            >
-                              <X size={12} />
-                            </button>
-                            <div className="codex-local-access-gateway-guide-title">
-                              {t(
-                                "codex.importApiService.guideTitle",
-                                "Đã thêm tài khoản vào dịch vụ API",
-                              )}
-                            </div>
-                            <p>
-                              {t(
-                                "codex.importApiService.guideDescription",
-                                "Đã thêm {{count}} tài khoản vào dịch vụ API. Chọn “Khởi động dịch vụ API” để chuyển đổi và sử dụng.",
-                              ).replace(
-                                "{{count}}",
-                                String(importApiServiceGuideCount),
-                              )}
-                            </p>
-                            <button
-                              type="button"
-                              className="codex-local-access-gateway-guide-action"
-                              onClick={() => setImportApiServiceGuideCount(null)}
-                            >
-                              {t("codex.importApiService.later", "Để sau")}
-                            </button>
-                          </div>
-                        )}
-                      <button
-                        className="card-action-btn success"
-                        onClick={() => {
-                          setImportApiServiceGuideCount(null);
-                          restoreLaunchPreviewInstanceId(
-                            CODEX_LAUNCH_PREVIEW_API_SERVICE_CARD_KEY,
-                          );
-                          setLocalAccessLaunchPreviewOpen(true);
-                        }}
-                        title={t(
-                          "codex.localAccess.activateAction",
-                          "Khởi động dịch vụ API",
-                        )}
-                        disabled={localAccessBusy || !localAccessCollection}
-                      >
-                        {localAccessStarting ? (
-                          <RefreshCw size={14} className="loading-spinner" />
-                        ) : (
-                          <Play size={14} />
-                        )}
-                      </button>
-                    </div>
-                    <button
-                      className={`card-action-btn ${localAccessCollection?.enabled ? "" : "success"}`}
-                      onClick={() => void handleQuickToggleLocalAccessEnabled()}
-                      title={
-                        localAccessCollection?.enabled
-                          ? t("codex.localAccess.disableService", "Tắt dịch vụ")
-                          : t("codex.localAccess.enableService", "Bật dịch vụ")
-                      }
-                      disabled={localAccessBusy || !localAccessCollection}
-                    >
-                      <Power size={14} />
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      );
-    };
-  
-    const localAccessCard = renderLocalAccessInlineCard();
+    const localAccessCard = localAccessEntryVisible ? (
+      <Card>
+        <Row
+          leading={<Server size={18} />}
+          title={t("codex.localAccess.title")}
+          subtitle={[
+            t(CODEX_LOCAL_ACCESS_STATUS_KEYS[resolveCodexLocalAccessRuntimeStatus(localAccessCollection, localAccessState)]),
+            t("codex.localAccess.accountCount", { count: localAccessState?.memberCount ?? 0 }),
+          ].join(", ")}
+          trailing={
+            <Button variant="quiet" onClick={() => window.dispatchEvent(new CustomEvent("app-request-navigate", { detail: "codex-api-service" }))}>
+              {t("codex.localAccess.open")}
+            </Button>
+          }
+        />
+      </Card>
+    ) : null;
     const externalImportRunning = [
       "receiving",
       "fetching",

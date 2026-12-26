@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { SingleSelectDropdown } from "../SingleSelectDropdown";
+import { Button, Card, Segmented, Select } from "../../ui";
 import { CodexQuotaHistoryDetails } from "./CodexQuotaHistoryDetails";
 import { CodexQuotaHistorySettings } from "./CodexQuotaHistorySettings";
-import { CodexAccountPlanBadge } from "./CodexAccountPlanBadge";
 import { useCodexAccountStore } from "../../stores/useCodexAccountStore";
 import { isCodexApiKeyAccount, type CodexAccount } from "../../types/codex";
 import { subscribeTauriEvent } from "../../utils/tauriEventListener";
@@ -16,7 +15,6 @@ import {
 } from "./codexQuotaHistoryChart";
 import "./CodexQuotaHistoryPage.css";
 
-const PERIODS: QuotaHistoryPreset[] = ["today", "thisWeek", "thisMonth"];
 const MINUTE = 60_000;
 const SERIES = [
   { key: "shortRemaining", label: "codex.thresholds.shortCycle", css: "short" },
@@ -138,68 +136,56 @@ export function CodexQuotaHistoryPage({ accounts, resolveDisplayName }: {
     : period === "thisMonth" ? new Intl.DateTimeFormat(lang, { year: "numeric", month: "long" }).format(start)
     : `${fullDate.format(start)} – ${start.getFullYear() === end.getFullYear()
       ? new Intl.DateTimeFormat(lang, { month: "numeric", day: "numeric" }).format(end) : fullDate.format(end)}`;
+  const pickPeriod = (value: QuotaHistoryPreset | "custom") => {
+    if (value !== "custom") {
+      setCustomRange(undefined);
+      setPeriod(value);
+      setOffset(0);
+    } else if (!customRange) {
+      setDateInputs({ start: quotaHistoryDateInput(from), end: quotaHistoryDateInput(to - 1) });
+      setCustomRange({ from, to });
+    }
+  };
   return (
     <section className="codex-quota-history">
-      <header className="codex-quota-history__header">
-        <h2>{t("codex.quotaHistory.title")}</h2>
-        <div className="codex-quota-history__header-controls">
-          {accountId && <>
-            <SingleSelectDropdown value={accountId} onChange={setPreferredAccountId}
-              className="codex-quota-history__account"
-              ariaLabel={t("codex.quotaHistory.account")}
-              options={eligible.map((account) => ({ value: account.id, label: resolveDisplayName(account), badge: <CodexAccountPlanBadge account={account} /> }))} />
-            <div className="codex-quota-history__periods" role="group" aria-label={t("codex.quotaHistory.title")}>
-              <button type="button" className="codex-quota-history__control" aria-pressed={view === "chart"}
-                onClick={() => setView("chart")}>{t("codex.quotaHistory.chart")}</button>
-              <button type="button" className="codex-quota-history__control" aria-pressed={view === "details"}
-                onClick={() => setView("details")}>{t("codex.quotaHistory.details")}</button>
-            </div>
-          </>}
-          <CodexQuotaHistorySettings />
-        </div>
-      </header>
-      {!accountId ? <p className="codex-quota-history__message">{t("codex.quotaHistory.noAccount")}</p> : <>
+      <div className="codex-quota-history__bar">
+        {accountId && <>
+          <Select value={accountId} onValueChange={setPreferredAccountId} label={t("codex.quotaHistory.account")}
+            options={eligible.map((account) => ({ value: account.id, label: resolveDisplayName(account) }))} />
+          <Segmented label={t("codex.quotaHistory.period")} value={customRange ? "custom" : period} onValueChange={pickPeriod}
+            options={[
+              { value: "today", label: t("codex.localAccess.statsRange.daily") },
+              { value: "thisWeek", label: t("codex.localAccess.statsRange.weekly") },
+              { value: "thisMonth", label: t("codex.localAccess.statsRange.monthly") },
+              { value: "custom", label: t("codex.localAccess.statsRange.custom") },
+            ]} />
+          <Segmented label={t("codex.quotaHistory.title")} value={view} onValueChange={setView}
+            options={[{ value: "chart", label: t("codex.quotaHistory.chart") }, { value: "details", label: t("codex.quotaHistory.details") }]} />
+        </>}
+        <span className="codex-quota-history__gap" />
+        {accountId && <Button variant="quiet" disabled={refreshing} aria-busy={refreshing} onClick={() => { void refresh(); }}>
+          <RefreshCw size={16} aria-hidden="true" />{t("common.refresh")}
+        </Button>}
+        <CodexQuotaHistorySettings />
+      </div>
+      {!accountId ? <p className="codex-quota-history__message">{t("codex.quotaHistory.noAccount")}</p>
+        : <Card title={t("codex.quotaHistory.remaining")} padded>
         <div className="codex-quota-history__filters">
-          <div className="codex-quota-history__date-controls">
-            <div className="codex-quota-history__periods">
-              {PERIODS.map((value) => (
-                <button type="button" key={value} className="codex-quota-history__control"
-                  aria-pressed={!customRange && period === value}
-                  onClick={() => { setCustomRange(undefined); setPeriod(value); setOffset(0); }}>
-                  {value === "today" ? t("codex.localAccess.statsRange.daily")
-                    : value === "thisWeek" ? t("codex.localAccess.statsRange.weekly")
-                    : t("codex.localAccess.statsRange.monthly")}
-                </button>
-              ))}
-              <button type="button" className="codex-quota-history__control" aria-pressed={!!customRange}
-                onClick={() => {
-                  if (customRange) return;
-                  setDateInputs({ start: quotaHistoryDateInput(from), end: quotaHistoryDateInput(to - 1) });
-                  setCustomRange({ from, to });
-                }}>{t("codex.localAccess.statsRange.custom")}</button>
-            </div>
-            <div className="codex-quota-history__range" data-custom={!!customRange}>
-              {!customRange && (
-                <button type="button" className="codex-quota-history__control" aria-label={t("pagination.prev")}
-                  onClick={() => setOffset((value) => value - 1)}>
-                  <ChevronLeft size={16} />
-                </button>)}
-              <span>{rangeLabel}</span>
-              {!customRange && (
-                <button type="button" className="codex-quota-history__control" aria-label={t("pagination.next")}
-                  disabled={offset === 0} onClick={() => setOffset((value) => Math.min(0, value + 1))}>
-                  <ChevronRight size={16} />
-                </button>)}
-            </div>
-            <button type="button" className="codex-quota-history__control codex-quota-history__refresh"
-              aria-label={t("common.refresh")} title={t("common.refresh")}
-              disabled={refreshing} aria-busy={refreshing} onClick={() => { void refresh(); }}>
-              <RefreshCw size={15} />
-            </button>
+          <div className="codex-quota-history__range">
+            {!customRange && (
+              <Button variant="quiet" iconOnly aria-label={t("pagination.prev")} onClick={() => setOffset((value) => value - 1)}>
+                <ChevronLeft size={16} aria-hidden="true" />
+              </Button>)}
+            <span>{rangeLabel}</span>
+            {!customRange && (
+              <Button variant="quiet" iconOnly aria-label={t("pagination.next")} disabled={offset === 0}
+                onClick={() => setOffset((value) => Math.min(0, value + 1))}>
+                <ChevronRight size={16} aria-hidden="true" />
+              </Button>)}
           </div>
           <label className="codex-quota-history__interval">
             <span>{t("codex.quotaHistory.interval")}</span>
-            <input type="text" inputMode="numeric" value={intervalInput}
+            <input type="text" inputMode="numeric" className="l-input" value={intervalInput}
               aria-invalid={!intervalValid}
               aria-describedby={intervalValid ? undefined : "codex-quota-history-interval-error"}
               onChange={(event) => {
@@ -219,20 +205,20 @@ export function CodexQuotaHistoryPage({ accounts, resolveDisplayName }: {
         }}>
           <label>
             <span>{t("codex.quotaHistory.storage.fromDate")}</span>
-            <input type="date" value={dateInputs.start} aria-invalid={!customDraft}
+            <input type="date" className="l-input" value={dateInputs.start} aria-invalid={!customDraft}
               aria-describedby={!customDraft ? "codex-quota-history-date-error" : undefined}
               onChange={(event) => setDateInputs({ ...dateInputs, start: event.target.value })} />
           </label>
           <label>
             <span>{t("codex.quotaHistory.storage.toDate")}</span>
-            <input type="date" value={dateInputs.end} aria-invalid={!customDraft}
+            <input type="date" className="l-input" value={dateInputs.end} aria-invalid={!customDraft}
               aria-describedby={!customDraft ? "codex-quota-history-date-error" : undefined}
               onChange={(event) => setDateInputs({ ...dateInputs, end: event.target.value })} />
           </label>
-          <button type="submit" className="codex-quota-history__control codex-quota-history__refresh"
+          <Button type="submit"
             disabled={!customDraft || (customDraft.from === from && customDraft.to === to)}>
             {t("codex.localAccess.statsRange.apply")}
-          </button>
+          </Button>
           {!customDraft && <span id="codex-quota-history-date-error" role="alert" className="codex-quota-history__error">
             {t("codex.quotaHistory.storage.invalidDates")}
           </span>}
@@ -243,14 +229,14 @@ export function CodexQuotaHistoryPage({ accounts, resolveDisplayName }: {
         {!visible ? <p role="status" className="codex-quota-history__message">{t("common.loading")}</p>
           : !visible.history ? <div role="alert" className="codex-quota-history__message">
             {t("codex.quotaHistory.readFailed")}
-            <button type="button" className="btn btn-secondary" onClick={() => setRetry((value) => value + 1)}>{t("common.retry")}</button>
+            <Button onClick={() => setRetry((value) => value + 1)}>{t("common.retry")}</Button>
           </div>
           : view === "details" ? <CodexQuotaHistoryDetails key={key} history={visible.history}
             onlyChanges={onlyChanges} onOnlyChangesChange={setOnlyChanges} />
           : visible.history.points.length === 0 ? <p className="codex-quota-history__message">{t("codex.quotaHistory.empty")}</p>
           : <QuotaHistoryChart key={key} points={visible.history.points} period={customRange ? "custom" : period}
             interval={visible.history.intervalMinutes} />}
-      </>}
+      </Card>}
     </section>
   );
 }
