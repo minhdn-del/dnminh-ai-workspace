@@ -14,6 +14,8 @@
 .dh .dh-flow>.dn-progress {margin-top:-14px}
 .dh .dh-flow>.dn-progress+.dh-msg.reply {margin-top:-18px}
 
+.dh .dn-older {align-self:center;color:var(--l-muted);font-size:12.5px;line-height:18px}
+
 /* What can be done with a message. It uses the gap under it and takes no room of its own. */
 .dh .dh-msg.reply {position:relative}
 .dh .dh-msg>.dh-buttons {position:absolute;z-index:1;left:-9px;top:calc(100% + 1px);display:flex;flex-wrap:nowrap;gap:2px;opacity:0;transform:translateY(-3px);transition:opacity .16s,transform .2s var(--l-out)}

@@ -14,6 +14,7 @@ import {startProgress,type Timeline,type ActivityEvent,type Option} from './acti
 import {forget,keep,recall} from './memory';
 import {commandOf} from './compose';
 import {transcript} from './transcript';
+import {liveText,setLiveText} from './liveText';
 import {Channel,invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
@@ -88,7 +89,6 @@ export type Session = {
   email?: string;
   space?: string;
   draft: string;
-  output: string;
   log: RecordLine[];
   running: boolean;
   step: string;
@@ -225,7 +225,6 @@ function fresh(key: string, folder: string, access: Grant = activeControls().def
     model: '',
     effort: '',
     draft: '',
-    output: '',
     log: [],
     step: '',
     running: false,
@@ -364,6 +363,9 @@ export const session = (id: string) => board.sessions.find((s) => s.id === id);
 const accountOf = (s?: Pick<Session,'key'>) => s ? board.accounts.find(a => keyOf(a) === s.key) : undefined;
 const busyKeys = (except?: string) => [...new Set(board.sessions.filter(s => s.running && s.id !== except).map(s => s.key))];
 export function patch(id: string, change: Partial<Session>, save = false) {
+  const now = session(id);
+  // Said again, not changed: nobody has to draw anything.
+  if (!save && now && (Object.keys(change) as (keyof Session)[]).every(k => Object.is(now[k], change[k]))) return;
   update({ sessions: board.sessions.map(s => {
     if (s.id !== id) return s;
     const next = { ...s, ...change };
@@ -414,9 +416,10 @@ function heed(id: string, words: string) {
   const wanted = switchRequest(words), s = session(id);
   if (wanted === undefined || !s || wanted === allowsSwitch(s)) return;
   setAutoSwitch(id, wanted);
-  say(id, [{type: 'note', text: wanted
+  // Not `say`: an answer may be on its way, and this remark must not take it off the screen.
+  patch(id, {log: [...session(id)!.log, {type: 'note' as const, text: wanted
     ? 'Đã bật tự đổi tài khoản theo tin nhắn của bạn. Nếu không muốn, tắt trong nút “+” ở ô soạn tin.'
-    : 'Đã tắt tự đổi tài khoản theo tin nhắn của bạn.'}], {}, true);
+    : 'Đã tắt tự đổi tài khoản theo tin nhắn của bạn.'}].slice(-logLimit)}, true);
 }
 /** One confirmation when a session is given full access, not one per message. */
 export async function setAccess(id: string, access: Grant) {
@@ -816,7 +819,7 @@ export async function rewind(id:string,row?:RecordLine){
     const now=session(id),at=now?.log.indexOf(target)??-1;
     if(!now||at<0)return;
     const rest=now.log.slice(0,at);
-    patch(id,{log:rest,output:'',step:'',context:undefined,lastFiles:undefined,
+    patch(id,{log:rest,step:'',context:undefined,lastFiles:undefined,
       // With nothing left, the next message opens the conversation and carries the context again.
       ...(rest.some(r=>r.type==='you')?{}:{briefed:undefined}),
       ...(target.type==='you'&&!now.draft?{draft:target.text}:{})},true);
@@ -853,7 +856,10 @@ async function drainMessages(id:string){
 }
 function say(id: string, rows: RecordLine[], change: Partial<Session> = {}, save = false) {
   const s = session(id);
-  if (s) patch(id, {...change, log: [...s.log, ...rows].slice(-logLimit)}, save);
+  if (!s) return;
+  patch(id, {...change, log: [...s.log, ...rows].slice(-logLimit)}, save);
+  // The written answer is now a row of the conversation. Both changes are drawn together.
+  setLiveText(id, '');
 }
 function knownProjects() {
   const seen = new Set<string>();
@@ -915,12 +921,17 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
     }
   }
   const briefing = a.kind === 'claude' || a.kind === 'codex' && (!s.thread || s.briefed !== key || !!o.ephemeral);
-  let receivedQuota = false, buf = '', frame = 0, done = false, opened = false, compacted = false;
+  let receivedQuota = false, buf = '', frame = 0, done = false, opened = false, compacted = false, settling = 0;
+  const wipe = () => { window.clearTimeout(settling); settling = 0; setLiveText(id, ''); };
   const onEvent = (msg: HubMessage) => {
     if (done) return;
     if (msg.type !== 'quota') opened = true;
+    // What was being written has turned out to be a note on the way. It leaves the end of the
+    // conversation in the same breath as it joins the steps, so nothing jumps up and down.
+    const seen = msg.type === 'commentary' && settling > 0 && !!liveText(id);
+    if (settling && msg.type !== 'context' && msg.type !== 'quota') wipe();
     if (['step','status','plan','activity','commentary','thinking','approval','decision'].includes(msg.type)) {
-      const event = {...msg, text: clean(msg.text || ''), detail: msg.detail ? clean(msg.detail) : undefined,
+      const event = {...msg, seen, text: clean(msg.text || ''), detail: msg.detail ? clean(msg.detail) : undefined,
         steps: msg.steps?.map(step => ({...step, text: clean(step.text || '')}))};
       o.feed.event(source, event);
       // The session that handed out the work sees what its sub-session does, not each thing it is about to do.
@@ -948,7 +959,10 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
         o.feed.add(source, 'Đã đưa tin mới của bạn vào lượt đang chạy', 'info');
       }
     }
-    if (msg.type === 'clear') { buf = ''; patch(id, {output: ''}); }
+    if (msg.type === 'clear') {
+      buf = '';
+      if (liveText(id)) settling = window.setTimeout(wipe, 120);
+    }
     if (msg.type === 'context' && typeof msg.used === 'number')
       patch(id, {context: {used: msg.used, limit: msg.limit, total: msg.total, input: msg.input, cached: msg.cached, output: msg.output}});
     if (msg.type === 'quota' && msg.quota?.length) {
@@ -960,7 +974,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       if (!frame)
         frame = requestAnimationFrame(() => {
           frame = 0;
-          if (!done) patch(id, {output: o.directives ? visibleText(buf) : buf});
+          if (!done && buf) setLiveText(id, o.directives ? visibleText(buf) : buf);
         });
     }
     if (msg.type === 'step' || msg.type === 'status' || msg.type === 'plan' || msg.type === 'decision') patch(id, {step: msg.text, ...settled});
@@ -1022,12 +1036,13 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
     done = true;
     calling.delete(id);
     cancelAnimationFrame(frame);
+    window.clearTimeout(settling);
     // Added too late for the CLI to take in: these go out as the next message instead.
     const late = session(id)?.steering;
     if (late?.length) patch(id, {steering: undefined, queuedMessages: [...late.map(text => ({text})), ...(session(id)?.queuedMessages || [])]});
     const current = board.accounts.find(x => signature(x) === signature(a));
     if (!receivedQuota && current && current.kind !== 'claude') void checkUsage(current);
-    patch(id, {output: '', ...settled});
+    patch(id, settled);
   }
 }
 
@@ -1125,7 +1140,6 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     ...(typed ? {draft: '', files: [], pasted: undefined} : {}),
     ...(files.length ? {lastFiles: {prompt, media: {files, pasted: s.pasted}}} : {}),
     step: 'Đang kết nối…',
-    output: '',
     dispatchError: undefined,
     distribution: undefined,
     quotaBack: undefined,
@@ -1186,12 +1200,13 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
   } finally {
     state.feed.finish(replied ? 'finished' : 'stopped');
     live.delete(id);
+    setLiveText(id, '');
     const now = session(id);
     const waiting = now?.queuedMessages || [];
     // Stopping by hand must never start the next message on its own.
     const giveBack = state.stopped && !state.interrupt && waiting.length > 0;
     patch(id, {
-      running: false, job: undefined, output: '', ...settled,
+      running: false, job: undefined, ...settled,
       ...(replied ? {} : {step: 'Đã dừng'}),
       ...(giveBack ? {draft: [now!.draft, ...waiting.map(m => m.text)].filter(Boolean).join('\n\n'), queuedMessages: []} : {}),
     }, true);
@@ -1366,7 +1381,7 @@ async function work(rowId: string, p: Assignment, leadId: string, state: Live, r
   const feed = startProgress(prompt);
   const mine: Live = {stopped: false, interrupt: false, feed, goal: p.task.task};
   live.set(rowId, mine);
-  patch(rowId, {running: true, log: [...row.log, prompt].slice(-logLimit), step: 'Đang kết nối…', output: '', updated: Date.now()});
+  patch(rowId, {running: true, log: [...row.log, prompt].slice(-logLimit), step: 'Đang kết nối…', updated: Date.now()});
   const label = () => labelOf(session(rowId)?.key || row.key) + ' · ' + p.task.title;
   feed.add('', 'Bắt đầu'); state.feed.add(label(), 'Bắt đầu');
   const started = Date.now();
@@ -1587,7 +1602,7 @@ export function archiveRows(owner?:string){
 async function stash(rows:Session[]){
   if(!rows.length)return false;
   const old=ops().archive||[];
-  const slim=({output:_o,pasted:_p,files:_f,lastFiles:_l,...keep}:Session)=>({...keep,output:''});
+  const slim=({pasted:_p,files:_f,lastFiles:_l,...keep}:Session)=>keep;
   if(!persist({archive:[...old.filter(r=>!rows.some(s=>s.id===r.id)),...rows.map(slim)].slice(-200)}))return false;
   if(!await flushed())return false;
   const gone=rows.filter(r=>{const now=session(r.id);return !!now&&!busy(now)&&!live.has(r.id)});
@@ -1610,7 +1625,7 @@ export function reopenWorker(id:string){
   if(!row||board.sessions.length>=maxSessions||session(id))return tell('Hãy đóng bớt phiên trước khi mở lại.');
   const restored:Session={...fresh(row.key,row.folder),...row,
     access:grantOf(row.access),assigned:row.assigned?normalizeAccess(row.assigned):undefined,network:row.network!==false,auto:!!row.auto,
-    running:false,job:undefined,loading:false,...settled,output:'',log:Array.isArray(row.log)?row.log:[]};
+    running:false,job:undefined,loading:false,...settled,log:Array.isArray(row.log)?row.log:[]};
   update({sessions:[...board.sessions,restored],focus:id,focusProject:row.folder,view:'agents'},true);
   persist({archive:ops().archive?.filter(s=>s.id!==id)});
 }

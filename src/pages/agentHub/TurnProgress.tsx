@@ -58,7 +58,7 @@ const Entry=memo(function Entry({row,live,mode,quietly=false}:{row:ActivityRow;l
   const open=!!own;
   const brief=mode==='line';
   const who=!quietly&&row.source&&<b className="dn-who">{row.source}</b>;
-  if(row.kind==='note')return <li data-kind="note" title={clock(row.at)}><i className="dn-mark"><CircleDot/></i>
+  if(row.kind==='note')return <li data-kind="note" data-seen={row.seen||undefined} title={clock(row.at)}><i className="dn-mark"><CircleDot/></i>
     <div className="dn-say">{who}{brief?<p>{plain(row.text,260)}</p>:<Message text={row.text}/>}</div></li>;
   if(row.kind==='think')return <li data-kind="think" title={clock(row.at)}><i className="dn-mark"><Brain/></i>
     <div className="dn-thought" data-open={open}>{who}
@@ -110,6 +110,20 @@ const Entry=memo(function Entry({row,live,mode,quietly=false}:{row:ActivityRow;l
 const nowText=(live:boolean,status:string,last:ActivityRow|undefined)=>
   live?status||(last?.kind==='step'&&last.tool?'':last?.kind==='waiting'?'':'Đang làm'):'';
 
+/** How long nothing must run before that is said. Between two quick steps it would only blink, and push the lines below it up and down. */
+const PAUSE=450;
+function useLasting(text:string,atOnce:boolean){
+  const [shown,show]=useState(atOnce?text:'');
+  useEffect(()=>{
+    if(!text||atOnce){show(text);return}
+    const timer=window.setTimeout(()=>show(text),shown?0:PAUSE);
+    return ()=>window.clearTimeout(timer);
+    // `shown` only chooses the delay.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[text,atOnce]);
+  return text&&shown;
+}
+
 const LATEST=4;
 /** What the AI did after one thing it said: a line that opens into the steps. While it runs, the steps themselves. */
 function Work({rows,source,live,full,listed}:{rows:ActivityRow[];source:string;live:boolean;full:boolean;listed:boolean}){
@@ -135,7 +149,7 @@ function ActivityList({feed,follow,pinned}:{feed:Timeline;follow:()=>void;pinned
   const live=phase==='active';
   const open=own??(live||full);
   const last=rows[rows.length-1];
-  const busy=nowText(live,status,last);
+  const busy=useLasting(nowText(live,status,last),!rows.length);
   const work=useMemo(()=>rows.filter(row=>row.tool),[rows]);
   const cut=useMemo(()=>{
     // While the turn runs its checklist sits above the message box.

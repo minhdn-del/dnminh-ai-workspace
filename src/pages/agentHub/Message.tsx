@@ -1,4 +1,4 @@
-import { Fragment, memo, useDeferredValue, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, Fragment, memo, useContext, useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type {MarkedToken,Token,Tokens} from 'marked';
 import {openUrl} from '@tauri-apps/plugin-opener';
 import {tableText,tokenize,webLink} from './chatMarkdown';
@@ -12,16 +12,20 @@ import {paint,paintable} from './paint';
 import {CodePreview,previewKind} from './preview';
 import './message.css';
 
+/** Set around the block that is still being written: it is shown as code, not drawn again at every word. */
+export const Writing = createContext(false);
+const CodeLine = memo(function CodeLine({line, n, last, diff, color}: {line: string; n: number; last: boolean; diff: boolean; color: boolean}) {
+  return <span className={'dh-code-row ' + (diff ? diffType(line) : '')} data-n={n}>
+    <span>{color ? paint(line) : line}{last ? '' : '\n'}</span>
+  </span>;
+});
 const Source = memo(function Source({text, language}: {text: string; language: string}) {
   if (text.length > 24_000) return <code>{text}</code>;
   const lines = text.replace(/\r?\n$/, '').split(/\r?\n/);
   if (lines.length > 400) return <code>{text}</code>;
   const diff = /^(diff|patch)$/i.test(language);
   const color = paintable(language);
-  return <code>{lines.map((line, i) =>
-    <span className={'dh-code-row ' + (diff ? diffType(line) : '')} key={i} data-n={i+1}>
-      <span>{color ? paint(line) : line}{i < lines.length - 1 ? '\n' : ''}</span>
-    </span>)}</code>;
+  return <code>{lines.map((line, i) => <CodeLine key={i} line={line} n={i+1} last={i === lines.length - 1} diff={diff} color={color}/>)}</code>;
 });
 
 function Snippet({language, text}: {language: string; text: string}) {
@@ -29,7 +33,9 @@ function Snippet({language, text}: {language: string; text: string}) {
   const [wrap, setWrap] = useState(false);
   const [copied, setCopied] = useState(false);
   const kind = previewKind(language);
-  const [seen, see] = useState(kind === 'mermaid');
+  const [picked, see] = useState(kind === 'mermaid');
+  const writing = useContext(Writing);
+  const seen = picked && !writing;
   const name = /^(diff|patch)$/i.test(language) ? 'Thay đổi' : new Map([
     ['ts', 'TypeScript'], ['js', 'JavaScript'], ['tsx', 'TSX'], ['jsx', 'JSX'], ['py', 'Python'], ['rs', 'Rust'], ['json','JSON'], ['html','HTML'], ['svg','SVG'], ['mermaid','Sơ đồ'],
   ]).get(language.toLowerCase()) || language || 'Mã';
@@ -89,7 +95,7 @@ function AnswerTable({token,depth}:{token:Tokens.Table;depth:number}){
   </section>;
 }
 
-function renderTokens(tokens:Token[],depth=0):ReactNode{
+export function renderTokens(tokens:Token[],depth=0):ReactNode{
   if(depth>24)return tokens.map(t=>t.raw).join('');
   return tokens.map((token,i)=><Fragment key={i}>{renderToken(token as MarkedToken,depth)}</Fragment>);
 }
@@ -142,7 +148,7 @@ function renderToken(t:MarkedToken,depth:number):ReactNode{
 }
 
 const RichAnswer=memo(function RichAnswer({text}:{text:string}){
-  const tokens=tokenize(text);
+  const tokens=useMemo(()=>tokenize(text),[text]);
   if(!tokens)return <div className="dh-response">{text}</div>;
   return <div className="dh-response dn-rich">{renderTokens(tokens)}</div>;
 });

@@ -1,14 +1,13 @@
-import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Copy, CornerUpLeft, Undo2, Quote, BookOpen, ChevronUp, ArrowDown, ChevronDown, FolderOpen, Plus, SlidersHorizontal, UsersRound, X, ArrowRightLeft, History, Workflow,
+  ChevronUp, ArrowDown, ChevronDown, FolderOpen, Plus, SlidersHorizontal, UsersRound, X, History, Workflow,
 } from 'lucide-react';
-import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { Button, confirmAction, foldText, Segmented, showToast } from '../../ui';
 import { HeadingActions } from '../../components/layout/HeadingActions';
 import {
-  available, addToDraft, bootAgentHub, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, loadHistory, nameOf, openPanel, patch, rewind, run, same, sendChat, short, slotLabel, tell, useBoard, zoom, hub as invokeHub, session as sessionOf, type Identity, type Session,
+  available, addToDraft, bootAgentHub, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, loadHistory, nameOf, openPanel, patch, rewind, run, same, sendChat, short, slotLabel, tell, useBoard, zoom, session as sessionOf, type Identity, type Session,
 } from './hub';
-import { clean, flushed, ops, persist } from './operations';
+import { flushed, ops, persist } from './operations';
 import { candidates, focusTarget, remaining } from './coordination';
 import { shortLeft, spent } from './workspace';
 import { commandOf } from './compose';
@@ -21,11 +20,12 @@ import { AttachmentTray, ComposerFrame } from './AttachmentTray';
 import { Business } from './Business';
 import { ChatBar, Queue } from './ChatBar';
 import { Connections } from './Connections';
+import { Conversation, previewImage, type RowActions } from './Conversation';
 import { Dispatch } from './Dispatch';
 import { FileHost } from './files';
 import { logo } from './identity';
 import { Memory } from './MemoryPage';
-import { Message } from './Message';
+import { LiveAnswer } from './LiveAnswer';
 import { NextStep } from './NextStep';
 import { Operations } from './OperationsBoard';
 import { PaneHead } from './PaneHead';
@@ -37,14 +37,13 @@ import { Results } from './Results';
 import { Jump, OpenSession, Relay, Resume, SendTogether, Shortcuts } from './SessionDialogs';
 import { SessionSettings } from './SessionSettings';
 import { Overview, TeamStatus } from './Teams';
-import { PinnedPlan, TurnProgress } from './TurnProgress';
+import { PinnedPlan } from './TurnProgress';
 import { Usage } from './Usage';
 import { useChatScroll } from './useChatScroll';
 import './hub.css';
 import './chat.css';
 import './work.css';
 
-const previewImage=(path:string)=>invokeHub<string>({action:'attachmentPreview',path});
 /** A notice that floats over the page and leaves on its own, so it never pushes the conversation down. */
 function Toast({text}:{text:string}){
   const [held,hold]=useState(false);
@@ -78,18 +77,13 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
   const [search,find]=useState<string|null>(null);
   const [position,move]=useState(0);
   const query=foldText(search?.trim()||'');
-  const matches=query?s.log.flatMap((item,index)=>foldText(item.text).includes(query)?[index]:[]):[];
+  const matches=useMemo(()=>query?s.log.flatMap((item,index)=>foldText(item.text).includes(query)?[index]:[]):[],[query,s.log]);
   const hit=matches[position];
   useEffect(()=>{
     if(hit===undefined)return;
     bottom.current?.querySelector('[data-match="true"]')?.scrollIntoView({block:'nearest'});
   },[hit,search]);
   const jump=(step:number)=>{if(matches.length)move(i=>(i+step+matches.length)%matches.length)};
-  const excerpt=(el:HTMLElement,text:string)=>{
-    const selection=window.getSelection();
-    const selected=selection?.rangeCount&&!selection.isCollapsed&&el.contains(selection.anchorNode)&&el.contains(selection.focusNode)?selection.toString():'';
-    return clean((selected||text).trim());
-  };
   const remember=async(text:string)=>{
     const old=ops().notes[s.folder]||'';
     const next=[old,text].filter(Boolean).join('\n');
@@ -101,9 +95,9 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
   const [options, set] = useState(false),
     [relay, pass] = useState('');
   const {box:bottom,flow,away,follow,onScroll,begin,toEnd}=useChatScroll(search!==null,!!(s.running||s.job));
-  useEffect(follow,[follow,s.output,s.log,s.ticket,s.step,s.steering,focus]);
+  useEffect(follow,[follow,s.log,s.ticket,s.step,s.steering,focus]);
   const title = s.title || nameOf(a.kind);
-  const empty = !s.log.length && !s.job && !s.output;
+  const empty = !s.log.length && !s.job;
   const small = multiple && !focus;
   const account = [nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ');
   const can = canCompose(s,a);
@@ -123,6 +117,21 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     begin();
     sendChat(s,a);
   };
+  // The conversation is drawn again when its rows change, not at every letter typed below it:
+  // what its buttons do stays the same object and reads the session as it is at that moment.
+  const said=useRef({s,remember,edit:(_:string)=>{}});
+  said.current={s,remember,edit:text=>{patch(s.id,{draft:text});bottom.current?.closest('article')?.querySelector('textarea')?.focus()}};
+  const actions=useMemo<RowActions>(()=>({
+    edit:text=>said.current.edit(text),
+    quote:text=>{
+      const draft=said.current.s.draft;
+      said.current.edit((draft?draft+'\n\n':'')+'Trích dẫn để tham khảo\n> '+text.replace(/\n/g,'\n> ')+'\n\n');
+    },
+    remember:text=>void said.current.remember(text),
+    relay:pass,
+    back:row=>void confirmAction({title:'Sửa từ tin này?',text:'Tin này và mọi lượt sau nó rời khỏi hội thoại, AI không còn nhớ nữa. Tệp đã sửa vẫn giữ nguyên.',action:'Sửa từ đây',danger:true})
+      .then(yes=>{if(yes)void rewind(said.current.s.id,row)}),
+  }),[]);
   const last=s.log[s.log.length-1];
   const next=idle&&!s.ticket&&last?.type==='reply'?last.next:undefined;
   const settle=(value:typeof next)=>patch(s.id,{log:s.log.map(row=>row===last?{...row,next:value}:row)},true);
@@ -168,51 +177,10 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           <p>{s.thread?'Nhắn tiếp là AI nhớ phần đã trao đổi.':s.folder?'Phiên này chạy trong '+short(s.folder)+' bằng '+account+'.'
             :a.kind==='agy'?'Chọn thư mục dự án rồi giao việc.':'Chưa cần chọn thư mục. Có thể nhờ AI tìm và mở dự án.'}</p>
         </div>}
-        {s.log.map((row, i) => (
-          <Fragment key={i}>
-          <div data-match={i===hit} className={'dh-msg ' + row.type} data-answer={row===last&&row.type==='reply'?'':undefined}>
-            {s.lastFiles?.prompt===row&&<AttachmentTray media={s.lastFiles.media} read={previewImage}/>}
-            {row.type === 'reply' ? <Message text={row.text}/> : <div>{row.text}</div>}
-            {row.detail && <details className="tm-prompt"><summary>{row.type==='you'?'Xem nội dung đã gửi':row.type==='note'?'Xem nội dung Workspace gửi cho AI':'Xem lệnh AI gửi Workspace'}</summary>{row.detail}</details>}
-            {row.type==='you'&&<div className="dh-buttons dh-mine">
-              <button title="Sao chép tin nhắn" aria-label="Sao chép tin nhắn" onClick={()=>void writeText(row.text).then(()=>tell('Đã sao chép.')).catch(e=>tell(String(e)))}><Copy/></button>
-              <button title="Soạn lại tin này" aria-label="Soạn lại tin này" onClick={()=>{
-                patch(s.id,{draft:row.text});bottom.current?.closest('article')?.querySelector('textarea')?.focus();
-              }}><CornerUpLeft/></button>
-              {row.turn&&a.kind==='codex'&&idle&&<button title="Đưa hội thoại về trước tin này để sửa và gửi lại. Tệp đã sửa vẫn giữ nguyên." aria-label="Sửa từ đây"
-                onClick={()=>void confirmAction({title:'Sửa từ tin này?',text:'Tin này và mọi lượt sau nó rời khỏi hội thoại, AI không còn nhớ nữa. Tệp đã sửa vẫn giữ nguyên.',action:'Sửa từ đây',danger:true}).then(yes=>{if(yes)void rewind(s.id,row)})}><Undo2/></button>}
-            </div>}
-            {row.type === 'reply' && (
-              <div className="dh-buttons">
-                <button
-                  title="Sao chép toàn bộ câu trả lời" aria-label="Sao chép toàn bộ câu trả lời"
-                  onClick={() =>
-                    void writeText(row.text)
-                      .then(() => tell('Đã sao chép.'))
-                      .catch((e) => tell(String(e)))
-                  }
-                >
-                  <Copy />
-                </button>
-                {<button title="Bôi đen đoạn cần trích hoặc dùng cả câu trả lời" onMouseDown={e=>e.preventDefault()} onClick={e=>{
-                  const text=excerpt(e.currentTarget.closest('.dh-msg')!,row.text);
-                  patch(s.id,{draft:(s.draft?s.draft+'\n\n':'')+'Trích dẫn để tham khảo\n> '+text.replace(/\n/g,'\n> ')+'\n\n'});
-                  bottom.current?.closest('article')?.querySelector('textarea')?.focus();
-                }}><Quote/>Trích dẫn</button>}
-                {s.folder&&<button title="Thêm đoạn đang chọn hoặc cả câu trả lời vào ghi nhớ dự án" onMouseDown={e=>e.preventDefault()} onClick={e=>void remember(excerpt(e.currentTarget.closest('.dh-msg')!,row.text))}><BookOpen/>Ghi nhớ</button>}
-                {multiple && (
-                  <button onClick={() => pass(row.text)}>
-                    <ArrowRightLeft /> Chuyển kết quả
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          {(row.type==='you'||row.type==='note')&&<TurnProgress prompt={row} follow={follow} pinned/>}
-          </Fragment>
-        ))}
+        <Conversation log={s.log} sent={s.lastFiles} hit={hit} searching={search!==null} follow={follow} box={bottom}
+          back={a.kind==='codex'&&idle} keepsake={!!s.folder} relay={multiple} actions={actions}/>
         {s.job && <TeamStatus s={s}/>}
-        {s.output && <div className="dh-msg reply" data-answer=""><Message text={s.output} follow={follow}/></div>}
+        <LiveAnswer id={s.id} follow={follow}/>
         {s.steering?.map((text,i)=><div key={'steer'+i} className="dh-msg you tm-steering" title="AI nhận tin này ở bước kế tiếp của lượt đang chạy">
           <div>{text}</div><small>Đang đưa vào lượt đang chạy…</small></div>)}
         </div></FileHost>

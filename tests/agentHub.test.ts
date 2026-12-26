@@ -5,7 +5,7 @@ import { available, canSend, keyOf, same, short, type Identity, type Session } f
 const user: Identity = {kind:'codex',slot:'tk1',email:'test@example.com',logged:true,installed:true};
 const s:Session = {
   id:'a', key:'tk1',title:'Review',folder:'D:\\project',access:'agent',network:true,auto:false,
-  model:'',effort:'',draft:'Review',output:'',log:[],running:false,step:'',
+  model:'',effort:'',draft:'Review',log:[],running:false,step:'',
 };
 test('duplicate emails do not conflate profile selectors or providers', () => {
   const alias = {...user,slot:'tk2',email:'TEST@example.com'};

@@ -12,6 +12,8 @@ export type ActivityEvent = {
   steps?:Step[];
   /** Present when the AI is asking a question rather than asking for a permission. */
   options?:Option[];
+  /** With a note: it was already on screen while it was being written. */
+  seen?:boolean;
 };
 /**
  * One entry of what the AI did in a turn, in the order it happened.
@@ -25,6 +27,8 @@ export type ActivityRow = {
   at:number; end?:number; source:string; text:string;
   kind:'step'|'note'|'info'|'think'|'waiting'|'error'|'done'|'plan';
   tool?:string; item?:string; detail?:string; steps?:Step[];
+  /** Already read while it was being written, so it takes its place without coming in again. */
+  seen?:boolean;
 };
 export type Snapshot = {started:number; ended?:number; phase:Phase; rows:ActivityRow[]; trimmed:boolean;
   /** What is going on right now, when no row says it: connecting, thinking. */
@@ -69,14 +73,14 @@ export class Timeline {
   private push(row:Omit<ActivityRow,'n'>,rows=this.state.rows){
     this.publish({...this.state,status:'',trimmed:this.state.trimmed||rows.length>=limit,rows:[...rows.slice(1-limit),{...row,n:this.serial++}]});
   }
-  add(source:string,text:string,kind:ActivityRow['kind']='step',item?:string,detail?:string,tool?:string){
+  add(source:string,text:string,kind:ActivityRow['kind']='step',item?:string,detail?:string,tool?:string,seen?:boolean){
     const {phase,rows}=this.state;
     if(phase!=='active')return;
     const label=tidy(text.trim()).slice(0,kind==='note'||kind==='think'?TEXT:TITLE);
     if(!label)return;
     const prev=rows[rows.length-1];
     if(prev&&prev.text===label&&prev.source===source&&prev.kind===kind&&prev.item===item)return;
-    this.push({at:Date.now(),text:label,source,kind,item,detail:tail(detail),tool:tool||undefined});
+    this.push({at:Date.now(),text:label,source,kind,item,detail:tail(detail),tool:tool||undefined,...(seen?{seen}:{})});
   }
   /** What is happening this moment. It is replaced by the next thing that happens. */
   status(text:string){
@@ -108,7 +112,7 @@ export class Timeline {
       if(old>=0&&JSON.stringify(this.state.rows[old].steps)===JSON.stringify(steps))return;
       const rows=old<0?this.state.rows:this.state.rows.filter((_,i)=>i!==old);
       this.push({at:Date.now(),source,kind:'plan',text:tidy(text.trim()).slice(0,TITLE)||'Kế hoạch',steps},rows);
-    }else if(type==='commentary')this.add(source,text,'note');
+    }else if(type==='commentary')this.add(source,text,'note',undefined,undefined,undefined,event.seen);
     else if(type==='thinking')this.add(source,text,'think');
     else if(type==='status')this.status(text);
     else if(type==='step')this.add(source,text);
