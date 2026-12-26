@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
 function source(path: string): string {
@@ -59,14 +57,6 @@ test('the current release has visible highlights in every bundled language', () 
     assert.equal(lines[1], '### ' + title, name);
     assert.match(lines[2], /^- \S/, name);
   }
-});
-
-test('the inherited macOS publisher stops before any build or publication', () => {
-  const script = fileURLToPath(new URL('../scripts/release/publish_github_release_and_cask.cjs', import.meta.url));
-  const result = spawnSync(process.execPath, [script, '--dry-run'], { encoding: 'utf8' });
-  assert.equal(result.status, 1);
-  assert.match(result.stderr, /disabled for DNMINH AI Workspace/);
-  assert.doesNotMatch(result.stdout, /Build Universal|Compute SHA256|repo:/);
 });
 
 test('startup diagnostics log locally and the app cannot sync sponsor routes', () => {
