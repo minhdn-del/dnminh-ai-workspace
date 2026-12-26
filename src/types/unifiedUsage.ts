@@ -62,7 +62,44 @@ export interface ClaudeUsageSession {
   totals: ClaudeUsageTokens;
 }
 
+export interface ClaudeUsageModel {
+  model: string;
+  requestCount: number;
+  totals: ClaudeUsageTokens;
+  estimatedCostUsd: number | null;
+  cacheSavingsUsd: number | null;
+}
+
+/** `key` is a local day, or the Unix time at which an hour starts. */
+export interface ClaudeUsageBucket {
+  key: string;
+  model: string;
+  totalTokens: number;
+}
+
+/** What one model used in one place. */
+export interface ModelUsage {
+  channel: UsageChannel;
+  /** The name the source filters by. */
+  model: string;
+  label: string;
+  tokens: UsageTokens;
+  requestCount: number;
+  /** API list price; null when it is not known. */
+  costUsd: number | null;
+  savingsUsd: number | null;
+}
+
+/** Tokens by local day, and by hour when the source records it. */
+export interface UsageTimeline {
+  days: Record<string, number>;
+  hours: Record<string, number> | null;
+}
+
 export interface ClaudeUsageReport {
+  byModel?: ClaudeUsageModel[];
+  byDay?: ClaudeUsageBucket[];
+  byHour?: ClaudeUsageBucket[];
   totals: ClaudeUsageTokens;
   requestCount: number;
   sessionCount: number;

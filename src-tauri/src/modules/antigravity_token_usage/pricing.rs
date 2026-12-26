@@ -21,6 +21,19 @@ pub struct ModelPricingRate {
 /// - Thinking tokens are billed at the model's output token rate (combined with `output_tokens`).
 pub fn resolve_model_pricing(model_id: &str) -> ModelPricingRate {
     let lower = model_id.trim().to_ascii_lowercase();
+    // Antigravity adds the thinking level to the name of the model.
+    let version = ["-thinking", "-low", "-medium", "-high"]
+        .iter()
+        .find_map(|level| lower.strip_suffix(*level))
+        .unwrap_or(&lower);
+    if let Some(rate) = crate::modules::claude_pricing::claude_rate(version, 0) {
+        return ModelPricingRate {
+            input_usd_per_million: rate.input,
+            output_usd_per_million: rate.output,
+            cache_read_usd_per_million: rate.cache_read,
+            cache_write_usd_per_million: rate.input * 1.25,
+        };
+    }
 
     if lower.starts_with("claude-opus-") {
         // Claude Opus 4.5 / 4.6 / 5.5 reference API rate

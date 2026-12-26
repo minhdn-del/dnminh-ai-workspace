@@ -43,7 +43,6 @@ import type { TFunction } from 'i18next';
 import md5 from 'blueimp-md5';
 import { ModalErrorMessage, useModalErrorState } from '../components/ModalErrorMessage';
 import { ExportJsonModal } from '../components/ExportJsonModal';
-import { UnifiedUsagePanel } from '../components/usage/UnifiedUsagePanel';
 import { AccountSelectionToolbar } from '../components/AccountSelectionToolbar';
 import { HeadingActions } from '../components/layout/HeadingActions';
 import { AccountCard, AccountFacts, AccountMeters, AccountRowActions, type AccountMainAction } from '../components/accounts/AccountCard';
@@ -2620,8 +2619,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     <div className="codex-accounts-page claude-accounts-page">
       <PageTabs tabs={pageTabs} active={activeSection} onSelect={setActiveSection}
         label={isDesktopSubPlatform ? 'Claude Desktop' : 'Claude Code'} />
-
-      <UnifiedUsagePanel />
 
       {isInstancesSection ? (
         <ClaudeInstancesContent accountsForSelect={accountsForInstances} />

@@ -6,9 +6,11 @@ use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use chrono::DateTime;
+use chrono::{DateTime, Local, TimeZone};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+
+use super::claude_pricing::{claude_cost, ClaudeTokens};
 
 const MAX_FILES: usize = 8_000;
 const MAX_REQUESTS: usize = 100_000;
@@ -17,6 +19,8 @@ const MAX_LINE_BYTES: usize = 2 * 1024 * 1024;
 const MAX_DEPTH: usize = 8;
 const MAX_SAFE_COUNT: u64 = 9_007_199_254_740_991;
 const MAX_TIME: Duration = Duration::from_secs(8);
+/// Hours are only listed for ranges about a day long.
+const HOURLY_RANGE_SECS: i64 = 26 * 3_600;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -62,12 +66,35 @@ pub struct SessionUsage {
 
 #[derive(Clone, Debug, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ModelUsage {
+    pub model: String,
+    pub request_count: usize,
+    pub totals: UsageTotals,
+    /// API list price. Absent when the price of the model is not known.
+    pub estimated_cost_usd: Option<f64>,
+    pub cache_savings_usd: Option<f64>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UsageBucket {
+    /// A local day (`2026-12-27`), or the Unix time at which an hour starts.
+    pub key: String,
+    pub model: String,
+    pub total_tokens: u64,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct UsageReport {
     pub totals: UsageTotals,
     pub request_count: usize,
     pub session_count: usize,
     pub records_found: usize,
     pub sessions: Vec<SessionUsage>,
+    pub by_model: Vec<ModelUsage>,
+    pub by_day: Vec<UsageBucket>,
+    pub by_hour: Vec<UsageBucket>,
     pub files_scanned: usize,
     pub roots_found: usize,
     pub partial: bool,
@@ -84,9 +111,21 @@ struct RequestUsage {
     output: u64,
     cache_read: u64,
     cache_write: u64,
+    /// The part of `cache_write` that is kept for an hour.
+    cache_write_long: u64,
 }
 
 impl RequestUsage {
+    fn cost(&self) -> Option<(f64, f64)> {
+        let long = self.cache_write_long.min(self.cache_write);
+        claude_cost(&self.model, ClaudeTokens {
+            fresh_input: self.fresh_input,
+            output: self.output,
+            cache_read: self.cache_read,
+            cache_write: self.cache_write - long,
+            cache_write_long: long,
+        })
+    }
     fn totals(&self) -> Result<UsageTotals, String> {
         let input = self.fresh_input.checked_add(self.cache_read)
             .and_then(|value| value.checked_add(self.cache_write))
@@ -102,6 +141,7 @@ impl RequestUsage {
         self.output = self.output.max(incoming.output);
         self.cache_read = self.cache_read.max(incoming.cache_read);
         self.cache_write = self.cache_write.max(incoming.cache_write);
+        self.cache_write_long = self.cache_write_long.max(incoming.cache_write_long);
         self.timestamp = self.timestamp.min(incoming.timestamp);
     }
 }
@@ -135,9 +175,23 @@ fn parse_record(line: &[u8], fallback_session: &str) -> Result<Option<(String, R
         output: counter(usage, "output_tokens", true)?,
         cache_read: counter(usage, "cache_read_input_tokens", false)?,
         cache_write: counter(usage, "cache_creation_input_tokens", false)?,
+        cache_write_long: counter(&usage["cache_creation"], "ephemeral_1h_input_tokens", false)?,
     };
     request.totals().map_err(|_| ())?;
     Ok(Some((id, request)))
+}
+
+fn local_day(timestamp: i64) -> Option<String> {
+    Local.timestamp_opt(timestamp, 0).single().map(|time| time.format("%Y-%m-%d").to_string())
+}
+
+/// Rows without a known price leave the total unknown only when no row has one.
+fn add_cost(sum: &mut Option<f64>, value: Option<f64>) {
+    if let Some(value) = value { *sum = Some(sum.unwrap_or_default() + value); }
+}
+
+fn buckets(map: BTreeMap<(String, String), u64>) -> Vec<UsageBucket> {
+    map.into_iter().map(|((key, model), total_tokens)| UsageBucket { key, model, total_tokens }).collect()
 }
 
 fn warn(report: &mut UsageReport) { report.partial = true; report.warning_count += 1; }
@@ -239,6 +293,12 @@ pub fn query_roots(roots: &[PathBuf], query: UsageQuery) -> Result<UsageReport, 
         }
     }
     let mut sessions: BTreeMap<(String, String), SessionUsage> = BTreeMap::new();
+    let mut models: BTreeMap<String, ModelUsage> = BTreeMap::new();
+    let mut days: BTreeMap<(String, String), u64> = BTreeMap::new();
+    let mut hours: BTreeMap<(String, String), u64> = BTreeMap::new();
+    let hourly = query.from_timestamp.is_some_and(|from| {
+        query.to_timestamp.unwrap_or(report.scanned_at as i64).saturating_sub(from) <= HOURLY_RANGE_SECS
+    });
     let mut ids = HashSet::new();
     report.records_found = requests.len();
     for request in requests.into_values() {
@@ -248,6 +308,20 @@ pub fn query_roots(roots: &[PathBuf], query: UsageQuery) -> Result<UsageReport, 
         report.totals.add(&totals)?;
         report.request_count += 1;
         ids.insert(request.session_id.clone());
+        let (cost, saved) = request.cost().unzip();
+        let model = models.entry(request.model.clone())
+            .or_insert_with(|| ModelUsage { model: request.model.clone(), ..Default::default() });
+        model.totals.add(&totals)?;
+        model.request_count += 1;
+        add_cost(&mut model.estimated_cost_usd, cost);
+        add_cost(&mut model.cache_savings_usd, saved);
+        if let Some(day) = local_day(request.timestamp) {
+            *days.entry((day, request.model.clone())).or_default() += totals.total_tokens;
+        }
+        if hourly {
+            let hour = request.timestamp - request.timestamp.rem_euclid(3_600);
+            *hours.entry((hour.to_string(), request.model.clone())).or_default() += totals.total_tokens;
+        }
         let row = sessions.entry((request.session_id.clone(), request.model.clone())).or_insert_with(|| SessionUsage {
             session_id: request.session_id, model: request.model, last_timestamp: request.timestamp,
             request_count: 0, totals: UsageTotals::default(),
@@ -257,6 +331,11 @@ pub fn query_roots(roots: &[PathBuf], query: UsageQuery) -> Result<UsageReport, 
         row.last_timestamp = row.last_timestamp.max(request.timestamp);
     }
     report.session_count = ids.len();
+    // Failed requests are logged under a placeholder model without any tokens.
+    report.by_model = models.into_values().filter(|row| row.totals.total_tokens > 0).collect();
+    report.by_model.sort_by(|a, b| b.totals.total_tokens.cmp(&a.totals.total_tokens));
+    report.by_day = buckets(days);
+    report.by_hour = buckets(hours);
     report.sessions = sessions.into_values().collect();
     report.sessions.sort_by(|a, b| b.last_timestamp.cmp(&a.last_timestamp));
     // Totals remain complete for the scan; only the preview list is bounded.

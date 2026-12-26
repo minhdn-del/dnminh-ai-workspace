@@ -38,6 +38,7 @@ import {
 
 import { useCodexTopLayoutPreference } from "../hooks/useCodexTopLayoutPreference";
 
+import { onCodexPageAsked } from '../components/codex/openCodexPage';
 import { codexPageRegistry } from '../components/codex/codexPageRegistry';
 
 export type CodexAccountsViewProps = ReturnType<typeof useCodexAccountsPageController>;
@@ -137,14 +138,10 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
   useEffect(() => {
     if (!pageRegistry.some(page => page.id === activeTab)) setActiveTab('overview');
   }, [activeTab, pageRegistry, setActiveTab]);
-  useEffect(() => {
-    const openPage = (event: Event) => {
-      const id = (event as CustomEvent).detail;
-      if (pageRegistry.some(page => page.id === id)) setActiveTab(id);
-    };
-    window.addEventListener('codex:open-builtin-page', openPage);
-    return () => window.removeEventListener('codex:open-builtin-page', openPage);
-  }, [pageRegistry, setActiveTab]);
+  useEffect(() => onCodexPageAsked((id) => {
+    const page = pageRegistry.find(item => item.id === id);
+    if (page) setActiveTab(page.id);
+  }), [pageRegistry, setActiveTab]);
   const [proxyAccountId, setProxyAccountId] = useState<string | null>(null);
   const [proxyPreviewId, setProxyPreviewId] = useState<string | null>(null);
   // The shortcut opens a read-only summary; only its explicit action leaves for the page.

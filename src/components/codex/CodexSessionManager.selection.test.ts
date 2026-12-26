@@ -37,7 +37,6 @@ async function harness(options: { read?: (options: unknown) => Promise<unknown[]
     '../SingleSelectDropdown': { SingleSelectDropdown: 'dropdown' },
     './CodexSessionVisibilityRepairModal': { CodexSessionVisibilityRepairModal: 'repair-dialog' },
     './CodexSessionUsagePanel': { CodexSessionUsagePanel: 'usage-panel', CodexSessionUsageSummary: 'usage-summary' },
-    '../usage/UnifiedUsagePanel': { UnifiedUsagePanel: 'unified-usage-panel' },
   }, { localStorage: { getItem: () => null }, window: { setTimeout, clearTimeout }, console });
   h.render(() => h.exports.CodexSessionManager());
   await settlePromises(); h.flush(); await settlePromises();

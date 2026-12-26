@@ -38,6 +38,7 @@ export const places: readonly Place[] = [
   { id: 'claude', section: 'accounts', page: 'claude', label: 'Claude Desktop', keywords: 'anthropic' },
   { id: 'overview', section: 'accounts', page: 'overview', label: 'Antigravity', keywords: 'google gemini agy' },
   { id: 'codex-api', section: 'accounts', page: 'codex-api-service', label: 'API Codex', keywords: 'dịch vụ khóa api cổng máy này' },
+  { id: 'tokens', section: 'accounts', page: 'token-usage', label: 'Token', keywords: 'mức dùng mô hình chi phí tiền thống kê' },
   { id: 'browser', section: 'browser', page: 'ai-browser', label: 'Trình duyệt AI', keywords: 'chatgpt web hồ sơ' },
   { id: 'tools', section: 'tools', page: 'agent-hub', view: 'connections', label: 'Tiện ích và MCP', keywords: 'plugin kết nối' },
   { id: 'settings', section: 'settings', page: 'settings', label: 'Cài đặt', keywords: 'tuỳ chọn giao diện sao lưu' },

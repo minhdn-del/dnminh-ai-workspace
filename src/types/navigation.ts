@@ -4,6 +4,7 @@ export type Page =
   | 'ai-browser'
   | 'overview'
   | 'antigravity-usage'
+  | 'token-usage'
   | 'codex'
   | 'claude'
   | 'claude-cli'
@@ -20,6 +21,7 @@ export const MAIN_WINDOW_NAVIGABLE_PAGES: readonly Page[] = [
   'ai-browser',
   'overview',
   'antigravity-usage',
+  'token-usage',
   'codex',
   'claude',
   'claude-cli',

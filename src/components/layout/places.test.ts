@@ -33,4 +33,5 @@ test('places are found by the words people use for them', () => {
   assert.equal(first('mcp'), 'tools');
   assert.equal(first('hen gio'), 'plans');
   assert.equal(first('ke toan'), 'shop');
+  assert.equal(first('chi phi'), 'tokens');
 });

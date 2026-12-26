@@ -35,6 +35,7 @@ pub mod claude_account;
 pub mod claude_desktop_gateway;
 pub(crate) mod claude_desktop_gateway_config;
 pub mod claude_instance;
+pub mod claude_pricing;
 pub mod claude_session_usage;
 pub mod cli_runtime;
 pub(crate) mod client_initialization;

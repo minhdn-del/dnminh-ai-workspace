@@ -1,5 +1,7 @@
 #[path = "../../../src-tauri/src/modules/claude_session_usage.rs"]
 pub mod usage;
+#[path = "../../../src-tauri/src/modules/claude_pricing.rs"]
+pub mod claude_pricing;
 
 #[cfg(test)]
 mod tests {
@@ -25,6 +27,24 @@ mod tests {
         assert_eq!(r.totals.cached_input_tokens, 60);
         assert_eq!(r.totals.cache_write_tokens, 20);
         assert!(!serde_json::to_string(&r).unwrap().contains("NEVER_RETURN_THIS"));
+    }
+
+    #[test]
+    fn usage_is_split_by_model_day_and_hour() {
+        let root = tempfile::tempdir().unwrap();
+        let known = line("m2", 20).replace("claude-fixture", "claude-opus-5-6");
+        fs::write(root.path().join("one.jsonl"), format!("{}\n{known}\n", line("m1", 10))).unwrap();
+        let from = chrono::DateTime::parse_from_rfc3339("2026-12-14T00:00:00Z").unwrap().timestamp();
+        let day = UsageQuery { from_timestamp: Some(from), to_timestamp: Some(from + 3_600) };
+        let r = query_roots(&[root.path().to_path_buf()], day).unwrap();
+        assert_eq!(r.by_model.iter().map(|row| row.model.as_str()).collect::<Vec<_>>(), ["claude-opus-5-6", "claude-fixture"]);
+        // 10 new, 60 read and 20 written tokens in, 20 out.
+        assert!((r.by_model[0].estimated_cost_usd.unwrap() - 552.0 / 1_000_000.0).abs() < 1e-12);
+        assert_eq!(r.by_model[1].estimated_cost_usd, None);
+        assert_eq!(r.by_day.iter().map(|row| row.total_tokens).sum::<u64>(), 210);
+        assert!(r.by_hour.iter().all(|row| row.key == from.to_string()));
+        let all = query_roots(&[root.path().to_path_buf()], UsageQuery::default()).unwrap();
+        assert!(all.by_hour.is_empty());
     }
 
     #[test]

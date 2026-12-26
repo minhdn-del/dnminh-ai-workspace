@@ -1,12 +1,21 @@
 import { invoke } from '@tauri-apps/api/core';
 import { save } from '@tauri-apps/plugin-dialog';
 import { querySessionUsage, syncSessionUsage } from './codexInstanceService';
-import { syncAntigravityTokenUsage } from './antigravityTokenUsageService';
-import type { BrowserUsageRecord, ClaudeUsageReport, UsageChannel, UsageChannelSummary, UsageRange, UsageTimeRange } from '../types/unifiedUsage';
-import { normalizeAntigravityUsage, normalizeClaudeUsage, normalizeCodexUsage, parseBrowserUsageImport } from '../utils/unifiedUsage';
+import { queryAntigravityTokenUsage, syncAntigravityTokenUsage } from './antigravityTokenUsageService';
+import type { BrowserUsageRecord, ClaudeUsageReport, ModelUsage, UsageChannel, UsageChannelSummary, UsageRange, UsageTimeline, UsageTimeRange } from '../types/unifiedUsage';
+import {
+  antigravityModels, antigravityTimeline, claudeModels, claudeTimeline, codexModels, codexTimeline,
+  normalizeAntigravityUsage, normalizeClaudeUsage, normalizeCodexUsage, parseBrowserUsageImport,
+} from '../utils/unifiedUsage';
 
 export type LocalUsageChannel = Extract<UsageChannel, 'codex' | 'claude-code' | 'antigravity'>;
-export interface UsageSourceResult { row: UsageChannelSummary; claude?: ClaudeUsageReport; scannedAt: number }
+export interface UsageSourceResult {
+  row: UsageChannelSummary;
+  models: ModelUsage[];
+  timeline: UsageTimeline;
+  claude?: ClaudeUsageReport;
+  scannedAt: number;
+}
 export const BROWSER_USAGE_STORAGE_KEY = 'dnminh.unifiedUsage.browser.v1';
 const cache = new Map<string, { value: UsageSourceResult; expiresAt: number }>();
 const inflight = new Map<string, Promise<UsageSourceResult>>();
@@ -26,23 +35,33 @@ export async function loadLocalUsage(
   if (!force && cached && cached.expiresAt > Date.now()) return cached.value;
   const task = (async (): Promise<UsageSourceResult> => {
     let row: UsageChannelSummary;
+    let models: ModelUsage[];
+    let timeline: UsageTimeline;
     let claude: ClaudeUsageReport | undefined;
     if (channel === 'codex') {
       const query = { ...time, includeProjects: false };
       const result = await syncSessionUsage({ query });
-      row = normalizeCodexUsage(result.report ?? await querySessionUsage(query));
+      const report = result.report ?? await querySessionUsage(query);
+      row = normalizeCodexUsage(report);
+      models = codexModels(report);
+      timeline = codexTimeline(report);
       if (result.errors.length > row.warningCount) {
         row = { ...row, status: 'partial', warningCount: result.errors.length };
       }
     } else if (channel === 'antigravity') {
-      row = normalizeAntigravityUsage(await syncAntigravityTokenUsage(false, { preset: range, pageSize: 20 }));
+      const bundle = await syncAntigravityTokenUsage(false, { preset: range, pageSize: 20, granularity: 'day' });
+      row = normalizeAntigravityUsage(bundle);
+      models = antigravityModels(bundle);
+      timeline = antigravityTimeline(bundle);
     } else {
       const task = claudeQueue.catch(() => undefined).then(() => invoke<ClaudeUsageReport>('claude_query_session_usage', { query: time }));
       claudeQueue = task;
       claude = await task;
       row = normalizeClaudeUsage(claude);
+      models = claudeModels(claude);
+      timeline = claudeTimeline(claude);
     }
-    const value = { row, claude, scannedAt: Date.now() };
+    const value = { row, models, timeline, claude, scannedAt: Date.now() };
     if (cache.size >= 15) cache.delete(cache.keys().next().value!);
     cache.set(key, { value, expiresAt: Date.now() + 30_000 });
     return value;
@@ -50,6 +69,15 @@ export async function loadLocalUsage(
   inflight.set(key, task);
   try { return await task; }
   finally { if (inflight.get(key) === task) inflight.delete(key); }
+}
+
+/** The days and hours of one model. The logs were read just before, so this only asks for a narrower report. */
+export async function loadModelTimeline(row: ModelUsage, range: UsageRange, time: UsageTimeRange, claude?: ClaudeUsageReport): Promise<UsageTimeline> {
+  if (row.channel === 'codex') return codexTimeline(await querySessionUsage({ ...time, model: row.model, includeProjects: false }));
+  if (row.channel === 'antigravity') {
+    return antigravityTimeline(await queryAntigravityTokenUsage({ preset: range, model: row.model, pageSize: 20, granularity: 'day' }));
+  }
+  return claude ? claudeTimeline(claude, row.model) : { days: {}, hours: null };
 }
 
 export function readBrowserUsage(): BrowserUsageRecord[] {

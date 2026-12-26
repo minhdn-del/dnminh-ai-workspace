@@ -1,8 +1,8 @@
 import type { CodexSessionUsageReport } from '../types/codex';
 import type { DashboardBundleResponse } from '../types/antigravityTokenUsage';
 import type {
-  BrowserUsageChannel, BrowserUsageRecord, ClaudeUsageReport,
-  UsageChannelSummary, UsageRange, UsageTimeRange, UsageTokens,
+  BrowserUsageChannel, BrowserUsageRecord, ClaudeUsageBucket, ClaudeUsageReport, ModelUsage,
+  UsageChannelSummary, UsageRange, UsageTimeline, UsageTimeRange, UsageTokens,
 } from '../types/unifiedUsage';
 
 export const MAX_BROWSER_USAGE_RECORDS = 5_000;
@@ -149,18 +149,110 @@ export function summarizeBrowserUsage(records: BrowserUsageRecord[], channel: Br
     source: 'user-import', warningCount: 0 };
 }
 
-export function summarizeUsageChannels(rows: UsageChannelSummary[]): { reportedTokens: number | null; estimatedTokens: number | null; loadedContentTokens: number | null; complete: boolean; overflow: boolean } {
-  const reported = rows.flatMap((row) => row.reported ? [row.reported.totalTokens] : []);
-  const estimated = rows.flatMap((row) => row.estimated ? [row.estimated.totalTokens] : []);
-  const loadedContent = rows.flatMap((row) => row.loadedContent ? [row.loadedContent.totalTokens] : []);
-  let overflow = false;
-  const total = (values: number[]) => {
-    if (!values.length) return null;
-    try { return sum(...values); } catch { overflow = true; return null; }
+const byTotal = (rows: ModelUsage[]) => rows.sort((a, b) => b.tokens.totalTokens - a.tokens.totalTokens);
+
+export function codexModels(report: CodexSessionUsageReport): ModelUsage[] {
+  return byTotal((report.byModel ?? []).filter((row) => row.totalTokens > 0).map((row) => ({
+    channel: 'codex', model: row.key, label: row.label || row.key,
+    tokens: tokens(row.inputTokens, row.outputTokens, Math.min(row.cachedInputTokens, row.inputTokens)),
+    requestCount: row.requestCount, costUsd: row.estimatedCostUsd ?? null, savingsUsd: null,
+  })));
+}
+
+export function antigravityModels(bundle: DashboardBundleResponse): ModelUsage[] {
+  return byTotal((bundle.summary.byModel ?? []).filter((row) => row.exact.totalTokens > 0).map((row) => {
+    const e = row.exact;
+    return {
+      channel: 'antigravity', model: row.modelId, label: row.modelDisplayName || row.modelId,
+      tokens: tokens(sum(e.inputTokens, e.cacheReadTokens, e.cacheWriteTokens), sum(e.outputTokens, e.thinkingTokens),
+        e.cacheReadTokens, e.cacheWriteTokens, e.thinkingTokens),
+      requestCount: row.exactTurnCount, costUsd: row.estimatedCostUsd, savingsUsd: row.cacheSavingsUsd,
+    };
+  }));
+}
+
+/** `claude-haiku-4-5-20251001` reads as `Haiku 4.5`. Names that do not follow the pattern stay as they are. */
+export function claudeModelLabel(model: string): string {
+  const found = /(?:^|\.)claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?:-\d{8})?(?:\[.*\])?$/i.exec(model);
+  return found ? `${found[1][0].toUpperCase()}${found[1].slice(1)} ${found[2]}${found[3] ? `.${found[3]}` : ''}` : model;
+}
+
+export function claudeModels(report: ClaudeUsageReport): ModelUsage[] {
+  return byTotal((report.byModel ?? []).map((row) => ({
+    channel: 'claude-code', model: row.model, label: claudeModelLabel(row.model),
+    tokens: tokens(row.totals.inputTokens, row.totals.outputTokens, row.totals.cachedInputTokens, row.totals.cacheWriteTokens),
+    requestCount: row.requestCount, costUsd: row.estimatedCostUsd, savingsUsd: row.cacheSavingsUsd,
+  })));
+}
+
+function added(rows: Array<{ key: string; totalTokens: number }>): Record<string, number> {
+  const total: Record<string, number> = {};
+  for (const row of rows) if (row.key) total[row.key] = (total[row.key] ?? 0) + row.totalTokens;
+  return total;
+}
+
+export function codexTimeline(report: CodexSessionUsageReport): UsageTimeline {
+  return { days: added(report.byDay ?? []), hours: added(report.byHour ?? []) };
+}
+
+export function antigravityTimeline(bundle: DashboardBundleResponse): UsageTimeline {
+  return { days: added((bundle.summary.timeSeries ?? []).map((row) => ({ key: row.bucketKey, totalTokens: row.exact.totalTokens }))), hours: null };
+}
+
+export function claudeTimeline(report: ClaudeUsageReport, model = ''): UsageTimeline {
+  const of = (rows?: ClaudeUsageBucket[]) => added((rows ?? []).filter((row) => !model || row.model === model));
+  return { days: of(report.byDay), hours: of(report.byHour) };
+}
+
+export interface UsageColumn { label: string; tokens: number }
+
+const dayKey = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+const dayLabel = (date: Date) => `${date.getDate()}/${date.getMonth() + 1}`;
+const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+
+/** The columns of the chart: hours of today, days, groups of days, or the last twelve months. */
+export function usageColumns(range: UsageRange, timelines: UsageTimeline[], now = new Date()): UsageColumn[] {
+  const total = (key: string) => timelines.reduce((all, line) => all + (line.days[key] ?? 0), 0);
+  if (range === 'today') {
+    const slots = Array.from({ length: 8 }, (_, i) => ({ label: `${i * 3}h`, tokens: 0 }));
+    const today = dayKey(now);
+    for (const line of timelines) for (const [key, value] of Object.entries(line.hours ?? {})) {
+      const at = new Date(Number(key) * 1000);
+      if (dayKey(at) === today) slots[Math.floor(at.getHours() / 3)].tokens += value;
+    }
+    return slots;
+  }
+  if (range === 'all') {
+    return Array.from({ length: 12 }, (_, i) => {
+      const month = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+      const prefix = dayKey(month).slice(0, 8);
+      return { label: `T${month.getMonth() + 1}`, tokens: timelines.reduce((all, line) => all
+        + Object.entries(line.days).reduce((part, [key, value]) => part + (key.startsWith(prefix) ? value : 0), 0), 0) };
+    });
+  }
+  const length = range === '7d' ? 7 : range === '30d' ? 30 : now.getDate();
+  const days = Array.from({ length }, (_, i) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - length + 1 + i));
+  if (range === '7d') return days.map((day) => ({ label: WEEKDAYS[day.getDay()], tokens: total(dayKey(day)) }));
+  const step = length > 10 ? 3 : 1;
+  return Array.from({ length: Math.ceil(length / step) }, (_, i) => {
+    const group = days.slice(i * step, (i + 1) * step);
+    return { label: dayLabel(group[0]), tokens: group.reduce((all, day) => all + total(dayKey(day)), 0) };
+  });
+}
+
+export interface UsageSum { input: number; cached: number; output: number; total: number; requests: number; costUsd: number | null; savingsUsd: number | null; priced: boolean }
+
+/** Adds rows up. `priced` is false when some row has no known price, so the cost is a lower bound. */
+export function sumModels(rows: ModelUsage[]): UsageSum {
+  const known = (values: Array<number | null>) => values.some((value) => value !== null) ? values.reduce<number>((all, value) => all + (value ?? 0), 0) : null;
+  return {
+    input: sum(...rows.map((row) => row.tokens.inputTokens - row.tokens.cachedInputTokens)),
+    cached: sum(...rows.map((row) => row.tokens.cachedInputTokens)),
+    output: sum(...rows.map((row) => row.tokens.outputTokens)),
+    total: sum(...rows.map((row) => row.tokens.totalTokens)),
+    requests: sum(...rows.map((row) => row.requestCount)),
+    costUsd: known(rows.map((row) => row.costUsd)),
+    savingsUsd: known(rows.map((row) => row.savingsUsd)),
+    priced: rows.every((row) => row.costUsd !== null),
   };
-  const reportedTokens = total(reported);
-  const estimatedTokens = total(estimated);
-  const loadedContentTokens = total(loadedContent);
-  return { reportedTokens, estimatedTokens, loadedContentTokens, overflow,
-    complete: !overflow && rows.length > 0 && rows.every((row) => row.status === 'ready') };
 }

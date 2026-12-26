@@ -29,7 +29,6 @@ import {
   type CodexSessionKindFilter,
 } from '../../utils/codexSessionFilters';
 import { CodexSessionVisibilityRepairModal } from './CodexSessionVisibilityRepairModal';
-import { UnifiedUsagePanel } from '../usage/UnifiedUsagePanel';
 import { withUsageReadDeadline } from '../../utils/usageReadDeadline';
 import {
   CodexSessionUsagePanel,
@@ -1665,7 +1664,6 @@ export function CodexSessionManager() {
       ) : null}
       {sessionView === 'list' ? (
       <>
-          <UnifiedUsagePanel onOpenCodexDetail={() => setSessionView('usage')} />
       <CodexSessionUsageSummary onOpenDetail={() => setSessionView('usage')} />
       <div className="codex-session-manager__header">
         <div className="codex-session-manager__search">

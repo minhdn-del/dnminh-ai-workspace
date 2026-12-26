@@ -202,6 +202,36 @@
     await wait(records('readwrite').put({ iv, data }, '_projectBoard'));
     database.close();
   });
+  // Usage of the last days, with the same shapes as the three readers.
+  const localDay = (back) => { const at = new Date(Date.now() - back * 86400000); return `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`; };
+  const pace = [62, 88, 40, 95, 71, 30, 54];
+  const codexUsage = (args) => {
+    const only = args.query?.model;
+    const byModel = [['gpt-5.5', 770000, 556000, 10000, 92, 5.2], ['gpt-5.5-codex', 454000, 324000, 6000, 41, 2.1]].filter(([key]) => !only || key === only)
+      .map(([key, inputTokens, cachedInputTokens, outputTokens, requestCount, estimatedCostUsd]) => ({ key, label: key, inputTokens, cachedInputTokens, outputTokens, totalTokens: inputTokens + outputTokens, requestCount, estimatedCostUsd }));
+    const sum = (field) => byModel.reduce((all, row) => all + row[field], 0);
+    const totals = Object.fromEntries(['inputTokens', 'cachedInputTokens', 'outputTokens', 'totalTokens', 'requestCount', 'estimatedCostUsd'].map((field) => [field, sum(field)]));
+    return { totals, byModel, byDay: pace.map((share, back) => ({ key: localDay(back), label: '', totalTokens: Math.round(totals.totalTokens * share / 440) })), byHour: [], byInstance: [], byProject: [], projectsPending: false, modelOptions: [], projectOptions: [], instances: [], filesTracked: 12, eventCount: 133, deferredFiles: 0, lastErrorCount: 0 };
+  };
+  const antigravityUsage = (args) => {
+    const only = args.query?.model;
+    const byModel = [['gemini-3-pro', 'Gemini 3 Pro', 77000, 189000, 7000, 26, 1.2], ['gemini-3-flash', 'Gemini 3 Flash', 38000, 97000, 2000, 14, 0.3]].filter(([id]) => !only || id === only)
+      .map(([modelId, modelDisplayName, inputTokens, cacheReadTokens, outputTokens, exactTurnCount, estimatedCostUsd]) => ({ modelId, modelDisplayName, exactTurnCount, estimatedCostUsd, cacheSavingsUsd: 0.4, exact: { inputTokens, cacheReadTokens, cacheWriteTokens: 0, outputTokens, thinkingTokens: 0, totalTokens: inputTokens + cacheReadTokens + outputTokens } }));
+    const exact = Object.fromEntries(['inputTokens', 'cacheReadTokens', 'cacheWriteTokens', 'outputTokens', 'thinkingTokens', 'totalTokens'].map((field) => [field, byModel.reduce((all, row) => all + row.exact[field], 0)]));
+    return { summary: { scan: { dataDirExists: true, warnings: [] }, kpi: { exact, estimated: { inputTokens: 9000, outputTokens: 1000, totalTokens: 10000, estimatedTurnCount: 2 }, exactTurns: 40, estimatedTurns: 2, totalConversations: 5 }, byModel, timeSeries: pace.map((share, back) => ({ bucketKey: localDay(back), exact: { totalTokens: Math.round(exact.totalTokens * share / 440) } })) }, conversations: { items: [] }, settings: {} };
+  };
+  const claudeUsage = () => {
+    const byModel = [['claude-opus-5-6', 459000, 331000, 13000, 64, 7.1], ['claude-sonnet-5-6', 303000, 219000, 7000, 58, 2.3], ['claude-haiku-4-5-20251001', 79000, 57000, 1000, 31, 0.2]]
+      .map(([model, inputTokens, cachedInputTokens, outputTokens, requestCount, estimatedCostUsd]) => ({ model, requestCount, estimatedCostUsd, cacheSavingsUsd: 1.1, totals: { inputTokens, outputTokens, cachedInputTokens, cacheWriteTokens: 0, totalTokens: inputTokens + outputTokens } }));
+    const totals = Object.fromEntries(['inputTokens', 'outputTokens', 'cachedInputTokens', 'cacheWriteTokens', 'totalTokens'].map((field) => [field, byModel.reduce((all, row) => all + row.totals[field], 0)]));
+    return { totals, requestCount: 153, sessionCount: 2, recordsFound: 153, rootsFound: 1, filesScanned: 4, partial: false, warningCount: 0, scannedAt: 1, byHour: [],
+      sessions: byModel.map((row, back) => ({ sessionId: `mau-${back + 1}`, model: row.model, lastTimestamp: Math.floor(Date.now() / 1000) - back * 5400, requestCount: row.requestCount, totals: row.totals })), byModel,
+      byDay: pace.flatMap((share, back) => byModel.map((row) => ({ key: localDay(back), model: row.model, totalTokens: Math.round(row.totals.totalTokens * share / 440) }))) };
+  };
+  Object.assign(answers, {
+    codex_sync_session_usage: (args) => ({ imported: 0, skipped: 0, filesScanned: 12, filesChanged: 0, deferredFiles: 0, errors: [], rebuilt: false, report: codexUsage(args) }),
+    codex_query_session_usage: codexUsage, antigravity_sync_token_usage: antigravityUsage, antigravity_query_token_usage: antigravityUsage, claude_query_session_usage: claudeUsage,
+  });
   const report = { unknown: {}, errors: [], calls: {}, saveBoard };
   const callbacks = new Map();
   let next = 1;

@@ -80,6 +80,9 @@ const AntigravityTokenUsagePage = lazy(() =>
     default: module.AntigravityTokenUsagePage,
   })),
 );
+const TokenUsagePage = lazy(() =>
+  import('./pages/TokenUsagePage').then((module) => ({ default: module.TokenUsagePage })),
+);
 const CodexAccountsPage = lazy(() =>
   import('./pages/CodexAccountsPage').then((module) => ({ default: module.CodexAccountsPage })),
 );
@@ -117,6 +120,7 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'ai-browser',
   'overview',
   'antigravity-usage',
+  'token-usage',
   'codex',
   'claude',
   'claude-cli',
@@ -1562,6 +1566,9 @@ function MainApp() {
           </VisibleBootPage>
           <VisibleBootPage when={page === 'antigravity-usage'}>
             <AntigravityTokenUsagePage onNavigate={setPage} />
+          </VisibleBootPage>
+          <VisibleBootPage when={page === 'token-usage'}>
+            <TokenUsagePage onNavigate={setPage} />
           </VisibleBootPage>
           {/* Codex suite: keep both pages mounted after first visit to avoid empty flash when switching. */}
           {shouldMountCodexSuite && (

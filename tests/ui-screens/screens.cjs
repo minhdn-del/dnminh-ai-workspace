@@ -50,5 +50,9 @@ exports.screens = [
   { name: '46-trinh-duyet-ghim', page: 'ai-browser', steps: ['Trang đã ghim'] },
   { name: '47-trinh-duyet-menu', page: 'ai-browser', steps: ['Việc khác với hồ sơ'] },
   { name: '48-trinh-duyet-moi', page: 'ai-browser', steps: ['Hồ sơ mới'] },
+  { name: '49-token', page: 'token-usage' },
+  { name: '50-token-mot-mo-hinh', page: 'token-usage', steps: [{ in: '.tku-model', named: 'Opus 5.6' }] },
+  { name: '51-token-theo-mo-hinh', page: 'token-usage', steps: ['Theo mô hình'] },
+  { name: '52-token-chi-tiet', page: 'token-usage', steps: [{ in: '.tku-place', named: 'Claude Code' }] },
   { name: '45-tien-ich-menu', page: 'agent-hub', steps: ['Tiện ích|Tiện ích và MCP', 'Việc khác với tra-cuu'] },
 ];
