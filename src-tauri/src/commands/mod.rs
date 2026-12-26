@@ -1,4 +1,5 @@
 mod agent_hub;
+pub use agent_hub::has_running_turns as agent_hub_is_running;
 pub mod agent_hub_bridge;
 pub mod account;
 pub mod ai_browser;

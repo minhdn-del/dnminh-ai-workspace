@@ -284,6 +284,10 @@ static LIVE: LazyLock<Mutex<HashMap<String, Running>>> = LazyLock::new(Default::
 fn live() -> std::sync::MutexGuard<'static, HashMap<String, Running>> {
     LIVE.lock().unwrap_or_else(|e| e.into_inner())
 }
+/// Whether an answer is still being written. Its steps go to the page that asked for it.
+pub fn has_running_turns() -> bool {
+    !live().is_empty()
+}
 struct Lease(String);
 impl Drop for Lease {
     fn drop(&mut self) {

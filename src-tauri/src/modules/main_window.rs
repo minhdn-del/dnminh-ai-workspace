@@ -135,7 +135,8 @@ pub fn destroy_main_window_to_tray<R: Runtime>(window: &Window<R>) -> Result<(),
     // Live embedded ChatGPT tabs may contain drafts, uploads or a voice session.
     // Minimizing is not consent to release them. Keep the existing shell/children
     // alive; explicit profile release and app Quit still destroy their renderers.
-    if super::ai_browser_embedded::has_open_sessions() {
+    // The same goes for an Agent Hub answer in progress: only this page receives it.
+    if super::ai_browser_embedded::has_open_sessions() || crate::commands::agent_hub_is_running() {
         return window.hide().map_err(|err| err.to_string());
     }
     main_window_tray_state().destroyed_to_tray = true;
