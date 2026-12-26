@@ -125,7 +125,7 @@
   const logSnapshot = {
     log_dir_path: 'C:/Mau/logs', log_file_path: 'C:/Mau/logs/app.log', log_file_name: 'app.log', content_revision: 'mau', line_limit: 200, file_size: 512, modified_at_ms: now * 1000,
     available_files: [{ log_file_path: 'C:/Mau/logs/app.log', log_file_name: 'app.log', file_size: 512, modified_at_ms: now * 1000 }],
-    content: [['09:12:44', 'INFO', 'Sao lưu xong, 4,8 MB'], ['14:02:00', 'INFO', 'Mở app, bản 3.1.0'], ['14:26:12', 'ERROR', 'Dịch vụ API hết giờ chờ sau 30 giây, đổi sang Codex An'], ['14:28:07', 'INFO', 'Dịch vụ API trả lời sau 0,9 giây'], ['14:30:02', 'WARN', 'Codex Chi còn 9% trong 5 giờ'], ['14:32:10', 'INFO', 'Làm mới hạn mức xong: 7 tài khoản']]
+    content: [['09:12:44', 'INFO', 'Sao lưu xong, 4,8 MB'], ['14:02:00', 'INFO', 'Mở app, bản 3.2.0'], ['14:26:12', 'ERROR', 'Dịch vụ API hết giờ chờ sau 30 giây, đổi sang Codex An'], ['14:28:07', 'INFO', 'Dịch vụ API trả lời sau 0,9 giây'], ['14:30:02', 'WARN', 'Codex Chi còn 9% trong 5 giờ'], ['14:32:10', 'INFO', 'Làm mới hạn mức xong: 7 tài khoản']]
       .map(([time, level, text]) => `2026-12-26T${time}.000+07:00 ${level.padStart(5)} ${text}`).join('\n'),
   };
   const agentHub = (req, events) => {
@@ -235,7 +235,7 @@
     get_platform_launch_path: () => ({ path: 'C:/Mau/app.exe', exists: true }), logs_get_snapshot: () => logSnapshot,
     codex_proxy_engine_status: () => ({ supported: true, version: '1.19.0', installedVersion: '1.19.0', assetName: 'mau.zip', archiveBytes: 14000000, jobId: null, phase: 'idle', receivedBytes: 0, totalBytes: null, error: null }),
     codex_proxy_catalog_list: () => ({ sources: networkSources }),
-    'plugin:app|version': () => '3.1.0', 'plugin:window|scale_factor': () => 1, 'plugin:window|is_maximized': () => false, 'plugin:path|resolve_directory': () => 'C:/Mau',
+    'plugin:app|version': () => '3.2.0', 'plugin:window|scale_factor': () => 1, 'plugin:window|is_maximized': () => false, 'plugin:path|resolve_directory': () => 'C:/Mau',
   };
   /** The board, schedules and notes of an invented flower shop. */
   const board = () => {

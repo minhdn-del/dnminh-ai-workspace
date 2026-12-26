@@ -19,6 +19,7 @@ function fixture() {
       return pending.promise;
     } },
     '../types/navigation': { isMainWindowNavigablePage },
+    '../utils/generalConfig': { readGeneralConfig: () => config.promise },
     '../utils/codexRequestLogsNavigation': { requestCodexRequestLogsNavigation(target: string) {
       if (target !== 'codex-request-logs') return false;
       logs.push(target);

@@ -20,6 +20,36 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [3.2.0] - 2026-12-27
+
+### Điểm nổi bật
+
+- Trả lời nhanh hơn từ tin thứ hai: Codex và Claude Code được giữ mở giữa các lượt, và mở sẵn ngay khi bạn bắt đầu gõ. Để yên vài phút thì tự đóng.
+- Chữ AI viết ra chạy đều, không giật. Hội thoại dài mở nhanh hơn và cuộn, gõ mượt hơn khi AI đang trả lời.
+- Mở phiên mới ở dự án có tệp CHECKPOINT.md thì thấy "Lần trước dừng ở đâu", kèm ngày ghi và nút Làm tiếp. App chỉ đọc tệp đó.
+- Nút "Nhờ AI khác kiểm lại" dưới câu trả lời cuối: một AI khác, ưu tiên khác hãng, đọc lại việc vừa làm mà không sửa gì, rồi AI chính nói lại cho bạn.
+
+### Bổ sung
+
+- AI phụ bị vướng thì hỏi AI chính trước. Câu nào AI chính không trả lời chắc được sẽ đến bạn. Việc cần xin quyền vẫn luôn do bạn duyệt.
+- Mẫu giao việc (mục tiêu, tệp được sửa, thế nào là xong) và mẫu báo cáo (đã làm, đã kiểm, còn lại) cho AI phụ.
+- Chữ gõ dở và tin đang chờ còn nguyên sau khi đóng mở app, lưu mã hóa trên máy này. Tin chờ chỉ gửi khi bạn bấm.
+- Dấu chấm cho phiên có câu trả lời bạn chưa xem.
+- Công tắc "Giữ máy thức khi AI làm việc" trong Điều phối, mặc định bật. Màn hình vẫn tắt như thường.
+- Tùy chọn gửi từng tin một khi có nhiều tin chờ. Mặc định vẫn gộp thành một tin.
+
+### Thay đổi
+
+- Đổi AI giữa chừng mang theo cả hội thoại, thay vì chỉ tám tin gần nhất. Khóa và mật khẩu được che trước khi chuyển.
+- Ghi nhớ dự án nay đến cả AI phụ và Antigravity.
+- Che được thêm nhiều loại khóa: khóa riêng, khóa AWS, Google, GitHub kiểu mới.
+- Hội thoại dài chỉ vẽ phần đang xem; cuộn lên hoặc bấm Ctrl+F thì phần cũ hiện ra.
+
+### Sửa lỗi
+
+- Trạng thái của các phiên khác không còn làm cả màn vẽ lại khi một phiên đang trả lời.
+- Các chỗ đọc cấu hình cùng lúc nay dùng chung một lần đọc.
+
 ## [3.1.0] - 2026-12-27
 
 ### Điểm nổi bật

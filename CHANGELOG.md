@@ -22,6 +22,36 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
+## [3.2.0] - 2026-12-27
+
+### Highlights
+
+- Faster answers from the second message on: Codex and Claude Code stay open between turns, and open ahead as soon as you start typing. They close by themselves after a few idle minutes.
+- The AI's text is written at an even pace. Long conversations open faster, and scrolling and typing stay smooth while the AI answers.
+- A new session in a project with a CHECKPOINT.md shows where the work stopped, when that was written, and a button to continue. The app only reads that file.
+- "Have another AI check" under the last answer: another AI, of another vendor when there is one, looks over the work without changing anything, and the main AI tells you what it makes of it.
+
+### Added
+
+- A sub-session that is stuck asks the main AI first. What the main AI cannot answer comes to you. Permissions are always yours to give.
+- A form for handing out work (goal, files it may change, what done means) and for reporting back (done, checked, remaining).
+- Unsent text and waiting messages are still there after the app restarts, stored encrypted on this computer. Waiting messages go out only when you say so.
+- A dot on sessions with an answer you have not seen.
+- "Keep the computer awake while the AI works" in Coordination, on by default. The screen still turns off as usual.
+- An option to send waiting messages one by one. By default they are still joined into one.
+
+### Changed
+
+- Changing the AI midway takes the whole conversation along instead of the last eight messages. Keys and passwords are masked first.
+- Project notes now reach sub-sessions and Antigravity too.
+- More kinds of keys are masked: private keys, AWS, Google and newer GitHub tokens.
+- A long conversation draws only the part in view; scroll up or press Ctrl+F to bring back the rest.
+
+### Fixed
+
+- The state of other sessions no longer redraws the whole screen while one of them is answering.
+- Settings read at the same moment now share one read.
+
 ## [3.1.0] - 2026-12-27
 
 ### Highlights

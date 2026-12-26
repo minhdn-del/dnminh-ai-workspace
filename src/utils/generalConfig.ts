@@ -8,8 +8,11 @@ let shared: Promise<object> | undefined;
  */
 export async function readGeneralConfig<T extends object>(): Promise<T> {
   if (!shared) {
-    shared = invoke<object>('get_general_config');
-    setTimeout(() => { shared = undefined; }, 0);
+    const mine = shared = invoke<object>('get_general_config');
+    const over = () => { if (shared === mine) shared = undefined; };
+    setTimeout(over, 0);
+    // A hidden window holds timers back for up to a second, so an answer that has arrived ends the sharing too.
+    mine.then(over, over);
   }
   return { ...(await shared) } as T;
 }

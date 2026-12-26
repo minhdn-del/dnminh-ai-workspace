@@ -59,12 +59,12 @@ test('Claude and Codex refresh schedules use native identities without reading o
         currentCodexRefreshes.push(args?.background);
         return;
       }
-      return {
-        codex_auto_refresh_minutes: 1,
-        codex_auto_refresh_plan_types: ['plus'],
-        claude_auto_refresh_minutes: 60,
-      };
     } },
+    '../utils/generalConfig': { readGeneralConfig: async () => ({
+      codex_auto_refresh_minutes: 1,
+      codex_auto_refresh_plan_types: ['plus'],
+      claude_auto_refresh_minutes: 60,
+    }) },
     '../types/claude': { getClaudeAccountDisplayEmail: (account: { email: string }) => account.email },
     '../stores/useClaudeAccountStore': {
       useClaudeAccountStore: Object.assign((select: (value: typeof claudeState) => unknown) => select(claudeState), {
