@@ -88,7 +88,7 @@ export function SettingsInstanceCleanupSection() {
   const size = directories?.some((item) => item.bytes === null) ? `≥ ${knownSize}` : knownSize;
   return (
     <section className="instance-cleanup-section" aria-busy={busy !== null}>
-      <div className="group-title">{t('settings.instanceCleanup.title')}</div>
+      <h2 className="group-title">{t('settings.groups.cleanup')}</h2>
       <div className="settings-group">
         <div className="settings-row">
           <div className="row-label">

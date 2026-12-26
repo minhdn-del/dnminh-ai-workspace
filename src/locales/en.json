@@ -996,8 +996,8 @@
     },
     "title": "Settings",
     "general": {
-      "accountLevelRefreshSummary": "Show settings",
-      "accountLevelRefreshSummaryActive": "Accounts configured: {{count}}",
+      "accountLevelRefreshSummary": "No account has its own interval",
+      "accountLevelRefreshSummaryActive": "{{count}} accounts have their own interval",
       "accountLevelRefreshDesc": "Set a different automatic refresh interval for each account to override the platform default.",
       "accountLevelRefreshTitle": "Per-account refresh",
       "accountLevelRefreshInherit": "Inherit platform",
@@ -1025,7 +1025,7 @@
       "closeBehavior": "Close behavior",
       "closeBehaviorDesc": "Choose the default action when closing the window",
       "closeBehaviorAsk": "Ask every time",
-      "closeBehaviorMinimize": "Minimize to tray",
+      "closeBehaviorMinimize": "Minimize",
       "closeBehaviorQuit": "Quit application",
       "startupMinimized": "Start minimized",
       "startupMinimizedDesc": "Automatically minimize the main window after the app finishes launching; restore it from the Dock, taskbar, or tray",
@@ -1119,8 +1119,8 @@
       "startupPageCodexApi": "Codex API service",
       "themeColor": "Color pack",
       "themeColorDesc": "Layer a color pack on light/dark (Nord, Tokyo Night, …)",
-      "claudeQuotaDisplayRemaining": "Claude quota as remaining %",
-      "claudeQuotaDisplayRemainingDesc": "Default shows used percentage; enable to show remaining. Auto-switch and alerts still use used ratio.",
+      "claudeQuotaDisplayRemaining": "Number on the card",
+      "claudeQuotaDisplayRemainingDesc": "Automatic switching and alerts do not change with it",
       "codexHideRelayQuota": "Balance",
       "codexHideRelayQuotaDesc": "Turn off to hide Codex relay balances and stop automatic and manual balance checks.",
       "codexAutoRestoreTakeoverOnLaunch": "Restore Codex on launch",
@@ -1132,13 +1132,22 @@
         "nativePredictions": "Native next-step predictions (Tab)",
         "nativePredictionsDesc": "On by default. Suggestions use your current conversation’s API provider and model and incur additional API usage. After changing this setting, restart the affected Codex instances and keep Workspace running."
       },
-      "antigravityLaunchOnSwitch": "Launch Antigravity IDE on switch"
+      "antigravityLaunchOnSwitch": "Launch Antigravity IDE on switch",
+      "startupPageHub": "Sessions",
+      "arrange": "What is shown, in which order",
+      "arrangeDesc": "Platforms on the Accounts screen and in the system tray",
+      "arrangeOpen": "Arrange",
+      "accountLevelRefreshOpen": "Set",
+      "quotaRemaining": "Remaining",
+      "quotaUsed": "Used",
+      "codexAutomaticSessionRepairOff": "Do nothing"
     },
     "tabs": {
       "general": "General",
       "network": "Network",
-      "data": "Data",
-      "about": "About"
+      "data": "Data and backup",
+      "about": "About",
+      "appearance": "Appearance"
     },
     "transfer": {
       "backup": {
@@ -1333,7 +1342,8 @@
       "releaseHistorySectionChanged": "Changed",
       "releaseHistorySectionFixed": "Fixed",
       "releaseHistorySectionRemoved": "Removed",
-      "upstreamSource": "Upstream source code"
+      "upstreamSource": "Upstream source code",
+      "projectSource": "App source code"
     },
     "saveSettings": "Save Settings",
     "background": {
@@ -1371,6 +1381,21 @@
       "skinName": "Skin name",
       "manageSkin": "Manage skin: {{name}}",
       "deleteSkinConfirm": "Delete “{{name}}”? Deleting the active skin restores the default background."
+    },
+    "groups": {
+      "display": "Color, size and motion",
+      "openClose": "Opening and closing",
+      "accounts": "Accounts",
+      "tools": "Tools",
+      "quota": "Quota",
+      "autoSwitch": "Automatic switching",
+      "shown": "What is shown",
+      "onSwitch": "When switching accounts and opening the app",
+      "insideAntigravity": "Inside Antigravity",
+      "other": "Other",
+      "otherApps": "Connections from other apps",
+      "storage": "Storage",
+      "cleanup": "Cleanup"
     }
   },
   "appPath": {
