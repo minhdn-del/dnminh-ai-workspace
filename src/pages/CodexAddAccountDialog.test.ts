@@ -15,7 +15,6 @@ function loadDialog(window: EventTarget) {
     'react-dom': { createPortal: (value: unknown) => value },
     '../components/codex/OpenAIUsageSettingsDialog': { OpenAIUsageKeyField: 'UsageKeyField' },
     '../components/ModalErrorMessage': { ModalErrorMessage: 'ErrorMessage' },
-    '../components/MfaQuickCodeSelect': { MfaQuickCodeSelect: 'MfaSelect' },
     '../components/SingleSelectDropdown': { SingleSelectDropdown: 'Dropdown' },
     '../utils/reducedMotion': { scrollElementIntoView() {} },
     '../hooks/useEscClose': { useEscCloseTopmost() {} },

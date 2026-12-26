@@ -800,30 +800,16 @@ pub async fn cleanup_auto_backup_files(retention_days: i32) -> Result<Vec<String
         let cutoff = now
             .checked_sub(Duration::from_secs(retention_days as u64 * 24 * 60 * 60))
             .unwrap_or(now);
-        cleanup_expired_backups_in(&dir, cutoff, || {
-            match modules::mfa_vault_store::prepare_legacy_backup_rotation() {
-                Ok(ready) => ready,
-                Err(error) => {
-                    modules::logger::log_warn(&format!("[Backup] 2FA 恢复检查点未通过校验，保留旧配置备份: {error}"));
-                    false
-                }
-            }
-        })
+        cleanup_expired_backups_in(&dir, cutoff)
     })
     .await
     .map_err(|error| error.to_string())?
 }
 
-fn cleanup_expired_backups_in(
-    dir: &Path,
-    cutoff: SystemTime,
-    recovery_ready: impl FnOnce() -> bool,
-) -> Result<Vec<String>, String> {
+fn cleanup_expired_backups_in(dir: &Path, cutoff: SystemTime) -> Result<Vec<String>, String> {
     if !dir.exists() {
         return Ok(Vec::new());
     }
-    let mut check_recovery = Some(recovery_ready);
-    let mut recovery_verified = false;
     let mut deleted = Vec::new();
     let entries = fs::read_dir(dir).map_err(|err| format!("读取自动备份目录失败: {}", err))?;
     for entry in entries {
@@ -845,30 +831,35 @@ fn cleanup_expired_backups_in(
         if modified >= cutoff {
             continue;
         }
-        if mfa_backup_timestamp(&path).is_some() {
-            if let Some(check) = check_recovery.take() {
-                recovery_verified = check();
-                if recovery_verified {
-                    let current = match fs::metadata(&path) {
-                        Ok(current) => current,
-                        Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
-                        Err(error) => return Err(format!("读取备份文件信息失败: {error}")),
-                    };
-                    if current.modified().ok() != Some(modified) || current.len() != metadata.len() {
-                        continue;
-                    }
-                }
-            }
-            if !recovery_verified {
-                continue;
-            }
-        }
         fs::remove_file(&path).map_err(|err| format!("清理过期备份失败: {}", err))?;
         deleted.push(file_name);
     }
 
     deleted.sort();
     Ok(deleted)
+}
+
+#[cfg(test)]
+mod backup_cleanup_tests {
+    use super::*;
+
+    #[test]
+    fn removes_only_expired_backup_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let backups = [
+            "cockpit_auto_backup_config_2026-10-01_00-00-00.json",
+            "cockpit_auto_backup_config_2026-10-01_00-00-00.zip",
+            "cockpit_auto_backup_config_2026-11-01_00-00-00_mfa-pending.json",
+        ];
+        for name in backups.iter().chain(&["notes.txt"]) {
+            fs::write(dir.path().join(name), b"fixture").unwrap();
+        }
+        let past = SystemTime::now() - Duration::from_secs(60);
+        assert!(cleanup_expired_backups_in(dir.path(), past).unwrap().is_empty());
+        let future = SystemTime::now() + Duration::from_secs(10);
+        assert_eq!(cleanup_expired_backups_in(dir.path(), future).unwrap(), backups);
+        assert!(dir.path().join("notes.txt").exists());
+    }
 }
 
 #[tauri::command]

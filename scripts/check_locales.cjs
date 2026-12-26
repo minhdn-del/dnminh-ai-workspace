@@ -290,7 +290,6 @@ function isAllowedEnglishReuse(key, value) {
     'gemini.quota.pro',
     'gemini.quota.flash',
     'settings.about.sponsor',
-    'twoFactorAuth.pageTitle',
     'instances.labels.quota',
     'windsurf.credits.title',
     'settings.general.minutes',

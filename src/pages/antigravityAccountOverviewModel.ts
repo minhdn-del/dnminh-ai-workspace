@@ -3,7 +3,6 @@ import { previewDurableUiSetting, readDurableUiSetting } from '../utils/durableU
 import type { AccountFilterType } from '../utils/accountFilters';
 import { VALID_ACCOUNTS_FILTER_VALUE } from '../utils/accountValidityFilter';
 import { normalizeAccountsOverviewScope } from '../utils/accountsOverviewFilterPersistence';
-import type { MfaRecord } from '../utils/mfaVault';
 import type { MailVerificationCodePreview } from '../utils/mailVerificationCode';
 import {
   persistUserMemoryList,
@@ -110,10 +109,6 @@ export function buildAntigravityAccountNoteUpdate(form: AntigravityAccountNoteFo
 
 export function isPendingAntigravityAccount(account?: Account | null): boolean {
   return Boolean(account?.pending_oauth);
-}
-
-export function formatMfaRecordOption(record: MfaRecord, fallback: string): string {
-  return record.accountName?.trim() || fallback;
 }
 
 export function getAntigravityAccountNoteTitle(account: Account, fallback: string): string {

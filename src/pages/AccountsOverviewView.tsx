@@ -5,7 +5,7 @@ import { useAccountStore } from '../stores/useAccountStore';
 import { emitAccountsChanged } from '../utils/accountSyncEvents';
 import { LOCAL_HISTORY_TIMEOUT } from '../hooks/useLocalHistory';
 import { createPortal } from 'react-dom';
-import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Plug, Copy, Check, LayoutGrid, List, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, Rows3, GripVertical, Eye, EyeOff, BookOpen, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText, ChevronDown } from 'lucide-react';
+import { Plus, RefreshCw, Upload, Trash2, Rocket, X, Globe, KeyRound, Database, Plug, Copy, Check, LayoutGrid, List, Search, CircleAlert, Info, RotateCw, History, ArrowDownWideNarrow, ArrowUp, ArrowDown, Wrench, Rows3, GripVertical, Eye, EyeOff, BookOpen, FileUp, ExternalLink, FolderOpen, FolderPlus, FileText } from 'lucide-react';
 import * as accountService from '../services/accountService';
 import { getAntigravityTierBadge, getQuotaClass, formatResetTimeDisplay } from '../utils/account';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -14,7 +14,6 @@ import { ExportJsonModal } from '../components/ExportJsonModal';
 import { PaginationControls } from '../components/PaginationControls';
 import { SingleSelectFilterDropdown } from '../components/SingleSelectFilterDropdown';
 import { ModalErrorMessage } from '../components/ModalErrorMessage';
-import { MfaQuickCodeSelect } from '../components/MfaQuickCodeSelect';
 import { ANTIGRAVITY_RESET_SORT_PREFIX } from '../utils/antigravityAccountSort';
 import { OverviewTabsHeader } from '../components/OverviewTabsHeader';
 import { AntigravityCommonSettings } from '../components/antigravity/AntigravityDesktopSettings';
@@ -25,8 +24,6 @@ import { QuickSettingsPopover } from '../components/QuickSettingsPopover';
 import { PlatformQuotaHistoryButton } from '../components/PlatformQuotaHistoryButton';
 import { MultiSelectFilterDropdown } from '../components/MultiSelectFilterDropdown';
 import { AccountTagFilterDropdown } from '../components/AccountTagFilterDropdown';
-import { getMfaOtpToken } from '../utils/mfaVault';
-import { loadSavedMfaRecords } from '../services/mfaRecoveryService';
 import { ANTIGRAVITY_CLIENT_LABELS, ANTIGRAVITY_DESKTOP_CLIENTS } from '../utils/antigravityRuntimeTarget';
 import type { AccountsFilterType, useAccountsPageController } from "./AccountsPage";
 
@@ -45,7 +42,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     accountNoteMailPreview,
     accountNoteMailPreviewError,
     accountNoteMailPreviewLoading,
-    accountNoteMfaPickerOpen,
     accountNoteOtpToken,
     accountNotePasswordVisible,
     accountNoteSecretVisible,
@@ -95,7 +91,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     filterTypes,
     formatAntigravityMailPreviewTime,
     formatDate,
-    formatMfaRecordOption,
     formatSwitchHistoryAutoReason,
     formatSwitchHistoryOrigin,
     formatSwitchHistoryStage,
@@ -165,12 +160,10 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     resetAddModalState,
     resetCustomSortOrder,
     resolveValidationUrl,
-    savedMfaRecords,
     savingAccountNote,
     savingPendingOAuthAccount,
     searchQuery,
     selected,
-    setAccountNoteMfaPickerOpen,
     setAccountNotePasswordVisible,
     setAccountNoteSecretVisible,
     setAddTab,
@@ -183,7 +176,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
     setOauthCallbackInput,
     setPendingOAuthEmailError,
     setPendingOAuthEmailInput,
-    setSavedMfaRecords,
     setSearchQuery,
     setSelected,
     setShowCustomSortModal,
@@ -605,7 +597,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
               </button>
             </div>
             <div className="modal-body">
-              <MfaQuickCodeSelect />
               {addTargetGroup && (
                 <div className="accounts-add-target-group-hint">
                   <FolderPlus size={14} />
@@ -1816,18 +1807,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                   <button
                     type="button"
                     className="codex-account-note-icon-btn"
-                    onClick={() => {
-                      setSavedMfaRecords(loadSavedMfaRecords())
-                      setAccountNoteMfaPickerOpen((value) => !value)
-                    }}
-                    disabled={savingAccountNote || savedMfaRecords.length === 0}
-                    aria-label={t('mfaQuick.selectLabel', '选择 2FA 秘钥')}
-                  >
-                    <ChevronDown size={14} />
-                  </button>
-                  <button
-                    type="button"
-                    className="codex-account-note-icon-btn"
                     onClick={() => setAccountNoteSecretVisible((value) => !value)}
                     disabled={savingAccountNote}
                     aria-label={accountNoteSecretVisible ? t('accounts.accountNote.hide', '隐藏') : t('accounts.accountNote.show', '显示')}
@@ -1844,29 +1823,6 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                     {accountNoteCopiedKey === 'twoFactorSecret' ? <Check size={14} /> : <Copy size={14} />}
                   </button>
                 </div>
-                {accountNoteMfaPickerOpen && savedMfaRecords.length > 0 ? (
-                  <div className="codex-account-note-mfa-picker" role="listbox">
-                    {savedMfaRecords.map((record) => (
-                      <button
-                        key={record.id}
-                        type="button"
-                        className={`codex-account-note-mfa-option ${record.secret.trim() === activeAccountNoteForm.twoFactorSecret.trim() ? 'is-selected' : ''}`}
-                        onClick={() => {
-                          updateEditingAccountNoteForm({ twoFactorSecret: record.secret })
-                          setAccountNoteMfaPickerOpen(false)
-                        }}
-                      >
-                        <span className="codex-account-note-mfa-option__main">
-                          <strong>{formatMfaRecordOption(record, t('mfaQuick.unnamedSecret', '未命名秘钥'))}</strong>
-                          {record.remark?.trim() ? <em>{record.remark}</em> : null}
-                        </span>
-                        <span className="codex-account-note-mfa-option__side">
-                          {getMfaOtpToken(record.secret) || '••••••'}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
                 {accountNoteFieldError ? (
                   <span className="codex-account-note-field-error">{accountNoteFieldError}</span>
                 ) : activeAccountNoteForm.twoFactorSecret.trim() && accountNoteOtpToken ? (

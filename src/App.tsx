@@ -148,9 +148,6 @@ const ClaudeAccountsPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((module) => ({ default: module.SettingsPage })),
 );
-const TwoFactorAuthPage = lazy(() =>
-  import('./pages/TwoFactorAuthPage').then((module) => ({ default: module.TwoFactorAuthPage })),
-);
 const ManualPage = lazy(() =>
   import('./pages/ManualPage').then((module) => ({ default: module.ManualPage })),
 );
@@ -204,7 +201,6 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'workbuddy_ai',
   'minimaxcode',
   'instances',
-  '2fa',
   'manual',
   'settings',
 ];
@@ -632,9 +628,6 @@ function MainApp() {
   }, []);
 
   useEffect(() => {
-    void import('./services/mfaRecoveryService')
-      .then(({ startMfaRecovery }) => startMfaRecovery())
-      .catch(() => console.warn('[Storage] Could not initialize saved credentials'));
     void hydrateUserMemory().then((memory) => {
       const store = useSideNavLayoutStore.getState();
       if (
@@ -3328,9 +3321,6 @@ function MainApp() {
           </VisibleBootPage>
           <VisibleBootPage when={page === 'instances'}>
             <InstancesPage onNavigate={setPage} />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === '2fa'}>
-            <TwoFactorAuthPage />
           </VisibleBootPage>
           <VisibleBootPage when={page === 'manual'}>
             <ManualPage

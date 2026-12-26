@@ -29,7 +29,6 @@ export type Page =
   | 'codex-instances'
   | 'instances'
   | 'accounts'
-  | '2fa'
   | 'settings';
 
 /** Pages that tray / floating-card restore may navigate to after main-window recreate. */

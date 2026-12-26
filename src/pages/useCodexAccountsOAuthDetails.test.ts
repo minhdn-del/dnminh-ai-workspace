@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import vm from 'node:vm';
 import ts from 'typescript';
-import { parseMfaCredentialInput } from '../utils/mfaVault';
+import { parseMfaCredentialInput } from '../utils/mfaCode';
 import { deferred } from '../../tests/helpers/reactHookHarness';
 
 const file = 'useCodexAccountsOAuthController.ts';

@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { loadHookModule } from '../../tests/helpers/reactHookHarness';
-import { MFA_STORAGE_KEY_SAVED } from '../utils/mfaVault';
 import { ALL_PLATFORM_IDS } from '../types/platform';
 import { CODEX_TOP_LAYOUT_STORAGE_KEY, createDefaultCodexTopLayout, normalizeCodexTopLayout } from '../utils/codexTopLayoutPreferences';
 
@@ -17,7 +16,6 @@ const PLATFORM_LAYOUT_KEY = 'agtools.platform_layout.v1';
 
 function harness(accounts: Account[] = [], diskOrder: string[] = [], importedAccounts: Account[] = []) {
   const items = new Map<string, string>();
-  let nativeMfaHistory: unknown;
   let nativeLanguage: string | undefined;
   const calls: string[] = [];
   const events: string[] = [];
@@ -98,20 +96,6 @@ function harness(accounts: Account[] = [], diskOrder: string[] = [], importedAcc
   imports['../types/platform'] = { ALL_PLATFORM_IDS };
   imports['../utils/codexTopLayoutPreferences'] = preferences;
   imports['../utils/durableUiSettings'] = durableSettings;
-  imports['../utils/mfaVault'] = loadHookModule(new URL('../utils/mfaVault.ts', import.meta.url), {}, globals).exports;
-  imports['./mfaRecoveryService'] = {
-    readSavedMfaRecordsForBackup: async () => {
-      const saved = items.get(MFA_STORAGE_KEY_SAVED);
-      return saved === undefined ? undefined : JSON.parse(saved);
-    },
-    replaceSavedMfaRecords: async (records: unknown) => {
-      items.set(MFA_STORAGE_KEY_SAVED, JSON.stringify(records));
-    },
-    readMfaHistoryRecordsForBackup: async () => nativeMfaHistory,
-    replaceMfaHistoryRecords: async (records: unknown) => {
-      nativeMfaHistory = records;
-    },
-  };
   imports['./codexService'] = { listCodexAccounts: async () => accounts };
   imports['./accountTransferService'] = new Proxy(fallback, { get: (target, key) => {
     if (key === 'importAllAccountsFromTransferJson') return async () => {
@@ -184,8 +168,6 @@ function harness(accounts: Account[] = [], diskOrder: string[] = [], importedAcc
   const service = loadHookModule(moduleUrl, imports, globals).exports;
   const selection = { includeAccounts: false, includeConfig: true };
   return { items, calls, events, service, selection, memory, overview, window, listeners, nativePreferences, antigravityAccounts,
-    get mfaHistory() { return nativeMfaHistory; },
-    set mfaHistory(records: unknown) { nativeMfaHistory = records; },
     get nativeLanguage() { return nativeLanguage; },
     set nativeLanguage(value: string | undefined) { nativeLanguage = value; },
     get codexCliRuntime() { return codexCliRuntime; },
@@ -324,37 +306,20 @@ test('old backups without a top layout preserve current local ordering', async (
   assert.ok(!h.events.includes('codex:top-layout-updated'));
 });
 
-test('configuration backups export and restore the current 2FA vault format', async () => {
+test('backups that still contain 2FA entries import cleanly and new backups leave them out', async () => {
   const source = harness();
-  const records = [{
-    id: 'saved-2fa', accountName: 'Example', secret: 'JBSWY3DPEHPK3PXP', remark: '', time: 123,
-  }];
-  source.items.set(MFA_STORAGE_KEY_SAVED, JSON.stringify(records));
-  const oldHistoryKey = 'agtools.mfa.vault.history';
-  const history = [{ ...records[0], id: 'latest-query', time: 456 }];
-  source.mfaHistory = history;
-  source.items.set(oldHistoryKey, '[]');
   const bundle = await source.bundle();
-  assert.deepEqual(bundle.config.verification_records, records);
-  assert.deepEqual(bundle.config.verification_history, history);
-
-  const target = harness();
-  target.items.set(oldHistoryKey, '"retained old data"');
-  await target.import(bundle);
-  assert.deepEqual(JSON.parse(target.items.get(MFA_STORAGE_KEY_SAVED)!), records);
-  assert.deepEqual(JSON.parse(JSON.stringify(target.mfaHistory)), history);
-  assert.equal(target.items.get(oldHistoryKey), '"retained old data"');
-
-  bundle.config.verification_records = [];
-  delete bundle.config.verification_history;
-  bundle.config.mfa_vault_history = [];
-  await target.import(bundle);
-  assert.equal(target.items.get(MFA_STORAGE_KEY_SAVED), '[]');
-  assert.equal(JSON.stringify(target.mfaHistory), '[]');
-  bundle.config.verification_history = 'malformed';
-  target.calls.length = 0;
-  await assert.rejects(target.import(bundle), /mfa_history_invalid/);
-  assert.ok(!target.calls.includes('data_transfer_apply_user_config'));
+  const entries = [{ id: 'saved-2fa', accountName: 'Example', secret: 'JBSWY3DPEHPK3PXP', remark: '', time: 123 }];
+  for (const extra of [
+    { verification_records: entries, verification_history: entries },
+    { mfa_vault_records: entries, mfa_vault_history: entries },
+    { verification_records: 'malformed' },
+  ]) {
+    const target = harness();
+    await target.import({ ...bundle, config: { ...bundle.config, ...extra } });
+    assert.ok(target.calls.includes('data_transfer_apply_user_config'));
+    assert.doesNotMatch(JSON.stringify(await target.bundle()), /JBSWY3DPEHPK3PXP|verification_|mfa_vault/);
+  }
 });
 
 test('import normalizes duplicates and unknown tabs but rejects structurally invalid layout before config writes', async () => {

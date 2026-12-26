@@ -1,12 +1,5 @@
 import { exportDurableUiSettings, hydrateDurableUiSettings, importDurableUiSettings, readDurableUiSetting, saveDurableUiSetting } from '../utils/durableUiSettings';
 import { invoke } from '@tauri-apps/api/core';
-import { normalizeMfaRecords } from '../utils/mfaVault';
-import {
-  readMfaHistoryRecordsForBackup,
-  readSavedMfaRecordsForBackup,
-  replaceMfaHistoryRecords,
-  replaceSavedMfaRecords,
-} from './mfaRecoveryService';
 import { loadCodexTopLayoutPreference, normalizeCodexTopLayout, writeCodexTopLayoutPreference, type CodexTopLayoutPreference } from '../utils/codexTopLayoutPreferences';
 import { readCodexCustomSortActive, readCodexCustomSortOrder, restoreCodexCustomSortOrder } from '../utils/codexAccountOverview';
 import { hydrateUserMemory, mergeIdLists } from '../utils/userMemory';
@@ -225,8 +218,6 @@ export interface DataTransferConfigBundle {
   instance_stores: Partial<Record<InstancePlatform, ExportedInstanceStore>>;
   codex_cli_runtime?: ExportedCodexCliRuntime;
   current_account_refresh_minutes: CurrentAccountRefreshMinutesMap;
-  verification_records?: unknown;
-  verification_history?: unknown;
   platform_layout_config?: unknown;
   codex_top_layout?: CodexTopLayoutPreference;
   ui_preferences?: Record<string, string>;
@@ -870,15 +861,6 @@ function readBackupCodexCliRuntime(bundle: DataTransferConfigBundle): GenericRec
   return isRecord(scheduler) && isRecord(scheduler.runtime) ? scheduler.runtime : undefined;
 }
 
-async function exportMfaRecords(read: typeof readSavedMfaRecordsForBackup) {
-  try {
-    return await read();
-  } catch {
-    // An unreadable vault must not turn into an empty backup.
-    return undefined;
-  }
-}
-
 async function exportConfigBundle(registry: AccountRegistry): Promise<DataTransferConfigBundle> {
   await hydrateUserMemory();
   invalidatePlatformGroupCache();
@@ -953,8 +935,6 @@ async function exportConfigBundle(registry: AccountRegistry): Promise<DataTransf
       node_path: normalizeString(codexCliRuntime.nodePath) ?? undefined,
     },
     current_account_refresh_minutes: loadCurrentAccountRefreshMinutesMap(),
-    verification_records: await exportMfaRecords(readSavedMfaRecordsForBackup),
-    verification_history: await exportMfaRecords(readMfaHistoryRecordsForBackup),
     platform_layout_config: platformLayout,
     codex_top_layout: codexTopLayout,
     ui_preferences: await exportDurableUiSettings(),
@@ -1016,14 +996,6 @@ function resolveCodexSortOrder(sort: ExportedCodexAccountSort, registry: Account
   return { ids: mergeIdLists(ids, mergeIdLists(localOrder, [...localIds])), unresolved };
 }
 
-function validateMfaBackupRecords(value: unknown, errorCode: string) {
-  if (value === undefined) return undefined;
-  if (value !== null && !Array.isArray(value)) throw new Error(errorCode);
-  const records = normalizeMfaRecords(value ?? []);
-  if (value?.length && !records.length) throw new Error(errorCode);
-  return records;
-}
-
 async function importConfigBundle(bundle: DataTransferConfigBundle): Promise<DataTransferConfigImportResult> {
   // Validate before any writes. Older bundles intentionally retain the current layout.
   const platformLayout = bundle.platform_layout_config === undefined ? undefined
@@ -1032,14 +1004,6 @@ async function importConfigBundle(bundle: DataTransferConfigBundle): Promise<Dat
     : validateImportedCodexTopLayout(bundle.codex_top_layout);
   const codexAccountSort = bundle.codex_account_sort === undefined ? undefined
     : validateImportedCodexAccountSort(bundle.codex_account_sort);
-  const rawVerificationRecords: unknown = bundle.verification_records === undefined
-    ? Reflect.get(bundle, ['mfa', 'vault', 'records'].join('_'))
-    : bundle.verification_records;
-  const rawVerificationHistory: unknown = bundle.verification_history === undefined
-    ? Reflect.get(bundle, ['mfa', 'vault', 'history'].join('_'))
-    : bundle.verification_history;
-  const verificationRecords = validateMfaBackupRecords(rawVerificationRecords, 'mfa_saved_records_invalid');
-  const verificationHistory = validateMfaBackupRecords(rawVerificationHistory, 'mfa_history_invalid');
   const registry = await loadAccountRegistry();
   let unresolvedAccountRefs = 0;
 
@@ -1118,8 +1082,6 @@ async function importConfigBundle(bundle: DataTransferConfigBundle): Promise<Dat
     });
   }
 
-  if (verificationRecords !== undefined) await replaceSavedMfaRecords(verificationRecords);
-  if (verificationHistory !== undefined) await replaceMfaHistoryRecords(verificationHistory);
   if (platformLayout !== undefined) {
     try {
       await restorePlatformLayout(platformLayout);

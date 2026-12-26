@@ -3,8 +3,6 @@
 // 通过 include! 保持 Tauri command 注册路径与调用行为不变。
 include!("system_config_types.rs");
 include!("system_backup_webdav.rs");
-include!("system_mfa_recovery.rs");
-include!("system_mfa_vault.rs");
 include!("system_network_general.rs");
 include!("system_app_commands.rs");
 

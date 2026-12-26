@@ -51,7 +51,6 @@ import { buildCodexModelProviderAccountSnapshot, mergeCodexModelProviderCredenti
 import { CODEX_API_KEY_USAGE_REFRESHED_EVENT, readCodexApiKeyUsageCache, writeCodexApiKeyUsageCache, type CodexApiKeyUsageState } from "../services/codexApiKeyUsageRefreshService";
 import { isModelProviderUsageUnavailableError, isRelayBalanceDisabledError, listModelProviderModels } from "../services/modelProviderUsageService";
 import { prefetchCodexLaunchModels } from "../services/codexLaunchModelDiscovery";
-import { upsertSavedMfaRecords } from "../services/mfaRecoveryService";
 import md5 from "blueimp-md5";
 import { CODEX_BATCH_IMPORT_SESSION_STORAGE_KEY, DEFAULT_CODEX_API_BASE_URL, inferCodexAccountProviderMode, isRelayApiProviderTemplateId, isSameHttpBaseUrl, joinFilePath, maskCodexApiKey, normalizePathForCompare, OPENAI_OFFICIAL_PRESET_ID, parseApiModelCatalogText, parseOAuthQuotaReservePercent, persistLastCodexCliWorkingDir, readLastCodexCliWorkingDir, sanitizeCodexCliInstanceName, type CodexCliInstanceDraft, type CodexCliLaunchModalState, type OAuthBindingQuotaReserveFieldErrors } from "./codexAccountsControllerModel";
 import { useCodexApiKeyUsageFormatting } from "./codexApiKeyUsageFormatting";
@@ -192,7 +191,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     setQuickSwitchError,
     setQuickSwitchProviderId,
     setQuickSwitchSubmitting,
-    setSavedMfaRecords,
     setSavingApiKeyNameId,
     setSwitching,
     setTokenImportProgress,
@@ -2619,11 +2617,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
         if (imported.length === 0) {
           throw new Error(failures.join("; ") || "无法解析导入内容");
         }
-        // 待授权账号若带 2FA 秘钥，同步写入本地 MFA 速查
-        void upsertSavedMfaRecords(imported.flatMap(account => {
-          const secret = account.two_factor_secret?.trim();
-          return secret ? [{ secret, accountName: account.email, remark: account.account_note }] : [];
-        })).then(setSavedMfaRecords);
         await fetchAccounts();
         await assignCodexAccountsToTargetGroup(imported);
         await mergeCodexModelProviderApiKeysFromAccounts(imported, { explicitImport: true });

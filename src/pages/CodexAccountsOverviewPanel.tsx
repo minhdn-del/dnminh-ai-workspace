@@ -25,7 +25,6 @@ import { MultiSelectFilterDropdown } from "../components/MultiSelectFilterDropdo
 import { SingleSelectFilterDropdown } from "../components/SingleSelectFilterDropdown";
 import { SingleSelectDropdown } from "../components/SingleSelectDropdown";
 import { formatCodexQuotaPoolPlanLabel, formatCodexQuotaPoolPercent, formatCodexQuotaPoolWindowLabel } from "../utils/codexQuotaPool";
-import { getMfaOtpToken } from "../utils/mfaVault";
 import type { CodexExportFormat } from "../utils/codexExportFormats";
 import type { CodexAccountsViewProps } from "./CodexAccountsView";
 import { CodexAddAccountDialog } from "./CodexAddAccountDialog";
@@ -51,7 +50,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     accountNoteMailPreview,
     accountNoteMailPreviewError,
     accountNoteMailPreviewLoading,
-    accountNoteMfaPickerOpen,
     accountNotePasswordVisible,
     accountNoteSecretVisible,
     accounts,
@@ -116,8 +114,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     filterTypes,
     formatCodexAccountNoteMailPreviewTime,
     formatCodexManagedApiKeyOptionLabel,
-    formatMfaRecordOption,
-    formatMfaSecretPreview,
     formatResetCreditAbsoluteTime,
     formatResetCreditTime,
     formattedExportJsonContent,
@@ -239,7 +235,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     quickSwitchProviderId,
     quickSwitchSubmitting,
     refreshingAll,
-    refreshSavedMfaRecords,
     reloadCodexGroups,
     reloadLocalAccessState,
     renderCompactRows,
@@ -259,14 +254,12 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
     resetCustomSortOrder,
     resolveGroupLabel,
     resolvePresentation,
-    savedMfaRecords,
     saveFormattedExportJson,
     searchQuery,
     selected,
     selectedLocalAccessAddressKind,
     selectedQuickSwitchApiKey,
     selectedQuickSwitchProvider,
-    setAccountNoteMfaPickerOpen,
     setAccountNotePasswordVisible,
     setAccountNoteSecretVisible,
     setActiveTab,
@@ -2462,25 +2455,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                         <button
                           type="button"
                           className="codex-account-note-icon-btn"
-                          onClick={() => {
-                            refreshSavedMfaRecords();
-                            setAccountNoteMfaPickerOpen((prev) => !prev);
-                          }}
-                          disabled={
-                            activeAccountNoteSaving ||
-                            savedMfaRecords.length === 0
-                          }
-                          aria-label={t(
-                            "mfaQuick.selectLabel",
-                            "选择 2FA 秘钥",
-                          )}
-                          title={t("mfaQuick.selectLabel", "选择 2FA 秘钥")}
-                        >
-                          <ChevronDown size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          className="codex-account-note-icon-btn"
                           onClick={() =>
                             setAccountNoteSecretVisible((prev) => !prev)
                           }
@@ -2525,54 +2499,6 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                           )}
                         </button>
                       </div>
-                      {accountNoteMfaPickerOpen &&
-                      savedMfaRecords.length > 0 ? (
-                        <div
-                          className="codex-account-note-mfa-picker"
-                          role="listbox"
-                          aria-label={t(
-                            "mfaQuick.selectLabel",
-                            "选择 2FA 秘钥",
-                          )}
-                        >
-                          {savedMfaRecords.map((record) => {
-                            const title = formatMfaRecordOption(
-                              record,
-                              t("mfaQuick.unnamedSecret", "未命名秘钥"),
-                            );
-                            const remark = record.remark?.trim();
-                            const isSelected =
-                              record.secret.trim() ===
-                              activeAccountNoteForm.twoFactorSecret.trim();
-                            const token = getMfaOtpToken(record.secret);
-                            return (
-                              <button
-                                key={record.id}
-                                type="button"
-                                className={`codex-account-note-mfa-option ${isSelected ? "is-selected" : ""}`}
-                                onClick={() => {
-                                  updateActiveAccountNoteForm({
-                                    twoFactorSecret: record.secret,
-                                  });
-                                  setAccountNoteMfaPickerOpen(false);
-                                }}
-                              >
-                                <span className="codex-account-note-mfa-option__main">
-                                  <strong title={title}>{title}</strong>
-                                  {remark ? (
-                                    <em title={remark}>{remark}</em>
-                                  ) : null}
-                                </span>
-                                <span className="codex-account-note-mfa-option__side">
-                                  {isSelected ? <Check size={14} /> : null}
-                                  {token ||
-                                    formatMfaSecretPreview(record.secret)}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      ) : null}
                       {accountNoteFieldErrors.twoFactorSecret ? (
                         <span className="codex-account-note-field-error">
                           {accountNoteFieldErrors.twoFactorSecret}

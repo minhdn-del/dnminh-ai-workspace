@@ -5,7 +5,6 @@ import { useEffect, useRef, useState } from "react";
 import { RefreshCw, Download, X, Globe, KeyRound, Database, Copy, Check, RotateCw, CircleAlert, Info, Star, Eye, EyeOff, FileUp, FileText, ExternalLink, FolderPlus, Monitor, Terminal, ShieldCheck, Search } from "lucide-react";
 import { ModalErrorMessage } from "../components/ModalErrorMessage";
 import { scrollElementIntoView } from "../utils/reducedMotion";
-import { MfaQuickCodeSelect } from "../components/MfaQuickCodeSelect";
 import { SingleSelectDropdown } from "../components/SingleSelectDropdown";
 import { useEscCloseTopmost } from "../hooks/useEscClose";
 import { useModalScrollLock } from "../hooks/useModalScrollLock";
@@ -367,7 +366,6 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                         </div>
                       </div>
                     )}
-                    {addTab !== "oauth" && <MfaQuickCodeSelect />}
                     {addTab === "tempLogin" && (
                       <div className="add-section">
                         <p className="section-desc">

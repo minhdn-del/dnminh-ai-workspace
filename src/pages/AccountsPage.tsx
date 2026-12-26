@@ -4,7 +4,6 @@ import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilt
 import { useAccountFormLoad } from '../hooks/useAccountFormLoad'
 import { isWindowsRuntime } from '../utils/windowsOperationError'
 import { previewDurableUiSetting, readDurableUiSetting, saveDurableUiSetting } from '../utils/durableUiSettings';
-import { loadSavedMfaRecords, subscribeMfaVault, upsertSavedMfaRecord } from '../services/mfaRecoveryService'
 import { useState, useEffect, useMemo, useRef, useCallback, Fragment, MouseEvent as ReactMouseEvent } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -127,12 +126,7 @@ import {
   resolveAccountSortMode,
 } from '../utils/accountsOverviewFilterPersistence'
 import { useAntigravityRuntimeTarget } from '../hooks/useAntigravityRuntimeTarget'
-import { useRememberMfaQuery } from '../hooks/useRememberMfaQuery'
-import {
-  getMfaOtpToken,
-  parseMfaCredentialInput,
-  type MfaRecord,
-} from '../utils/mfaVault'
+import { getMfaOtpToken, parseMfaCredentialInput } from '../utils/mfaCode'
 import { findFirstMailVerificationCode } from '../utils/mailVerificationCode'
 import { AccountsOverviewView } from "./AccountsOverviewView";
 import { getLocalOffsetMinutes } from '../utils/localTimeZone';
@@ -153,7 +147,6 @@ import {
   buildAntigravityAccountNoteForm,
   buildAntigravityAccountNoteUpdate,
   formatAntigravityMailPreviewTime,
-  formatMfaRecordOption,
   getAntigravityAccountNoteTitle,
   hasAntigravityAccountNoteDetails,
   hasAntigravityAccountNoteFormDetails,
@@ -480,9 +473,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const [accountNotePasswordVisible, setAccountNotePasswordVisible] = useState(true)
   const [accountNoteCopiedKey, setAccountNoteCopiedKey] = useState<string | null>(null)
   const [accountNoteFieldError, setAccountNoteFieldError] = useState<string | null>(null)
-  const [savedMfaRecords, setSavedMfaRecords] = useState<MfaRecord[]>([])
-  useEffect(() => subscribeMfaVault(() => setSavedMfaRecords(loadSavedMfaRecords())), [])
-  const [accountNoteMfaPickerOpen, setAccountNoteMfaPickerOpen] = useState(false)
   const [accountNoteMailPreview, setAccountNoteMailPreview] = useState<AntigravityAccountNoteMailPreviewState | null>(null)
   const [accountNoteMailPreviewLoading, setAccountNoteMailPreviewLoading] = useState(false)
   const [accountNoteMailPreviewError, setAccountNoteMailPreviewError] = useState<string | null>(null)
@@ -2303,8 +2293,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     setAccountNotePasswordVisible(true)
     setAccountNoteCopiedKey(null)
     setAccountNoteFieldError(null)
-    setAccountNoteMfaPickerOpen(false)
-    setSavedMfaRecords(loadSavedMfaRecords())
     setAccountNoteError(null)
     resetAccountNoteMailPreview()
     const account = useAccountStore.getState().accounts.find(item => item.id === snapshot.id) ?? snapshot
@@ -2337,8 +2325,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     setAccountNotePasswordVisible(true)
     setAccountNoteCopiedKey(null)
     setAccountNoteFieldError(null)
-    setAccountNoteMfaPickerOpen(false)
-    setSavedMfaRecords(loadSavedMfaRecords())
     setAccountNoteError(null)
     resetAccountNoteMailPreview()
   }, [resetAccountNoteMailPreview, resetAccountNoteRead, setAccountNoteError])
@@ -2355,26 +2341,17 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     }
   }, [fetchAccountNoteMailPreviewForUrl, oauthAccountNoteForm.mailUrl, oauthAccountNoteMode])
 
-  const rememberActiveAccountNoteMfaQuery = useRememberMfaQuery({
-    enabled: Boolean(editingAccountNoteId || oauthAccountNoteMode),
-    secret: activeAccountNoteForm.twoFactorSecret,
-    accountName: activeAccountNoteEmail,
-    remark: activeAccountNoteForm.note,
-  })
-
   const closeAccountNoteModal = useCallback(() => {
     if (savingAccountNote) return
     resetAccountNoteRead()
-    rememberActiveAccountNoteMfaQuery()
     setEditingAccountNoteId(null)
     setOauthAccountNoteMode(false)
     setEditingAccountNoteForm(EMPTY_ANTIGRAVITY_ACCOUNT_NOTE_FORM)
     setAccountNoteCopiedKey(null)
     setAccountNoteFieldError(null)
-    setAccountNoteMfaPickerOpen(false)
     setAccountNoteError(null)
     resetAccountNoteMailPreview()
-  }, [rememberActiveAccountNoteMfaQuery, resetAccountNoteMailPreview, resetAccountNoteRead, savingAccountNote, setAccountNoteError])
+  }, [resetAccountNoteMailPreview, resetAccountNoteRead, savingAccountNote, setAccountNoteError])
 
   const updateEditingAccountNoteForm = useCallback(
     (update: Partial<AntigravityAccountNoteFormState>) => {
@@ -2432,14 +2409,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
       } else if (editingAccountNoteId) {
         await updateAccountNotes(editingAccountNoteId, noteUpdate)
       }
-      if (normalizedTwoFactorSecret) {
-        rememberActiveAccountNoteMfaQuery()
-        void upsertSavedMfaRecord({
-          secret: normalizedTwoFactorSecret,
-          accountName: editingAccountNoteAccount?.email ?? parsedTwoFactorSecret?.accountName ?? null,
-          remark: activeAccountNoteForm.note,
-        }).then(setSavedMfaRecords)
-      }
       setMessage({ text: t('accounts.accountNote.saved', '账号备注已保存') })
       setEditingAccountNoteId(null)
       setOauthAccountNoteMode(false)
@@ -2458,9 +2427,7 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     accountNoteReadStatus,
     activeAccountNoteForm,
     editingAccountNoteId,
-    editingAccountNoteAccount,
     oauthAccountNoteMode,
-    rememberActiveAccountNoteMfaQuery,
     savingAccountNote,
     setAccountNoteError,
     t,
@@ -3637,7 +3604,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     accountNoteMailPreview,
     accountNoteMailPreviewError,
     accountNoteMailPreviewLoading,
-    accountNoteMfaPickerOpen,
     accountNoteOtpToken,
     accountNotePasswordVisible,
     accountNoteSecretVisible,
@@ -3690,7 +3656,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     filterTypes,
     formatAntigravityMailPreviewTime,
     formatDate,
-    formatMfaRecordOption,
     formatSwitchHistoryAutoReason,
     formatSwitchHistoryOrigin,
     formatSwitchHistoryStage,
@@ -3764,12 +3729,10 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     resetAddModalState,
     resetCustomSortOrder,
     resolveValidationUrl,
-    savedMfaRecords,
     savingAccountNote,
     savingPendingOAuthAccount,
     searchQuery,
     selected,
-    setAccountNoteMfaPickerOpen,
     setAccountNotePasswordVisible,
     setAccountNoteSecretVisible,
     setActiveGroupId: grouping.setActiveGroupId,
@@ -3783,7 +3746,6 @@ export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
     setOauthCallbackInput,
     setPendingOAuthEmailError,
     setPendingOAuthEmailInput,
-    setSavedMfaRecords,
     setSearchQuery,
     setSelected,
     setShowAccountGroupModal: grouping.setShowManageModal,

@@ -119,7 +119,6 @@ export function resolvePlatformIdFromPage(page: Page | string): PlatformId | nul
     normalized === 'settings' ||
     normalized === 'manual' ||
     normalized === 'antigravity-usage' ||
-    normalized === '2fa' ||
     normalized === 'proxies' ||
     normalized === 'instances'
   ) {

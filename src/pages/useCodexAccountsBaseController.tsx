@@ -3,7 +3,6 @@ import { useDurableUiBooleanSetting, useDurableUiSetting } from "../hooks/useDur
 import { previewDurableUiSetting } from "../utils/durableUiSettings";
 import { useAccountsOverviewFilterState } from "../hooks/useAccountsOverviewFilterState";
 import { useAccountFormLoad } from "../hooks/useAccountFormLoad";
-import { loadSavedMfaRecords, subscribeMfaVault, upsertSavedMfaRecord } from "../services/mfaRecoveryService";
 import { CODEX_RESET_CREDIT_DETAILS_REQUEST, getPendingCodexResetCreditDetails, clearPendingCodexResetCreditDetails } from '../utils/codexResetCreditNavigation';
 import { prepareCodexServiceJoins } from "../utils/codexServiceJoin";
 import { chatGptPlanErrorKey, listChatGptPlanAccounts } from "../services/chatgptPlanService";
@@ -37,7 +36,6 @@ import { setActiveGroupTab } from "../services/platformGroupService";
 import { usePlatformRuntimeSupport } from "../hooks/usePlatformRuntimeSupport";
 import { useMfaCountdown } from "../hooks/useMfaCountdown";
 import { useLaunchTerminalOptions } from "../hooks/useLaunchTerminalOptions";
-import { useRememberMfaQuery } from "../hooks/useRememberMfaQuery";
 import type { SingleSelectFilterOption } from "../components/SingleSelectFilterDropdown";
 import type { CodexAccount } from "../types/codex";
 import type { CodexLocalAccessState } from "../types/codexLocalAccess";
@@ -47,7 +45,7 @@ import { CODEX_CUSTOM_SORT_ACTIVE_KEY } from "../utils/codexAccountOverview";
 import { useSponsorStore } from "../stores/useSponsorStore";
 import { buildCodexExportContent, buildCodexExportFileNameBase, hasCodexExportAgentIdentity, hasCodexExportSensitiveNotes, type CodexExportFormat } from "../utils/codexExportFormats";
 import { readAccountsOverviewFilterPersistenceEnabled, readAccountsOverviewFilterStringArray, resolveAccountSortMode } from "../utils/accountsOverviewFilterPersistence";
-import { getMfaOtpToken, parseMfaCredentialInput, type MfaRecord } from "../utils/mfaVault";
+import { getMfaOtpToken, parseMfaCredentialInput } from "../utils/mfaCode";
 import { findFirstMailVerificationCode } from "../utils/mailVerificationCode";
 import { buildCodexAccountNoteForm, buildExportFileName, CODEX_BATCH_IMPORT_SESSION_STORAGE_KEY, CODEX_FILTER_PERSISTENCE_SCOPE, CODEX_HIDE_RELAY_QUOTA_LEGACY_KEY, CODEX_LOCAL_ACCESS_ADDRESS_KIND_KEY, CODEX_LOCAL_ACCESS_EXPANDED_KEY, CODEX_OVERVIEW_LAYOUT_MODE_KEY, EMPTY_CODEX_ACCOUNT_NOTE_FORM, FILTER_TYPES_FIELD, getCodexAccountNoteTitle, getDirectoryPath, GROUP_FILTER_FIELD, hasCodexAccountNoteDetails, hasCodexAccountNoteFormDetails, isHttpLikeUrl, joinFilePath, normalizeCodexOverviewLayoutMode, normalizeHttpBaseUrl, normalizeLocalAccessAddressKind, persistLocalAccessAddressKind, SEARCH_QUERY_FIELD, shouldAutoHideBatchDeleteJob, type CodexAccountNoteFieldErrors, type CodexAccountNoteFormState, type CodexAccountNoteMailPreviewSnapshot, type CodexAccountNoteMailPreviewState, type CodexBatchImportFilter, type CodexCliLaunchModalState, type CodexOverviewGeneralConfig, type CodexOverviewLayoutMode } from "./codexAccountsControllerModel";
 import { matchesCodexBatchImportQuota } from "../utils/codexBatchImportQueue";
@@ -380,10 +378,6 @@ export function useCodexAccountsBaseController() {
     const [pendingOAuthNoteModalOpen, setPendingOAuthNoteModalOpen] =
       useState(false);
     const [savingPendingOAuthAccount, setSavingPendingOAuthAccount] =
-      useState(false);
-    const [savedMfaRecords, setSavedMfaRecords] = useState<MfaRecord[]>([]);
-    useEffect(() => subscribeMfaVault(() => setSavedMfaRecords(loadSavedMfaRecords())), []);
-    const [accountNoteMfaPickerOpen, setAccountNoteMfaPickerOpen] =
       useState(false);
     const [accountNoteMailPreview, setAccountNoteMailPreview] =
       useState<CodexAccountNoteMailPreviewState | null>(null);
@@ -2153,17 +2147,6 @@ export function useCodexAccountsBaseController() {
         ? () => openCodexAddModal("oauth", editingAccountNoteAccount, { fromAccountNote: true })
         : null;
 
-    const refreshSavedMfaRecords = useCallback(() => {
-      setSavedMfaRecords(loadSavedMfaRecords());
-    }, []);
-
-    const rememberActiveAccountNoteMfaQuery = useRememberMfaQuery({
-      enabled: Boolean(activeAccountNoteMode),
-      secret: activeAccountNoteForm.twoFactorSecret,
-      accountName: activeAccountNoteDisplayName,
-      remark: activeAccountNoteForm.note,
-    });
-
     const resetAccountNoteMailPreview = useCallback(() => {
       accountNoteMailPreviewSeqRef.current += 1;
       accountNoteMailPreviewSnapshotRef.current = null;
@@ -2292,9 +2275,7 @@ export function useCodexAccountsBaseController() {
         setAccountNoteSecretVisible(true);
         setAccountNotePasswordVisible(true);
         setAccountNoteCopiedKey(null);
-        setAccountNoteMfaPickerOpen(false);
         resetAccountNoteMailPreview();
-        refreshSavedMfaRecords();
         setAccountNoteError(null);
         loadAccountNote(() => readCodexAccountForEditing(snapshot), account => {
           setEditingAccountNoteForm(buildCodexAccountNoteForm(account));
@@ -2308,7 +2289,6 @@ export function useCodexAccountsBaseController() {
         editingAccountNoteId,
         fetchAccountNoteMailPreviewForUrl,
         loadAccountNote,
-        refreshSavedMfaRecords,
         resetAccountNoteMailPreview,
         setAccountNoteError,
         t,
@@ -2323,15 +2303,12 @@ export function useCodexAccountsBaseController() {
       setAccountNoteSecretVisible(true);
       setAccountNotePasswordVisible(true);
       setAccountNoteCopiedKey(null);
-      setAccountNoteMfaPickerOpen(false);
       resetAccountNoteMailPreview();
-      refreshSavedMfaRecords();
       setAccountNoteError(null);
       void fetchAccountNoteMailPreviewForUrl(pendingOAuthNoteForm.mailUrl);
     }, [
       fetchAccountNoteMailPreviewForUrl,
       pendingOAuthNoteForm.mailUrl,
-      refreshSavedMfaRecords,
       resetAccountNoteMailPreview,
       resetAccountNoteRead,
       setAccountNoteError,
@@ -2341,7 +2318,6 @@ export function useCodexAccountsBaseController() {
       if (savingAccountNote || savingPendingOAuthAccount) return;
       setAccountNotePausedForReauth(false);
       resetAccountNoteRead();
-      rememberActiveAccountNoteMfaQuery();
       setEditingAccountNoteId(null);
       setEditingAccountNoteForm(EMPTY_CODEX_ACCOUNT_NOTE_FORM);
       setPendingOAuthNoteModalOpen(false);
@@ -2349,13 +2325,11 @@ export function useCodexAccountsBaseController() {
       setAccountNoteSecretVisible(true);
       setAccountNotePasswordVisible(true);
       setAccountNoteCopiedKey(null);
-      setAccountNoteMfaPickerOpen(false);
       resetAccountNoteMailPreview();
       setAccountNoteError(null);
     }, [
       resetAccountNoteMailPreview,
       resetAccountNoteRead,
-      rememberActiveAccountNoteMfaQuery,
       savingAccountNote,
       savingPendingOAuthAccount,
       setAccountNoteError,
@@ -2393,18 +2367,6 @@ export function useCodexAccountsBaseController() {
             : {}),
         };
 
-        if (normalizedTwoFactorSecret) {
-          rememberActiveAccountNoteMfaQuery();
-          void upsertSavedMfaRecord({
-            secret: normalizedTwoFactorSecret,
-            accountName:
-              activeAccountNoteDisplayName ||
-              parsedTwoFactorSecret?.accountName ||
-              null,
-            remark: activeAccountNoteForm.note,
-          }).then(setSavedMfaRecords);
-        }
-
         if (activeAccountNoteMode === "pendingOAuth") {
           setPendingOAuthNoteForm({
             ...activeAccountNoteForm,
@@ -2427,7 +2389,6 @@ export function useCodexAccountsBaseController() {
         setEditingAccountNoteId(null);
         setPendingOAuthNoteModalOpen(false);
         setAccountNoteCopiedKey(null);
-        setAccountNoteMfaPickerOpen(false);
         resetAccountNoteMailPreview();
       } catch (error) {
         setAccountNoteError(
@@ -2441,13 +2402,11 @@ export function useCodexAccountsBaseController() {
       }
     }, [
       accountNoteReadStatus,
-      activeAccountNoteDisplayName,
       activeAccountNoteForm,
       activeAccountNoteMode,
       activeAccountNoteSaving,
       activeAccountUsesPersonalAccessToken,
       editingAccountNoteId,
-      rememberActiveAccountNoteMfaQuery,
       setAccountNoteError,
       setMessage,
       resetAccountNoteMailPreview,
@@ -2538,7 +2497,6 @@ export function useCodexAccountsBaseController() {
     accountNoteMailPreview,
     accountNoteMailPreviewError,
     accountNoteMailPreviewLoading,
-    accountNoteMfaPickerOpen,
     accountNotePasswordVisible,
     accountNoteSecretVisible,
     accounts,
@@ -2731,7 +2689,6 @@ export function useCodexAccountsBaseController() {
     refreshingAll,
     refreshingGroupId,
     refreshingSubscriptionAccountId,
-    refreshSavedMfaRecords,
     reloadCodexGroups,
     reloadLocalAccessState,
     removingGroupAccountIds,
@@ -2749,7 +2706,6 @@ export function useCodexAccountsBaseController() {
     resetCreditConfirmNextExpiresAt,
     resettingResetCreditAccountId,
     resolveValidCodexGroupId,
-    savedMfaRecords,
     saveFormattedExportJson,
     savingPendingOAuthAccount,
     searchQuery,
@@ -2757,7 +2713,6 @@ export function useCodexAccountsBaseController() {
     selectedTerminal,
     setAccountNoteError,
     setAccountNoteFieldErrors,
-    setAccountNoteMfaPickerOpen,
     setAccountNotePasswordVisible,
     setAccountNoteSecretVisible,
     setActiveGroupId,
@@ -2820,7 +2775,6 @@ export function useCodexAccountsBaseController() {
     setReauthTargetAccount,
     setRefreshingGroupId,
     setRemovingGroupAccountIds,
-    setSavedMfaRecords,
     setSavingPendingOAuthAccount,
     setSearchQuery,
     setSelected,

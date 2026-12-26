@@ -8,7 +8,7 @@ import { useCodexAddGrokController } from "./useCodexAddGrokController";
 import { useCodexAccountsLocalAccessController } from "./useCodexAccountsLocalAccessController";
 import { useCodexAccountsOverviewController } from "./useCodexAccountsOverviewController";
 import { useCodexAccountsRenderers } from "./useCodexAccountsRenderers";
-import { CODEX_TOKEN_SINGLE_EXAMPLE, CODEX_TOKEN_SESSION_EXAMPLE, CODEX_TOKEN_BATCH_EXAMPLE, OPENAI_OFFICIAL_PRESET_ID, formatCodexAccountNoteMailPreviewTime, formatMfaRecordOption, formatMfaSecretPreview, formatCodexManagedApiKeyOptionLabel } from "./codexAccountsControllerModel";
+import { CODEX_TOKEN_SINGLE_EXAMPLE, CODEX_TOKEN_SESSION_EXAMPLE, CODEX_TOKEN_BATCH_EXAMPLE, OPENAI_OFFICIAL_PRESET_ID, formatCodexAccountNoteMailPreviewTime, formatCodexManagedApiKeyOptionLabel } from "./codexAccountsControllerModel";
 
 
 
@@ -24,7 +24,6 @@ export function useCodexAccountsPageController() {
     accountNoteMailPreview,
     accountNoteMailPreviewError,
     accountNoteMailPreviewLoading,
-    accountNoteMfaPickerOpen,
     accountNotePasswordVisible,
     accountNoteSecretVisible,
     accounts,
@@ -159,7 +158,6 @@ export function useCodexAccountsPageController() {
     reauthTargetAccount,
     reauthTargetEmail,
     refreshingAll,
-    refreshSavedMfaRecords,
     reloadCodexGroups,
     reloadLocalAccessState,
     renderAccountNoteButton,
@@ -173,13 +171,11 @@ export function useCodexAccountsPageController() {
     resetCreditConfirmErrorScrollKey,
     resetCreditConfirmLoading,
     resetCreditConfirmNextExpiresAt,
-    savedMfaRecords,
     saveFormattedExportJson,
     savingPendingOAuthAccount,
     searchQuery,
     selected,
     selectedTerminal,
-    setAccountNoteMfaPickerOpen,
     setAccountNotePasswordVisible,
     setAccountNoteSecretVisible,
     setActiveTab,
@@ -572,7 +568,6 @@ export function useCodexAccountsPageController() {
     accountNoteMailPreview,
     accountNoteMailPreviewError,
     accountNoteMailPreviewLoading,
-    accountNoteMfaPickerOpen,
     accountNotePasswordVisible,
     accountNoteSecretVisible,
     accounts,
@@ -702,8 +697,6 @@ export function useCodexAccountsPageController() {
     filterTypes,
     formatCodexAccountNoteMailPreviewTime,
     formatCodexManagedApiKeyOptionLabel,
-    formatMfaRecordOption,
-    formatMfaSecretPreview,
     formatResetCreditAbsoluteTime,
     formatResetCreditTime,
     formattedExportJsonContent,
@@ -944,7 +937,6 @@ export function useCodexAccountsPageController() {
     reauthTargetAccount,
     reauthTargetEmail,
     refreshingAll,
-    refreshSavedMfaRecords,
     reloadCodexGroups,
     reloadLocalAccessState,
     renderAccountNoteButton,
@@ -970,7 +962,6 @@ export function useCodexAccountsPageController() {
     resolveGroupLabel,
     resolvePresentation,
     resolveSubscriptionPresentation,
-    savedMfaRecords,
     saveFormattedExportJson,
     savingPendingOAuthAccount,
     searchQuery,
@@ -985,7 +976,6 @@ export function useCodexAccountsPageController() {
     selectedSponsorApiProviderTemplate,
     selectedTerminal,
     selectReadyBatchImportAccounts,
-    setAccountNoteMfaPickerOpen,
     setAccountNotePasswordVisible,
     setAccountNoteSecretVisible,
     setActiveTab,

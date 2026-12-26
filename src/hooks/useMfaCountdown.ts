@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { getMfaTimeRemaining } from '../utils/mfaVault';
+import { getMfaTimeRemaining } from '../utils/mfaCode';
 
 /** Tick only while a TOTP preview is visible; drafts may persist after closing. */
 export function useMfaCountdown(active: boolean): number {

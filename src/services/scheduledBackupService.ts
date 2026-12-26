@@ -174,12 +174,11 @@ function buildManagedBackupFileName(
   selection: DataTransferSelection,
   trigger: AutoBackupTrigger,
   date: Date,
-  savedMfaPending: boolean,
   refreshId?: string,
 ): string {
   const mode = selectionToAutoBackupMode(selection);
   const refresh = refreshId ? `_token-refresh-${refreshId}` : '';
-  return `cockpit_${trigger}_backup_${mode}_${formatTimestampForFileName(date)}${refresh}${savedMfaPending ? '_mfa-pending' : ''}.json`;
+  return `cockpit_${trigger}_backup_${mode}_${formatTimestampForFileName(date)}${refresh}.json`;
 }
 
 function normalizeDate(value: string | null | undefined): Date | null {
@@ -407,9 +406,8 @@ export async function createManagedBackup(params: {
     });
     if (!containsFreshToken) throw new Error('codex_backup_missing_refreshed_token');
   }
-  const savedMfaPending = params.selection.includeConfig && bundle.config?.verification_records === undefined;
   const fileName = buildManagedBackupFileName(
-    params.selection, params.trigger, executedAt, savedMfaPending, fresh ? crypto.randomUUID() : undefined,
+    params.selection, params.trigger, executedAt, fresh ? crypto.randomUUID() : undefined,
   );
   const path = await invoke<string>('write_auto_backup_file', {
     fileName,

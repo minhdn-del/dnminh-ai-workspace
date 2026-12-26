@@ -134,7 +134,6 @@ export type CodexAccountsAccessControllerContext = Pick<ReturnType<typeof useCod
   | "setQuickSwitchError"
   | "setQuickSwitchProviderId"
   | "setQuickSwitchSubmitting"
-  | "setSavedMfaRecords"
   | "setSavingApiKeyNameId"
   | "setSwitching"
   | "setTokenImportProgress"

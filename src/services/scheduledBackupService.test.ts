@@ -25,25 +25,23 @@ function harness(invoke: (command: string, args?: Record<string, unknown>) => Pr
 }
 
 test('backup creation and retention changes use the same cleanup command', async () => {
-  for (const complete of [false, true]) {
-    const calls: Array<[string, Record<string, unknown> | undefined]> = [];
-    const service = harness(async (command, args) => {
-      calls.push([command, args]);
-      if (command === 'write_auto_backup_file') return '/tmp/synthetic-backup';
-      if (command === 'cleanup_auto_backup_files') return [];
-      throw new Error(command);
-    }, { config: complete ? { verification_records: [] } : {} });
-    const result = await service.createManagedBackup({
-      trigger: 'auto', selection: { includeAccounts: false, includeConfig: true },
-      retentionDays: 7, markAsLastRun: false,
-    });
-    assert.equal(result.file_name.endsWith('_mfa-pending.json'), !complete);
-    await service.cleanupAutoBackupFiles(7);
-    assert.deepEqual(calls.slice(1).map(([command, args]) => [command, JSON.stringify(args)]), [
-      ['cleanup_auto_backup_files', '{"retentionDays":7}'],
-      ['cleanup_auto_backup_files', '{"retentionDays":7}'],
-    ]);
-  }
+  const calls: Array<[string, Record<string, unknown> | undefined]> = [];
+  const service = harness(async (command, args) => {
+    calls.push([command, args]);
+    if (command === 'write_auto_backup_file') return '/tmp/synthetic-backup';
+    if (command === 'cleanup_auto_backup_files') return [];
+    throw new Error(command);
+  }, { config: {} });
+  const result = await service.createManagedBackup({
+    trigger: 'auto', selection: { includeAccounts: false, includeConfig: true },
+    retentionDays: 7, markAsLastRun: false,
+  });
+  assert.match(result.file_name, /^cockpit_auto_backup_config_[\d_-]+\.json$/);
+  await service.cleanupAutoBackupFiles(7);
+  assert.deepEqual(calls.slice(1).map(([command, args]) => [command, JSON.stringify(args)]), [
+    ['cleanup_auto_backup_files', '{"retentionDays":7}'],
+    ['cleanup_auto_backup_files', '{"retentionDays":7}'],
+  ]);
 });
 
 test('force refresh writes an immediate local backup with the current Codex token', async () => {
@@ -61,7 +59,7 @@ test('force refresh writes an immediate local backup with the current Codex toke
     }
     if (command === 'cleanup_auto_backup_files') return [];
     throw new Error(command);
-  }, { accounts: { platforms: { codex: { exported_data: [fresh] } } }, config: { verification_records: [] } });
+  }, { accounts: { platforms: { codex: { exported_data: [fresh] } } }, config: {} });
   assert.equal(service.isAutoBackupDue(settings), false);
   const [first, second] = await Promise.all([
     service.backUpRefreshedCodexAccount(fresh),
