@@ -28,13 +28,6 @@
 - Nhấn Ctrl+K để tìm nhanh phiên, màn hình và lệnh, rồi Enter để mở.
 - Danh sách phiên xếp theo dự án nằm cạnh khung chat và ẩn được. Phiên đang chờ bạn duyệt hiện dấu nhắc ở thanh bên và nút trên đầu trang.
 - Một bảng màu than khói cho mọi màn, có nền tối và nền sáng. Chữ nhỏ nhất là 12 px và đủ tương phản để đọc.
-- Khung chat dễ theo dõi hơn: AI đang làm thì hiện từng chặng, mỗi chặng là câu AI nói rồi tới việc đã làm; làm xong thì gọn thành một dòng "Đã làm N bước trong…", bấm để xem lại đủ. Danh sách việc ghim ngay trên ô soạn tin.
-- Bấm tên tệp trong câu trả lời để xem ngay trong app, dòng AI vừa sửa có nền xanh. Ảnh AI nhắc tới hiện thẳng trong khung chat và phóng to được.
-- AI có thể kết thúc bằng một tóm tắt ngắn, một câu hỏi và vài nút trả lời sẵn ngay trên ô soạn tin.
-- Khung chat dừng ở đầu câu trả lời để bạn đọc từ trên xuống, đứng yên khi bạn tự cuộn, và có nút Xuống cuối.
-
-### Loại bỏ
-
 - Bỏ thanh bên kiểu cổ điển, ô chọn nền tảng ở từng trang và tiêu đề lặp lại. Các gói màu cũ vẫn chọn được trong Cài đặt.
 
 ## [2.3.0] - 2026-12-26
@@ -45,9 +38,6 @@
 - Lỗi đăng nhập hết hạn, hết hạn mức, proxy và không mở được ứng dụng vẫn dẫn tới đúng lời khuyên và nút bấm như trước; app nhận ra chúng theo câu chữ mới.
 - Nhãn của tài khoản API OpenAI chính thức nay ghi "API chính thức".
 - Tên định tuyến tạo từ tên tài khoản giữ đủ chữ: "Cổng Đà Nẵng" thành `cong-da-nang`.
-
-### Thay đổi
-
 - Lỗi do bản cũ đã lưu vẫn giữ chữ cũ cho tới khi tài khoản đó được làm mới một lần.
 
 ## [2.2.0] - 2026-12-26

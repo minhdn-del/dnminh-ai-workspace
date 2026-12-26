@@ -30,13 +30,6 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Ctrl+K searches sessions, screens and actions; Enter opens the match.
 - Sessions are listed by project beside the conversation, and the list can be hidden. A session waiting for your approval is marked on the rail and in the heading.
 - One smoke-grey palette on every screen, in dark and light. The smallest text is 12 px and has enough contrast to read.
-- The conversation is easier to follow: while the AI works you see each thing it says and the work that follows, and once it is done the turn is one line, "Đã làm N bước trong…", that opens into every step. Its checklist is pinned above the message box.
-- Press a file name in an answer to read the file inside the app, with the lines the AI just changed marked. Pictures the AI names appear in the conversation and can be enlarged.
-- The AI can end with a short recap, one question and ready answers right above the message box.
-- The conversation rests on the first line of an answer, stays put while you scroll, and has a button to the latest message.
-
-### Removed
-
 - The classic side bar, the platform menu on each page and repeated page titles are gone. The older color themes can still be chosen in Settings.
 
 ## [2.3.0] - 2026-12-26
@@ -47,9 +40,6 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Errors about expired sign-ins, quota, proxies and blocked launches still lead to the same advice and buttons; the app recognises them by the new wording.
 - The badge of official OpenAI API accounts reads "API chính thức".
 - Routing names built from account names keep their letters: "Cổng Đà Nẵng" becomes `cong-da-nang`.
-
-### Changed
-
 - An error saved by an earlier version keeps its old text until that account is refreshed once.
 
 ## [2.2.0] - 2026-12-26
