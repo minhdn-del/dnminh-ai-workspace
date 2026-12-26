@@ -13,7 +13,7 @@ const linked = (extra: Partial<CodexAccount> = {}) => ({
 test('WorkBuddy association requires the exact adapter and non-empty source reference', () => {
   assert.equal(codexWorkbuddySourceId(linked()), 'source');
   for (const extra of [
-    { auth_mode: 'oauth' }, { api_credential_kind: 'zcode_api_key' },
+    { auth_mode: 'oauth' }, { api_credential_kind: 'other_api_key' },
     { api_credential_kind: null }, { api_credential_ref: '  ' }, { api_credential_ref: null },
   ]) assert.equal(codexWorkbuddySourceId(linked(extra)), null);
   assert.equal(codexWorkbuddySourceId(linked({ plan_type: 'WorkBuddy' })), 'source');

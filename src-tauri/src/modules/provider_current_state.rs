@@ -30,7 +30,6 @@ fn normalize_platform(platform: &str) -> Result<&'static str, String> {
         "claude_code_account" => Ok("claude_code_account"),
         "codebuddy" => Ok("codebuddy"),
         "codebuddy_cn" | "codebuddy-cn" => Ok("codebuddy_cn"),
-        "zcode" => Ok("zcode"),
         "workbuddy" => Ok("workbuddy"),
         other => Err(format!("不支持的平台: {}", other)),
     }

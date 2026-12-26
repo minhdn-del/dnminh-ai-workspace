@@ -1,7 +1,5 @@
 #[path = "codex_local_access_native_grok.rs"]
 mod native_grok;
-#[path = "codex_local_access_native_zcode.rs"]
-mod native_zcode;
 #[path = "codex_local_access_native_workbuddy.rs"]
 mod native_workbuddy;
 
@@ -197,7 +195,7 @@ fn native_model_route_plan(
                 || route
                     .native_provider
                     .as_deref()
-                    .is_some_and(|provider| !matches!(provider, "" | "xai" | "zcode" | "workbuddy_acp"))
+                    .is_some_and(|provider| !matches!(provider, "" | "xai" | "workbuddy_acp"))
             {
                 return Err(native_error(
                     400,
@@ -699,9 +697,7 @@ fn native_account_owner(account: &CodexAccount, base_url: &str) -> String {
     // replacement has no such identity proof, even when the local record is the
     // same, so it must not reuse the old key's upstream continuation state.
     // Keep only a digest; credentials must never enter the identity database.
-    let credential_scope = if codex_account::is_zcode_upstream_provider(account)
-        || codex_account::is_workbuddy_upstream_provider(account)
-    {
+    let credential_scope = if codex_account::is_workbuddy_upstream_provider(account) {
         format!(
             "{}:{}",
             account.api_credential_kind.as_deref().unwrap_or(""),
@@ -884,22 +880,6 @@ async fn native_account_credentials(
                 headers = native_workbuddy::credential_headers(&source)?;
                 native_workbuddy::bind_owner(&mut account, &source);
                 codex_account::WORKBUDDY_ACP_BASE_URL.to_string()
-            } else if codex_account::is_zcode_upstream_provider(&account) {
-                let source = crate::modules::zcode_account::load_account(
-                    account.api_credential_ref.as_deref().unwrap_or(""),
-                )
-                .ok_or_else(|| "ZCode account is unavailable".to_string())?;
-                let oauth = codex_account::is_zcode_oauth_upstream_provider(&account);
-                if oauth != (source.auth_mode == crate::models::zcode::ZcodeAuthMode::Oauth) {
-                    return Err("ZCode credential type changed; reconnect the account".to_string());
-                }
-                if oauth {
-                    headers = native_zcode::oauth_credential_headers(&source)?;
-                } else {
-                    headers = native_zcode::credential_headers(&source)?;
-                }
-                native_zcode::bind_owner(&mut account, &source);
-                native_zcode::base_url(&source).to_string()
             } else if account.is_api_key_auth() {
                 if account.api_wire_api.as_deref() == Some("anthropic") && account.api_auth_scheme.as_deref() != Some("bearer") {
                     headers.insert("x-api-key", HeaderValue::from_str(account.openai_api_key.as_deref().unwrap_or("")).map_err(|_| "Invalid API key")?);
@@ -953,21 +933,6 @@ fn native_credential_error(error: &str) -> native_contract::ServiceError {
             400,
             "invalid_workbuddy_account",
             "WorkBuddy ACP requires a linked account with the native internal route",
-        ),
-        "ZCODE_OAUTH_REAUTH_REQUIRED" => native_error(
-            401,
-            "zcode_oauth_reauthorization_required",
-            "ZCode OAuth credentials are unavailable; sign in again in ZCode",
-        )
-        .with_credential_scope(true),
-        "ZCODE_START_PLAN_REQUIRED" => native_error(
-            403, "zcode_start_plan_required",
-            "Refresh your ZCode quota to confirm an active personal Z.ai Start Plan",
-        ),
-        "ZCODE_BIGMODEL_PROJECT_API_KEY_REQUIRED" => native_error(
-            403,
-            "zcode_bigmodel_project_api_key_required",
-            "BigModel OAuth accounts require a project API key for inference; use a BigModel API Key account instead",
         ),
         "CHATGPT_PLAN_REAUTH_REQUIRED" | "CHATGPT_PLAN_DISCONNECTED" | "CHATGPT_PLAN_NOT_FOUND" => {
             native_error(

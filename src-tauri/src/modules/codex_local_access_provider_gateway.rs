@@ -1325,9 +1325,6 @@ fn is_provider_gateway_eligible_account(account: &CodexAccount) -> bool {
         // Grok 供应商账号没有上游 API Key：凭据由绑定的 Grok 平台账号在 sidecar 里提供。
         return true;
     }
-    if codex_account::is_zcode_upstream_provider(account) {
-        return true;
-    }
     if codex_account::is_workbuddy_upstream_provider(account) {
         return true;
     }
@@ -1364,9 +1361,6 @@ fn collection_uses_provider_gateway_account(
 fn native_provider_for_provider_account(account: &CodexAccount) -> Option<String> {
     if codex_account::is_grok_upstream_provider(account) {
         return Some("xai".to_string());
-    }
-    if codex_account::is_zcode_upstream_provider(account) {
-        return Some(codex_account::ZCODE_NATIVE_PROVIDER.to_string());
     }
     if codex_account::is_workbuddy_upstream_provider(account) {
         return Some(codex_account::WORKBUDDY_NATIVE_PROVIDER.to_string());
@@ -1431,47 +1425,6 @@ fn provider_gateway_for_account(
             upstream_model:upstream_models.first().cloned().unwrap_or_default(),upstream_models,
             wire_api:Some("responses".into()),supports_vision:model_capabilities.values().any(|c|c.supports_vision),
             model_capabilities,vision_routing_model:None,
-        });
-    }
-    if codex_account::is_zcode_upstream_provider(account) {
-        let source = codex_account::zcode_upstream_account(account)
-            .ok_or_else(|| "ZCode 账号还不存在或已删除".to_string())?;
-        let is_oauth = source.auth_mode == crate::models::zcode::ZcodeAuthMode::Oauth;
-        if is_oauth {
-            crate::modules::zcode_account::oauth_inference_session(&source)?;
-        } else if source.api_key.as_deref().is_none_or(|key| key.trim().is_empty()) {
-            return Err("ZCode 供应商账号缺少可用凭据，请先在 ZCode 页面重新登录".to_string());
-        }
-        let upstream_models = provider_gateway_models_for_account(account);
-        if upstream_models.is_empty() {
-            return Err("ZCode 账号还没有可用模型，请先在「模型与能力」中添加".to_string());
-        }
-        let model_capabilities = upstream_models
-            .iter()
-            .filter_map(|model| {
-                let supports_vision = account.api_model_vision_support.get(model).copied()?;
-                Some((
-                    model.trim().to_lowercase(),
-                    CodexLocalAccessProviderGatewayModelCapability { supports_vision },
-                ))
-            })
-            .collect::<std::collections::HashMap<_, _>>();
-        return Ok(CodexLocalAccessProviderGateway {
-            auth_scheme: Some(if is_oauth { "bearer" } else { "x-api-key" }.to_string()),
-            base_url: if is_oauth {
-                crate::modules::zcode_account::ZCODE_PLAN_API_BASE_URL.to_string()
-            } else if source.provider.eq_ignore_ascii_case("bigmodel") {
-                crate::modules::zcode_account::BIGMODEL_API_BASE_URL.to_string()
-            } else {
-                crate::modules::zcode_account::ZAI_API_BASE_URL.to_string()
-            },
-            api_key: String::new(),
-            upstream_model: upstream_models.first().cloned().unwrap_or_default(),
-            upstream_models,
-            wire_api: Some("anthropic".to_string()),
-            supports_vision: account.api_supports_vision,
-            model_capabilities,
-            vision_routing_model: None,
         });
     }
     if codex_account::is_grok_upstream_provider(account) {
@@ -2949,8 +2902,6 @@ fn provider_gateway_sidecar_parent_pid(persistent_after_host_exit: bool) -> u32 
         std::process::id()
     }
 }
-
-
 
 async fn stop_spawned_provider_gateway_sidecar(
     mut child: Child,

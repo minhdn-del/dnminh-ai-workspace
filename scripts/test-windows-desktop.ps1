@@ -57,7 +57,6 @@ $filters = @(
     'codex_windows_managed_launch_tests::package_validation_'
     'modules::update_checker'
     'modules::external_import::tests'
-    'modules::zcode_oauth::tests'
     'codex::custom_provider_usage::tests'
     'oauth_projection_preserves_a_manually_configured_loopback_endpoint'
     'codex_local_access::native_diagnostic_tests'

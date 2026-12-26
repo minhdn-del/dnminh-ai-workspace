@@ -10,7 +10,6 @@ pub mod quota;
 pub mod ssh_server;
 pub mod token;
 pub mod workbuddy;
-pub mod zcode;
 
 pub use account::{Account, AccountIndex, AccountSummary, QuotaErrorInfo};
 pub use instance::{

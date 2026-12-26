@@ -72,7 +72,7 @@ Thông tin Google OAuth gắn sẵn trong mã gốc đã được loại khỏi 
 
 Bản cài chỉ đăng ký giao thức `dnminh-ai-workspace://` cho liên kết nhập tài khoản; bản phát triển dùng `dnminh-ai-workspace-dev://` riêng. Các dạng liên kết `import`, `provider-import` và `account-import` giữ cấu trúc tham số của module kế thừa. App vẫn đọc được liên kết `cockpit-tools://` hoặc `cockpittools://` nếu được chuyển trực tiếp vào ứng dụng, nhưng không giành đăng ký giao thức của app cũ.
 
-ZCode dùng callback cố định `zcode://oauth/callback` do nhà cung cấp quy định. Workspace giữ nguyên callback này trong cửa sổ xác thực nhúng và hỗ trợ dán callback thủ công; không đăng ký `zcode://` ở cấp hệ điều hành. Nếu bạn tự mở luồng ZCode trong trình duyệt ngoài, callback không tự chuyển về Workspace qua hệ điều hành. Đăng nhập Codex, GitHub và website trong mục ChatGPT không dùng giao thức nhập tài khoản này.
+Đăng nhập Codex, GitHub và website trong mục ChatGPT không dùng giao thức nhập tài khoản này.
 
 ## Build Windows x64
 

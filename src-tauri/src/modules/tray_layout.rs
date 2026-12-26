@@ -14,17 +14,15 @@ pub const PLATFORM_CLAUDE_MANAGER: &str = "claude_manager";
 pub const PLATFORM_GROK: &str = "grok";
 pub const PLATFORM_CODEBUDDY: &str = "codebuddy";
 pub const PLATFORM_CODEBUDDY_CN: &str = "codebuddy_cn";
-pub const PLATFORM_ZCODE: &str = "zcode";
 pub const PLATFORM_WORKBUDDY: &str = "workbuddy";
 
-pub const SUPPORTED_PLATFORM_IDS: [&str; 8] = [
+pub const SUPPORTED_PLATFORM_IDS: [&str; 7] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_CODEX,
     PLATFORM_ANTIGRAVITY,
     PLATFORM_GROK,
     PLATFORM_CODEBUDDY,
     PLATFORM_CODEBUDDY_CN,
-    PLATFORM_ZCODE,
     PLATFORM_WORKBUDDY,
 ];
 
@@ -33,17 +31,17 @@ const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 2] = [
     PLATFORM_CODEX,
 ];
 
-const MIGRATED_TRAY_PLATFORM_IDS: [&str; 6] = [
+const MIGRATED_TRAY_PLATFORM_IDS: [&str; 5] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_GROK,
     PLATFORM_CODEBUDDY,
     PLATFORM_CODEBUDDY_CN,
-    PLATFORM_ZCODE,
     PLATFORM_WORKBUDDY,
 ];
 
 /// Deleted platforms that older layouts may still name.
-const REMOVED_PLATFORM_IDS: [&str; 12] = [
+const REMOVED_PLATFORM_IDS: [&str; 13] = [
+    "zcode",
     "zed",
     "github_copilot",
     "windsurf",
@@ -140,7 +138,6 @@ fn normalize_platform_id(id: &str) -> Option<&'static str> {
         PLATFORM_GROK => Some(PLATFORM_GROK),
         PLATFORM_CODEBUDDY => Some(PLATFORM_CODEBUDDY),
         PLATFORM_CODEBUDDY_CN => Some(PLATFORM_CODEBUDDY_CN),
-        PLATFORM_ZCODE => Some(PLATFORM_ZCODE),
         PLATFORM_WORKBUDDY => Some(PLATFORM_WORKBUDDY),
         _ => None,
     }
@@ -431,7 +428,7 @@ fn normalize_config(
 pub(crate) fn is_retired(id: &str) -> bool {
     matches!(
         id.trim().replace('-', "_").as_str(),
-        "grok" | "codebuddy" | "codebuddy_cn" | "zcode" | "workbuddy" | "workbuddy_ai"
+        "grok" | "codebuddy" | "codebuddy_cn" | "workbuddy" | "workbuddy_ai"
     )
 }
 

@@ -182,9 +182,6 @@ pub mod workbuddy_model_probe;
 pub mod workbuddy_session_transfer;
 mod workbuddy_workspace_rebind;
 pub mod workbuddy_webview;
-pub mod zcode_account;
-pub mod zcode_instance;
-pub mod zcode_oauth;
 
 // 重新导出常用函数
 pub use account::*;

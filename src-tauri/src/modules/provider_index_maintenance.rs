@@ -3,7 +3,7 @@ use super::{
     provider_account_index::{self, provider_index},
 };
 use crate::models::{
-    claude, codebuddy, grok, workbuddy, zcode,
+    claude, codebuddy, grok, workbuddy, 
 };
 use std::{collections::VecDeque, path::Path};
 
@@ -13,15 +13,6 @@ provider_index!(
     "grok",
     false,
     Some("1.0")
-);
-
-provider_index!(
-    crate::models::zcode::ZcodeAccountIndex,
-    crate::models::zcode::ZcodeAccountSummary,
-    "zcode",
-    true,
-    None,
-    current_account_id
 );
 
 provider_index!(
@@ -61,7 +52,6 @@ fn schedule_root(root: &Path) {
         batch::<codebuddy::CodebuddyAccountIndex>(root, "codebuddy_accounts.json"),
         batch::<workbuddy::WorkbuddyAccountIndex>(root, "workbuddy_accounts.json"),
         batch::<grok::GrokAccountIndex>(root, "grok_accounts.json"),
-        batch::<zcode::ZcodeAccountIndex>(root, "zcode_accounts.json"),
         batch::<claude::ClaudeAccountIndex>(root, "claude_accounts.json"),
         batch::<codebuddy::CodebuddyAccountIndex>(root, "codebuddy_cn_accounts.json"),
     ]

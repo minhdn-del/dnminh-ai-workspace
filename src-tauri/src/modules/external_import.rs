@@ -60,7 +60,6 @@ fn resolve_provider_and_page(value: &str) -> Option<(&'static str, &'static str)
         "grok" => Some(("grok", "grok")),
         "codebuddy" => Some(("codebuddy", "codebuddy")),
         "codebuddy_cn" | "codebuddycn" => Some(("codebuddy_cn", "codebuddy-cn")),
-        "zcode" => Some(("zcode", "zcode")),
         "workbuddy" => Some(("workbuddy", "workbuddy")),
         _ => None,
     }
@@ -421,7 +420,6 @@ mod tests {
     #[test]
     fn workspace_import_does_not_consume_other_app_protocols() {
         assert!(parse_external_import_url("dnminh-ai-workspace-dev://import?provider=codex&token=value").is_some());
-        assert!(parse_external_import_url("zcode://oauth/callback?code=value&state=state").is_none());
         assert!(parse_external_import_url("other-app://import?provider=codex&token=value").is_none());
     }
 

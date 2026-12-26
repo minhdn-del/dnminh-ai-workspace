@@ -494,7 +494,6 @@ fn resolve_macos_app_root_from_config(app: &str) -> Option<String> {
         "codex" => current.codex_app_path,
         "codebuddy" => current.codebuddy_app_path,
         "codebuddy_cn" => current.codebuddy_cn_app_path,
-        "zcode" => current.zcode_app_path,
         _ => String::new(),
     };
     let trimmed = raw.trim();
@@ -1252,75 +1251,6 @@ fn detect_codebuddy_cn_exec_path() -> Option<std::path::PathBuf> {
         for candidate in candidates {
             let path = std::path::PathBuf::from(candidate);
             if path.exists() {
-                return Some(path);
-            }
-        }
-    }
-
-    None
-}
-
-fn detect_zcode_exec_path() -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let mut candidates = vec![std::path::PathBuf::from(
-            "/Applications/ZCode.app/Contents/MacOS/ZCode",
-        )];
-        if let Some(home) = dirs::home_dir() {
-            candidates.push(home.join("Applications/ZCode.app/Contents/MacOS/ZCode"));
-        }
-        if let Some(path) = candidates.into_iter().find(|path| path.is_file()) {
-            return Some(path);
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let mut candidates = Vec::new();
-        if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
-            candidates
-                .push(std::path::PathBuf::from(&local_appdata).join("Programs/ZCode/ZCode.exe"));
-            candidates.push(std::path::PathBuf::from(local_appdata).join("ZCode/ZCode.exe"));
-        }
-        for variable in ["PROGRAMFILES", "PROGRAMFILES(X86)"] {
-            if let Ok(root) = std::env::var(variable) {
-                candidates.push(std::path::PathBuf::from(root).join("ZCode/ZCode.exe"));
-            }
-        }
-        if let Some(path) = candidates
-            .into_iter()
-            .find(|path| can_probe_passive_windows_path(&path.to_string_lossy()) && path.is_file())
-        {
-            return Some(path);
-        }
-        if let Some(path) = detect_windows_exec_path_by_signatures(
-            "ZCode",
-            &["ZCode.exe"],
-            &["zcode"],
-            &["zcode"],
-            &["zcode", "z.ai"],
-        ) {
-            return Some(path);
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        for candidate in [
-            "/usr/bin/zcode",
-            "/usr/local/bin/zcode",
-            "/opt/ZCode/zcode",
-            "/opt/zcode/zcode",
-            "/snap/bin/zcode",
-        ] {
-            let path = std::path::PathBuf::from(candidate);
-            if path.is_file() {
-                return Some(path);
-            }
-        }
-        if let Some(home) = dirs::home_dir() {
-            let path = home.join(".local/bin/zcode");
-            if path.is_file() {
                 return Some(path);
             }
         }
@@ -2180,25 +2110,6 @@ fn resolve_codebuddy_cn_launch_path() -> Result<std::path::PathBuf, String> {
     Err(app_path_missing_error("codebuddy_cn"))
 }
 
-pub fn resolve_zcode_launch_path() -> Result<std::path::PathBuf, String> {
-    if let Some(custom) = normalize_custom_path(Some(&config::get_user_config().zcode_app_path)) {
-        if let Some(exec) = resolve_macos_exec_path(&custom, "ZCode") {
-            return Ok(exec);
-        }
-        return Err(app_path_missing_error("zcode"));
-    }
-
-    if let Some(detected) = detect_zcode_exec_path() {
-        update_app_path_in_config("zcode", &detected, "");
-        let detected = detected.to_string_lossy();
-        if let Some(exec) = resolve_macos_exec_path(&detected, "ZCode") {
-            return Ok(exec);
-        }
-    }
-
-    Err(app_path_missing_error("zcode"))
-}
-
 pub(crate) fn resolve_workbuddy_launch_path() -> Result<std::path::PathBuf, String> {
     let custom = normalize_custom_path(Some(&config::get_user_config().workbuddy_app_path));
     select_workbuddy_launch_path(custom.as_deref(), detect_workbuddy_exec_path)
@@ -2345,15 +2256,6 @@ fn detect_and_save_app_path_raw(app: &str, force: bool) -> Option<String> {
                     &current.codebuddy_cn_app_path,
                 );
                 return Some(config::get_user_config().codebuddy_cn_app_path);
-            }
-        }
-        "zcode" => {
-            if !force && !current.zcode_app_path.trim().is_empty() {
-                return Some(current.zcode_app_path);
-            }
-            if let Some(detected) = detect_zcode_exec_path() {
-                update_app_path_in_config("zcode", &detected, &current.zcode_app_path);
-                return Some(config::get_user_config().zcode_app_path);
             }
         }
         "workbuddy" => {

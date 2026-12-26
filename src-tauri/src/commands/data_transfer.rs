@@ -31,7 +31,6 @@ fn load_instance_store_by_platform(platform: &str) -> Result<InstanceStore, Stri
         "grok" => modules::grok_instance::load_instance_store(),
         "codebuddy" => modules::codebuddy_instance::load_instance_store(),
         "codebuddy_cn" => modules::codebuddy_cn_instance::load_instance_store(),
-        "zcode" => modules::zcode_instance::load_instance_store(),
         "workbuddy" => modules::workbuddy_instance::load_instance_store(),
         _ => Err("不支持的实例平台".to_string()),
     }
@@ -45,7 +44,6 @@ fn save_instance_store_by_platform(platform: &str, store: &InstanceStore) -> Res
         "grok" => ("grok_instances.json", modules::grok_instance::save_instance_store),
         "codebuddy" => ("codebuddy_instances.json", modules::codebuddy_instance::save_instance_store),
         "codebuddy_cn" => ("codebuddy_cn_instances.json", modules::codebuddy_cn_instance::save_instance_store),
-        "zcode" => ("zcode_instances.json", modules::zcode_instance::save_instance_store),
         "workbuddy" => ("workbuddy_instances.json", modules::workbuddy_instance::save_instance_store),
         _ => return Err("不支持的实例平台".to_string()),
     };

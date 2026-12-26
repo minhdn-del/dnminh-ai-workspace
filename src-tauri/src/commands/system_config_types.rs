@@ -96,8 +96,6 @@ pub struct GeneralConfig {
     pub codebuddy_cn_auto_refresh_minutes: i32,
     /// WorkBuddy 自动刷新间隔（分钟），-1 表示禁用
     pub workbuddy_auto_refresh_minutes: i32,
-    /// ZCode 自动刷新间隔（分钟），-1 表示禁用
-    pub zcode_auto_refresh_minutes: i32,
     /// 窗口关闭行为: "ask", "minimize", "quit"
     pub close_behavior: String,
     /// 窗口最小化行为（macOS）: "dock_and_tray", "tray_only"
@@ -150,8 +148,6 @@ pub struct GeneralConfig {
     pub codebuddy_cn_app_path: String,
     /// 切换 CodeBuddy CN 账号时是否在本机账号间合并本地会话
     pub codebuddy_cn_share_sessions_on_switch: bool,
-    /// ZCode 启动路径（为空则使用默认路径）
-    pub zcode_app_path: String,
     /// WorkBuddy 启动路径（为空则使用默认路径）
     pub workbuddy_app_path: String,
     pub workbuddy_ai_app_path: String,
@@ -1124,7 +1120,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codebuddy_auto_refresh_minutes"
             | "codebuddy_cn_auto_refresh_minutes"
             | "workbuddy_auto_refresh_minutes"
-            | "zcode_auto_refresh_minutes"
             | "close_behavior"
             | "minimize_behavior"
             | "hide_dock_icon"
@@ -1154,7 +1149,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codebuddy_share_sessions_on_switch"
             | "codebuddy_cn_app_path"
             | "codebuddy_cn_share_sessions_on_switch"
-            | "zcode_app_path"
             | "workbuddy_app_path"
             | "workbuddy_share_sessions_on_switch"
             | "workbuddy_ai_share_sessions_on_switch"
@@ -1296,7 +1290,6 @@ fn apply_general_config_updates(
     normalize_app_path_field!("codex_specified_app_path", codex_specified_app_path);
     normalize_app_path_field!("codebuddy_app_path", codebuddy_app_path);
     normalize_app_path_field!("codebuddy_cn_app_path", codebuddy_cn_app_path);
-    normalize_app_path_field!("zcode_app_path", zcode_app_path);
     normalize_app_path_field!("workbuddy_app_path", workbuddy_app_path);
     #[cfg(target_os = "windows")]
     if updates.contains_key("workbuddy_app_path")
@@ -1333,7 +1326,6 @@ fn apply_general_config_updates(
             &next.codex_auto_switch_selected_account_ids,
         );
     }
-
 
     let codex_threshold = json_i32(updates, "codex_quota_alert_threshold")?;
     let codex_primary = json_i32(updates, "codex_quota_alert_primary_threshold")?;

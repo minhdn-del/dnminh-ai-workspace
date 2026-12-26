@@ -264,7 +264,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         codebuddy_auto_refresh_minutes: user_config.codebuddy_auto_refresh_minutes,
         codebuddy_cn_auto_refresh_minutes: user_config.codebuddy_cn_auto_refresh_minutes,
         workbuddy_auto_refresh_minutes: user_config.workbuddy_auto_refresh_minutes,
-        zcode_auto_refresh_minutes: user_config.zcode_auto_refresh_minutes,
         close_behavior: close_behavior_str.to_string(),
         minimize_behavior: minimize_behavior_str.to_string(),
         hide_dock_icon: user_config.hide_dock_icon,
@@ -307,9 +306,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
             &user_config.codebuddy_cn_app_path,
         ),
         codebuddy_cn_share_sessions_on_switch: user_config.codebuddy_cn_share_sessions_on_switch,
-        zcode_app_path: modules::process::normalize_windows_user_facing_path(
-            &user_config.zcode_app_path,
-        ),
         workbuddy_ai_app_path: modules::process::normalize_windows_user_facing_path(
             &user_config.workbuddy_ai_app_path,
         ),
@@ -369,14 +365,13 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
     };
 
     modules::logger::log_info(&format!(
-        "[StartupPerf][SystemCommand] get_general_config completed in {}ms: auto_refresh={}, codex={}, codebuddy={}, codebuddy_cn={}, workbuddy={}, zcode={}, auto_switch={}",
+        "[StartupPerf][SystemCommand] get_general_config completed in {}ms: auto_refresh={}, codex={}, codebuddy={}, codebuddy_cn={}, workbuddy={}, auto_switch={}",
         started.elapsed().as_millis(),
         result.auto_refresh_minutes,
         result.codex_auto_refresh_minutes,
         result.codebuddy_auto_refresh_minutes,
         result.codebuddy_cn_auto_refresh_minutes,
         result.workbuddy_auto_refresh_minutes,
-        result.zcode_auto_refresh_minutes,
         result.auto_switch_enabled
     ));
 

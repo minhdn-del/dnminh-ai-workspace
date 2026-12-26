@@ -1977,7 +1977,6 @@ fn quota_alert_platform_label(platform: &str) -> &'static str {
         "grok" => "Grok CLI",
         "codebuddy" => "CodeBuddy",
         "codebuddy_cn" => "CodeBuddy CN",
-        "zcode" => "ZCode",
         _ => "Antigravity IDE",
     }
 }

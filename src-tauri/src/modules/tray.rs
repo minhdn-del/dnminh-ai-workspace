@@ -230,12 +230,11 @@ pub(crate) enum PlatformId {
     Grok,
     Codebuddy,
     CodebuddyCn,
-    Zcode,
     Workbuddy,
 }
 
 impl PlatformId {
-    pub(crate) fn default_order() -> [Self; 8] {
+    pub(crate) fn default_order() -> [Self; 7] {
         [
             Self::Claude,
             Self::Codex,
@@ -243,7 +242,6 @@ impl PlatformId {
             Self::Grok,
             Self::Codebuddy,
             Self::CodebuddyCn,
-            Self::Zcode,
             Self::Workbuddy,
         ]
     }
@@ -256,7 +254,6 @@ impl PlatformId {
             crate::modules::tray_layout::PLATFORM_GROK => Some(Self::Grok),
             crate::modules::tray_layout::PLATFORM_CODEBUDDY => Some(Self::Codebuddy),
             crate::modules::tray_layout::PLATFORM_CODEBUDDY_CN => Some(Self::CodebuddyCn),
-            crate::modules::tray_layout::PLATFORM_ZCODE => Some(Self::Zcode),
             crate::modules::tray_layout::PLATFORM_WORKBUDDY => Some(Self::Workbuddy),
             _ => None,
         }
@@ -270,7 +267,6 @@ impl PlatformId {
             Self::Grok => crate::modules::tray_layout::PLATFORM_GROK,
             Self::Codebuddy => crate::modules::tray_layout::PLATFORM_CODEBUDDY,
             Self::CodebuddyCn => crate::modules::tray_layout::PLATFORM_CODEBUDDY_CN,
-            Self::Zcode => crate::modules::tray_layout::PLATFORM_ZCODE,
             Self::Workbuddy => crate::modules::tray_layout::PLATFORM_WORKBUDDY,
         }
     }
@@ -283,7 +279,6 @@ impl PlatformId {
             Self::Grok => "Grok CLI",
             Self::Codebuddy => "CodeBuddy",
             Self::CodebuddyCn => "CodeBuddy CN",
-            Self::Zcode => "ZCode",
             Self::Workbuddy => "WorkBuddy",
         }
     }
@@ -296,7 +291,6 @@ impl PlatformId {
             Self::Grok => "grok",
             Self::Codebuddy => "codebuddy",
             Self::CodebuddyCn => "codebuddy-cn",
-            Self::Zcode => "zcode",
             Self::Workbuddy => "workbuddy",
         }
     }
@@ -865,7 +859,6 @@ fn get_account_display_info(platform: PlatformId, lang: &str) -> AccountDisplayI
         PlatformId::Grok => build_grok_display_info(lang),
         PlatformId::Codebuddy => build_codebuddy_display_info(lang),
         PlatformId::CodebuddyCn => build_codebuddy_cn_display_info(lang),
-        PlatformId::Zcode => build_zcode_display_info(lang),
         PlatformId::Workbuddy => build_workbuddy_display_info(lang),
     }
 }
@@ -1477,104 +1470,6 @@ fn resolve_workbuddy_current_account(
 }
 
 #[cfg(not(target_os = "macos"))]
-fn json_as_f64(value: &serde_json::Value) -> Option<f64> {
-    if let Some(v) = value.as_f64() {
-        if v.is_finite() {
-            return Some(v);
-        }
-    }
-    if let Some(s) = value.as_str() {
-        if let Ok(v) = s.trim().parse::<f64>() {
-            if v.is_finite() {
-                return Some(v);
-            }
-        }
-    }
-    None
-}
-
-#[cfg(not(target_os = "macos"))]
-fn build_zcode_display_info(lang: &str) -> AccountDisplayInfo {
-    let accounts = crate::modules::zcode_account::list_accounts_checked().unwrap_or_default();
-    let current_id = crate::modules::zcode_account::current_account_id()
-        .ok()
-        .flatten();
-    let account = current_id
-        .as_deref()
-        .and_then(|id| accounts.iter().find(|item| item.id == id))
-        .cloned()
-        .or_else(|| {
-            accounts
-                .iter()
-                .max_by_key(|item| item.last_used.max(item.created_at))
-                .cloned()
-        });
-
-    let Some(account) = account else {
-        return AccountDisplayInfo {
-            account: format!("📧 {}", get_text("not_logged_in", lang)),
-            quota_lines: vec!["—".to_string()],
-        };
-    };
-
-    let display = if account.email.trim().is_empty()
-        || account.email.eq_ignore_ascii_case("unknown@zcode.local")
-    {
-        first_non_empty(&[
-            account.display_name.as_deref(),
-            account.user_id.as_deref(),
-            Some(account.id.as_str()),
-        ])
-        .unwrap_or("—")
-    } else {
-        account.email.as_str()
-    };
-    let mut quota_lines = Vec::new();
-    if let Some(plan) = account
-        .plan_type
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-    {
-        quota_lines.push(format!("{}: {}", get_text("plan", lang), plan));
-    }
-    if let Some(balances) = account
-        .quota_raw
-        .as_ref()
-        .and_then(serde_json::Value::as_array)
-    {
-        for balance in balances {
-            let name = balance
-                .get("show_name")
-                .and_then(serde_json::Value::as_str)
-                .unwrap_or("ZCode");
-            let used = balance
-                .get("used_units")
-                .and_then(json_as_f64)
-                .unwrap_or(0.0);
-            let total = balance
-                .get("total_units")
-                .and_then(json_as_f64)
-                .unwrap_or(0.0);
-            quota_lines.push(format!(
-                "{}: {} / {}",
-                name,
-                format_quota_number(used),
-                format_quota_number(total)
-            ));
-        }
-    }
-    if quota_lines.is_empty() {
-        quota_lines.push("—".to_string());
-    }
-
-    AccountDisplayInfo {
-        account: format!("📧 {}", display),
-        quota_lines,
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
 fn first_non_empty<'a>(values: &[Option<&'a str>]) -> Option<&'a str> {
     values
         .iter()
@@ -1609,20 +1504,6 @@ fn format_quota_line(
         )
     } else {
         format!("{}: {}", label, value_text)
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn format_quota_number(value: f64) -> String {
-    let normalized = if value.is_finite() {
-        value.max(0.0)
-    } else {
-        0.0
-    };
-    if (normalized.fract()).abs() < f64::EPSILON {
-        format!("{:.0}", normalized)
-    } else {
-        format!("{:.2}", normalized)
     }
 }
 

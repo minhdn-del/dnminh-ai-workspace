@@ -160,9 +160,6 @@ pub struct UserConfig {
     /// WorkBuddy 自动刷新间隔（分钟），-1 表示禁用
     #[serde(default = "default_workbuddy_auto_refresh")]
     pub workbuddy_auto_refresh_minutes: i32,
-    /// ZCode 自动刷新间隔（分钟），-1 表示禁用
-    #[serde(default = "default_zcode_auto_refresh")]
-    pub zcode_auto_refresh_minutes: i32,
     /// 窗口关闭行为
     #[serde(default = "default_close_behavior", deserialize_with = "deserialize_enum_or_default")]
     pub close_behavior: CloseWindowBehavior,
@@ -281,9 +278,6 @@ pub struct UserConfig {
     /// 切换 CodeBuddy CN 账号时是否在本机账号间合并本地会话
     #[serde(default = "default_codebuddy_cn_share_sessions_on_switch")]
     pub codebuddy_cn_share_sessions_on_switch: bool,
-    /// ZCode 启动路径（为空则使用默认路径）
-    #[serde(default = "default_zcode_app_path")]
-    pub zcode_app_path: String,
     /// WorkBuddy 启动路径（为空则使用默认路径）
     #[serde(default = "default_workbuddy_app_path")]
     pub workbuddy_app_path: String,
@@ -602,9 +596,6 @@ fn default_codebuddy_cn_auto_refresh() -> i32 {
 fn default_workbuddy_auto_refresh() -> i32 {
     10
 }
-fn default_zcode_auto_refresh() -> i32 {
-    10
-}
 fn default_close_behavior() -> CloseWindowBehavior {
     CloseWindowBehavior::Ask
 }
@@ -668,7 +659,6 @@ pub fn normalize_startup_page(value: &str) -> String {
         "grok",
         "codebuddy",
         "codebuddy-cn",
-        "zcode",
         "workbuddy",
         "instances",
         "settings",
@@ -745,9 +735,6 @@ fn default_codebuddy_cn_app_path() -> String {
 }
 fn default_codebuddy_cn_share_sessions_on_switch() -> bool {
     false
-}
-fn default_zcode_app_path() -> String {
-    String::new()
 }
 fn default_workbuddy_app_path() -> String {
     String::new()
@@ -915,7 +902,6 @@ impl Default for UserConfig {
             codebuddy_auto_refresh_minutes: default_codebuddy_auto_refresh(),
             codebuddy_cn_auto_refresh_minutes: default_codebuddy_cn_auto_refresh(),
             workbuddy_auto_refresh_minutes: default_workbuddy_auto_refresh(),
-            zcode_auto_refresh_minutes: default_zcode_auto_refresh(),
             close_behavior: default_close_behavior(),
             minimize_behavior: default_minimize_behavior(),
             hide_dock_icon: default_hide_dock_icon(),
@@ -958,7 +944,6 @@ impl Default for UserConfig {
             codebuddy_share_sessions_on_switch: default_codebuddy_share_sessions_on_switch(),
             codebuddy_cn_app_path: default_codebuddy_cn_app_path(),
             codebuddy_cn_share_sessions_on_switch: default_codebuddy_cn_share_sessions_on_switch(),
-            zcode_app_path: default_zcode_app_path(),
             workbuddy_app_path: default_workbuddy_app_path(),
             workbuddy_ai_app_path: String::new(),
             workbuddy_share_sessions_on_switch: default_workbuddy_share_sessions_on_switch(),
@@ -1256,13 +1241,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             obj.insert(
                 "codex_wsl_config_dir".to_string(),
                 json!(default_codex_wsl_config_dir()),
-            );
-        }
-
-        if !obj.contains_key("zcode_auto_refresh_minutes") {
-            obj.insert(
-                "zcode_auto_refresh_minutes".to_string(),
-                json!(default_zcode_auto_refresh()),
             );
         }
 
@@ -2360,6 +2338,8 @@ mod tests {
             "t3code_auto_refresh_minutes": 10,
             "t3code_app_ui_injection_enabled": true,
             "t3code_app_path": "C:\\Apps\\T3\\T3.exe",
+            "zcode_auto_refresh_minutes": 10,
+            "zcode_app_path": "C:\\Apps\\ZCode\\ZCode.exe",
         });
         let mut old = removed.clone();
         old["language"] = "vi".into();
@@ -2376,7 +2356,7 @@ mod tests {
         for field in removed.as_object().unwrap().keys() {
             assert!(saved.get(field).is_none(), "{field}");
         }
-        for page in ["zed", "wakeup", "verification", "t3code", "api-relay", "2fa", "manual"] {
+        for page in ["zed", "wakeup", "verification", "t3code", "api-relay", "2fa", "manual", "zcode"] {
             assert_eq!(super::normalize_startup_page(page), "last", "{page}");
         }
         fs::remove_dir_all(dir).expect("remove temporary configuration");

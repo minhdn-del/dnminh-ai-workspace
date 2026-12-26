@@ -45,8 +45,6 @@ pub mod update;
 pub mod workbuddy;
 pub mod workbuddy_ai;
 pub mod workbuddy_instance;
-pub mod zcode;
-pub mod zcode_instance;
 
 pub mod codex_proxy_catalog;
 

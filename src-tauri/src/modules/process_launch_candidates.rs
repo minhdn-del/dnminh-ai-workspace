@@ -782,15 +782,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
             ],
             supports_multi_instance: true,
         }),
-        "zcode" => Some(WindowsAppLaunchSignature {
-            label: "ZCode",
-            exe_names: &["ZCode.exe"],
-            command_names: &["zcode"],
-            protocol_names: &["zcode"],
-            display_keywords: &["zcode", "z.ai"],
-            common_paths: &["ZCode\\ZCode.exe"],
-            supports_multi_instance: true,
-        }),
         "workbuddy_ai" => Some(WindowsAppLaunchSignature {
             exe_names: &["WorkBuddyAI.exe"],
             command_names: &["workbuddyai"],
@@ -1874,7 +1865,6 @@ fn update_app_path_in_config(app: &str, path: &Path, expected_current: &str) {
             "codex" => &mut current.codex_app_path,
             "codebuddy" => &mut current.codebuddy_app_path,
             "codebuddy_cn" => &mut current.codebuddy_cn_app_path,
-            "zcode" => &mut current.zcode_app_path,
             "workbuddy" => &mut current.workbuddy_app_path,
             _ => return Ok(()),
         };

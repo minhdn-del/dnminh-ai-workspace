@@ -758,16 +758,6 @@ export async function addCodexAccountFromWorkbuddy(
   });
 }
 
-export async function addCodexAccountFromZcode(
-  zcodeAccountId: string,
-  accountName?: string | null,
-): Promise<CodexAccount> {
-  return await invoke('add_codex_account_from_zcode', {
-    zcodeAccountId,
-    accountName: accountName ?? null,
-  });
-}
-
 export async function updateCodexApiKeyCredentials(
   accountId: string,
   apiKey: string,

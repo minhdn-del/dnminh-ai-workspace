@@ -178,7 +178,6 @@ mod tests {
         config.codebuddy_auto_refresh_minutes = -1;
         config.codebuddy_cn_auto_refresh_minutes = -1;
         config.workbuddy_auto_refresh_minutes = -1;
-        config.zcode_auto_refresh_minutes = -1;
     }
 
     #[test]
@@ -288,7 +287,6 @@ fn has_enabled_periodic_account_refresh(config: &modules::config::UserConfig) ->
         config.codebuddy_auto_refresh_minutes,
         config.codebuddy_cn_auto_refresh_minutes,
         config.workbuddy_auto_refresh_minutes,
-        config.zcode_auto_refresh_minutes,
     ]
     .into_iter()
     .any(|minutes| minutes > 0)
@@ -330,35 +328,6 @@ fn apply_startup_minimized(app: &tauri::AppHandle) {
 
 fn apply_tray_visibility(app: &tauri::AppHandle, visible: bool) -> Result<(), String> {
     modules::tray::set_tray_visibility(app, visible)
-}
-
-fn handle_zcode_oauth_deep_links(args: &[String]) -> bool {
-    let callbacks: Vec<String> = args
-        .iter()
-        .filter(|value| value.trim().to_ascii_lowercase().starts_with("zcode://"))
-        .cloned()
-        .collect();
-    if callbacks.is_empty() {
-        return false;
-    }
-    for callback in callbacks {
-        tauri::async_runtime::spawn(async move {
-            modules::zcode_oauth::handle_deep_link(&callback).await;
-        });
-    }
-    true
-}
-
-fn summarize_deep_link_args(args: &[String]) -> Vec<String> {
-    args.iter()
-        .map(|value| {
-            if value.trim().to_ascii_lowercase().starts_with("zcode://") {
-                "zcode://<oauth-callback>".to_string()
-            } else {
-                value.clone()
-            }
-        })
-        .collect()
 }
 
 fn configure_main_window_decorations(config: &mut tauri::Config, is_linux: bool) {
@@ -419,13 +388,11 @@ pub fn run() {
                 "[SingleInstance] 收到唤起请求: arg_count={}",
                 args.len()
             ));
-            let zcode_oauth_handled = handle_zcode_oauth_deep_links(&args);
-            let handled = zcode_oauth_handled
-                || modules::external_import::handle_external_import_args(
-                    app,
-                    &args,
-                    "single-instance",
-                );
+            let handled = modules::external_import::handle_external_import_args(
+                app,
+                &args,
+                "single-instance",
+            );
             logger::log_info(&format!(
                 "[SingleInstance] 外部导入处理结果: handled={}",
                 handled
@@ -657,17 +624,14 @@ pub fn run() {
                     let urls = event.urls();
                     let args: Vec<String> = urls.iter().map(|url| url.to_string()).collect();
                     logger::log_info(&format!(
-                        "[DeepLink] 收到 on_open_url 事件: url_count={}, urls={:?}",
-                        args.len(),
-                        summarize_deep_link_args(&args)
+                        "[DeepLink] 收到 on_open_url 事件: url_count={}",
+                        args.len()
                     ));
-                    let zcode_oauth_handled = handle_zcode_oauth_deep_links(&args);
-                    let handled = zcode_oauth_handled
-                        || modules::external_import::handle_external_import_args(
-                            &app_handle,
-                            &args,
-                            "deep-link-open-url",
-                        );
+                    let handled = modules::external_import::handle_external_import_args(
+                        &app_handle,
+                        &args,
+                        "deep-link-open-url",
+                    );
                     logger::log_info(&format!(
                         "[DeepLink] on_open_url 外部导入处理结果: handled={}",
                         handled
@@ -681,17 +645,14 @@ pub fn run() {
                     Ok(Some(urls)) => {
                         let args: Vec<String> = urls.iter().map(|url| url.to_string()).collect();
                         logger::log_info(&format!(
-                            "[DeepLink] 启动时 get_current 命中: url_count={}, urls={:?}",
-                            args.len(),
-                            summarize_deep_link_args(&args)
+                            "[DeepLink] 启动时 get_current 命中: url_count={}",
+                            args.len()
                         ));
-                        let zcode_oauth_handled = handle_zcode_oauth_deep_links(&args);
-                        let handled = zcode_oauth_handled
-                            || modules::external_import::handle_external_import_args(
-                                &app_handle,
-                                &args,
-                                "deep-link-current",
-                            );
+                        let handled = modules::external_import::handle_external_import_args(
+                            &app_handle,
+                            &args,
+                            "deep-link-current",
+                        );
                         logger::log_info(&format!(
                             "[DeepLink] get_current 外部导入处理结果: handled={}",
                             handled
@@ -1153,7 +1114,6 @@ pub fn run() {
             commands::codex::create_codex_workbuddy_delegate_profile,
             commands::codex::list_codex_workbuddy_delegate_profiles,
             commands::codex::restore_codex_workbuddy_delegate_profile,
-            commands::codex::add_codex_account_from_zcode,
             commands::codex::update_codex_account_name,
             commands::codex::update_codex_account_egress_proxy,
             commands::codex::use_codex_client_proxy_defaults,
@@ -1428,37 +1388,6 @@ pub fn run() {
             commands::codebuddy_cn_instance::codebuddy_cn_stop_instance,
             commands::codebuddy_cn_instance::codebuddy_cn_open_instance_window,
             commands::codebuddy_cn_instance::codebuddy_cn_close_all_instances,
-            // ZCode Commands
-            commands::zcode::list_zcode_accounts,
-            commands::zcode::delete_zcode_account,
-            commands::zcode::delete_zcode_accounts,
-            commands::zcode::import_zcode_from_json,
-            commands::zcode::import_zcode_from_file,
-            commands::zcode::import_zcode_from_local,
-            commands::zcode::import_zcode_api_key,
-            commands::zcode::export_zcode_accounts,
-            commands::zcode::zcode_oauth_login_start,
-            commands::zcode::zcode_oauth_login_complete,
-            commands::zcode::zcode_oauth_submit_callback_url,
-            commands::zcode::zcode_oauth_open_window,
-            commands::zcode::zcode_oauth_login_cancel,
-            commands::zcode::refresh_zcode_account,
-            commands::zcode::refresh_all_zcode_accounts,
-            commands::zcode::inject_zcode_account,
-            commands::zcode::zcode_launch_current,
-            commands::zcode::update_zcode_account_tags,
-            commands::zcode::get_zcode_current_account_id,
-            commands::zcode::get_zcode_accounts_index_path,
-            // ZCode Instance Commands
-            commands::zcode_instance::zcode_get_instance_defaults,
-            commands::zcode_instance::zcode_list_instances,
-            commands::zcode_instance::zcode_create_instance,
-            commands::zcode_instance::zcode_update_instance,
-            commands::zcode_instance::zcode_delete_instance,
-            commands::zcode_instance::zcode_start_instance,
-            commands::zcode_instance::zcode_stop_instance,
-            commands::zcode_instance::zcode_open_instance_window,
-            commands::zcode_instance::zcode_close_all_instances,
             // Grok Commands
             commands::grok::grok_get_cli_status,
             commands::grok::grok_execute_cli_install_command,
@@ -1665,17 +1594,14 @@ pub fn run() {
                 RunEvent::Opened { urls } => {
                     let args: Vec<String> = urls.iter().map(|url| url.to_string()).collect();
                     logger::log_info(&format!(
-                        "[RunEvent] 收到 Opened 事件: url_count={}, urls={:?}",
-                        args.len(),
-                        summarize_deep_link_args(&args)
+                        "[RunEvent] 收到 Opened 事件: url_count={}",
+                        args.len()
                     ));
-                    let zcode_oauth_handled = handle_zcode_oauth_deep_links(&args);
-                    let handled = zcode_oauth_handled
-                        || modules::external_import::handle_external_import_args(
-                            app_handle,
-                            &args,
-                            "run-event-opened",
-                        );
+                    let handled = modules::external_import::handle_external_import_args(
+                        app_handle,
+                        &args,
+                        "run-event-opened",
+                    );
                     logger::log_info(&format!(
                         "[RunEvent] Opened 外部导入处理结果: handled={}",
                         handled
