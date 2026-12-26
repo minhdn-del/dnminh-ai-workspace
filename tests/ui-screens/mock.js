@@ -92,8 +92,10 @@
   };
 
   const preferences = { values: {}, revisions: {} };
+  const webPages = [];
   const answers = {
     load_ui_preferences: () => preferences,
+    codex_local_access_get_request_payload_logging: () => false, codex_local_access_get_request_payload_logging_status: () => ({ pending: false, error: null }),
     migrate_ui_preference_values: ({ legacy }) => { for (const key of Object.keys(legacy)) { preferences.values[key] ??= legacy[key]; preferences.revisions[key] ??= 1; } return preferences; },
     update_ui_preference: ({ key, value }) => { preferences.values[key] = value; preferences.revisions[key] = (preferences.revisions[key] || 0) + 1; return { values: { [key]: value }, revisions: { [key]: preferences.revisions[key] } }; },
     get_general_config: () => general, patch_general_config: () => general, save_general_config: () => null,
@@ -119,7 +121,11 @@
     prepare_oauth_url: () => 'https://dang-nhap.example.test/antigravity', complete_oauth_login: () => new Promise(() => {}),
     ai_browser_list_profiles: () => [{ id: 'web-1', name: 'Hồ sơ chính', browser: 'edge', color: '#7a4df0', created_at: now, last_opened_at: now - hour, archived: false, bookmarks: [] }, { id: 'web-2', name: 'Công việc', browser: 'chrome', color: '#d65cc6', created_at: now, last_opened_at: null, archived: false, bookmarks: [] }],
     ai_browser_detect_browsers: () => [{ kind: 'edge', name: 'Microsoft Edge', path: 'C:/Mau/msedge.exe' }],
-    ai_browser_embedded_status: () => ({ supported: true, engine: 'webview2', lightsession_supported: true, active_profile_id: null, visible: false, sessions: [] }),
+    ai_browser_embedded_status: () => ({ supported: true, engine: 'webview2', lightsession_supported: true, active_profile_id: webPages[0]?.profile_id ?? null, visible: webPages.length > 0, sessions: webPages }),
+    ai_browser_embedded_activate: ({ profileId }) => {
+      webPages.splice(0, 1, { profile_id: profileId, status: 'ready', visible: true, light_session_enabled: true, zoom_factor: 1, created_at: now, last_activated_at: now, current_origin: 'https://chatgpt.com' });
+      return { session: webPages[0], cold_start: true, elapsed_ms: 120 };
+    },
     get_platform_launch_path: () => ({ path: 'C:/Mau/app.exe', exists: true }), logs_get_snapshot: () => ({ entries: [], lines: [], files: [], content: '' }),
     codex_proxy_engine_status: () => ({ installed: false, state: 'missing' }), codex_proxy_catalog_list: () => ({ revision: 0, sources: [] }),
     'plugin:app|version': () => '3.0.0', 'plugin:window|scale_factor': () => 1, 'plugin:window|is_maximized': () => false, 'plugin:path|resolve_directory': () => 'C:/Mau',

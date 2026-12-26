@@ -240,7 +240,7 @@ export function SettingsPageView(props: SettingsPageViewProps) {
               </div>
               <div className="app-info">
                 <h2>DNMINH AI Workspace</h2>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px' }}>
                   <div className="version-tag">{appVersion}</div>
                   <button
                     className="btn btn-sm btn-ghost"
@@ -253,19 +253,12 @@ export function SettingsPageView(props: SettingsPageViewProps) {
                     className="btn btn-sm btn-ghost"
                     onClick={handleOpenReleaseHistory}
                     disabled={releaseHistoryLoading}
-                    style={{
-                      fontSize: '12px',
-                      padding: '4px 10px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                    }}
                   >
                     <FileText size={14} />
                     {t('settings.about.viewReleaseHistory', 'Ghi chú phát hành')}
                   </button>
                 </div>
-                <p style={{ marginTop: '12px', color: 'var(--text-secondary)', fontSize: '12px', lineHeight: 1.7 }}>
+                <p style={{ marginTop: '12px', textAlign: 'center', color: 'var(--text-secondary)', fontSize: '12px', lineHeight: 1.7 }}>
                   {t('settings.about.manualWorkspaceUpdates', 'This unsigned build uses manual updates. Download new installers from this project’s Windows builds; automatic installation is disabled.')}
                 </p>
               </div>
@@ -280,8 +273,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
                 <h3>{t('settings.about.author')}</h3>
                 <p>minhdn-del · DNMINH</p>
               </button>
-              
-              
               <button className="credit-item" onClick={() => openLink('https://github.com/jlcodes99/cockpit-tools')}>
                 <div className="credit-icon" style={{ color: 'var(--text-primary)' }}><Github size={24} /></div>
                 <h3>{t('settings.about.upstreamSource', 'Upstream source')}</h3>
@@ -289,7 +280,7 @@ export function SettingsPageView(props: SettingsPageViewProps) {
               </button>
 
               <button className="credit-item" onClick={() => openLink('https://github.com/minhdn-del/dnminh-ai-workspace')}>
-                <div className="credit-icon" style={{ color: '#3b82f6' }}><MessageSquare size={24} /></div>
+                <div className="credit-icon"><MessageSquare size={24} /></div>
                 <h3>DNMINH AI Workspace</h3>
                 <p>minhdn-del/dnminh-ai-workspace</p>
               </button>

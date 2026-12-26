@@ -40,10 +40,10 @@ export function useModalErrorState(initialMessage: string | null = null) {
 
 const BASE_STYLE: CSSProperties = {
   padding: '8px 12px',
-  background: 'rgba(239, 68, 68, 0.12)',
-  border: '1px solid rgba(239, 68, 68, 0.24)',
-  borderRadius: 8,
-  color: '#ef4444',
+  background: 'var(--danger-tint)',
+  border: '1px solid transparent',
+  borderRadius: 11,
+  color: 'var(--danger)',
   fontSize: 13,
   lineHeight: 1.5,
   whiteSpace: 'pre-wrap',

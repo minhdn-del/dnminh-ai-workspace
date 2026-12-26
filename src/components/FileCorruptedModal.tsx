@@ -113,9 +113,9 @@ export function FileCorruptedModal({ error, onClose }: FileCorruptedModalProps) 
               marginTop: 12,
               padding: '8px 12px',
               borderRadius: 8,
-              background: 'rgba(239, 68, 68, 0.08)',
-              border: '1px solid rgba(239, 68, 68, 0.2)',
-              color: 'var(--danger, #ef4444)',
+              background: 'var(--danger-tint)',
+              border: '1px solid transparent',
+              color: 'var(--danger)',
               fontSize: 13,
             }}>
               {actionError}
