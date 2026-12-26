@@ -2382,9 +2382,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "الحصة",
-        "unlimited": "غير محدود",
-        "usedHint": "المستخدم {{used}}"
+        "unlimited": "غير محدود"
       }
     },
     "subtitle": "إدارة حسابات OpenAI Codex",
@@ -3642,8 +3640,7 @@
         "endpoint": "نقطة نهاية المزوّد",
         "hint": "تم ملء Base URL متوافق تلقائيًا، وما زال بإمكانك تعديله يدويًا.",
         "website": "الموقع الإلكتروني",
-        "apiKeyPage": "صفحة مفتاح API",
-        "getApiKey": "الحصول على المفتاح"
+        "apiKeyPage": "صفحة مفتاح API"
       },
       "providers": {
         "openai_official": {
@@ -3663,9 +3660,6 @@
         },
         "siliconflow": {
           "name": "SiliconFlow​"
-        },
-        "cockpit_api": {
-          "name": "Cockpit Api​"
         }
       },
       "oauthBinding": {
@@ -3978,6 +3972,8 @@
         "title": "نظرة على الحصة",
         "remaining": "المتبقي",
         "today": "اليوم",
+        "balance": "الرصيد",
+        "noStats": "لا توجد إحصاءات بعد",
         "total": "الإجمالي",
         "requests": "طلبات اليوم",
         "loading": "جارٍ الاستعلام عن الحصة...",
@@ -4241,21 +4237,6 @@
       "addShort": "أضف ملاحظة",
       "saved": "تم حفظ ملاحظة الحساب",
       "saveFailed": "فشل حفظ ملاحظة الحساب: {{error}}"
-    },
-    "cockpitApi": {
-      "panelTitle": "لوحة خدمة Cockpit Api",
-      "servicePanel": "لوحة الخدمة",
-      "balance": "الرصيد",
-      "requests": "الطلبات",
-      "total": "الإجمالي",
-      "today": "اليوم",
-      "periods": "الفترات",
-      "tokens": "الرموز",
-      "quotaUsed": "المستهلك",
-      "modelStats": "إحصاءات النماذج",
-      "noStats": "لا توجد إحصاءات بعد",
-      "refreshHint": "انقر على التحديث لمزامنة إحصاءات مفتاح API هذا.",
-      "dailyStats": "الإحصاءات اليومية"
     },
     "speed": {
       "title": "السرعة",

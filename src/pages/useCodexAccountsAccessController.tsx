@@ -14,7 +14,7 @@ import { useAccountFormLoad } from "../hooks/useAccountFormLoad";
 import * as codexInstanceService from "../services/codexInstanceService";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { presentWindowsOperationError } from "../utils/windowsOperationDialog";
-import { isCodexApiKeyAccount, isCodexAgentIdentityAccount, isCodexWebSessionAccount, isCodexNewApiAccount } from "../types/codex";
+import { isCodexApiKeyAccount, isCodexAgentIdentityAccount, isCodexWebSessionAccount } from "../types/codex";
 import { isCodexOAuthBindingEligibleAccount, resolveImportedCodexAccountIdsForLocalAccess } from "../utils/codexLocalAccessAccounts";
 import { buildCodexLocalImportInstanceOptions, type CodexLocalImportInstanceOption } from "../utils/codexLocalImportInstances";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
@@ -2897,7 +2897,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
 
     const resolveUsageProviderForApiKeyAccount = useCallback(
       (account: CodexAccount): CodexModelProvider | null => {
-        if (!isCodexApiKeyAccount(account) || isCodexNewApiAccount(account)) {
+        if (!isCodexApiKeyAccount(account)) {
           return null;
         }
         const provider =
@@ -3143,7 +3143,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     const {
       formatApiKeyUsageMoney,
       formatApiKeyUsageQuotaValue,
-      resolveCockpitApiAccountBalanceText,
       formatApiKeyUsagePercent,
       formatApiKeyUsageDetailLabel,
       formatApiKeyUsageDetailValue,
@@ -3282,7 +3281,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     resolveApiKeyDisplayText,
     resolveApiProviderDisplayName,
     resolveBoundOAuthAccount,
-    resolveCockpitApiAccountBalanceText,
     resolveUsageProviderForApiKeyAccount,
     restoreLaunchPreviewInstanceId,
     selectAllBatchImportAccounts,

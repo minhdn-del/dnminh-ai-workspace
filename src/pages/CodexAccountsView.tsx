@@ -109,7 +109,6 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
     prepareCodexCliLaunch,
     resolveBoundOAuthAccount,
     renderApiKeyUsageDetailModal,
-    renderCockpitApiServicePanel,
     renderQuotaErrorDetailModal,
     selectAllBatchImportAccounts,
     selectedTerminal,
@@ -625,9 +624,7 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
                                 <span>{item.source}</span>
                                 {item.provider && <span>{item.provider}</span>}
                                 {item.quotaWindows?.map(({ kind, percentage, windowMinutes }) => {
-                                  const windowLabel = kind === "relay"
-                                    ? t("codex.quota.monthlyCredits")
-                                    : getCodexQuotaWindowLabel(windowMinutes ?? undefined, kind);
+                                  const windowLabel = getCodexQuotaWindowLabel(windowMinutes ?? undefined, kind);
                                   const label = windowLabel === "Weekly" ? t("codex.quota.weekly") : windowLabel;
                                   return <span key={kind}>{label} {percentage}%</span>;
                                 })}
@@ -949,7 +946,6 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
         </div>
       )}
 
-      {renderCockpitApiServicePanel()}
       {renderApiKeyUsageDetailModal()}
       {renderQuotaErrorDetailModal()}
 

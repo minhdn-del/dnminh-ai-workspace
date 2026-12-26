@@ -159,7 +159,7 @@ export function CodexServicePanelModal({
                 ))
               ) : (
                 <div className="cockpit-api-empty-row">
-                  {emptyDetailText || t("codex.cockpitApi.noStats", "暂无统计")}
+                  {emptyDetailText || t("codex.modelProviders.usage.noStats", "暂无统计")}
                 </div>
               )}
             </div>

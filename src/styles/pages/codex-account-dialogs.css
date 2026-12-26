@@ -57,7 +57,6 @@
 }
 
 .cockpit-api-connection-card,
-.cockpit-api-balance-card,
 .cockpit-api-stat-card,
 .cockpit-api-panel-section {
   border: 1px solid var(--border-light);
@@ -121,7 +120,6 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
-.cockpit-api-balance-card,
 .cockpit-api-stat-card {
   display: grid;
   align-content: space-between;
@@ -137,22 +135,12 @@
   margin-top: 12px;
 }
 
-.cockpit-api-balance-card {
-  border-color: color-mix(
-    in srgb,
-    var(--cockpit-api-accent) 30%,
-    var(--border-light)
-  );
-  background: color-mix(in srgb, var(--cockpit-api-accent) 5%, var(--bg-card));
-}
-
 .cockpit-api-card-label {
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 700;
 }
 
-.cockpit-api-balance-card strong,
 .cockpit-api-stat-card strong {
   margin-top: 8px;
   color: var(--text-primary);
@@ -166,28 +154,6 @@
   margin-top: 10px;
   color: var(--text-secondary);
   font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.cockpit-api-balance-meta {
-  display: block;
-  margin-top: 10px;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 650;
-  line-height: 1.35;
-  font-variant-numeric: tabular-nums;
-}
-
-.cockpit-api-progress-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 10px;
-  margin-top: 12px;
-  color: var(--cockpit-api-accent);
-  font-size: 12px;
-  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
@@ -206,12 +172,6 @@
   height: 100%;
   border-radius: inherit;
   background: var(--cockpit-api-accent);
-}
-
-.cockpit-api-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
 }
 
 .cockpit-api-panel-section {
@@ -233,12 +193,6 @@
 .cockpit-api-section-head strong {
   color: var(--text-primary);
   font-size: 14px;
-}
-
-.cockpit-api-usage-list {
-  display: grid;
-  max-height: 260px;
-  overflow: auto;
 }
 
 .cockpit-api-usage-card-grid {
@@ -285,66 +239,11 @@
   white-space: nowrap;
 }
 
-.cockpit-api-usage-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border-bottom: 1px solid var(--border-light);
-}
-
-.cockpit-api-usage-row:last-child {
-  border-bottom: 0;
-}
-
-.cockpit-api-usage-row > div {
-  min-width: 0;
-}
-
-.cockpit-api-usage-name {
-  display: block;
-  min-width: 0;
-  overflow: hidden;
-  color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.cockpit-api-usage-row small,
-.cockpit-api-usage-values span {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-}
-
-.cockpit-api-usage-values {
-  display: grid;
-  gap: 4px;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.cockpit-api-usage-values strong {
-  color: var(--cockpit-api-accent);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.cockpit-api-empty-row,
-.cockpit-api-empty-state {
+.cockpit-api-empty-row {
   padding: 18px;
   color: var(--text-secondary);
   font-size: 13px;
   text-align: center;
-}
-
-.cockpit-api-empty-state {
-  border: 1px dashed var(--border);
-  border-radius: 8px;
-  background: var(--bg-card);
 }
 
 .cockpit-api-panel-footer {
@@ -363,14 +262,6 @@
 
   .cockpit-api-usage-card-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .cockpit-api-balance-card {
-    grid-column: 1 / -1;
-  }
-
-  .cockpit-api-stats-grid {
-    grid-template-columns: 1fr;
   }
 }
 
@@ -433,17 +324,10 @@
 }
 
 [data-theme="dark"] .cockpit-api-connection-card,
-[data-theme="dark"] .cockpit-api-balance-card,
 [data-theme="dark"] .cockpit-api-stat-card,
-[data-theme="dark"] .cockpit-api-panel-section,
-[data-theme="dark"] .cockpit-api-empty-state {
+[data-theme="dark"] .cockpit-api-panel-section {
   background: rgba(15, 23, 42, 0.72);
   border-color: rgba(148, 163, 184, 0.18);
-}
-
-[data-theme="dark"] .cockpit-api-balance-card {
-  border-color: rgba(45, 212, 191, 0.32);
-  background: rgba(20, 184, 166, 0.12);
 }
 
 [data-theme="dark"] .cockpit-api-connection-row code {
@@ -451,8 +335,7 @@
   border-color: rgba(148, 163, 184, 0.16);
 }
 
-[data-theme="dark"] .cockpit-api-section-head,
-[data-theme="dark"] .cockpit-api-usage-row {
+[data-theme="dark"] .cockpit-api-section-head {
   border-color: rgba(148, 163, 184, 0.16);
 }
 

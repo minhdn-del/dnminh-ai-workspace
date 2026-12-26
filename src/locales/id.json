@@ -2382,9 +2382,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "Kuota",
-        "unlimited": "Tidak terbatas",
-        "usedHint": "Terpakai {{used}}"
+        "unlimited": "Tidak terbatas"
       }
     },
     "subtitle": "Real-time monitoring of all Codex account model quotas.​",
@@ -3093,8 +3091,7 @@
         "endpoint": "Endpoint penyedia",
         "hint": "Base URL yang kompatibel sudah diisi otomatis. Anda masih bisa mengubahnya secara manual.",
         "website": "Situs web",
-        "apiKeyPage": "Halaman API Key",
-        "getApiKey": "Dapatkan kunci"
+        "apiKeyPage": "Halaman API Key"
       },
       "providers": {
         "openai_official": {
@@ -3114,9 +3111,6 @@
         },
         "siliconflow": {
           "name": "SiliconFlow​"
-        },
-        "cockpit_api": {
-          "name": "Cockpit Api​"
         }
       },
       "oauthBinding": {
@@ -3978,6 +3972,8 @@
         "title": "Ringkasan Kuota",
         "remaining": "Sisa",
         "today": "Hari ini",
+        "balance": "Saldo",
+        "noStats": "Belum ada statistik",
         "total": "Keseluruhan",
         "requests": "Permintaan hari ini",
         "loading": "Membaca kuota...",
@@ -4241,21 +4237,6 @@
       "addShort": "Tambah",
       "saved": "Catatan akun disimpan",
       "saveFailed": "Gagal menyimpan catatan akun: {{error}}"
-    },
-    "cockpitApi": {
-      "panelTitle": "Panel layanan Cockpit Api",
-      "servicePanel": "Panel layanan",
-      "balance": "Saldo",
-      "requests": "Permintaan",
-      "total": "Jumlah",
-      "today": "Hari ini",
-      "periods": "Periode",
-      "tokens": "Token",
-      "quotaUsed": "Terpakai",
-      "modelStats": "Statistik model",
-      "noStats": "Belum ada statistik",
-      "refreshHint": "Klik segarkan untuk menyinkronkan statistik kunci API ini.",
-      "dailyStats": "Statistik harian"
     },
     "speed": {
       "title": "Kecepatan",

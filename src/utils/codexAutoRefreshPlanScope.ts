@@ -1,6 +1,5 @@
 import {
   isCodexApiKeyAccount,
-  isCodexNewApiAccount,
   isStandardCodexOAuthAccount,
   type CodexAccount,
 } from '../types/codex.ts';
@@ -84,8 +83,7 @@ export function createCodexAutomaticQuotaRefreshPredicate(
   const selected = new Set(sanitizeCodexAutoRefreshPlanKeys(selectedPlanTypes));
 
   return (account) => {
-    // Cockpit/New API 账号沿用原有刷新链路；普通 API Key 用量由专用任务处理。
-    if (isCodexNewApiAccount(account)) return true;
+    // API Key 用量由专用任务处理。
     if (isCodexApiKeyAccount(account)) return false;
 
     // 套餐筛选仅约束标准 OAuth 会员账号，避免影响 Web Session 等独立账号类型。

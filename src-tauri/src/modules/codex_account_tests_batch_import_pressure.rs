@@ -90,20 +90,6 @@ fn interrupted_batch_checkpoint_resumes_without_losing_sources_or_finished_items
 }
 
 #[test]
-fn batch_import_quota_windows_keep_missing_relay_values_unknown() {
-    let quota = |usage| serde_json::from_value(serde_json::json!({
-        "hourly_percentage": 0, "hourly_window_present": true, "weekly_percentage": 0,
-        "raw_data": {"provider": "cockpit-api", "usage": usage}
-    })).unwrap();
-    let unavailable = quota(serde_json::json!({"total_granted": 100}));
-    assert!(super::codex_batch_import_quota_windows(&unavailable).is_empty());
-    let exhausted = quota(serde_json::json!({"total_granted": 100, "total_available": 0}));
-    let windows = super::codex_batch_import_quota_windows(&exhausted);
-    assert_eq!(windows.len(), 1);
-    assert_eq!(windows[0].percentage, 0);
-}
-
-#[test]
 fn very_large_fast_import_keeps_full_checkpoint_count_bounded() {
     let mut budget = super::CodexBatchImportUpdateBudget::new(0);
     let checkpoints = (1..=10_000)

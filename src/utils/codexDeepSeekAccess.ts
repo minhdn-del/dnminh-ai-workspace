@@ -16,7 +16,6 @@ import {
 import {
   isCodexApiKeyAccount,
   isCodexChatCompletionsApiKeyAccount,
-  isCodexNewApiAccount,
 } from "../types/codex.ts";
 
 export const DEEPSEEK_ACCESS_MODE_GATEWAY = "gateway";
@@ -170,7 +169,6 @@ export function isCodexApiKeyUsageQueryEligible(
   const tokenPlan = isCodexTokenPlanAccount(account);
   return (
     isCodexApiKeyAccount(account) &&
-    !isCodexNewApiAccount(account) &&
     (!isCodexChatCompletionsApiKeyAccount(account) ||
       isDeepSeekAccount(account) ||
       tokenPlan || isOpenAIOfficialUsageAccount(account) || isApiKeyFunUsageAccount(account) ||
@@ -186,7 +184,7 @@ export function shouldShowCodexApiKeyUsagePanel(
   account: CodexAccount,
   hideRelayQuota = false,
 ): boolean {
-  if (!isCodexApiKeyAccount(account) || isCodexNewApiAccount(account)) {
+  if (!isCodexApiKeyAccount(account)) {
     return false;
   }
   const deepseek = isDeepSeekAccount(account);

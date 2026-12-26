@@ -2382,9 +2382,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "Квота",
-        "unlimited": "Без лимита",
-        "usedHint": "Использовано {{used}}"
+        "unlimited": "Без лимита"
       }
     },
     "subtitle": "Управляйте аккаунтами OpenAI Codex",
@@ -3642,8 +3640,7 @@
         "endpoint": "Конечная точка провайдера",
         "hint": "Совместимый Base URL был заполнен автоматически. При необходимости вы можете отредактировать его вручную.",
         "website": "Сайт",
-        "apiKeyPage": "Страница ключа API",
-        "getApiKey": "Получить ключ"
+        "apiKeyPage": "Страница ключа API"
       },
       "providers": {
         "openai_official": {
@@ -3663,9 +3660,6 @@
         },
         "siliconflow": {
           "name": "SiliconFlow​"
-        },
-        "cockpit_api": {
-          "name": "Cockpit Api​"
         }
       },
       "oauthBinding": {
@@ -3978,6 +3972,8 @@
         "title": "Обзор квоты",
         "remaining": "Остаток",
         "today": "Сегодня",
+        "balance": "Баланс",
+        "noStats": "Статистики пока нет",
         "total": "Всего",
         "requests": "Запросы сегодня",
         "loading": "Запрос квоты...",
@@ -4241,21 +4237,6 @@
       "addShort": "Добавить",
       "saved": "Заметка аккаунта сохранена",
       "saveFailed": "Не удалось сохранить заметку аккаунта: {{error}}"
-    },
-    "cockpitApi": {
-      "panelTitle": "Панель сервиса Cockpit Api",
-      "servicePanel": "Панель сервиса",
-      "balance": "Баланс",
-      "requests": "Запросы",
-      "total": "Всего",
-      "today": "Сегодня",
-      "periods": "Периоды",
-      "tokens": "Токены",
-      "quotaUsed": "Расход",
-      "modelStats": "Статистика моделей",
-      "noStats": "Статистики пока нет",
-      "refreshHint": "Нажмите обновить, чтобы синхронизировать статистику этого API-ключа.",
-      "dailyStats": "Статистика по дням"
     },
     "speed": {
       "title": "Скорость",

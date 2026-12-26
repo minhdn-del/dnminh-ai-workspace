@@ -64,24 +64,6 @@ function readProviderQuota(account: CodexAccount) {
     };
   }
 
-  if (raw?.object === 'codex_cockpit_api_quota') {
-    const profile = record(raw.profile);
-    const usage = record(raw.usage) ?? record(profile?.usage);
-    const display = record(usage?.display) ?? record(profile?.display);
-    const displayUnit = text(display?.unit);
-    const unlimited = usage?.unlimited_quota === true;
-    // Raw counters have no verified unit. In particular, the legacy
-    // hourly_percentage is a ratio, never a provider currency or a 5h window.
-    return {
-      remaining: displayUnit ? finiteNumber(display?.remaining) : unlimited ? null : finiteNumber(usage?.total_available),
-      total: displayUnit ? finiteNumber(display?.total) : unlimited ? null : finiteNumber(usage?.total_granted),
-      unit: displayUnit,
-      unlimited,
-      mode: 'new_api',
-      invalid: raw.provider_usage_query_failed === true,
-    };
-  }
-
   return { remaining: null, total: null, unit: null, unlimited: false, mode: undefined, invalid: raw?.provider_usage_query_failed === true };
 }
 

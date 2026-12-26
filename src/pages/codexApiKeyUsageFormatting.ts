@@ -1,21 +1,14 @@
 import { useCallback } from "react";
 import type { TFunction } from "i18next";
 import {
-  formatCockpitApiInteger,
-  formatCockpitApiTokenCount,
-  getCockpitApiStatsRecord,
-  getCockpitApiUsageRecord,
-  readCockpitApiOptionalNumber,
-  readCockpitApiString,
-  toCockpitApiRecord,
-  type CockpitApiJsonRecord,
 } from "./codexAccountsControllerModel";
 import {
+  formatModelProviderUsageInteger,
+  formatModelProviderUsageTokenCount,
   formatModelProviderUsageMoney,
   resolveNewApiQuotaSnapshot,
 } from "../services/modelProviderUsageService";
 import type { CodexModelProviderUsageSummary } from "../services/codexModelProviderService";
-import type { CodexAccount } from "../types/codex";
 
 /**
  * API Key / 模型供应商额度的展示格式化。
@@ -42,40 +35,6 @@ export function useCodexApiKeyUsageFormatting(
       return formatApiKeyUsageMoney(value, summary?.unit);
     },
     [formatApiKeyUsageMoney, t],
-  );
-
-  const resolveCockpitApiAccountBalanceText = useCallback(
-    (account: CodexAccount): string | null => {
-      const usage = getCockpitApiUsageRecord(account);
-      const stats = getCockpitApiStatsRecord(account);
-      const total = toCockpitApiRecord(stats?.total);
-      const profile = toCockpitApiRecord(
-        toCockpitApiRecord(account.quota?.raw_data)?.profile,
-      );
-      const records = [usage, total, profile].filter(
-        (record): record is CockpitApiJsonRecord => Boolean(record),
-      );
-      const displayKeys = [
-        "balance_display",
-        "account_balance_display",
-        "wallet_balance_display",
-      ];
-      for (const record of records) {
-        for (const key of displayKeys) {
-          const value = readCockpitApiString(record, key);
-          if (value) return value;
-        }
-      }
-      const numberKeys = ["balance", "account_balance", "wallet_balance"];
-      for (const record of records) {
-        for (const key of numberKeys) {
-          const value = readCockpitApiOptionalNumber(record, key);
-          if (value != null) return formatApiKeyUsageMoney(value, "USD");
-        }
-      }
-      return null;
-    },
-    [formatApiKeyUsageMoney],
   );
 
   const formatApiKeyUsagePercent = useCallback(
@@ -212,7 +171,7 @@ export function useCodexApiKeyUsageFormatting(
           item.key === "todayTokens" ||
           item.key === "totalTokens")
       ) {
-        return formatCockpitApiTokenCount(numeric);
+        return formatModelProviderUsageTokenCount(numeric);
       }
       if (Number.isFinite(numeric) && item.key === "accessUntil") {
         return numeric > 0 ? formatDate(numeric * 1000) : "-";
@@ -257,7 +216,7 @@ export function useCodexApiKeyUsageFormatting(
         Number.isFinite(numeric) &&
         ["totalGranted", "totalAvailable"].includes(item.key)
       ) {
-        return formatCockpitApiInteger(numeric);
+        return formatModelProviderUsageInteger(numeric);
       }
       if (Number.isFinite(numeric) && item.key === "totalUsage") {
         return formatApiKeyUsageMoney(numeric / 100, unit);
@@ -268,7 +227,7 @@ export function useCodexApiKeyUsageFormatting(
           item.key === "todayRequests" ||
           item.key === "totalRequests")
       ) {
-        return formatCockpitApiInteger(numeric);
+        return formatModelProviderUsageInteger(numeric);
       }
       return raw || "-";
     },
@@ -301,6 +260,5 @@ export function useCodexApiKeyUsageFormatting(
     formatApiKeyUsageMoney,
     formatApiKeyUsagePercent,
     formatApiKeyUsageQuotaValue,
-    resolveCockpitApiAccountBalanceText,
   };
 }

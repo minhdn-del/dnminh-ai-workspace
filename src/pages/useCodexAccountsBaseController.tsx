@@ -338,9 +338,6 @@ export function useCodexAccountsBaseController() {
       setCliLaunchModal(null);
       setCliLaunchingAccountId(null);
     }, []);
-    const [cockpitApiPanelAccountId, setCockpitApiPanelAccountId] = useState<
-      string | null
-    >(null);
     const [apiKeyUsageDetailAccountId, setApiKeyUsageDetailAccountId] = useState<
       string | null
     >(null);
@@ -2561,7 +2558,6 @@ export function useCodexAccountsBaseController() {
     closeCodexAddModal,
     closeExternalImportProgressModal,
     closeResetCreditConfirmModal,
-    cockpitApiPanelAccountId,
     codexAccountsRef,
     codexAddTargetGroup,
     codexAddTargetGroupId,
@@ -2734,7 +2730,6 @@ export function useCodexAccountsBaseController() {
     setBatchImportTargetGroupId,
     setCliLaunchingAccountId,
     setCliLaunchModal,
-    setCockpitApiPanelAccountId,
     setCodexAddTargetGroupId,
     setDeleteConfirm,
     setDeletingGroup,

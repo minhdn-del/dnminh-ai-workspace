@@ -2382,9 +2382,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "残高",
-        "unlimited": "無制限",
-        "usedHint": "使用済み {{used}}"
+        "unlimited": "無制限"
       }
     },
     "subtitle": "OpenAI Codex アカウントを管理します",
@@ -3642,8 +3640,7 @@
         "endpoint": "プロバイダーエンドポイント",
         "hint": "互換性のある Base URL を自動入力しました。必要なら手動で編集できます。",
         "website": "ウェブサイト",
-        "apiKeyPage": "API キーページ",
-        "getApiKey": "キーを取得"
+        "apiKeyPage": "API キーページ"
       },
       "providers": {
         "openai_official": {
@@ -3663,9 +3660,6 @@
         },
         "siliconflow": {
           "name": "SiliconFlow​"
-        },
-        "cockpit_api": {
-          "name": "Cockpit Api​"
         }
       },
       "oauthBinding": {
@@ -3978,6 +3972,8 @@
         "title": "クォータ概要",
         "remaining": "残り枠",
         "today": "今日の使用量",
+        "balance": "残高",
+        "noStats": "統計はまだありません",
         "total": "累計使用量",
         "requests": "今日のリクエスト",
         "loading": "クォータを照会中...",
@@ -4241,21 +4237,6 @@
       "addShort": "追加",
       "saved": "アカウントメモを保存しました",
       "saveFailed": "アカウントメモの保存に失敗しました: {{error}}"
-    },
-    "cockpitApi": {
-      "panelTitle": "Cockpit Api サービスパネル",
-      "servicePanel": "サービスパネル",
-      "balance": "残高",
-      "requests": "リクエスト",
-      "total": "合計",
-      "today": "今日",
-      "periods": "期間",
-      "tokens": "トークン",
-      "quotaUsed": "使用量",
-      "modelStats": "モデル統計",
-      "noStats": "統計はまだありません",
-      "refreshHint": "更新をクリックすると、この API キーの統計を同期します。",
-      "dailyStats": "日別統計"
     },
     "speed": {
       "title": "速度",

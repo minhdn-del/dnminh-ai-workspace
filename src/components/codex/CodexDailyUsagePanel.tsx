@@ -43,6 +43,6 @@ export function CodexDailyUsagePanel({ summary, loading, error, variant = 'card'
     <CodexDailyUsageMetrics summary={summary} t={t} />
     {loading && <p className="codex-daily-usage-note" role="status">{t('common.loading')}</p>}
     {error && <p className="codex-daily-usage-note" role="status">{t('common.shared.quota.queryFailed')}</p>}
-    {!summary && !loading && !error && <p className="codex-daily-usage-note">{t('codex.cockpitApi.noStats')}</p>}
+    {!summary && !loading && !error && <p className="codex-daily-usage-note">{t('codex.modelProviders.usage.noStats')}</p>}
   </div>;
 }

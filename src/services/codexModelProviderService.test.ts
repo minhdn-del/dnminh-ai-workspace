@@ -53,10 +53,10 @@ test('account reconciliation creates missing official, built-in and imported pro
   const h = harness([]);
   const official = { ...account('official-key'), api_provider_id: 'openai_official', api_provider_mode: 'openai_builtin' as const, api_base_url: undefined };
   const explicit = { ...official, id: 'official-2', openai_api_key: 'other-official-key', api_base_url: 'https://api.openai.com/' };
-  const cockpit = { ...account('cockpit-key'), api_provider_id: 'cockpit_api', api_base_url: 'https://chongcodex.cn/v1' };
+  const builtIn = { ...account('built-in-key'), api_provider_id: 'openrouter', api_base_url: 'https://openrouter.ai/api/v1' };
   const imported = { ...account('imported-key'), api_provider_id: 'missing-provider', api_model_catalog: ['model-a'],
     api_model_context_windows: { 'model-a': 100000 }, api_supports_vision: true, api_model_vision_support: { 'model-a': true } };
-  const source = [official, explicit, cockpit, imported];
+  const source = [official, explicit, builtIn, imported];
   const before = structuredClone(source);
   const result = await h.service.mergeCodexModelProviderApiKeysFromAccounts(source);
   assert.equal(result.length, 3);

@@ -19,7 +19,7 @@ import { CodexGroupAccountPickerModal } from "../components/CodexGroupAccountPic
 import { CodexLocalAccessModal } from "../components/CodexLocalAccessModal";
 import { CodexInstanceGatewaysModal } from "../components/CodexInstanceGatewaysModal";
 import { CodexAccountPoolHealthModal } from "../components/CodexAccountPoolHealthModal";
-import { isCodexApiKeyAccount, isCodexChatgptPlanAccount, isCodexChatCompletionsApiKeyAccount, isCodexNewApiAccount } from "../types/codex";
+import { isCodexApiKeyAccount, isCodexChatgptPlanAccount, isCodexChatCompletionsApiKeyAccount } from "../types/codex";
 import { QuickSettingsPopover } from "../components/QuickSettingsPopover";
 import { MultiSelectFilterDropdown } from "../components/MultiSelectFilterDropdown";
 import { SingleSelectFilterDropdown } from "../components/SingleSelectFilterDropdown";
@@ -1338,8 +1338,7 @@ export function CodexAccountsOverviewPanel(props: CodexAccountsViewProps) {
                         isCodexChatCompletionsApiKeyAccount(account);
                       const quotaItems =
                         isChatCompletionsApiKey ||
-                        (isCodexApiKeyAccount(account) &&
-                          !isCodexNewApiAccount(account))
+                        isCodexApiKeyAccount(account)
                           ? []
                           : presentation.quotaItems
                               .filter((item) => item.key !== "code_review")

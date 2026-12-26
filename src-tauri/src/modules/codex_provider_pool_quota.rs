@@ -72,7 +72,6 @@ pub(super) fn project(
         .unwrap_or(&Value::Null);
     let summary = &raw["provider_usage"];
     let mode = text(&summary["mode"]);
-    let legacy = raw["object"] == "codex_cockpit_api_quota";
     if hide_relay_balance
         && !matches!(
             mode,
@@ -92,29 +91,6 @@ pub(super) fn project(
             text(&summary["unit"]),
             summary["quotaUnlimited"] == true,
         )
-    } else if legacy {
-        let profile = &raw["profile"];
-        let usage = raw
-            .get("usage")
-            .filter(|value| value.is_object())
-            .unwrap_or(&profile["usage"]);
-        let display = usage
-            .get("display")
-            .filter(|value| value.is_object())
-            .unwrap_or(&profile["display"]);
-        let unit = text(&display["unit"]);
-        let unlimited = usage["unlimited_quota"] == true;
-        let (remaining, total) = if unit.is_some() {
-            (finite(&display["remaining"]), finite(&display["total"]))
-        } else if unlimited {
-            (None, None)
-        } else {
-            (
-                finite(&usage["total_available"]),
-                finite(&usage["total_granted"]),
-            )
-        };
-        (remaining, total, unit, unlimited)
     } else {
         (None, None, None, false)
     };
@@ -185,8 +161,8 @@ mod tests {
     fn provider_quota_projection_keeps_key_scope_units_and_status() {
         let percent = account(
             "percent",
-            json!({"object":"codex_cockpit_api_quota","usage":{
-                "display": {"unit":"%","remaining":94,"total":100},"total_available":940_000
+            json!({"provider_usage":{
+                "mode":"custom","quotaRemaining":94,"quotaLimit":100,"unit":"%"
             }}),
         );
         let wallet = account(

@@ -283,17 +283,8 @@ export function formatModelProviderUsageInteger(value?: number | null): string {
 export function formatModelProviderUsageTokenCount(value?: number | null): string {
   const normalized =
     typeof value === 'number' && Number.isFinite(value) ? Math.max(0, value) : 0;
-  if (normalized >= 100_000_000) {
-    return `${(normalized / 100_000_000)
-      .toFixed(normalized >= 1_000_000_000 ? 1 : 2)
-      .replace(/\.?0+$/, '')}亿`;
-  }
-  if (normalized >= 10_000) {
-    return `${(normalized / 10_000)
-      .toFixed(normalized >= 100_000 ? 1 : 2)
-      .replace(/\.?0+$/, '')}万`;
-  }
-  return new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 }).format(
-    normalized,
-  );
+  return new Intl.NumberFormat('en-US', {
+    notation: normalized >= 10_000 ? 'compact' : 'standard',
+    maximumFractionDigits: normalized >= 10_000 ? 2 : 0,
+  }).format(normalized);
 }

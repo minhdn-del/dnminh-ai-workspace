@@ -2382,9 +2382,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "Crédit",
-        "unlimited": "Illimité",
-        "usedHint": "Utilisé {{used}}"
+        "unlimited": "Illimité"
       }
     },
     "subtitle": "Gérez vos comptes OpenAI Codex",
@@ -3642,8 +3640,7 @@
         "endpoint": "Point de terminaison du fournisseur",
         "hint": "Une Base URL compatible a été renseignée automatiquement. Vous pouvez toujours la modifier manuellement.",
         "website": "Site web",
-        "apiKeyPage": "Page de clé API",
-        "getApiKey": "Obtenir la clé"
+        "apiKeyPage": "Page de clé API"
       },
       "providers": {
         "openai_official": {
@@ -3663,9 +3660,6 @@
         },
         "siliconflow": {
           "name": "SiliconFlow​"
-        },
-        "cockpit_api": {
-          "name": "Cockpit Api​"
         }
       },
       "oauthBinding": {
@@ -3978,6 +3972,8 @@
         "title": "Aperçu du quota",
         "remaining": "Restant",
         "today": "Aujourd’hui",
+        "balance": "Solde",
+        "noStats": "Aucune statistique",
         "total": "Cumulé",
         "requests": "Requêtes du jour",
         "loading": "Interrogation du quota...",
@@ -4241,21 +4237,6 @@
       "addShort": "Ajouter",
       "saved": "Note de compte enregistrée",
       "saveFailed": "Échec de l’enregistrement de la note de compte : {{error}}"
-    },
-    "cockpitApi": {
-      "panelTitle": "Panneau du service Cockpit Api",
-      "servicePanel": "Panneau de service",
-      "balance": "Solde",
-      "requests": "Requêtes",
-      "total": "Total général",
-      "today": "Aujourd'hui",
-      "periods": "Périodes",
-      "tokens": "Jetons",
-      "quotaUsed": "Utilisé",
-      "modelStats": "Statistiques des modèles",
-      "noStats": "Aucune statistique",
-      "refreshHint": "Cliquez sur actualiser pour synchroniser les statistiques de cette clé API.",
-      "dailyStats": "Statistiques quotidiennes"
     },
     "speed": {
       "title": "Vitesse",

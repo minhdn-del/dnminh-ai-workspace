@@ -2382,9 +2382,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "할당량",
-        "unlimited": "무제한",
-        "usedHint": "{{used}} 사용됨"
+        "unlimited": "무제한"
       }
     },
     "subtitle": "OpenAI Codex 계정을 관리합니다",
@@ -3642,8 +3640,7 @@
         "endpoint": "공급자 엔드포인트",
         "hint": "호환되는 Base URL이 자동으로 입력되었습니다. 필요하면 수동으로 수정할 수 있습니다.",
         "website": "웹사이트",
-        "apiKeyPage": "API 키 페이지",
-        "getApiKey": "키 받기"
+        "apiKeyPage": "API 키 페이지"
       },
       "providers": {
         "openai_official": {
@@ -3663,9 +3660,6 @@
         },
         "siliconflow": {
           "name": "SiliconFlow​"
-        },
-        "cockpit_api": {
-          "name": "Cockpit Api​"
         }
       },
       "oauthBinding": {
@@ -3978,6 +3972,8 @@
         "title": "한도 개요",
         "remaining": "남은 한도",
         "today": "오늘 사용량",
+        "balance": "잔액",
+        "noStats": "아직 통계 없음",
         "total": "누적 사용량",
         "requests": "오늘 요청",
         "loading": "한도 조회 중...",
@@ -4241,21 +4237,6 @@
       "addShort": "추가",
       "saved": "계정 메모를 저장했습니다",
       "saveFailed": "계정 메모 저장 실패: {{error}}"
-    },
-    "cockpitApi": {
-      "panelTitle": "Cockpit Api 서비스 패널",
-      "servicePanel": "서비스 패널",
-      "balance": "잔액",
-      "requests": "요청",
-      "total": "합계",
-      "today": "오늘",
-      "periods": "기간",
-      "tokens": "토큰",
-      "quotaUsed": "사용량",
-      "modelStats": "모델 통계",
-      "noStats": "아직 통계 없음",
-      "refreshHint": "새로고침을 누르면 이 API 키의 통계를 동기화합니다.",
-      "dailyStats": "일별 통계"
     },
     "speed": {
       "title": "속도",

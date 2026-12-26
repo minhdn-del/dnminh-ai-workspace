@@ -14,8 +14,7 @@ import {
 import { useLaunchTerminalOptions } from "../hooks/useLaunchTerminalOptions";
 import { useCodexInstanceStore } from "../stores/useCodexInstanceStore";
 import { useCodexAccountStore } from "../stores/useCodexAccountStore";
-import { useCodexRelayBalanceDisabled } from "../hooks/useCodexRelayBalanceDisabled";
-import { isCodexApiKeyAccount, isCodexNewApiAccount, type CodexAccount } from "../types/codex";
+import { isCodexApiKeyAccount, type CodexAccount } from "../types/codex";
 import {
   CODEX_API_SERVICE_BIND_ID,
   CODEX_PROVIDER_GATEWAY_BIND_PREFIX,
@@ -189,14 +188,10 @@ export function CodexInstancesContent({
     };
   }, []);
 
-  const relayBalanceDisabled = useCodexRelayBalanceDisabled();
   const resolvePresentation = useCallback((account: CodexAccount) => {
     // Read planBadgeStyle so style event rebuilds badge classes on instances.
     void planBadgeStyle;
     const basePresentation = buildCodexAccountPresentation(account, t);
-    if (relayBalanceDisabled && isCodexNewApiAccount(account)) {
-      basePresentation.quotaItems = [];
-    }
     const presentation = withCodexRemotePresentation(account,
       basePresentation, remoteUsage[account.id]?.summary,
       t('common.apiBudget.gatewayName'));
@@ -209,7 +204,7 @@ export function CodexInstancesContent({
         return true;
       }),
     };
-  }, [relayBalanceDisabled, remoteUsage, t, planBadgeStyle, showCodeReviewQuota, showAdditionalQuota]);
+  }, [remoteUsage, t, planBadgeStyle, showCodeReviewQuota, showAdditionalQuota]);
 
   const accountsWithDisplayName = useMemo(
     () =>

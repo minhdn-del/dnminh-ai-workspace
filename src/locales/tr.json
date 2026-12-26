@@ -2382,9 +2382,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "Kota",
-        "unlimited": "Sınırsız",
-        "usedHint": "{{used}} kullanıldı"
+        "unlimited": "Sınırsız"
       }
     },
     "subtitle": "OpenAI Codex hesaplarınızı yönetin",
@@ -3642,8 +3640,7 @@
         "endpoint": "Sağlayıcı uç noktası",
         "hint": "Uyumlu bir Base URL otomatik olarak dolduruldu. İsterseniz bunu yine de elle düzenleyebilirsiniz.",
         "website": "Web sitesi",
-        "apiKeyPage": "API anahtarı sayfası",
-        "getApiKey": "Anahtarı al"
+        "apiKeyPage": "API anahtarı sayfası"
       },
       "providers": {
         "openai_official": {
@@ -3663,9 +3660,6 @@
         },
         "siliconflow": {
           "name": "SiliconFlow​"
-        },
-        "cockpit_api": {
-          "name": "Cockpit Api​"
         }
       },
       "oauthBinding": {
@@ -3978,6 +3972,8 @@
         "title": "Kota Özeti",
         "remaining": "Kalan",
         "today": "Bugün",
+        "balance": "Bakiye",
+        "noStats": "Henüz istatistik yok",
         "total": "Toplam",
         "requests": "Bugünkü istekler",
         "loading": "Kota sorgulanıyor...",
@@ -4241,21 +4237,6 @@
       "addShort": "Ekle",
       "saved": "Hesap notu kaydedildi",
       "saveFailed": "Hesap notu kaydedilemedi: {{error}}"
-    },
-    "cockpitApi": {
-      "panelTitle": "Cockpit Api hizmet paneli",
-      "servicePanel": "Hizmet paneli",
-      "balance": "Bakiye",
-      "requests": "İstekler",
-      "total": "Toplam",
-      "today": "Bugün",
-      "periods": "Dönemler",
-      "tokens": "Tokenlar",
-      "quotaUsed": "Kullanım",
-      "modelStats": "Model istatistikleri",
-      "noStats": "Henüz istatistik yok",
-      "refreshHint": "Bu API anahtarının istatistiklerini eşitlemek için yenileye tıklayın.",
-      "dailyStats": "Günlük istatistikler"
     },
     "speed": {
       "title": "Hız",

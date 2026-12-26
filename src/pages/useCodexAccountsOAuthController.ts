@@ -18,7 +18,7 @@ import { resolveCodexModelProviderAccountName } from "../utils/codexModelProvide
 import { CODEX_CUSTOM_SORT_RESTORED_EVENT, readCodexCustomSortActive, readCodexCustomSortOrder } from "../utils/codexAccountOverview";
 import { shouldDefaultReauthProxy, oauthProxyUseAfterStart, oauthStartProxyArgs } from "../utils/codexOAuthReauthProxy";
 import { usePlatformRuntimeSupport } from "../hooks/usePlatformRuntimeSupport";
-import { CODEX_API_PROVIDER_CUSTOM_ID, COCKPIT_API_PROVIDER_ID, COCKPIT_API_PROVIDER_NAME, DEEPSEEK_API_PROVIDER_ID, codexApiProviderPresetVisionSupport, findCodexApiProviderPresetById, isCockpitApiProviderBaseUrl } from "../utils/codexProviderPresets";
+import { CODEX_API_PROVIDER_CUSTOM_ID, DEEPSEEK_API_PROVIDER_ID, codexApiProviderPresetVisionSupport, findCodexApiProviderPresetById } from "../utils/codexProviderPresets";
 import { resolveCodexProviderCapabilityProfile } from "../utils/codexProviderGateway";
 import { contextWindowDraftsFromRecord } from "../utils/codexModelContextWindows";
 import { resolveCodexModelProviderForApiKey } from "../utils/codexModelProviderKeyConfig";
@@ -37,7 +37,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
   | "apiKeyUsageDetailAccountId"
   | "applyAccountSnapshot"
   | "assignCodexAccountsToTargetGroup"
-  | "cockpitApiPanelAccountId"
   | "fetchAccounts"
   | "fetchCurrentAccount"
   | "localAccessCollection"
@@ -55,7 +54,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
   | "setAccountNoteError"
   | "setAccountNoteFieldErrors"
   | "setApiKeyUsageDetailAccountId"
-  | "setCockpitApiPanelAccountId"
   | "setPendingOAuthEmailInput"
   | "setPendingOAuthFieldErrors"
   | "setReauthTargetAccount"
@@ -74,7 +72,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     apiKeyUsageDetailAccountId,
     applyAccountSnapshot,
     assignCodexAccountsToTargetGroup,
-    cockpitApiPanelAccountId,
     fetchAccounts,
     fetchCurrentAccount,
     localAccessCollection,
@@ -92,7 +89,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     setAccountNoteError,
     setAccountNoteFieldErrors,
     setApiKeyUsageDetailAccountId,
-    setCockpitApiPanelAccountId,
     setPendingOAuthEmailInput,
     setPendingOAuthFieldErrors,
     setReauthTargetAccount,
@@ -400,14 +396,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
       (oauthBindingTargetKind === "api_key_account" &&
         Boolean(oauthBindingAccount));
     const isLocalAccessOAuthBinding = oauthBindingTargetKind === "local_access";
-    const cockpitApiPanelAccount = useMemo(
-      () =>
-        cockpitApiPanelAccountId
-          ? (accounts.find((item) => item.id === cockpitApiPanelAccountId) ??
-            null)
-          : null,
-      [accounts, cockpitApiPanelAccountId],
-    );
     const apiKeyUsageDetailAccount = useMemo(
       () =>
         apiKeyUsageDetailAccountId
@@ -416,12 +404,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
           : null,
       [accounts, apiKeyUsageDetailAccountId],
     );
-  
-    useEffect(() => {
-      if (cockpitApiPanelAccountId && !cockpitApiPanelAccount) {
-        setCockpitApiPanelAccountId(null);
-      }
-    }, [cockpitApiPanelAccount, cockpitApiPanelAccountId]);
   
     useEffect(() => {
       if (apiKeyUsageDetailAccountId && !apiKeyUsageDetailAccount) {
@@ -498,13 +480,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
         const trimmedName = customProviderName.trim();
         if (!normalizedBaseUrl) {
           return { apiProviderMode: "openai_builtin" };
-        }
-        if (isCockpitApiProviderBaseUrl(normalizedBaseUrl)) {
-          return {
-            apiProviderMode: "custom",
-            apiProviderId: COCKPIT_API_PROVIDER_ID,
-            apiProviderName: COCKPIT_API_PROVIDER_NAME,
-          };
         }
         const selectedPreset = findCodexApiProviderPresetById(providerPresetId);
         const selectedPresetBaseUrlMatches = Boolean(
@@ -1991,7 +1966,6 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
     apiSyncModelCatalogToCodex,
     boundLocalAccessOAuthAccount,
     buildApiProviderPayload,
-    cockpitApiPanelAccount,
     customSortDropTargetId,
     customSortOrder,
     deepSeekUsageRetryIdsRef,

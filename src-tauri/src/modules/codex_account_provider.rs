@@ -36,7 +36,6 @@ const CODEX_QUOTA_ALERT_COOLDOWN_SECONDS: i64 = 300;
 const ACCOUNT_CHECK_URL: &str = "https://chatgpt.com/backend-api/accounts/check/v4-2023-04-27";
 const API_KEY_LOGIN_PLAN_TYPE: &str = "API_KEY";
 const COCKPIT_API_LOGIN_PLAN_TYPE: &str = "Cockpit Api";
-const COCKPIT_API_DEFAULT_ACCOUNT_NAME: &str = "Codex API";
 const API_KEY_EMAIL_PREFIX: &str = "api-key";
 const API_KEY_AUTH_MODE: &str = "apikey";
 /// OAuth 账号 auth.json 的 auth_mode 取值，与官方 codex `AuthMode::Chatgpt` 序列化结果一致。
@@ -125,7 +124,6 @@ const CODEX_DISABLE_HOSTED_IMAGE_GENERATION_HEADER_VALUE: &str = "chat";
 /// 本地 API 服务多开实例标识：Codex 请求会带上此 header，便于请求日志区分来源实例。
 pub(crate) const CODEX_CLIENT_INSTANCE_ID_HEADER: &str = "x-cockpit-instance-id";
 const CODEX_DEFAULT_OPENAI_BASE_URL: &str = "https://api.openai.com/v1";
-const CODEX_COCKPIT_API_BASE_URL: &str = "https://chongcodex.cn/v1";
 const CODEX_COCKPIT_API_PROVIDER_ID: &str = "cockpit_api";
 const CODEX_OPENAI_PROVIDER_ID: &str = "openai";
 const CODEX_RUNTIME_MODEL_PROVIDER_ID: &str = "codex_local_access";
@@ -230,16 +228,6 @@ fn normalize_api_base_url_for_match(raw: Option<&str>) -> Option<String> {
         .unwrap_or_default();
     let path = parsed.path().trim_end_matches('/');
     Some(format!("{}://{}{}{}", parsed.scheme(), host, port, path).to_ascii_lowercase())
-}
-
-pub(super) fn is_cockpit_api_base_url(raw: Option<&str>) -> bool {
-    let Some(actual) = normalize_api_base_url_for_match(raw) else {
-        return false;
-    };
-    let Some(expected) = normalize_api_base_url_for_match(Some(CODEX_COCKPIT_API_BASE_URL)) else {
-        return false;
-    };
-    actual == expected
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -2203,18 +2191,6 @@ fn apply_api_key_fields(
     api_model_context_windows: Option<HashMap<String, i64>>,
     api_auth_scheme: Option<String>,
 ) {
-    let is_cockpit_api = provider_config
-        .provider_id
-        .as_deref()
-        .map(|value| value.eq_ignore_ascii_case(CODEX_COCKPIT_API_PROVIDER_ID))
-        .unwrap_or(false)
-        || is_cockpit_api_base_url(provider_config.base_url.as_deref());
-    let plan_type = if is_cockpit_api {
-        COCKPIT_API_LOGIN_PLAN_TYPE
-    } else {
-        API_KEY_LOGIN_PLAN_TYPE
-    };
-
     account.auth_mode = CodexAuthMode::Apikey;
     account.agent_identity = None;
     account.openai_api_key = Some(api_key.to_string());
@@ -2238,10 +2214,7 @@ fn apply_api_key_fields(
     account.api_vision_routing_model = normalize_optional_value(api_vision_routing_model);
     let _ = upgrade_opencode_go_model_catalog(account);
     account.email = build_api_key_email(api_key);
-    if is_cockpit_api && normalize_optional_ref(account.account_name.as_deref()).is_none() {
-        account.account_name = Some(COCKPIT_API_DEFAULT_ACCOUNT_NAME.to_string());
-    }
-    account.plan_type = Some(plan_type.to_string());
+    account.plan_type = Some(API_KEY_LOGIN_PLAN_TYPE.to_string());
     account.tokens = CodexTokens {
         id_token: String::new(),
         access_token: String::new(),

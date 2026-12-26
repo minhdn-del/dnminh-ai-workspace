@@ -260,18 +260,6 @@ test("accounts without a saved API key stay excluded", () => {
   );
 });
 
-test("New API accounts stay excluded", () => {
-  assert.equal(
-    isCodexApiKeyUsageQueryEligible(account({
-      auth_mode: "apikey",
-      api_provider_id: "cockpit_api",
-      api_base_url: "https://api.example.com",
-      openai_api_key: "sk-new-api",
-    })),
-    false,
-  );
-});
-
 test("account overview still shows DeepSeek quota when relay quota is hidden", () => {
   const deepseek = account({
     auth_mode: "apikey",

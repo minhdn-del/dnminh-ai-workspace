@@ -654,12 +654,12 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
                     <div className="codex-api-key-usage-panel">
                       <div
                         className="quota-item codex-api-key-quota-item new-api"
-                        title={`${t("codex.cockpitApi.balance", "额度")}：${newApiQuota.text}`}
+                        title={`${t("codex.modelProviders.usage.balance", "额度")}：${newApiQuota.text}`}
                       >
                         <div className="quota-header">
                           <Database size={14} />
                           <span className="quota-label">
-                            {t("codex.cockpitApi.balance", "额度")}
+                            {t("codex.modelProviders.usage.balance", "额度")}
                           </span>
                           <span className="quota-pct high">
                             {newApiQuota.text}
@@ -2245,7 +2245,7 @@ export function CodexModelProviderManagerView(props: CodexModelProviderManagerVi
             detailMetrics={detailMetrics}
             actions={actions}
             onClose={() => setProviderDetailId(null)}
-            emptyDetailText={t("codex.cockpitApi.noStats", "暂无统计")}
+            emptyDetailText={t("codex.modelProviders.usage.noStats", "暂无统计")}
           />
         );
       })()}

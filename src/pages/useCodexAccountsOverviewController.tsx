@@ -1,3 +1,4 @@
+import { formatModelProviderUsageInteger, formatModelProviderUsageTokenCount } from "../services/modelProviderUsageService";
 import { formatOpenAIUsageMoney, currentOpenAIUsageState, isOpenAIOfficialUsageAccount } from "../utils/openaiOfficialUsage";
 import { codexOverviewMutableAccountIds } from "../utils/chatgptPlanOverview";
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
@@ -7,7 +8,7 @@ import { CodexResetCreditExpiry } from '../components/CodexResetCreditExpiry';
 import * as codexService from "../services/codexService";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { type CodexAccountGroup } from "../services/codexAccountGroupService";
-import { hasCodexAccountStructure, hasCodexAccountName, isCodexApiKeyAccount, isCodexChatgptPlanAccount, isCodexAgentIdentityAccount, isCodexNewApiAccount, isCodexTeamLikePlan } from "../types/codex";
+import { hasCodexAccountStructure, hasCodexAccountName, isCodexApiKeyAccount, isCodexChatgptPlanAccount, isCodexAgentIdentityAccount, isCodexTeamLikePlan } from "../types/codex";
 import { summarizeCodexQuotaErrorMessage } from "../utils/codexQuotaError";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
 import { formatCodexWindowStatsText, hasVisibleCodexWindowStats } from "../utils/codexWindowStats";
@@ -22,7 +23,7 @@ import { CODEX_LOCAL_ACCESS_STATUS_KEYS, resolveCodexLocalAccessRuntimeStatus } 
 import { CODEX_API_SERVICE_BIND_ID } from "../types/instance";
 import { createCodexOverviewAccountComparator, filterAndSortCodexOverviewAccounts, writeCodexCustomSortActive, writeCodexCustomSortOrder } from "../utils/codexAccountOverview";
 import { buildPaginatedGroups, buildPaginationPageSizeStorageKey, isEveryIdSelected, usePagination } from "../hooks/usePagination";
-import { formatCockpitApiInteger, formatCockpitApiTokenCount, getCodexAccountNoteTitle, isPendingOAuthCodexAccount, resolveApiKeyUsageMode, shouldAutoHideBatchDeleteJob } from "./codexAccountsControllerModel";
+import { getCodexAccountNoteTitle, isPendingOAuthCodexAccount, resolveApiKeyUsageMode, shouldAutoHideBatchDeleteJob } from "./codexAccountsControllerModel";
 import type { useCodexAccountsBaseController } from "./useCodexAccountsBaseController";
 import type { useCodexAccountsOAuthController } from "./useCodexAccountsOAuthController";
 import type { useCodexAccountsAccessController } from "./useCodexAccountsAccessController";
@@ -116,7 +117,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
   | "setBatchDeleteBusy"
   | "setBatchDeleteJob"
   | "setBatchDeleteModalError"
-  | "setCockpitApiPanelAccountId"
   | "setCustomSortDropTargetId"
   | "setCustomSortOrder"
   | "setDeleteConfirm"
@@ -229,7 +229,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
     setBatchDeleteBusy,
     setBatchDeleteJob,
     setBatchDeleteModalError,
-    setCockpitApiPanelAccountId,
     setCustomSortDropTargetId,
     setCustomSortOrder,
     setDeleteConfirm,
@@ -305,13 +304,12 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
       (account: CodexAccount): CodexLaunchPreviewSummary => {
         const presentation = resolvePresentation(account);
         const isApiKey = isCodexApiKeyAccount(account);
-        const isNewApi = isCodexNewApiAccount(account);
         const meta = resolveAccountMeta(account);
         const quotaItems = applyWindowStatsToQuotaItems(
           account,
           presentation.quotaItems,
         ).filter((item) => {
-          if (isApiKey && !isNewApi) return false;
+          if (isApiKey) return false;
           if (!showCodeReviewQuota && item.key === "code_review") return false;
           if (!showAdditionalQuota && item.key.startsWith("additional:")) {
             return false;
@@ -410,11 +408,11 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
                     : t("codex.modelProviders.usage.total", "累计用量"),
                   requests:
                     requestCount != null
-                      ? formatCockpitApiInteger(requestCount)
+                      ? formatModelProviderUsageInteger(requestCount)
                       : null,
                   tokens:
                     tokenCount != null
-                      ? formatCockpitApiTokenCount(tokenCount)
+                      ? formatModelProviderUsageTokenCount(tokenCount)
                       : null,
                   cost:
                     cost != null
@@ -451,7 +449,6 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
       const actions: CodexLaunchPreviewAction[] = [];
       const presentation = resolvePresentation(account);
       const isApiKey = isCodexApiKeyAccount(account);
-      const isNewApi = isCodexNewApiAccount(account);
       const provider = isApiKey
         ? resolveUsageProviderForApiKeyAccount(account)
         : null;
@@ -559,44 +556,30 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
           },
         });
   
-        if (!isNewApi) {
-          actions.push({
-            id: "provider",
-            label: t("codex.quickSwitch.action", "快速切换供应商"),
-            description: `${providerName} · ${account.api_base_url?.trim() || "-"}`,
-            actionLabel: t("codex.quickSwitch.inlineAction", "切换"),
-            onAction: () => {
-              openQuickSwitchProviderModal(account);
-            },
-          });
-        }
+        actions.push({
+          id: "provider",
+          label: t("codex.quickSwitch.action", "快速切换供应商"),
+          description: `${providerName} · ${account.api_base_url?.trim() || "-"}`,
+          actionLabel: t("codex.quickSwitch.inlineAction", "切换"),
+          onAction: () => {
+            openQuickSwitchProviderModal(account);
+          },
+        });
   
-        if (!isNewApi) {
-          actions.push({
-            id: "edit-credentials",
-            label: t("instances.actions.edit", "编辑"),
-            description: `${providerName} · ${account.api_model_catalog?.length ?? 0} ${t(
-              "codex.api.modelCatalog.label",
-              "模型列表",
-            )}`,
-            actionLabel: t("instances.actions.edit", "编辑"),
-            onAction: () => {
-              openApiKeyCredentialsModal(account);
-            },
-          });
-        }
+        actions.push({
+          id: "edit-credentials",
+          label: t("instances.actions.edit", "编辑"),
+          description: `${providerName} · ${account.api_model_catalog?.length ?? 0} ${t(
+            "codex.api.modelCatalog.label",
+            "模型列表",
+          )}`,
+          actionLabel: t("instances.actions.edit", "编辑"),
+          onAction: () => {
+            openApiKeyCredentialsModal(account);
+          },
+        });
   
-        if (isNewApi) {
-          actions.push({
-            id: "service-panel",
-            label: t("codex.cockpitApi.servicePanel", "服务面板"),
-            description: providerName,
-            actionLabel: t("common.open", "打开"),
-            onAction: () => {
-              setCockpitApiPanelAccountId(account.id);
-            },
-          });
-        } else if (resolveApiKeyUsageMode(apiKeyUsageMap[account.id]?.summary)) {
+        if (resolveApiKeyUsageMode(apiKeyUsageMap[account.id]?.summary)) {
           actions.push({
             id: "usage-detail",
             label: t("codex.modelProviders.usage.detailTitle", "服务面板"),
@@ -665,7 +648,7 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
   
       if (
         !isPendingOAuthCodexAccount(account) &&
-        (!isApiKey || isNewApi || canRefreshApiKeyUsage(account, provider))
+        (!isApiKey || canRefreshApiKeyUsage(account, provider))
       ) {
         const canRefreshUsage =
           isApiKey && canRefreshApiKeyUsage(account, provider);
@@ -848,8 +831,8 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
           usage: totals
             ? {
                 label: t("codex.localAccess.statsRange.weekly", "本周"),
-                requests: formatCockpitApiInteger(totals.requestCount),
-                tokens: formatCockpitApiTokenCount(totals.totalTokens),
+                requests: formatModelProviderUsageInteger(totals.requestCount),
+                tokens: formatModelProviderUsageTokenCount(totals.totalTokens),
                 cost: `$${totals.estimatedCostUsd.toFixed(2)}`,
                 extraLabel: t(
                   "codex.localAccess.stats.successRateLabel",
@@ -1542,10 +1525,7 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
       async (group: CodexAccountGroup) => {
         const groupAccounts = resolveGroupAccounts(group);
         const targetIds = groupAccounts
-          .filter(
-            (account) =>
-              !isCodexApiKeyAccount(account) || isCodexNewApiAccount(account),
-          )
+          .filter((account) => !isCodexApiKeyAccount(account))
           .map((account) => account.id);
   
         if (targetIds.length === 0) {
@@ -1631,9 +1611,8 @@ export function useCodexAccountsOverviewController(context: Pick<ReturnType<type
       (
         presentation: ReturnType<typeof buildCodexAccountPresentation>,
         isApiKeyAccount: boolean,
-        isNewApiAccount: boolean,
       ) => {
-        if (isApiKeyAccount && !isNewApiAccount) return [];
+        if (isApiKeyAccount) return [];
         return presentation.quotaItems.filter((item) => {
           if (!showCodeReviewQuota && item.key === "code_review") return false;
           if (!showAdditionalQuota && item.key.startsWith("additional:")) {

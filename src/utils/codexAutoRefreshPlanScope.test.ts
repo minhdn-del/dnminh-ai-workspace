@@ -20,7 +20,7 @@ test('normalizes known Codex plan spellings without treating a missing plan as F
   assert.equal(resolveCodexAutoRefreshPlanKey('google'), 'unknown');
 });
 
-test('filters only standard OAuth plans while preserving New API behavior', () => {
+test('filters only standard OAuth plans and leaves API keys to their own task', () => {
   const oauthAccount = {
     id: 'oauth',
     email: 'oauth@example.com',
@@ -45,8 +45,8 @@ test('filters only standard OAuth plans while preserving New API behavior', () =
   assert.equal(
     isCodexAccountEligibleForAutomaticQuotaRefresh(
       {
-        id: 'new-api',
-        email: 'new-api',
+        id: 'api-key',
+        email: 'api-key',
         auth_mode: 'apikey',
         api_provider_id: 'new_api',
         plan_type: 'API_KEY',
@@ -56,7 +56,7 @@ test('filters only standard OAuth plans while preserving New API behavior', () =
       },
       [],
     ),
-    true,
+    false,
   );
 });
 

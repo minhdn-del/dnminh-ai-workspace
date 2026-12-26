@@ -2382,9 +2382,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "Kvóta",
-        "unlimited": "Neomezeně",
-        "usedHint": "Využito {{used}}"
+        "unlimited": "Neomezeně"
       }
     },
     "subtitle": "Spravujte své účty OpenAI Codex",
@@ -3642,8 +3640,7 @@
         "endpoint": "Koncový bod poskytovatele",
         "hint": "Kompatibilní Base URL byla vyplněna automaticky. Stále ji můžete upravit ručně.",
         "website": "Web",
-        "apiKeyPage": "Stránka API klíče",
-        "getApiKey": "Získat klíč"
+        "apiKeyPage": "Stránka API klíče"
       },
       "providers": {
         "openai_official": {
@@ -3663,9 +3660,6 @@
         },
         "siliconflow": {
           "name": "SiliconFlow​"
-        },
-        "cockpit_api": {
-          "name": "Cockpit Api​"
         }
       },
       "oauthBinding": {
@@ -3978,6 +3972,8 @@
         "title": "Přehled kvóty",
         "remaining": "Zbývá",
         "today": "Dnes",
+        "balance": "Zůstatek",
+        "noStats": "Zatím žádné statistiky",
         "total": "Celkem",
         "requests": "Dnešní požadavky",
         "loading": "Načítání kvóty...",
@@ -4241,21 +4237,6 @@
       "addShort": "Přidat",
       "saved": "Poznámka účtu uložena",
       "saveFailed": "Uložení poznámky účtu selhalo: {{error}}"
-    },
-    "cockpitApi": {
-      "panelTitle": "Panel služby Cockpit Api",
-      "servicePanel": "Panel služby",
-      "balance": "Zůstatek",
-      "requests": "Požadavky",
-      "total": "Celkem",
-      "today": "Dnes",
-      "periods": "Období",
-      "tokens": "Tokeny",
-      "quotaUsed": "Spotřeba",
-      "modelStats": "Statistiky modelů",
-      "noStats": "Zatím žádné statistiky",
-      "refreshHint": "Kliknutím na obnovit synchronizujete statistiky tohoto API klíče.",
-      "dailyStats": "Denní statistiky"
     },
     "speed": {
       "title": "Rychlost",

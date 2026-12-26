@@ -14,14 +14,3 @@ test('external imports never derive an endpoint or overwrite an explicit provide
   assert.equal((apply([item], { apiBaseUrl: 'https://provider.invalid/v1/' })[0] as any).base_url, 'https://provider.invalid/v1');
   assert.throws(() => apply([item], { apiBaseUrl: 'https://user:password@example.invalid' }));
 });
-
-test('the host Cockpit Api bundle classification survives without deriving credential endpoints', () => {
-  const item = { auth_mode: 'apikey', OPENAI_API_KEY: 'synthetic' };
-  const request = { importUrl: 'https://download.invalid/api/cockpit-tools/import/fixture', apiBaseUrl: 'https://provider.invalid/v1' };
-  const result = apply([item], request)[0] as Record<string, string>;
-  assert.equal(result.api_provider_id, 'cockpit_api');
-  assert.equal(result.base_url, 'https://provider.invalid/v1');
-  assert.equal(result.plan_type, 'Cockpit Api');
-  assert.deepEqual(apply([item], { importUrl: request.importUrl }), [item]);
-  assert.equal((apply([item], { apiBaseUrl: request.apiBaseUrl })[0] as any).api_provider_id, undefined);
-});

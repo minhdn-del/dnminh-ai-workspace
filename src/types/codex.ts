@@ -328,31 +328,6 @@ export interface CodexResetCreditsSnapshot {
   next_expires_at?: number;
 }
 
-const COCKPIT_API_BASE_URL = "https://chongcodex.cn/v1";
-
-function normalizeCodexApiBaseUrlForMatch(rawValue?: string | null): string {
-  const trimmed = (rawValue || "").trim();
-  if (!trimmed) return "";
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return "";
-    }
-    return `${parsed.origin}${parsed.pathname}`
-      .replace(/\/+$/, "")
-      .toLowerCase();
-  } catch {
-    return "";
-  }
-}
-
-export function isCodexCockpitApiBaseUrl(rawValue?: string | null): boolean {
-  return (
-    normalizeCodexApiBaseUrlForMatch(rawValue) ===
-    normalizeCodexApiBaseUrlForMatch(COCKPIT_API_BASE_URL)
-  );
-}
-
 export interface CodexWorkspace {
   id: string;
   title: string;
@@ -1152,19 +1127,6 @@ export function isCodexAccountDisplayCache(account: CodexAccount): boolean {
   return CODEX_ACCOUNT_DISPLAY_CACHE in account;
 }
 
-export function isCodexNewApiAccount(account: CodexAccount): boolean {
-  const providerId = (account.api_provider_id || "").trim().toLowerCase();
-  const planType = (account.plan_type || "").trim().toUpperCase();
-  return (
-    isCodexApiKeyAccount(account) &&
-    (providerId === "cockpit_api" ||
-      providerId === "new_api" ||
-      isCodexCockpitApiBaseUrl(account.api_base_url) ||
-      planType === "COCKPIT API" ||
-      planType === "NEW_API_EXCLUSIVE")
-  );
-}
-
 /** Historical name: covers API-key protocols that require the local bridge. */
 export function isCodexChatCompletionsApiKeyAccount(
   account: CodexAccount,
@@ -1287,9 +1249,6 @@ function getCodexProTier(account: CodexAccount): 100 | 200 | 500 {
 function getCodexPlanBadgeLabel(account: CodexAccount): string {
   if (isCodexChatgptPlanAccount(account)) return account.plan_type?.trim() || "ChatGPT";
   if (isCodexOfficialApiAccount(account)) return CODEX_OFFICIAL_API_LABEL;
-  if (isCodexNewApiAccount(account)) {
-    return account.plan_type?.trim() || "Cockpit Api";
-  }
   if (isCodexApiKeyAccount(account)) {
     return "API";
   }
@@ -1306,9 +1265,6 @@ function getCodexPlanBadgeClass(account: CodexAccount): string {
   if (isCodexOfficialApiAccount(account)) return "api-key codex-official-api";
   const official = isCodexChatgptPlanAccount(account);
   if (official && !account.plan_type?.trim()) return "api-key chatgpt-plan";
-  if (isCodexNewApiAccount(account)) {
-    return "api-key new-api-exclusive";
-  }
   const baseClass = official ? normalizeCodexPlanKey(account.plan_type) : getCodexEffectivePlanKey(account);
   if (baseClass === "plus") {
     return "plus codex-plus";

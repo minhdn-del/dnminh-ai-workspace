@@ -1,4 +1,3 @@
-import { getCockpitApiStatsRecord, toCockpitApiRecord } from "./codexAccountsControllerModel";
 import { CodexRemoteServicePanel } from '../components/codex/CodexRemoteServicePanel';
 import { isOpenAIOfficialUsageAccount } from "../utils/openaiOfficialUsage";
 import { OpenAIOfficialUsagePanel } from "../components/codex/OpenAIOfficialUsagePanel";
@@ -11,11 +10,11 @@ import { isCodexApiKeyUsageQueryEligible, isDeepSeekAccount } from "../utils/cod
 import { ModelProviderUsagePanel } from "../components/model-provider/ModelProviderUsagePanel";
 import { CodexQuotaMiniRows } from "../components/codex/CodexQuotaMiniRows";
 import {
-  formatCockpitApiInteger,
-  formatCockpitApiTokenCount,
   resolveApiKeyUsageMode,
 } from "./codexAccountsControllerModel";
 import {
+  formatModelProviderUsageInteger,
+  formatModelProviderUsageTokenCount,
   presentNewApiQuota,
   resolveNewApiQuotaSnapshot,
 } from "../services/modelProviderUsageService";
@@ -54,14 +53,6 @@ export interface CodexApiKeyUsagePanelOptions {
   ) => { key: string; label: string; value: string } | undefined;
 }
 
-export function resolveCodexAccountDailyUsage(account: CodexAccount, summary?: CodexModelProviderUsageSummary): CodexModelProviderUsageSummary | undefined {
-  if (summary) return summary;
-  const stats = getCockpitApiStatsRecord(account);
-  if (!stats) return undefined;
-  const requests = toCockpitApiRecord(stats.requests);
-  const todayRequests = typeof requests?.today === "number" ? requests.today : undefined;
-  return { todayRequests, modelStatsCount: 0, latencyMs: 0 };
-}
 
 /** 渲染额度面板；非 API Key / 供应商账号返回空节点。 */
 export function renderCodexApiKeyUsagePanel({
@@ -168,12 +159,12 @@ export function renderCodexApiKeyUsagePanel({
     return (
       <div
         className="quota-item codex-api-key-quota-item new-api"
-        title={`${t("codex.cockpitApi.balance", "额度")}：${quota.text}`}
+        title={`${t("codex.modelProviders.usage.balance", "额度")}：${quota.text}`}
       >
         <div className="quota-header">
           <Database size={14} />
           <span className="quota-label">
-            {t("codex.cockpitApi.balance", "额度")}
+            {t("codex.modelProviders.usage.balance", "额度")}
           </span>
           <span className="quota-pct high">{quota.text}</span>
         </div>
@@ -309,7 +300,7 @@ export function renderCodexApiKeyUsagePanel({
               )}
             </span>
             <strong>
-              {formatCockpitApiInteger(summary.todayRequests ?? 0)}
+              {formatModelProviderUsageInteger(summary.todayRequests ?? 0)}
             </strong>
           </div>
           <div>
@@ -320,7 +311,7 @@ export function renderCodexApiKeyUsagePanel({
               )}
             </span>
             <strong>
-              {formatCockpitApiTokenCount(summary.todayTotalTokens ?? 0)}
+              {formatModelProviderUsageTokenCount(summary.todayTotalTokens ?? 0)}
             </strong>
           </div>
         </div>
@@ -460,7 +451,7 @@ export function renderCodexApiKeyUsagePanel({
                     )}
                   </span>
                   <strong>
-                    {formatCockpitApiInteger(summary.todayRequests ?? 0)}
+                    {formatModelProviderUsageInteger(summary.todayRequests ?? 0)}
                   </strong>
                 </div>
                 <div>
@@ -471,7 +462,7 @@ export function renderCodexApiKeyUsagePanel({
                     )}
                   </span>
                   <strong>
-                    {formatCockpitApiTokenCount(
+                    {formatModelProviderUsageTokenCount(
                       summary.todayTotalTokens ?? 0,
                     )}
                   </strong>

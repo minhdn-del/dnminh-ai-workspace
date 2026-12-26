@@ -10,7 +10,7 @@ import { useEscCloseTopmost } from "../hooks/useEscClose";
 import { useModalScrollLock } from "../hooks/useModalScrollLock";
 import "./CodexAccountDialogs.css";
 import { CODEX_TEMP_LOGIN_STEPS } from "../services/codexTempLoginService";
-import { CODEX_API_PROVIDER_CUSTOM_ID, CODEX_API_PROVIDER_PRESETS, COCKPIT_API_PROVIDER_ID, isOfferedCodexApiProviderPreset, resolveOllamaLocalPlaceholderKey } from "../utils/codexProviderPresets";
+import { CODEX_API_PROVIDER_CUSTOM_ID, CODEX_API_PROVIDER_PRESETS, isOfferedCodexApiProviderPreset, resolveOllamaLocalPlaceholderKey } from "../utils/codexProviderPresets";
 import { canUseCodexOAuthAccountProxy } from "../utils/codexAccountProxy";
 import type { CodexAccountsViewProps } from "./CodexAccountsView";
 import { filterCodexSavedProviders } from "./codexAccountsControllerModel";
@@ -1147,16 +1147,7 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                                   }
                                 >
                                   <KeyRound size={14} />
-                                  {selectedApiProviderPreset.id ===
-                                  COCKPIT_API_PROVIDER_ID
-                                    ? t(
-                                        "codex.api.provider.getApiKey",
-                                        "获取秘钥",
-                                      )
-                                    : t(
-                                        "codex.api.provider.apiKeyPage",
-                                        "API Key 页面",
-                                      )}
+                                  {t("codex.api.provider.apiKeyPage", "API Key 页面")}
                                 </button>
                               )}
                             </div>
@@ -1216,29 +1207,27 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                             />
                           </div>
                         </div>
-                        {apiProviderPresetId !== COCKPIT_API_PROVIDER_ID && (
-                          <div className="oauth-link">
-                            <label>
-                              {t(
-                                "codex.modelProviders.newProviderName",
-                                "供应商名称（自动保存时使用，可选）",
+                        <div className="oauth-link">
+                          <label>
+                            {t(
+                              "codex.modelProviders.newProviderName",
+                              "供应商名称（自动保存时使用，可选）",
+                            )}
+                          </label>
+                          <div className="oauth-url-box oauth-manual-input">
+                            <input
+                              type="text"
+                              value={newManagedProviderNameInput}
+                              onChange={(e) =>
+                                setNewManagedProviderNameInput(e.target.value)
+                              }
+                              placeholder={t(
+                                "codex.modelProviders.newProviderNamePlaceholder",
+                                "不填则按域名自动生成",
                               )}
-                            </label>
-                            <div className="oauth-url-box oauth-manual-input">
-                              <input
-                                type="text"
-                                value={newManagedProviderNameInput}
-                                onChange={(e) =>
-                                  setNewManagedProviderNameInput(e.target.value)
-                                }
-                                placeholder={t(
-                                  "codex.modelProviders.newProviderNamePlaceholder",
-                                  "不填则按域名自动生成",
-                                )}
-                              />
-                            </div>
+                            />
                           </div>
-                        )}
+                        </div>
                         {officialUsage && <details className="openai-usage-optional">
                           <summary>{t('codex.openaiUsage.optional')}</summary>
                           <OpenAIUsageKeyField value={usageApiKeyDraft} onChange={setUsageApiKeyDraft} disabled={addStatus === 'loading'} t={t} />

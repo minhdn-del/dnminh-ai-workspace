@@ -17,11 +17,6 @@ const RESET_CREDITS_CONSUME_URL: &str =
 const SUBSCRIPTION_ACCOUNTS_CHECK_URL: &str =
     "https://chatgpt.com/backend-api/accounts/check/v4-2023-04-27";
 const SUBSCRIPTIONS_URL: &str = "https://chatgpt.com/backend-api/subscriptions";
-const COCKPIT_API_PROVIDER_ID: &str = "cockpit_api";
-const LEGACY_NEW_API_PROVIDER_ID: &str = "new_api";
-const COCKPIT_API_PLAN_TYPE: &str = "Cockpit Api";
-const LEGACY_NEW_API_EXCLUSIVE_PLAN_TYPE: &str = "NEW_API_EXCLUSIVE";
-const COCKPIT_API_BASE_URL: &str = "https://chongcodex.cn/v1";
 const CODEX_DESKTOP_ORIGINATOR: &str = "Codex Desktop";
 const CHATGPT_WEB_REFERER: &str = "https://chatgpt.com/";
 const CHATGPT_WEB_USER_AGENT: &str = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/147.0.0.0 Safari/537.36";
@@ -1171,45 +1166,14 @@ fn parse_quota_from_usage(usage: &UsageResponse, raw_body: &str) -> Result<Codex
     })
 }
 
-fn is_new_api_account(account: &CodexAccount) -> bool {
-    // Older WorkBuddy links carry the generic Cockpit Api plan label, but
-    // their credentials and credits do not belong to the relay quota API.
-    if codex_account::is_workbuddy_upstream_provider(account) {
-        return false;
-    }
-    account
-        .api_provider_id
-        .as_deref()
-        .map(|value| {
-            let value = value.trim();
-            value.eq_ignore_ascii_case(COCKPIT_API_PROVIDER_ID)
-                || value.eq_ignore_ascii_case(LEGACY_NEW_API_PROVIDER_ID)
-        })
-        .unwrap_or(false)
-        || is_cockpit_api_base_url(account.api_base_url.as_deref())
-        || account
-            .plan_type
-            .as_deref()
-            .map(|value| {
-                let value = value.trim();
-                value.eq_ignore_ascii_case(COCKPIT_API_PLAN_TYPE)
-                    || value.eq_ignore_ascii_case(LEGACY_NEW_API_EXCLUSIVE_PLAN_TYPE)
-            })
-            .unwrap_or(false)
-}
-
 pub(crate) const RELAY_BALANCE_DISABLED: &str = "PROVIDER_RELAY_BALANCE_DISABLED";
 
 pub(crate) fn relay_balance_disabled() -> bool {
     crate::modules::config::get_user_config().codex_hide_relay_quota
 }
 
-pub(crate) fn account_relay_balance_disabled(account: &CodexAccount) -> bool {
-    account.is_api_key_auth() && is_new_api_account(account) && relay_balance_disabled()
-}
-
 pub fn supports_quota_refresh(account: &CodexAccount) -> bool {
-    !account.is_api_key_auth() || (is_new_api_account(account) && !relay_balance_disabled())
+    !account.is_api_key_auth()
 }
 
 fn supports_quota_refresh_for_priority(
@@ -1266,158 +1230,6 @@ fn workbuddy_quota_unavailable() -> CodexQuota {
         reset_credits_next_expires_at: None,
         raw_data: None,
     }
-}
-
-fn normalize_api_base_url_for_match(raw: Option<&str>) -> Option<String> {
-    let parsed = reqwest::Url::parse(raw?.trim()).ok()?;
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return None;
-    }
-    let host = parsed.host_str()?;
-    let port = parsed
-        .port()
-        .map(|value| format!(":{}", value))
-        .unwrap_or_default();
-    let path = parsed.path().trim_end_matches('/');
-    Some(format!("{}://{}{}{}", parsed.scheme(), host, port, path).to_ascii_lowercase())
-}
-
-fn is_cockpit_api_base_url(raw: Option<&str>) -> bool {
-    let Some(actual) = normalize_api_base_url_for_match(raw) else {
-        return false;
-    };
-    let Some(expected) = normalize_api_base_url_for_match(Some(COCKPIT_API_BASE_URL)) else {
-        return false;
-    };
-    actual == expected
-}
-
-fn build_new_api_profile_url(account: &CodexAccount) -> Result<String, String> {
-    let base_url = account
-        .api_base_url
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .ok_or("Cockpit Api 账号缺少 Base URL")?;
-    let mut parsed = reqwest::Url::parse(base_url)
-        .map_err(|err| format!("Cockpit Api Base URL 无效: {}", err))?;
-    if !matches!(parsed.scheme(), "http" | "https") {
-        return Err("Cockpit Api Base URL 仅支持 http/https".to_string());
-    }
-    parsed.set_path("/api/cockpit-tools/token-profile");
-    parsed.set_query(None);
-    parsed.set_fragment(None);
-    Ok(parsed.to_string())
-}
-
-fn read_i64(value: &serde_json::Value, key: &str) -> i64 {
-    value
-        .get(key)
-        .and_then(|item| {
-            item.as_i64()
-                .or_else(|| item.as_u64().and_then(|raw| i64::try_from(raw).ok()))
-        })
-        .unwrap_or(0)
-}
-
-fn read_bool(value: &serde_json::Value, key: &str) -> bool {
-    value
-        .get(key)
-        .and_then(|item| item.as_bool())
-        .unwrap_or(false)
-}
-
-fn new_api_percentage(available: i64, total: i64, unlimited: bool) -> i32 {
-    if unlimited {
-        return 100;
-    }
-    if total <= 0 {
-        return 0;
-    }
-    let percentage = (available.max(0) as f64 / total.max(1) as f64) * 100.0;
-    percentage.round().clamp(0.0, 100.0) as i32
-}
-
-async fn fetch_new_api_quota(account: &CodexAccount) -> Result<FetchQuotaResult, String> {
-    let api_key = account
-        .openai_api_key
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .ok_or("Cockpit Api 账号缺少 OPENAI_API_KEY")?;
-    let profile_url = build_new_api_profile_url(account)?;
-    let client = reqwest::Client::new();
-    let response = client
-        .get(&profile_url)
-        .bearer_auth(api_key)
-        .header(ACCEPT, "application/json")
-        .send()
-        .await
-        .map_err(|err| format!("请求 Cockpit Api 额度失败: {}", err))?;
-    let status = response.status();
-    let body = response
-        .text()
-        .await
-        .map_err(|err| format!("读取 Cockpit Api 额度响应失败: {}", err))?;
-    if !status.is_success() {
-        return Err(format!("Cockpit Api 额度接口返回 HTTP {}", status.as_u16()));
-    }
-
-    let root: serde_json::Value = serde_json::from_str(&body)
-        .map_err(|err| format!("解析 Cockpit Api 额度 JSON 失败: {}", err))?;
-    if root.get("success").and_then(|item| item.as_bool()) == Some(false) {
-        let message = root
-            .get("message")
-            .and_then(|item| item.as_str())
-            .unwrap_or("Cockpit Api 额度接口返回失败");
-        return Err(message.to_string());
-    }
-    let data = root.get("data").unwrap_or(&root);
-    let usage = data.get("usage").ok_or("Cockpit Api 额度响应缺少 usage")?;
-    let total = read_i64(usage, "total_granted");
-    let used = read_i64(usage, "total_used");
-    let available = read_i64(usage, "total_available");
-    let unlimited = read_bool(usage, "unlimited_quota");
-    let percentage = new_api_percentage(available, total, unlimited);
-    let expires_at = read_i64(usage, "expires_at");
-    let reset_time = if expires_at > 0 {
-        Some(expires_at)
-    } else {
-        None
-    };
-
-    Ok(FetchQuotaResult {
-        quota: CodexQuota {
-            hourly_percentage: percentage,
-            hourly_reset_time: reset_time,
-            hourly_window_minutes: None,
-            hourly_window_present: Some(true),
-            weekly_percentage: 0,
-            weekly_reset_time: None,
-            weekly_window_minutes: None,
-            weekly_window_present: Some(false),
-            reset_credits_available: None,
-            reset_credits: Vec::new(),
-            reset_credits_next_expires_at: None,
-            raw_data: Some(json!({
-                "provider": "cockpit-api",
-                "object": "codex_cockpit_api_quota",
-                "profile": data,
-                "usage": usage,
-                "total_granted": total,
-                "total_used": used,
-                "total_available": available,
-                "unlimited_quota": unlimited
-            })),
-        },
-        plan_type: Some(
-            data.get("plan_type")
-                .and_then(|item| item.as_str())
-                .map(|value| value.trim().to_string())
-                .filter(|value| !value.is_empty())
-                .unwrap_or_else(|| COCKPIT_API_PLAN_TYPE.to_string()),
-        ),
-    })
 }
 
 fn build_codex_api_headers(
@@ -1950,31 +1762,6 @@ async fn refresh_account_quota_once(
         .await;
     }
     if account.is_api_key_auth() {
-        if is_new_api_account(&account) {
-            if account_relay_balance_disabled(&account) {
-                return Err(RELAY_BALANCE_DISABLED.into());
-            }
-            let result = match fetch_new_api_quota(&account).await {
-                Ok(result) => result,
-                Err(e) => {
-                    if write_quota_error(&mut account, e.clone()) {
-                        if let Err(save_err) = codex_account::save_account_preserving_egress_proxy(&account) {
-                            logger::log_warn(&format!("写入 Cockpit Api 配额错误失败: {}", save_err));
-                        }
-                    }
-                    return Err(e);
-                }
-            };
-            if result.plan_type.is_some() {
-                sync_subscription_from_token(&mut account, result.plan_type.clone(), None);
-            }
-            account.replace_quota_preserving_team_history(result.quota.clone(), now_timestamp());
-            account.quota_error = None;
-            account.usage_updated_at = Some(now_timestamp());
-            codex_account::save_account_preserving_egress_proxy(&account)?;
-            crate::modules::codex_quota_sync::publish(&account);
-            return Ok(result.quota);
-        }
         return Err("API Key 账号不支持刷新配额，请在网页端查看。".to_string());
     }
     if account.is_agent_identity_auth() {
@@ -2206,14 +1993,6 @@ async fn probe_import_account_quota_at(account: &CodexAccount, usage_url: &str) 
         return fetch_quota_at(account, usage_url, true).await.map(|result| result.quota);
     }
     if account.is_api_key_auth() {
-        if is_new_api_account(account) {
-            if account_relay_balance_disabled(account) {
-                return Err(RELAY_BALANCE_DISABLED.into());
-            }
-            return fetch_new_api_quota(account)
-                .await
-                .map(|result| result.quota);
-        }
         return Err("API Key 账号不支持自动查询额度".to_string());
     }
 
@@ -2380,7 +2159,7 @@ async fn refresh_quotas_for_account_ids_with_options_and_runtime_snapshot(
         }
         None => Arc::new(codex_account::CodexQuotaRuntimeSnapshot::empty()),
     };
-    let mut requests = futures_util::stream::iter(attach_runtime_snapshot_to_account_ids(
+    let requests = futures_util::stream::iter(attach_runtime_snapshot_to_account_ids(
         unique_ids,
         runtime_snapshot,
     ))
@@ -2397,7 +2176,6 @@ async fn refresh_quotas_for_account_ids_with_options_and_runtime_snapshot(
     .buffered(4)
     .collect::<Vec<_>>()
     .await;
-    requests.retain(|(_, result)| !matches!(result, Err(error) if error == RELAY_BALANCE_DISABLED));
     Ok(requests)
 }
 
@@ -3395,13 +3173,10 @@ mod workbuddy_quota_tests {
     }
 
     #[test]
-    fn workbuddy_legacy_cockpit_plan_is_not_relay_quota() {
+    fn workbuddy_link_has_no_codex_quota() {
         let mut account = linked_account();
-        assert!(!is_new_api_account(&account));
         assert!(!supports_quota_refresh(&account));
-        assert!(!account_relay_balance_disabled(&account));
         account.plan_type = Some("WorkBuddy".into());
-        assert!(!is_new_api_account(&account));
         assert!(!supports_quota_refresh(&account));
     }
 
@@ -3420,20 +3195,15 @@ mod workbuddy_quota_tests {
     }
 
     #[test]
-    fn workbuddy_exclusion_preserves_ordinary_relay_and_oauth_classification() {
+    fn api_key_accounts_have_no_codex_quota_while_oauth_accounts_do() {
         let mut relay = linked_account();
         relay.api_credential_kind = None;
         relay.api_credential_ref = None;
         relay.api_base_url = Some("https://relay.example.invalid/v1".into());
-        relay.api_provider_id = Some("custom".into());
-        assert!(is_new_api_account(&relay));
-        relay.plan_type = None;
-        relay.api_provider_id = Some("new_api".into());
-        assert!(is_new_api_account(&relay));
-        relay.api_provider_id = Some("cockpit_api".into());
-        assert!(is_new_api_account(&relay));
-        relay.api_provider_id = Some("custom".into());
-        assert!(!is_new_api_account(&relay));
+        for provider in ["custom", "new_api", "cockpit_api"] {
+            relay.api_provider_id = Some(provider.into());
+            assert!(!supports_quota_refresh(&relay));
+        }
         let oauth = CodexAccount::new(
             "oauth-fixture".into(),
             "fixture@example.invalid".into(),

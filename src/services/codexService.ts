@@ -521,7 +521,7 @@ export interface CodexBatchImportItem {
   quotaStatus: string;
   quotaError?: string | null;
   quotaWindows?: Array<{
-    kind: "hourly" | "weekly" | "relay";
+    kind: "hourly" | "weekly";
     percentage: number;
     windowMinutes?: number | null;
   }>;

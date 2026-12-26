@@ -18,8 +18,7 @@ function account(id: string, raw_data?: unknown): CodexAccount {
 
 test('provider balances are separate from subscription windows and keep source units', () => {
   const percentage = account('Percent relay', {
-    object: 'codex_cockpit_api_quota',
-    usage: { total_available: 940_000, total_granted: 1_000_000, display: { unit: '%', remaining: 94, total: 100 } },
+    provider_usage: { mode: 'custom', quotaRemaining: 94, quotaLimit: 100, unit: '%' },
   });
   const wallet = account('Wallet relay', {
     provider_usage: { mode: 'new_api', balance: 32, unit: 'CNY', quotaUnlimited: true },
@@ -45,14 +44,10 @@ test('reports missing, failed and stale data without guessing units or balances'
   const missing = account('No query');
   const failed = account('Failed', { provider_usage: { isValid: false } });
   const stale = { ...account('Stale', { provider_usage: { quotaRemaining: 0, unit: 'USD' } }), usage_updated_at: 90 };
-  const legacy = account('Legacy', {
-    object: 'codex_cockpit_api_quota',
-    total_available: 0, // Legacy synthesized values do not establish a real zero.
-    usage: { total_granted: 100 },
-  });
-  const rawUnit = account('Unknown unit', { object: 'codex_cockpit_api_quota', usage: { total_available: 44, total_granted: 100 } });
-  const unlimited = account('Unlimited without wallet', { object: 'codex_cockpit_api_quota', usage: { total_available: 0, unlimited_quota: true } });
-  const rows = summarizeCodexProviderPoolQuotas([missing, failed, stale, legacy, rawUnit, unlimited], 1001);
+  const noAmount = account('No amount', { provider_usage: { quotaLimit: 100 } });
+  const rawUnit = account('Unknown unit', { provider_usage: { quotaRemaining: 44, quotaLimit: 100 } });
+  const unlimited = account('Unlimited without wallet', { provider_usage: { quotaUnlimited: true } });
+  const rows = summarizeCodexProviderPoolQuotas([missing, failed, stale, noAmount, rawUnit, unlimited], 1001);
   assert.deepEqual(rows.map(({ status, remaining, unit, unlimited }) => [status, remaining, unit, unlimited]), [
     ['unavailable', null, null, false],
     ['failed', null, null, false],

@@ -79,7 +79,7 @@ function harness() {
     setEditingManagedProviderApiKeyId() {}, setEditingNewManagedProviderNameInput() {}, setEditingApiModelCatalogInput() {},
     setEditingApiSyncModelCatalogToCodex() {}, setEditingApiModelCatalogError() {},
     DEFAULT_CODEX_API_BASE_URL: 'https://api.openai.com/v1',
-    COCKPIT_API_PROVIDER_ID: 'cockpit', t: (key: string) => key,
+    t: (key: string) => key,
     modalId: 'account', error: 'old error',
   };
   return { state, writes, snapshots };

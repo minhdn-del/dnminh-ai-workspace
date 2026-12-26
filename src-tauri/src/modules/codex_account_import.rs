@@ -1886,7 +1886,6 @@ pub struct CodexBatchImportQuotaWindow {
 pub enum CodexBatchImportQuotaKind {
     Hourly,
     Weekly,
-    Relay,
 }
 
 #[derive(serde::Serialize, serde::Deserialize, Clone)]
@@ -2256,24 +2255,6 @@ fn codex_batch_import_preview_from_session(
 fn codex_batch_import_quota_windows(
     quota: &crate::models::codex::CodexQuota,
 ) -> Vec<CodexBatchImportQuotaWindow> {
-    if let Some(raw) = quota
-        .raw_data
-        .as_ref()
-        .filter(|raw| raw["provider"] == "cockpit-api")
-    {
-        let usage = &raw["usage"];
-        let has_percentage = usage["unlimited_quota"] == true
-            || (usage["total_granted"].as_i64().is_some_and(|total| total > 0)
-                && usage["total_available"].as_i64().is_some());
-        return has_percentage
-            .then_some(CodexBatchImportQuotaWindow {
-                kind: CodexBatchImportQuotaKind::Relay,
-                percentage: quota.hourly_percentage,
-                window_minutes: None,
-            })
-            .into_iter()
-            .collect();
-    }
     [
         (
             CodexBatchImportQuotaKind::Hourly,
@@ -2791,14 +2772,10 @@ async fn build_codex_batch_import_item(
     let existing = load_account(&account.id).is_some();
     let (quota_status, quota_error, quota, status) = if check_quota
         && !account.is_agent_identity_auth()
-        && !crate::modules::codex_quota::account_relay_balance_disabled(&account)
     {
         let quota_result = crate::modules::codex_quota::probe_import_account_quota(&account).await;
         let (quota_status, quota_error, quota) = match quota_result {
             Ok(quota) => ("success".to_string(), None, Some(quota)),
-            Err(error) if error == crate::modules::codex_quota::RELAY_BALANCE_DISABLED => {
-                ("skipped".to_string(), None, None)
-            }
             Err(error) => ("failed".to_string(), Some(error), None),
         };
         let status = if quota_status == "failed" {

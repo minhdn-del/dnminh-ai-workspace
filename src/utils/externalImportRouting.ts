@@ -21,13 +21,6 @@ export function applyExplicitApiBaseUrlToExternalImportItems(
     throw new Error(invalidUrlMessage);
   }
   const baseUrl = raw.replace(/\/+$/, '');
-  // Preserve the host's Cockpit Api import classification. The download URL may
-  // identify the bundle format, but it must never determine a credential endpoint.
-  let cockpitBundle = false;
-  try {
-    const path = new URL(request.importUrl || '').pathname.toLowerCase();
-    cockpitBundle = ['/api/cockpit-tools/import/', '/user/api/toolsimport/'].some(marker => path.includes(marker));
-  } catch { /* A missing download URL is normal for pasted bundles. */ }
   return items.map((item) => {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
     const value = item as Record<string, unknown>;
@@ -36,19 +29,11 @@ export function applyExplicitApiBaseUrlToExternalImportItems(
     if (mode?.toLowerCase() !== 'apikey' || !key) return item;
     // Never silently replace an explicit upstream in the bundle either.
     if (readString(value, ['base_url', 'baseUrl', 'api_base_url', 'apiBaseUrl'])) return item;
-    const cockpitAccount = cockpitBundle || readString(value, ['api_provider_id', 'apiProviderId'])?.toLowerCase() === 'cockpit_api'
-      || ['api_provider_name', 'apiProviderName', 'plan_type', 'planType', 'account_note', 'accountNote']
-        .some(field => typeof value[field] === 'string' && value[field].toLowerCase().includes('cockpit api'));
     return {
       ...value,
       base_url: baseUrl,
       api_base_url: baseUrl,
       api_provider_mode: readString(value, ['api_provider_mode', 'apiProviderMode']) ?? 'custom',
-      ...(cockpitAccount ? {
-        api_provider_id: readString(value, ['api_provider_id', 'apiProviderId']) ?? 'cockpit_api',
-        api_provider_name: readString(value, ['api_provider_name', 'apiProviderName']) ?? 'Cockpit Api',
-        plan_type: readString(value, ['plan_type', 'planType']) ?? 'Cockpit Api',
-      } : {}),
     };
   });
 }

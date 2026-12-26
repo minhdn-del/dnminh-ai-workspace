@@ -9,7 +9,6 @@ import {
   getCodexSubscriptionExpiryBucket,
   isCodexApiKeyAccount,
   isCodexChatgptPlanAccount,
-  isCodexNewApiAccount,
   isCodexPendingOAuthAccount,
 } from "../types/codex";
 import type { CodexAccountGroup } from "../services/codexAccountGroupService";
@@ -121,7 +120,7 @@ export function createCodexPlanFilterCounts(
 
 /** OAuth-style quota exhausted: known weekly/hourly remaining percent is 0. */
 export function isCodexOverviewAccountZeroQuota(account: CodexAccount): boolean {
-  if (isCodexPendingOAuthAccount(account) || isCodexNewApiAccount(account)) {
+  if (isCodexPendingOAuthAccount(account)) {
     return false;
   }
   if (isCodexApiKeyAccount(account)) {
@@ -141,7 +140,7 @@ export function isCodexOverviewAccountZeroQuota(account: CodexAccount): boolean 
 export function isCodexOverviewAccountSubscriptionExpired(
   account: CodexAccount,
 ): boolean {
-  if (isCodexPendingOAuthAccount(account) || isCodexNewApiAccount(account)) {
+  if (isCodexPendingOAuthAccount(account)) {
     return false;
   }
   if (isCodexApiKeyAccount(account)) return false;
@@ -422,12 +421,6 @@ export function createCodexOverviewAccountComparator({
         : leftCredits - rightCredits;
     }
 
-    const cockpitApiPriority =
-      Number(!isCodexNewApiAccount(left)) -
-      Number(!isCodexNewApiAccount(right));
-    if (cockpitApiPriority !== 0) {
-      return cockpitApiPriority;
-    }
 
     const currentFirstDiff = compareCurrentAccountFirst(
       left.id,

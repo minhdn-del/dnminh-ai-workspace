@@ -6,7 +6,7 @@ import ts from 'typescript';
 import { deferred, settlePromises } from '../../tests/helpers/reactHookHarness';
 import { parseWindowsOperationError } from '../utils/windowsOperationError.ts';
 import { isSameHttpBaseUrl, normalizeHttpBaseUrl, OPENAI_OFFICIAL_PRESET_ID } from './codexAccountsControllerModel.ts';
-import { CODEX_API_PROVIDER_CUSTOM_ID, DEEPSEEK_API_PROVIDER_ID, codexApiProviderPresetVisionSupport, findCodexApiProviderPresetById, isCockpitApiProviderBaseUrl } from '../utils/codexProviderPresets.ts';
+import { CODEX_API_PROVIDER_CUSTOM_ID, DEEPSEEK_API_PROVIDER_ID, codexApiProviderPresetVisionSupport, findCodexApiProviderPresetById } from '../utils/codexProviderPresets.ts';
 import { resolveCodexProviderCapabilityProfile } from '../utils/codexProviderGateway.ts';
 import { findCodexModelProviderById } from '../services/codexModelProviderService.ts';
 
@@ -26,7 +26,7 @@ test('new channels keep an entered name for recognised providers', () => {
     isSameHttpBaseUrl, normalizeHttpBaseUrl, OPENAI_OFFICIAL_PRESET_ID,
     CODEX_API_PROVIDER_CUSTOM_ID, DEEPSEEK_API_PROVIDER_ID,
     codexApiProviderPresetVisionSupport, findCodexApiProviderPresetById,
-    isCockpitApiProviderBaseUrl, resolveCodexProviderCapabilityProfile,
+    resolveCodexProviderCapabilityProfile,
     managedProviders: [], findCodexModelProviderById,
   });
   for (const presetId of ['openrouter', DEEPSEEK_API_PROVIDER_ID]) {

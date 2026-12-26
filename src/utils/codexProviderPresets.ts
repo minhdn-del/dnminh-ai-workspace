@@ -19,9 +19,6 @@ export interface CodexApiProviderPreset {
 }
 
 export const CODEX_API_PROVIDER_CUSTOM_ID = "custom";
-export const COCKPIT_API_PROVIDER_ID = "cockpit_api";
-export const COCKPIT_API_PROVIDER_NAME = "Cockpit Api";
-export const COCKPIT_API_BASE_URL = "https://chongcodex.cn/v1";
 export const DEEPSEEK_API_PROVIDER_ID = "deepseek";
 export const DEEPSEEK_API_BASE_URL = "https://api.deepseek.com";
 export const DEEPSEEK_CODEX_MODEL_CATALOG = [
@@ -53,8 +50,6 @@ export const MINIMAX_CODEX_MODEL_CATALOG = [
 export const MINIMAX_CODEX_VISION_MODEL_CATALOG = ["MiniMax-M3", "MiniMax-M3.1-Flash"] as const;
 /** OpenCode Go models exposed through its OpenAI-compatible chat completions API. */
 export const OPENCODE_GO_CODEX_MODEL_CATALOG = [...opencodeGoCatalog.legacyModels, opencodeGoCatalog.imageModel];
-
-const COCKPIT_API_HIDDEN_BASE_URLS = [COCKPIT_API_BASE_URL] as const;
 
 /** Providers offered when adding or editing a connection. */
 export const CODEX_API_PROVIDER_PRESETS: readonly CodexApiProviderPreset[] = [
@@ -307,14 +302,6 @@ export function resolveOllamaLocalPlaceholderKey(rawBaseUrl: string): string {
   if (!baseUrl || !OLLAMA_LOCAL_BASE_URLS.includes(baseUrl)) return "";
   // Ollama ignores the token. Keep the placeholder specific to the endpoint because Codex accounts are keyed by token.
   return `cockpit-ollama-local-${new URL(baseUrl).hostname.replace(/[^a-z0-9.]+/g, "-")}`;
-}
-
-export function isCockpitApiProviderBaseUrl(rawBaseUrl: string): boolean {
-  const normalized = normalizeCodexProviderBaseUrl(rawBaseUrl);
-  if (!normalized) return false;
-  return COCKPIT_API_HIDDEN_BASE_URLS.some(
-    (baseUrl) => normalizeCodexProviderBaseUrl(baseUrl) === normalized,
-  );
 }
 
 export function resolveCodexApiProviderPresetId(rawBaseUrl: string): string {

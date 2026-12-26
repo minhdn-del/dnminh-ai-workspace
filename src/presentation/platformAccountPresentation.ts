@@ -31,7 +31,6 @@ import {
   isCodexApiKeyAccount,
   isCodexChatgptPlanAccount,
   isCodexChatCompletionsApiKeyAccount,
-  isCodexNewApiAccount,
   isCodexPendingOAuthAccount,
 } from "../types/codex";
 import { withCodexPlanBadgeStyle } from "../utils/codexPreferences";
@@ -119,35 +118,6 @@ export type CreditMetrics = {
 
 function toFiniteNumber(value: number | null | undefined): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
-
-function toJsonRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
-}
-
-function readNumber(
-  value: Record<string, unknown> | null,
-  key: string,
-): number | null {
-  const raw = value?.[key];
-  return typeof raw === "number" && Number.isFinite(raw) ? raw : null;
-}
-
-function readString(
-  value: Record<string, unknown> | null,
-  key: string,
-): string {
-  const raw = value?.[key];
-  return typeof raw === "string" ? raw.trim() : "";
-}
-
-function readBoolean(
-  value: Record<string, unknown> | null,
-  key: string,
-): boolean {
-  return value?.[key] === true;
 }
 
 function clampPercent(value: number): number {
@@ -531,60 +501,6 @@ export function buildAntigravityAccountPresentation(
   };
 }
 
-function buildCodexNewApiQuotaItems(
-  account: CodexAccount,
-  t: Translate,
-): UnifiedQuotaMetric[] {
-  const raw = toJsonRecord(account.quota?.raw_data);
-  const provider = readString(raw, "provider");
-  if (provider !== "cockpit-api" && provider !== "new-api") {
-    return [];
-  }
-  const profile = toJsonRecord(raw?.profile);
-  const usage = toJsonRecord(raw?.usage) ?? toJsonRecord(profile?.usage);
-  const total =
-    readNumber(usage, "total_granted") ?? readNumber(raw, "total_granted") ?? 0;
-  const used =
-    readNumber(usage, "total_used") ?? readNumber(raw, "total_used") ?? 0;
-  const available =
-    readNumber(usage, "total_available") ??
-    readNumber(raw, "total_available") ??
-    0;
-  const unlimited =
-    readBoolean(usage, "unlimited_quota") ||
-    readBoolean(raw, "unlimited_quota");
-  const percentage =
-    unlimited || total <= 0
-      ? unlimited
-        ? 100
-        : 0
-      : clampPercent((available / total) * 100);
-  const expiresAt = readNumber(usage, "expires_at");
-  const valueText = unlimited
-    ? t("codex.newApi.quota.unlimited", "不限量")
-    : readString(usage, "summary_display") ||
-      `${formatQuotaNumber(available)} / ${formatQuotaNumber(total)}`;
-
-  return [
-    {
-      key: "new_api_quota",
-      label: t("codex.newApi.quota.available", "额度"),
-      percentage,
-      quotaClass: getCodexQuotaClass(percentage),
-      valueText,
-      resetText: formatMetricResetText(expiresAt, t),
-      resetAt: expiresAt,
-      used,
-      total,
-      left: available,
-      hintText: t("codex.newApi.quota.usedHint", {
-        used: formatQuotaNumber(used),
-        defaultValue: "已用 {{used}}",
-      }),
-    },
-  ];
-}
-
 function getCodexQuotaWindowTitle(
   windowMinutes: number | undefined,
   fallback: "hourly" | "weekly",
@@ -654,14 +570,9 @@ export function buildCodexAccountPresentation(
   const weeklyBlocksHourlyHint = effectiveQuota.weeklyBlocksHourly
     ? t("codex.quota.weeklyBlocksHourly", "周额度为 0，5小时额度已不可用")
     : "";
-  const newApiQuotaItems = isCodexNewApiAccount(account)
-    ? buildCodexNewApiQuotaItems(account, t)
-    : [];
   const quotaItems: UnifiedQuotaMetric[] =
     isCodexChatCompletionsApiKeyAccount(account)
       ? []
-      : newApiQuotaItems.length > 0
-      ? newApiQuotaItems
       : getCodexQuotaWindows(account.quota).map((window) => {
           const windowTitle = getCodexQuotaWindowTitle(
             window.windowMinutes,

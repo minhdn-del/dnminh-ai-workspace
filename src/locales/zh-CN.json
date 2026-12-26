@@ -2411,9 +2411,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "额度",
-        "unlimited": "不限量",
-        "usedHint": "已用 {{used}}"
+        "unlimited": "不限量"
       }
     },
     "subtitle": "实时监控所有Codex账号的模型配额状态。",
@@ -3247,13 +3245,9 @@
         "endpoint": "供应商端点",
         "hint": "已自动填写兼容 Base URL，可继续手动调整。",
         "website": "官网",
-        "apiKeyPage": "API Key 页面",
-        "getApiKey": "获取秘钥"
+        "apiKeyPage": "API Key 页面"
       },
       "providers": {
-        "cockpit_api": {
-          "name": "Cockpit Api"
-        },
         "openai_official": {
           "name": "OpenAI Official"
         },
@@ -3304,21 +3298,6 @@
           "message": "开启后，该 API Key 账号绑定 OAuth 后的普通文本对话会走本地网关，并在转发前移除 image_generation 工具声明，避免部分供应商报 “Image generation is not enabled”；不会删除 gpt-image 等生图模型。是否继续？"
         }
       }
-    },
-    "cockpitApi": {
-      "panelTitle": "Cockpit Api 服务面板",
-      "servicePanel": "服务面板",
-      "balance": "额度",
-      "requests": "请求",
-      "total": "总计",
-      "today": "今日",
-      "periods": "周期",
-      "tokens": "令牌",
-      "quotaUsed": "消耗",
-      "modelStats": "模型统计",
-      "noStats": "暂无统计",
-      "refreshHint": "点击刷新后会同步当前 API key 的统计。",
-      "dailyStats": "每日统计"
     },
     "grokAdd": {
       "tab": "Grok 账号"
@@ -3603,6 +3582,8 @@
         "title": "额度概览",
         "remaining": "剩余额度",
         "today": "今日用量",
+        "balance": "额度",
+        "noStats": "暂无统计",
         "total": "累计用量",
         "requests": "今日请求",
         "loading": "正在查询额度...",

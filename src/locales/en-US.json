@@ -2411,9 +2411,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "Quota",
-        "unlimited": "Unlimited",
-        "usedHint": "Used {{used}}"
+        "unlimited": "Unlimited"
       }
     },
     "subtitle": "Real-time monitoring of all Codex account model quotas.",
@@ -3247,13 +3245,9 @@
         "endpoint": "Provider Endpoint",
         "hint": "A compatible Base URL has been filled in automatically. You can still edit it manually.",
         "website": "Website",
-        "apiKeyPage": "API Key Page",
-        "getApiKey": "Get API Key"
+        "apiKeyPage": "API Key Page"
       },
       "providers": {
-        "cockpit_api": {
-          "name": "Cockpit Api"
-        },
         "openai_official": {
           "name": "OpenAI Official"
         },
@@ -3304,21 +3298,6 @@
           "message": "When enabled, normal text chats for this OAuth-bound API key account will go through the local gateway, where the image_generation tool declaration is removed before forwarding to avoid provider errors such as \"Image generation is not enabled\". gpt-image and other image models are not removed. Continue?"
         }
       }
-    },
-    "cockpitApi": {
-      "panelTitle": "Cockpit Api Service Panel",
-      "servicePanel": "Service Panel",
-      "balance": "Balance",
-      "requests": "Requests",
-      "total": "Total",
-      "today": "Today",
-      "periods": "Periods",
-      "tokens": "Tokens",
-      "quotaUsed": "Used",
-      "modelStats": "Model Stats",
-      "noStats": "No stats yet",
-      "refreshHint": "Click refresh to sync stats for this API key.",
-      "dailyStats": "Daily Stats"
     },
     "grokAdd": {
       "tab": "Grok Account"
@@ -3603,6 +3582,8 @@
         "title": "Quota Overview",
         "remaining": "Remaining",
         "today": "Today",
+        "balance": "Balance",
+        "noStats": "No stats yet",
         "total": "Total",
         "requests": "Today Requests",
         "loading": "Querying quota...",

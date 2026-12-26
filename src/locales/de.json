@@ -2382,9 +2382,7 @@
     },
     "newApi": {
       "quota": {
-        "available": "Kontingent",
-        "unlimited": "Unbegrenzt",
-        "usedHint": "Verbraucht {{used}}"
+        "unlimited": "Unbegrenzt"
       }
     },
     "subtitle": "Verwalte deine OpenAI Codex-Konten",
@@ -3642,8 +3640,7 @@
         "endpoint": "Anbieter-Endpunkt",
         "hint": "Eine kompatible Base URL wurde automatisch eingetragen. Sie können sie weiterhin manuell bearbeiten.",
         "website": "Website​",
-        "apiKeyPage": "API-Key-Seite",
-        "getApiKey": "Schlüssel holen"
+        "apiKeyPage": "API-Key-Seite"
       },
       "providers": {
         "openai_official": {
@@ -3663,9 +3660,6 @@
         },
         "siliconflow": {
           "name": "SiliconFlow​"
-        },
-        "cockpit_api": {
-          "name": "Cockpit Api​"
         }
       },
       "oauthBinding": {
@@ -3978,6 +3972,8 @@
         "title": "Kontingentübersicht",
         "remaining": "Verbleibend",
         "today": "Heute",
+        "balance": "Guthaben",
+        "noStats": "Noch keine Statistik",
         "total": "Gesamt",
         "requests": "Anfragen heute",
         "loading": "Kontingent wird abgefragt...",
@@ -4241,21 +4237,6 @@
       "addShort": "Notiz",
       "saved": "Kontonotiz gespeichert",
       "saveFailed": "Kontonotiz konnte nicht gespeichert werden: {{error}}"
-    },
-    "cockpitApi": {
-      "panelTitle": "Cockpit Api Dienstpanel",
-      "servicePanel": "Dienstpanel",
-      "balance": "Guthaben",
-      "requests": "Anfragen",
-      "total": "Gesamt",
-      "today": "Heute",
-      "periods": "Zeiträume",
-      "tokens": "Token",
-      "quotaUsed": "Verbraucht",
-      "modelStats": "Modellstatistik",
-      "noStats": "Noch keine Statistik",
-      "refreshHint": "Klicke auf Aktualisieren, um die Statistik dieses API-Schlüssels zu synchronisieren.",
-      "dailyStats": "Tägliche Statistiken"
     },
     "speed": {
       "title": "Tempo",

@@ -16,7 +16,7 @@ import * as codexService from "../services/codexService";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import { presentWindowsOperationError } from "../utils/windowsOperationDialog";
 import { setCodexGroupAccounts, deleteCodexGroup, removeAccountsFromCodexGroup } from "../services/codexAccountGroupService";
-import { formatCodexLoginProvider, getCodexAuthMetadata, getCodexPlanFilterKey, getCodexSubscriptionPresentationForAccount, isCodexApiKeyAccount, isCodexNewApiAccount, isCodexTeamLikePlan, type CodexQuotaErrorInfo } from "../types/codex";
+import { formatCodexLoginProvider, getCodexAuthMetadata, getCodexPlanFilterKey, getCodexSubscriptionPresentationForAccount, isCodexApiKeyAccount, isCodexTeamLikePlan, type CodexQuotaErrorInfo } from "../types/codex";
 import { canAddCodexAccountToLocalAccess, filterCodexLocalAccessAccountIds } from "../utils/codexLocalAccessAccounts";
 import { extractCodexQuotaErrorCode, extractCodexQuotaErrorStatusCode, isVerboseCodexQuotaErrorMessage, summarizeCodexQuotaErrorMessage } from "../utils/codexQuotaError";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
@@ -1868,13 +1868,10 @@ export function useCodexAccountsLocalAccessController(context: Pick<ReturnType<t
   
     const handleQuickRefreshLocalAccessQuota = useCallback(async () => {
       if (!localAccessCollection) return;
-      // 与分组/全量刷新一致：OAuth + New API 可刷，普通 API Key 跳过
+      // 与分组/全量刷新一致：OAuth 可刷，API Key 跳过
       const targetIds = localAccessCollection.accountIds.filter((accountId) => {
         const account = accounts.find((item) => item.id === accountId);
-        return Boolean(
-          account &&
-          (!isCodexApiKeyAccount(account) || isCodexNewApiAccount(account)),
-        );
+        return Boolean(account && !isCodexApiKeyAccount(account));
       });
   
       if (targetIds.length === 0) {

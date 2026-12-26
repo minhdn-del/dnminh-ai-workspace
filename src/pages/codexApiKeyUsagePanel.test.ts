@@ -12,7 +12,7 @@ import { useCodexApiKeyUsageFormatting } from './codexApiKeyUsageFormatting';
 registerHooks({ load(url, context, next) {
   return url.endsWith('.css') ? { format: 'module', source: '', shortCircuit: true } : next(url, context);
 } });
-const { renderCodexApiKeyUsagePanel, resolveCodexAccountDailyUsage } = await import('./codexApiKeyUsagePanel');
+const { renderCodexApiKeyUsagePanel } = await import('./codexApiKeyUsagePanel');
 const t = ((key: string, fallback?: unknown) => typeof fallback === 'string' ? fallback : key) as TFunction;
 const account: CodexAccount = {
   id: 'test', email: 'test@example.com', auth_mode: 'apikey',
@@ -167,14 +167,6 @@ test('APIKEY.FUN Anthropic account renders returned usage', () => {
   const html = renderToStaticMarkup(createElement(Panel));
   assert.ok(html.includes('80') && html.includes('>7<'));
 });
-test('legacy Cockpit daily requests survive without treating total tokens as today usage', () => {
-  const value = { ...account, quota: { raw_data: { usage: { stats: { requests: { today: 4, total: 50 }, tokens: { total: 10000 } } } } } } as CodexAccount;
-  const summary = resolveCodexAccountDailyUsage(value);
-  assert.equal(summary?.todayRequests, 4);
-  assert.equal(summary?.todayTotalTokens, undefined);
-  assert.equal(summary?.todayCost, undefined);
-});
-
 test('remote Cockpit cards keep only three daily fields and move budget and warnings into details', async () => {
   const cockpit = {
     product:'cockpit-tools' as const, protocolVersion:1 as const, serviceId:'A', serviceName:'Cockpit Tools', keyLabel:'B', status:'active',

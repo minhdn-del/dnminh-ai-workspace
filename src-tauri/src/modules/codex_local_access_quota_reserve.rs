@@ -406,8 +406,6 @@ fn quota_refresh_window_evidence(quota: &CodexQuota, primary: bool) -> (Option<Q
                 .and_then(Value::as_object)
                 .and_then(|limit| limit.get(key))
                 .is_some_and(Value::is_null)
-                || (raw.get("provider").and_then(Value::as_str) == Some("cockpit-api")
-                    && !primary)
         });
     let value = if present == Some(false) { None } else { from() };
     (value, absent)
