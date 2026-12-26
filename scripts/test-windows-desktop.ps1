@@ -49,6 +49,7 @@ $filters = @(
     'commands::codex::switch_safety'
     'modules::codex_app_injection::activity_state'
     'modules::claude_session_usage'
+    'claude_quota_shows_what_is_left_and_old_configs_switch_once'
     'modules::codex_instance::switch_tests'
     'codex_store_gui_exe_tests::'
     'codex_windows_default_launch_tests::'

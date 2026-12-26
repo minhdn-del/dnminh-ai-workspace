@@ -31,8 +31,20 @@
 - Tài khoản, Cài đặt, Trình duyệt và Tiện ích theo cùng một kiểu: thẻ tài khoản chung, hộp hỏi của app thay cho hộp của Windows, việc phụ gom vào "…".
 - Chuyển màn, đổi thẻ, bật công tắc và đổi số có chuyển động nhẹ. Bật "Giảm chuyển động" trong Cài đặt để tắt hết.
 
+### Bổ sung
+
+- Bấm chuột phải vào tên tệp trong hội thoại để mở, mở thư mục chứa tệp hoặc chép đường dẫn.
+- Xem trước sơ đồ Mermaid, trang HTML và hình SVG ngay trong hội thoại. Trang HTML nằm trong khung cách ly, không chạy mã và không gọi ra mạng.
+- Hình nền Đen hẳn, Than khói, Dải lụa, Rừng sớm, Biển đêm, và ảnh của bạn. Nền cũ đang dùng vẫn giữ.
+- Báo khi tài khoản sắp hết hạn mức, có nút Thử.
+
 ### Thay đổi
 
+- Hạn mức ở mọi nơi ghi phần còn lại. Bản cài cũ được đổi sang cách ghi này một lần.
+- Claude Code và Claude Desktop nằm chung một thẻ Claude.
+- Dịch vụ API chia thành Tổng quan, Khóa, Mô hình và Nhật ký; cách chạy nằm trong ngăn Cài đặt.
+- Danh sách phiên có dòng tóm tắt và giờ; phiên con nằm dưới phiên giao việc.
+- Nhật ký hệ thống là một mục trong Cài đặt.
 - Bảng tổng hợp token không còn lặp lại ở trang Codex, Claude Code và Antigravity.
 - "Tự đổi tài khoản" ở Hạn mức áp dụng cho mọi phiên đang mở và phiên mở sau này; từng phiên vẫn đổi riêng được.
 

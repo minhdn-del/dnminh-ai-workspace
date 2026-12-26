@@ -33,8 +33,20 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Accounts, Settings, Browser and Extensions share one style: one account card, questions asked in the app instead of a Windows dialog, secondary actions behind "…".
 - Changing screens, tabs, switches and numbers have light motion. Turn on "Reduce motion" in Settings to stop all of it.
 
+### Added
+
+- Right-click a file name in a conversation to open it, open its folder or copy its path.
+- Preview Mermaid diagrams, HTML pages and SVG pictures inside the conversation. A page is shown in a sealed frame that runs no code and loads nothing from the network.
+- New backdrops: Pure black, Charcoal, Silk, Early forest, Night sea, and your own pictures. An older backdrop you use is kept.
+- A notice when an account is about to run out of quota, with a Try button.
+
 ### Changed
 
+- Quota is shown as what is left everywhere. Older installations switch to this once.
+- Claude Code and Claude Desktop share one Claude tab.
+- The API service is split into Overview, Keys, Models and Log; how it runs is in its Settings drawer.
+- The session list shows a summary and the time; delegated sessions sit under the one that started them.
+- The system log is a section of Settings.
 - The token summary is no longer repeated on the Codex, Claude Code and Antigravity pages.
 - "Switch account automatically" under Quota applies to every open session and to new ones; each session can still be set on its own.
 

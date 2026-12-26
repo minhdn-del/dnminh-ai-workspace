@@ -143,7 +143,7 @@ async function main() {
       for (let n = 0; n < 40 && !(await run(`location.pathname === '/sample' && !!window.uiScreens`)); n++) await wait(50);
       await run('uiScreens.saveBoard()');
       await send('Page.navigate', { url: `http://127.0.0.1:${site}/?theme=dark&page=${page}` });
-      for (let n = 0; n < 60 && !(await run(`!!document.querySelector('.main-wrapper') && !document.querySelector('.loading-state')`)); n++) await wait(100);
+      for (let n = 0; n < 60 && !(await run(`!!document.querySelector('.main-wrapper') && !document.querySelector('.loading-state') && !document.getElementById('app-boot-splash')`)); n++) await wait(100);
       await wait(900);
       for (const step of steps) {
         if (step.write) {

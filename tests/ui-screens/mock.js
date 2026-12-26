@@ -62,6 +62,8 @@
   if (!localStorage.getItem('dnminh.agentHub.layout.v1')) localStorage.setItem('dnminh.agentHub.layout.v1', JSON.stringify({ folder: 'C:/code/cua-hang', removed: [], sessions: [
     session(1, 'tk1', 'Trang đơn hàng tải chậm', 'C:/code/cua-hang', { lead: true }), session(2, 'claude_sample_1', 'Viết hướng dẫn nhập kho', 'C:/code/cua-hang'),
     session(3, 'tk2', 'Kiểm thử giỏ hàng', 'C:/code/cua-hang', { restored: 'error' }), session(4, 'claude_sample_2', 'Dựng trang giới thiệu', 'C:/code/trang-chu'),
+    session(5, 'tk2', 'Đo tốc độ bảng đơn hàng', 'C:/code/cua-hang', { branch: { owner: '00000000-0000-4000-8000-000000000001', batch: 'mau', name: 'Trang đơn hàng tải chậm' } }),
+    session(6, 'claude_sample_1', 'Viết lời cho trang đơn hàng', 'C:/code/cua-hang', { branch: { owner: '00000000-0000-4000-8000-000000000001', batch: 'mau', name: 'Trang đơn hàng tải chậm' } }),
   ] }));
   const startPage = params.get('page');
   if (startPage) localStorage.setItem('agtools.active_page', startPage);
@@ -87,6 +89,40 @@
     if (query === 'overview') return { tool: 'gioi_thieu', data: { nguoiDung: { ten: 'Người mẫu', ma: 'mau' }, cheDo: 'Chỉ đọc', phapNhan: 'Cửa hàng mẫu', noi: [], quyen: [], traCuu: [{ loai: 'ton', moTa: 'Tồn kho theo mặt hàng' }, { loai: 'doanh-thu', moTa: 'Doanh thu theo ngày' }], nghiepVuGhi: { moQuaCong: ['a', 'b', 'c'], canPhienThietBi: 2 } } };
     if (query === 'schema') return { tool: 'xem_tra_cuu', data: { loai: 'ton', schemaThamSo: { properties: { matHang: { type: 'string', description: 'Tên hoặc mã' }, denNgay: { type: 'string', format: 'date' } } } } };
     return { tool: 'tra_cuu', data: [['Hoa hồng đỏ', 'bó', 42], ['Cẩm chướng', 'bó', 17], ['Baby trắng', 'bó', 8], ['Giấy gói', 'cuộn', 65]].map(([tenHang, donVi, con]) => ({ tenHang, donVi, con })) };
+  };
+  /** The API service, switched on, with two keys and a week of use. */
+  const usage = (requests, failed = 0, tokens = requests * 21000) => ({
+    requestCount: requests, successCount: requests - failed, failureCount: failed, clientCanceledCount: 0, upstreamResponseFailedCount: failed, streamIncompleteCount: 0,
+    totalLatencyMs: requests * 1900, textRequestCount: requests, imageRequestCount: 0, imageGenerationRequestCount: 0, imageEditRequestCount: 0, imageGenerationCapabilityFailureCount: 0,
+    inputTokens: Math.round(tokens * .9), outputTokens: Math.round(tokens * .1), totalTokens: tokens, cachedTokens: Math.round(tokens * .6), reasoningTokens: 0, estimatedCostUsd: tokens * 0.0000021,
+  });
+  const apiWindow = (days, requests) => ({
+    since: now - days * day, updatedAt: now * 1000, totals: usage(requests, 3),
+    accounts: codexAccounts.slice(0, 3).map((account, n) => ({ accountId: account.id, email: account.email, usage: usage(Math.round(requests / (n + 2)), n), updatedAt: now })),
+    models: ['gpt-5.5-codex', 'gpt-5.5', 'gpt-5.5-mini'].map((modelId, n) => ({ modelId, usage: usage(Math.round(requests / (n + 2))), updatedAt: now })),
+    apiKeys: [['khoa-1', 'Máy này'], ['khoa-2', 'Trang bán hoa']].map(([apiKeyId, label], n) => ({ apiKeyId, label, usage: usage(Math.round(requests / (n + 2))), updatedAt: now })),
+    trend: Array.from({ length: 7 }, (_, n) => ({ bucketStart: now - (6 - n) * day, usage: usage([42, 65, 38, 90, 71, 24, 56][n]) })), trendHourly: false,
+  });
+  const apiKey = (n, label, more = {}) => ({ id: 'khoa-' + n, label, key: 'mau-khong-phai-khoa-that-' + n, allowedModels: [], excludedModels: [], tokenUsed: 420000 * n, enabled: true, createdAt: now - 20 * day, updatedAt: now - day, lastUsedAt: now - n * hour, ...more });
+  const price = (modelId, input, output, cached) => ({ modelId, inputUsdPerMillion: input, outputUsdPerMillion: output, cachedInputUsdPerMillion: cached });
+  const apiService = {
+    running: true, preparing: false, preparationTotal: 0, preparationCompleted: 0, refreshingAccounts: false, accountRefreshTotal: 0, accountRefreshCompleted: 0, defaultProfile: null,
+    apiPortUrl: 'http://127.0.0.1:1455', baseUrl: 'http://127.0.0.1:1455/v1', lanBaseUrl: null, modelIds: ['gpt-5.5-codex', 'gpt-5.5', 'gpt-5.5-mini'],
+    modelPricingPresets: [price('gpt-5.5-codex', 1.5, 12, 0.15), price('gpt-5.5', 1.75, 14, 0.175), price('gpt-5.5-mini', 0.3, 2.4, 0.03)], lastError: null, memberCount: 3, accountPoolHealth: [], quotaReserveStatus: null,
+    accountHealth: codexAccounts.slice(0, 3).map((account) => ({ accountId: account.id, email: account.email, available: true, consecutiveFailures: 0, lastSuccessAt: now, lastFailureAt: null, lastFailureStatus: null, lastFailureCategory: null, lastFailureMessage: null, imageGenerationStatus: 'unknown', imageGenerationCheckedAt: null, schedulerAvailable: true, schedulerReason: null, schedulerNextRetryAt: null, cooldowns: [] })),
+    stats: { ...apiWindow(30, 900), daily: apiWindow(1, 56), weekly: apiWindow(7, 386), monthly: apiWindow(30, 900), events: [] },
+    collection: {
+      enabled: true, port: 1455, apiKey: 'mau-khong-phai-khoa-that-1', apiKeys: [apiKey(1, 'Máy này'), apiKey(2, 'Trang bán hoa', { tokenLimit: 2000000 })], accountPools: [{ id: 'nhom-1', name: 'Nhóm chính', accountIds: ['codex_sample_1', 'codex_sample_2'] }],
+      accessScope: 'localhost', clientBaseUrlHost: '127.0.0.1', imageGenerationMode: 'enabled', imageGenerationModel: 'gpt-image-2', imageGenerationAccountPolicies: {}, gatewayMode: 'native', routingStrategy: 'auto', customRoutingRules: [], accountModelRules: [],
+      modelAliases: [], modelPricingVersion: 1, modelPricings: [], debugLogs: false, immediateSseResponse: false, maxConcurrentImageRequests: 2, maxAccountConcurrency: 0, accountConcurrencyWaitMs: 30000, excludedModels: [], sessionAffinity: true, sessionAffinityTtlMs: 3600000,
+      responsesWebsocketsEnabled: false, maxRetryCredentials: 3, maxRetryIntervalMs: 30000, timeouts: {}, activeTimeoutPresetId: 'default', timeoutPresets: [], disableCooling: false, restrictFreeAccounts: false, accountIds: ['codex_sample_1', 'codex_sample_2', 'codex_sample_3'], createdAt: now - 30 * day, updatedAt: now,
+    },
+  };
+  const logSnapshot = {
+    log_dir_path: 'C:/Mau/logs', log_file_path: 'C:/Mau/logs/app.log', log_file_name: 'app.log', content_revision: 'mau', line_limit: 200, file_size: 512, modified_at_ms: now * 1000,
+    available_files: [{ log_file_path: 'C:/Mau/logs/app.log', log_file_name: 'app.log', file_size: 512, modified_at_ms: now * 1000 }],
+    content: [['09:12:44', 'INFO', 'Sao lưu xong, 4,8 MB'], ['14:02:00', 'INFO', 'Mở app, bản 3.1.0'], ['14:26:12', 'ERROR', 'Dịch vụ API hết giờ chờ sau 30 giây, đổi sang Codex An'], ['14:28:07', 'INFO', 'Dịch vụ API trả lời sau 0,9 giây'], ['14:30:02', 'WARN', 'Codex Chi còn 9% trong 5 giờ'], ['14:32:10', 'INFO', 'Làm mới hạn mức xong: 7 tài khoản']]
+      .map(([time, level, text]) => `2026-12-26T${time}.000+07:00 ${level.padStart(5)} ${text}`).join('\n'),
   };
   const agentHub = (req, events) => {
     switch (req.action) {
@@ -131,7 +167,7 @@
     get_auto_backup_settings: () => ({ enabled: true, include_accounts: true, include_config: true, retention_days: 15, last_backup_at: null, directory_path: 'C:/Mau/backups' }),
     get_backup_usage: () => ({ total_file_count: 0, total_size_bytes: 0, entries: [] }), get_data_directory_settings: () => ({ current_path: 'C:/Mau/du-lieu', default_path: 'C:/Mau/du-lieu', pending_path: null }),
     codex_list_instances: () => [{ id: '__default__', name: '', userDataDir: 'C:/Mau/codex', workingDir: null, extraArgs: '', bindAccountId: 'codex_sample_1', createdAt: now, lastLaunchedAt: now - hour, lastPid: null, running: false, initialized: true, isDefault: true, followLocalAccount: true, launchMode: 'app' }],
-    codex_local_access_get_state: () => null, codex_get_cli_runtime_config: () => ({ codexCliPath: '', nodePath: '' }), load_codex_model_providers: () => '[]',
+    codex_local_access_get_state: () => (startPage === 'codex-api-service' ? apiService : null), codex_get_cli_runtime_config: () => ({ codexCliPath: '', nodePath: '' }), load_codex_model_providers: () => '[]',
     load_account_group_snapshot: () => ({ data: '[]', revision: 1 }),
     get_codex_quick_config: () => ({ context_window_1m: false, auto_compact_token_limit: 0, experimental_model_catalog_enabled: false, experimental_model_catalog_available: true,
       experimental_model_catalog_models: [], experimental_model_catalog_reset_models: [], context_management_experimental_mode: false }),
@@ -149,7 +185,7 @@
       webPages.splice(0, 1, { profile_id: profileId, status: 'ready', visible: true, light_session_enabled: true, zoom_factor: 1, created_at: now, last_activated_at: now, current_origin: 'https://chatgpt.com' });
       return { session: webPages[0], cold_start: true, elapsed_ms: 120 };
     },
-    get_platform_launch_path: () => ({ path: 'C:/Mau/app.exe', exists: true }), logs_get_snapshot: () => ({ entries: [], lines: [], files: [], content: '' }),
+    get_platform_launch_path: () => ({ path: 'C:/Mau/app.exe', exists: true }), logs_get_snapshot: () => logSnapshot,
     codex_proxy_engine_status: () => ({ installed: false, state: 'missing' }), codex_proxy_catalog_list: () => ({ revision: 0, sources: [] }),
     'plugin:app|version': () => '3.1.0', 'plugin:window|scale_factor': () => 1, 'plugin:window|is_maximized': () => false, 'plugin:path|resolve_directory': () => 'C:/Mau',
   };
