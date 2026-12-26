@@ -681,9 +681,6 @@
   },
   "nav": {
     "aiBrowser": "ChatGPT",
-    "platformSearch": "Find a platform",
-    "platformSearchPlaceholder": "Search by platform name",
-    "platformSearchEmpty": "No matching platform",
     "overview": "Antigravity IDE",
     "settings": "Settings",
     "codex": "Codex",

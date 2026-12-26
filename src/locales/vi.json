@@ -681,9 +681,6 @@
   },
   "nav": {
     "aiBrowser": "Trình duyệt AI",
-    "platformSearch": "Tìm nhanh",
-    "platformSearchPlaceholder": "Nhập tên nền tảng",
-    "platformSearchEmpty": "Không tìm thấy nền tảng phù hợp",
     "overview": "Antigravity IDE​",
     "settings": "Cài đặt",
     "codex": "Codex​",

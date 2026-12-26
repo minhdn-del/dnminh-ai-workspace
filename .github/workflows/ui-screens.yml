@@ -16,7 +16,11 @@ concurrency:
 jobs:
   screens:
     runs-on: windows-latest
-    timeout-minutes: 12
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v5
         with:
@@ -28,11 +32,14 @@ jobs:
       - run: npm ci --no-audit --no-fund
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
-      - run: npx vite build
+      # Readable names, so that a stuck screen can say where it is stuck.
+      - run: npx vite build --minify false
       - run: node scripts/capture-ui-screens.cjs test-results/ui-screens
+        env:
+          UI_SCREENS_PART: ${{ matrix.part }}/4
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
-          name: ui-screens
+          name: ui-screens-${{ matrix.part }}
           path: test-results/ui-screens
           retention-days: 14

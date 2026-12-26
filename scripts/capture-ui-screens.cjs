@@ -13,7 +13,9 @@ const root = path.resolve(__dirname, '..');
 const dist = path.join(root, 'dist');
 const out = path.resolve(process.argv[2] || path.join(root, 'test-results/ui-screens'));
 const mock = fs.readFileSync(path.join(root, 'tests/ui-screens/mock.js'), 'utf8');
-const { screens } = require('../tests/ui-screens/screens.cjs');
+// UI_SCREENS_PART=2/4 takes the second quarter of the list, so that several machines can share it.
+const [part, parts] = (process.env.UI_SCREENS_PART || '1/1').split('/').map(Number);
+const screens = require('../tests/ui-screens/screens.cjs').screens.filter((_, index) => index % parts === part - 1);
 const size = { width: 1360, height: 860 };
 const browserPath = [process.env.UI_SCREENS_BROWSER,
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
@@ -68,17 +70,20 @@ async function main() {
 
   const report = [];
   /** Each screen gets a tab of its own, so one that hangs costs only its own time. */
-  const photograph = async (port, theme, { name, page, steps = [] }, entry) => {
+  const photograph = async (port, { name, page, steps = [] }, entries) => {
     const target = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
     const socket = new WebSocket(target.webSocketDebuggerUrl);
+    let stacks = async () => [];
     try {
       await new Promise((resolve, reject) => { socket.onopen = resolve; socket.onerror = reject; });
       const pending = new Map();
       const exceptions = [];
       let id = 0;
+      let paused;
       socket.onmessage = ({ data }) => {
         const message = JSON.parse(data);
         if (message.method === 'Runtime.exceptionThrown') exceptions.push(String(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text).slice(0, 400));
+        if (message.method === 'Debugger.paused') paused?.(message.params.callFrames);
         const waiting = pending.get(message.id);
         if (waiting) { pending.delete(message.id); message.error ? waiting.reject(new Error(message.error.message)) : waiting.resolve(message.result); }
       };
@@ -92,10 +97,24 @@ async function main() {
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
         return result.value;
       };
-      await send('Page.enable'); await send('Runtime.enable');
+      // For a page that never comes to rest: the functions it is busy in, taken three times.
+      stacks = async () => {
+        const found = [];
+        for (let n = 0; n < 3; n++) {
+          const frames = new Promise((resolve) => { paused = resolve; });
+          send('Debugger.pause').catch(() => {});
+          const taken = await Promise.race([frames, wait(3000)]);
+          if (!taken) break;
+          found.push(taken.slice(0, 25).map((frame) => `${frame.functionName || '(anonymous)'} ${frame.url.split('/').pop()}:${frame.location.lineNumber + 1}`));
+          send('Debugger.resume').catch(() => {});
+          await wait(150);
+        }
+        return found;
+      };
+      await send('Page.enable'); await send('Runtime.enable'); await send('Debugger.enable');
       await send('Page.addScriptToEvaluateOnNewDocument', { source: mock });
       await send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false });
-      await send('Page.navigate', { url: `http://127.0.0.1:${site}/?theme=${theme}&page=${page}` });
+      await send('Page.navigate', { url: `http://127.0.0.1:${site}/?theme=dark&page=${page}` });
       for (let n = 0; n < 60 && !(await run(`!!document.querySelector('.main-wrapper') && !document.querySelector('.loading-state')`)); n++) await wait(100);
       await wait(900);
       for (const step of steps) {
@@ -105,40 +124,57 @@ async function main() {
           const hit = /^[.#\\[]/.test(want) ? [...document.querySelectorAll(want)].find((e) => e.getClientRects().length)
             : all.find((e) => e.textContent.trim() === want || e.getAttribute('aria-label') === want || e.title === want) || all.find((e) => e.textContent.trim().startsWith(want));
           if (hit) { hit.click(); return true; } } return false; })()`);
-        if (!clicked) entry.missing.push(step);
+        if (!clicked) for (const entry of entries) entry.missing.push(step);
         await wait(450);
       }
-      const file = `${name}-${theme}.png`;
-      const picture = await send('Page.captureScreenshot', { format: 'png' });
-      fs.writeFileSync(path.join(out, file), Buffer.from(picture.data, 'base64'));
-      Object.assign(entry, {
-        file, contrast: await run(lowContrast), small: await run(smallText), overflow: await run('document.documentElement.scrollWidth > innerWidth'),
-        ...(await run('({ unknown: uiScreens.unknown, errors: uiScreens.errors.slice(0, 8) })')), exceptions: exceptions.slice(0, 5),
-      });
+      // The palette is only CSS, so the second theme needs no second load.
+      for (const entry of entries) {
+        await run(`document.documentElement.setAttribute('data-theme', '${entry.theme}')`);
+        await wait(350);
+        const file = `${name}-${entry.theme}.png`;
+        const picture = await send('Page.captureScreenshot', { format: 'png' });
+        fs.writeFileSync(path.join(out, file), Buffer.from(picture.data, 'base64'));
+        Object.assign(entry, {
+          file, contrast: await run(lowContrast), small: await run(smallText), overflow: await run('document.documentElement.scrollWidth > innerWidth'),
+          ...(await run('({ unknown: uiScreens.unknown, errors: uiScreens.errors.slice(0, 8) })')), exceptions: exceptions.slice(0, 5),
+        });
+      }
+    } catch (error) {
+      for (const stack of await stacks().catch(() => [])) console.log(`${name} BUSY ${stack.join(' < ')}`);
+      throw error;
     } finally {
       socket.close();
       await fetch(`http://127.0.0.1:${port}/json/close/${target.id}`).catch(() => {});
     }
   };
 
-  /** One browser works through every second screen of a theme. Four of them share the list. */
-  const capture = async ([theme, part]) => {
+  /** Two browsers share the list. */
+  const capture = async (half) => {
     const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-screens-'));
-    const port = await freePort();
-    const browser = spawn(browserPath, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-gpu',
-      ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--window-size=${size.width},${size.height}`,
-      `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
-    try {
+    const open = async () => {
+      const port = await freePort();
+      const browser = spawn(browserPath, ['--headless=new', '--no-first-run', '--no-default-browser-check', '--disable-gpu',
+        ...(process.platform === 'linux' ? ['--no-sandbox'] : []), `--window-size=${size.width},${size.height}`,
+        `--remote-debugging-port=${port}`, `--user-data-dir=${path.join(profile, String(port))}`, 'about:blank'], { stdio: 'ignore', windowsHide: true });
       for (let n = 0; n < 200; n++) {
         try { await fetch(`http://127.0.0.1:${port}/json/version`); break; } catch { await wait(150); }
       }
-      for (const screen of screens.filter((_, index) => index % 2 === part)) {
-        const entry = { name: screen.name, theme, missing: [] };
-        report.push(entry);
+      return { browser, port };
+    };
+    let { browser, port } = await open();
+    try {
+      for (const screen of screens.filter((_, index) => index % 2 === half)) {
+        const entries = ['dark', 'light'].map((theme) => ({ name: screen.name, theme, missing: [] }));
+        report.push(...entries);
         const started = Date.now();
-        const limit = wait(25000).then(() => { throw new Error('This screen took too long'); });
-        try { await Promise.race([photograph(port, theme, screen, entry), limit]); } catch (error) { entry.failed = String(error.message || error); }
-        console.log(`${entry.name} ${theme} ${Date.now() - started} ms${entry.failed ? ' FAILED ' + entry.failed : ''}`);
+        const limit = wait(35000).then(() => { throw new Error('This screen took too long'); });
+        try { await Promise.race([photograph(port, screen, entries), limit]); } catch (error) {
+          for (const entry of entries) if (!entry.file) entry.failed = String(error.message || error);
+          // A stuck page keeps a processor to itself, so the rest of the list gets a new browser.
+          browser.kill();
+          ({ browser, port } = await open());
+        }
+        console.log(`${screen.name} ${Date.now() - started} ms${entries.some((entry) => entry.failed) ? ' FAILED ' + entries.find((entry) => entry.failed).failed : ''}`);
       }
     } finally {
       browser.kill();
@@ -146,10 +182,10 @@ async function main() {
       try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* a temporary folder of this run */ }
     }
   };
-  const results = await Promise.allSettled([['dark', 0], ['dark', 1], ['light', 0], ['light', 1]].map(capture));
+  const results = await Promise.allSettled([0, 1].map(capture));
   server.close();
   report.sort((a, b) => a.name.localeCompare(b.name) || a.theme.localeCompare(b.theme));
-  fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify(report, null, 1));
+  fs.writeFileSync(path.join(out, `report-${part}.json`), JSON.stringify(report, null, 1));
   for (const entry of report) console.log(`${entry.name} ${entry.theme}: ${entry.file ? 'ok' : 'FAILED'}, low contrast ${entry.contrast?.length ?? '?'}, errors ${(entry.errors?.length || 0) + (entry.exceptions?.length || 0)}${entry.missing.length ? ', missing ' + entry.missing.join(' / ') : ''}`);
   const failed = results.find((result) => result.status === 'rejected');
   if (failed) throw failed.reason;
