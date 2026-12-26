@@ -373,6 +373,8 @@ async function run() {
   }
   result.downloadControlsPreserveConversation = true;
 
+  // The page comes back a moment after the menu closes, and coming back clears what was reported before.
+  await until(`window.fixture.native.visible`, 'the page is back after the menu');
   await ev(`window.fixture.failNext('ai_browser_embedded_action', 'AI_BROWSER_EMBEDDED_DOWNLOADS')`);
   await click('.ai-browser-downloads');
   await until(`!!document.querySelector('.ai-browser-native-error')`, 'download action failure explained');
@@ -482,7 +484,8 @@ async function run() {
   await ev(`[...document.querySelectorAll('.l-palette__option')].find(e => e.textContent.startsWith('Trình duyệt AI')).click()`);
   await until(`document.body.dataset.navigated === 'ai-browser' && window.fixture.native.visible`, 'search by ChatGPT navigates to the AI browser and restores the native view');
   await ev('window.fixture.commandPalette()');
-  await until(`!!document.querySelector('.l-palette__input') && !window.fixture.native.visible`, 'reopen command palette');
+  // Escape goes to whatever has the focus, so the palette must have taken it first.
+  await until(`!!document.activeElement?.closest('.l-palette__input') && !window.fixture.native.visible`, 'reopen command palette');
   await press('Escape', 27);
   await until('window.fixture.native.visible', 'closing command palette restores warm ChatGPT');
   assert.equal(await ev(`${nativeSession(workId)}.draft`), 'Bản nháp công việc được giữ nguyên');
