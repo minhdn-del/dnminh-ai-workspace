@@ -61,7 +61,7 @@
   const session = (n, key, title, folder, more = {}) => ({ id: '00000000-0000-4000-8000-00000000000' + n, key, title, folder, thread: '11111111-1111-4111-8111-11111111111' + n, restored: 'reply', access: 'agent', network: true, model: '', effort: '', updated: Date.now() - n * 600000, ...more });
   if (!localStorage.getItem('dnminh.agentHub.layout.v1')) localStorage.setItem('dnminh.agentHub.layout.v1', JSON.stringify({ folder: 'C:/code/cua-hang', removed: [], sessions: [
     session(1, 'tk1', 'Trang đơn hàng tải chậm', 'C:/code/cua-hang', { lead: true }), session(2, 'claude_sample_1', 'Viết hướng dẫn nhập kho', 'C:/code/cua-hang'),
-    session(3, 'tk2', 'Kiểm thử giỏ hàng', 'C:/code/cua-hang', { restored: 'error' }), session(4, 'claude_sample_2', 'Dựng trang giới thiệu', 'C:/code/trang-chu'),
+    session(3, 'tk2', 'Kiểm thử giỏ hàng', 'C:/code/cua-hang', { restored: 'error' }), session(4, 'claude_sample_2', 'Dựng trang giới thiệu', 'C:/code/trang-chu', { unread: true }),
     session(5, 'tk2', 'Đo tốc độ bảng đơn hàng', 'C:/code/cua-hang', { branch: { owner: '00000000-0000-4000-8000-000000000001', batch: 'mau', name: 'Trang đơn hàng tải chậm' } }),
     session(6, 'claude_sample_1', 'Viết lời cho trang đơn hàng', 'C:/code/cua-hang', { branch: { owner: '00000000-0000-4000-8000-000000000001', batch: 'mau', name: 'Trang đơn hàng tải chậm' } }),
   ] }));
@@ -71,6 +71,10 @@
   const repo = (root) => ({ group: root, name: root.split('/').pop(), branch: 'main', head: '0123456789abcdef', dirty: false, root, connections: null });
   const finished = 'Phí giao nay tính theo từng quận, và đơn từ 500.000 đ được miễn phí.\n\n### Đã đổi gì\n\n- `src/phi-giao.ts:4` có thêm mức miễn phí.\n- `src/trang/dat-hoa.tsx` hiện phí ngay khi khách chọn quận.\n\n| Quận | Trước | Nay |\n| --- | --- | --- |\n| Quận 1 | 30.000 đ | 20.000 đ |\n| Thủ Đức | 30.000 đ | 35.000 đ |\n\n```ts\nif (tong >= 500_000) return 0;\nreturn khuVuc(quan).phi;\n```\n\n'
     + '```dnminh\n' + JSON.stringify({ next: { summary: 'Phí giao đã tính theo quận và chạy thử đạt. Chưa có gì được đưa lên trang thật.', ask: 'Bạn muốn làm gì tiếp?', actions: ['Xem thử trên máy', 'Đưa lên trang thật'] } }) + '\n```';
+  const checkpoint = '<!-- dn-resume {"name":"Cửa hàng hoa","summary":"Đặt hoa trên mạng: trang đơn hàng đã nhanh, đang sửa phí giao"} -->\n# Cửa hàng hoa\n\n## Làm tiếp ở đây\n- Phí giao theo quận đã tính đúng, còn thiếu kiểm thử cho đơn trên 500.000 đ.\n- Kế tiếp: hiện phí ngay khi khách chọn quận.\n- Chưa đưa lên trang thật.\n';
+  const checked = '**Sai hoặc thiếu**\n- `src/phi-giao.ts:5` chưa có kiểm thử cho đơn đúng 500.000 đ.\n\n**Đã kiểm là đúng**\n- Phí theo quận khớp bảng giá.';
+  const weighed = 'Claude Code đọc lại và thấy phần chính đúng, có một chỗ nên bổ sung.\n\n- **Đồng ý:** đơn đúng 500.000 đ chưa có kiểm thử. Nên thêm vì đây là mốc miễn phí.\n- **Phí theo quận:** đã đối chiếu, khớp bảng giá.\n\n'
+    + '```dnminh\n' + JSON.stringify({ next: { summary: 'Chưa sửa gì, chờ bạn quyết.', ask: 'Thêm kiểm thử cho mốc 500.000 đ nhé?', actions: ['Thêm kiểm thử', 'Để sau'] } }) + '\n```';
   /** A turn in the middle of its work: what it said, what it did, its checklist, and a command waiting for the person. */
   const running = (channel) => {
     let index = 0;
@@ -148,7 +152,9 @@
       case 'threads': case 'files': case 'findRepos': return [];
       case 'readFile': return { path: 'C:\\code\\cua-hang\\src\\phi-giao.ts', inside: 'src/phi-giao.ts', fresh: [[1, 1], [4, 6]], added: 4, removed: 1, new: false,
         text: "import { khuVuc } from './khu-vuc';\n\nexport function phiGiao(quan: string, tong: number) {\n  // Đơn từ 500.000 đ được miễn phí giao.\n  if (tong >= 500_000) return 0;\n  return khuVuc(quan).phi;\n}\n" };
-      case 'run': return req.text.startsWith('Xem') ? Promise.resolve({ thread: 'mau', text: finished }) : new Promise(() => running(events));
+      case 'checkpoint': return req.folder !== 'C:/code/cua-hang' ? null : { path: 'C:\\code\\cua-hang\\CHECKPOINT.md', at: new Date().setHours(0, 0, 0, 0) - 3 * 3600000 + 300000, text: checkpoint };
+      case 'run': return req.text.startsWith('Kiểm lại') ? Promise.resolve({ thread: 'mau-kiem', text: checked }) : req.text.startsWith('[DNMINH Workspace') ? Promise.resolve({ thread: 'mau', text: weighed })
+        : req.text.startsWith('Xem') ? Promise.resolve({ thread: 'mau', text: finished }) : new Promise(() => running(events));
       default: return null;
     }
   };

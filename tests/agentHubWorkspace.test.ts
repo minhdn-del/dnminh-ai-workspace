@@ -138,7 +138,7 @@ test('the context tells the AI what it has, names accounts by slot and never by 
   assert.ok(contextBlock({...around, access: 'full'}).includes('"full" khi'));
   const brief = workerBrief({account: claude, folder: 'D:/code/app', access: 'read', lead: 'TK1', goal: 'Sửa lỗi đăng nhập'});
   assert.ok(brief.startsWith(contextMark) && brief.includes('TK1') && brief.includes('Sửa lỗi đăng nhập'));
-  assert.doesNotMatch(brief, /@example\.test|```dnminh/);
+  assert.doesNotMatch(brief, /@example\.test/);
   // What the Workspace sends is facts. It tells no AI how to think, what language to answer in or how to report.
   const told = /Trả lời bằng|Hãy tự suy nghĩ|báo cáo cụ thể|Hãy tự đánh giá|Tối đa \d+ phần việc/;
   const results = resultsMessage({reports: [{title: 'A', who: 'TK2', text: 'ok', ok: true}]});

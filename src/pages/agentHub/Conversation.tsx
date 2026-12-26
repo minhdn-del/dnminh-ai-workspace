@@ -1,5 +1,5 @@
 import {Fragment,memo,useEffect,useRef,useState,type RefObject} from 'react';
-import {ArrowRightLeft,BookOpen,Copy,CornerUpLeft,Quote,Undo2} from 'lucide-react';
+import {ArrowRightLeft,BookOpen,Copy,CornerUpLeft,Quote,SearchCheck,Undo2} from 'lucide-react';
 import {writeText} from '@tauri-apps/plugin-clipboard-manager';
 import type {DraftFiles} from './attachments';
 import {AttachmentTray} from './AttachmentTray';
@@ -16,6 +16,8 @@ export type RowActions={
   remember:(text:string)=>void;
   /** Hands an answer to another session. */
   relay:(text:string)=>void;
+  /** Has another AI check the last answer. */
+  review:()=>void;
   /** Takes the conversation back to before a message. */
   back:(row:RecordLine)=>void;
 };
@@ -33,9 +35,9 @@ type RowProps={
   row:RecordLine;
   /** Read off the row by the list: both are filled in on the same object while a turn runs. */
   detail?:string; turn?:string;
-  found:boolean; answer:boolean; back:boolean; keepsake:boolean; relay:boolean; media?:DraftFiles; actions:RowActions;
+  found:boolean; answer:boolean; back:boolean; keepsake:boolean; relay:boolean; reviewer:string; media?:DraftFiles; actions:RowActions;
 };
-const LogRow=memo(function LogRow({row,detail,turn,found,answer,back,keepsake,relay,media,actions}:RowProps){
+const LogRow=memo(function LogRow({row,detail,turn,found,answer,back,keepsake,relay,reviewer,media,actions}:RowProps){
   return <div data-match={found} className={'dh-msg '+row.type} data-answer={answer?'':undefined}>
     {media&&<AttachmentTray media={media} read={previewImage}/>}
     {row.type==='reply'?<Message text={row.text}/>:<div>{row.text}</div>}
@@ -53,6 +55,7 @@ const LogRow=memo(function LogRow({row,detail,turn,found,answer,back,keepsake,re
       {keepsake&&<button title="Thêm đoạn đang chọn hoặc cả câu trả lời vào ghi nhớ dự án" onMouseDown={e=>e.preventDefault()}
         onClick={e=>actions.remember(excerpt(e.currentTarget.closest<HTMLElement>('.dh-msg')!,row.text))}><BookOpen/>Ghi nhớ</button>}
       {relay&&<button onClick={()=>actions.relay(row.text)}><ArrowRightLeft/> Chuyển kết quả</button>}
+      {reviewer&&<button title={reviewer+' đọc lại câu trả lời và tệp thật, không sửa gì. Có dùng thêm lượt của tài khoản đó.'} onClick={actions.review}><SearchCheck/>Nhờ AI khác kiểm lại</button>}
     </div>}
   </div>;
 });
@@ -69,9 +72,11 @@ const numberOf=(row:object)=>{
 /** How many messages are drawn at first, and with each step back into the past. */
 const PAGE=40;
 /** The messages of a session. The older ones of a long conversation are drawn when the person goes back to them. */
-export const Conversation=memo(function Conversation({log,sent,hit,searching,follow,box,back,keepsake,relay,actions}:{
+export const Conversation=memo(function Conversation({log,sent,hit,searching,follow,box,back,keepsake,relay,reviewer,actions}:{
   log:RecordLine[]; sent:Session['lastFiles']; hit?:number; searching:boolean; follow:()=>void; box:RefObject<HTMLDivElement|null>;
-  back:boolean; keepsake:boolean; relay:boolean; actions:RowActions;
+  back:boolean; keepsake:boolean; relay:boolean;
+  /** Who would check the last answer. Empty while that is not on offer. */
+  reviewer:string; actions:RowActions;
 }){
   const [first,setFirst]=useState<RecordLine|undefined>(()=>log[log.length-PAGE]);
   const [size,setSize]=useState(log.length);
@@ -97,7 +102,7 @@ export const Conversation=memo(function Conversation({log,sent,hit,searching,fol
     {start>0&&<div ref={older} className="dn-older">Đang mở {start} tin cũ hơn…</div>}
     {log.slice(start).map((row,i)=><Fragment key={numberOf(row)}>
       <LogRow row={row} detail={row.detail} turn={row.turn} found={start+i===hit} answer={row===last&&row.type==='reply'} back={back}
-        keepsake={keepsake} relay={relay} media={sent?.prompt===row?sent.media:undefined} actions={actions}/>
+        keepsake={keepsake} relay={relay} reviewer={row===last?reviewer:''} media={sent?.prompt===row?sent.media:undefined} actions={actions}/>
       {(row.type==='you'||row.type==='note')&&<TurnProgress prompt={row} follow={follow} pinned/>}
     </Fragment>)}
   </>;

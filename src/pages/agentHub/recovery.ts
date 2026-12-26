@@ -1,4 +1,5 @@
 import type {Session} from './hub';
+import {masked} from './workspace';
 
 // Local, origin-bound storage. No transcript or draft is written to the layout.
 function db(){
@@ -47,6 +48,12 @@ export const discardPoint=(id:string)=>record(id,'delete').catch(()=>{});
 const vault={id:'_projectBoard',key:'v1',folder:'local'} as Session;
 export async function readBoard(){return (await record(vault.id,'get'))?getPoint(vault):''}
 export function writeBoard(value:string){return savePoint(vault,value)}
+// What was typed and not sent yet, for the sessions that are still open.
+const unsent={...vault,id:'_drafts'};
+export async function readDrafts(){return (await record(unsent.id,'get'))?getPoint(unsent):''}
+export async function writeDrafts(value:string){
+  if(value)await savePoint(unsent,value);else await record(unsent.id,'delete');
+}
 // Separate authenticated record. Only its timestamp is exposed to the UI.
 const snapshot = {...vault, id:'_projectBoard.snapshot.v2'};
 export async function saveSnapshot(value:string) {
@@ -75,6 +82,5 @@ export function checkpointText(s:Session,partial:string,pending:string,at:number
     partial?'Phần trả lời dở dang (chưa kiểm chứng):\n'+partial.slice(-3500):'',
     'Xác nhận phần đã hoàn thành, phần chưa rõ và bước an toàn tiếp theo.',
   ];
-  return blocks.filter(Boolean).join('\n\n')
-    .replace(/(?:Bearer\s+\S+|sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[a-zA-Z0-9_]{12,}|(?:api[_-]?key|password|access_token|refresh_token|mật khẩu)\s*[:=]\s*["']?[^\s"']+)/gi,'[đã ẩn]');
+  return masked(blocks.filter(Boolean).join('\n\n'));
 }

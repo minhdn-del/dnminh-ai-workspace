@@ -60,6 +60,7 @@
 .dh .dh-tabs button.busy i {background:var(--ws-ok);box-shadow:0 0 7px rgba(8, 2, 34, 0.35)}
 .dh .dh-tabs button.ask i {background:var(--ws-warn)}
 .dh .dh-tabs button.ask {color:var(--ws-warn)}
+.dh .dh-tabs button.fresh i {background:var(--ws-accent)}
 .dh .dh-tabs button.current {background:var(--ws-surface);border-color:var(--ws-line);color:var(--ws-text);font-weight:600;box-shadow:inset 0 2px var(--ws-accent)}
 
 /* ── Panes: a card each in the grid, the whole page when there is one ── */

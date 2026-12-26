@@ -2,8 +2,32 @@ use super::*;
 
 const LIMIT: usize = 8 * 1024 * 1024;
 /// Keeps a conversation as a file for the AI that takes it over.
-pub(super) fn save(_dir: &Path, _id: &str, _text: &str) -> Answer {
-    Ok(Value::Null)
+/// One file per session, replaced when it moves again and removed with an empty `text`.
+/// Those older than a week go too: their sessions were closed while the app could not tell.
+pub(super) fn save(dir: &Path, id: &str, text: &str) -> Answer {
+    if uuid::Uuid::parse_str(id).is_err() || text.len() > LIMIT {
+        return Err("Không lưu được hội thoại để chuyển.".into());
+    }
+    let week = Duration::from_secs(7 * 24 * 3600);
+    for entry in std::fs::read_dir(dir).into_iter().flatten().flatten() {
+        let path = entry.path();
+        let ours = path.extension().is_some_and(|e| e == "md")
+            && path.file_stem().and_then(|n| n.to_str()).is_some_and(|n| uuid::Uuid::parse_str(n).is_ok());
+        let old = entry.metadata().and_then(|m| m.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age > week));
+        if ours && old { let _ = std::fs::remove_file(path); }
+    }
+    let path = dir.join(format!("{id}.md"));
+    if text.is_empty() {
+        let _ = std::fs::remove_file(path);
+        return Ok(Value::Null);
+    }
+    std::fs::create_dir_all(dir).map_err(err)?;
+    std::fs::write(&path, text).map_err(err)?;
+    Ok(json!(path))
+}
+/// Where those files are. Claude Code is told of this folder, so opening one needs no permission.
+pub(super) fn dir() -> Result<PathBuf, String> {
+    Ok(local()?.join("com.dnminh.ai-workspace").join("handoff"))
 }
 
 #[cfg(test)]

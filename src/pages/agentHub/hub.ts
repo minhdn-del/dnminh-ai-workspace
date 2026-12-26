@@ -20,8 +20,11 @@ import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
 import {groupOf,projectKey,setProjectLead,titleFrom} from './coordination';
 import {speedOf} from './modelChoices';
-import {accountStatus,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,grantOf,handoffText,leaving,nextReset,normalizeAccess,parseDirectives,
-  pickAccounts,pool,quotaError,resultsMessage,signature,silent,successor,switchRequest,visibleText,workerBrief,
+import {packDrafts,unpackDrafts,type Drafts} from './drafts';
+import {readDrafts,writeDrafts} from './recovery';
+import {accountStatus,answerMessage,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,forAntigravity,grantOf,handoffText,leaving,nextReset,normalizeAccess,parseDirectives,
+  pickAccounts,pool,questionMessage,quotaError,resultsMessage,reviewer,reviewNote,reviewTask,signature,silent,successor,switchRequest,visibleText,
+  wholeConversation,workerBrief,workOrder,
   type Access,type Assignment,type Grant,type Line,type Parsed,type Report} from './workspace';
 import {activeControls,approve,approvedInputs,clean,editCard,flushed,initOps,ops,persist,projectNotes,ready,reserveTurn,signal,
   type Card,type Reminder} from './operations';
@@ -107,6 +110,10 @@ export type Session = {
   /** What a message typed during a run does. Unset: it joins the running turn, as in the CLI. */
   sendMode?: 'wait' | 'interrupt';
   hideSend?: boolean;
+  /** Messages that waited for a turn to end go out one after another instead of as one. */
+  sendEach?: boolean;
+  /** Something ended here while the person was looking elsewhere. */
+  unread?: boolean;
   context?: {used:number;limit?:number;total?:number;input?:number;cached?:number;output?:number};
   repo?: Repo;
   job?: TeamJob;
@@ -280,6 +287,8 @@ function restore(): Board {
             model: text(x.model),
             effort: text(x.effort),
             hideSend:!!x.hideSend,
+            sendEach:x.sendEach===true||undefined,
+            unread:x.unread===true||undefined,
             sendMode:x.sendMode==='interrupt'?'interrupt':x.sendMode==='wait'?'wait':undefined,
             email: text(x.email) || undefined,
             space: text(x.space) || undefined,
@@ -300,14 +309,14 @@ let keeping=0;
 function update(change: Partial<Board>, save = false) {
   const previous=board;
   board = { ...board, ...change };
-  if(change.sessions)keepSoon();
+  if(change.sessions){keepSoon();draftsSoon()}
   if (save)
     try {
       const sessions = board.sessions.map(
-        ({ id, key, title, folder, thread, email, space, model, effort, lead, branch, log, restored, hideSend, sendMode, updated, access, assigned, network, auto, autoSwitch, allowed, briefed }) => ({
+        ({ id, key, title, folder, thread, email, space, model, effort, lead, branch, log, restored, hideSend, sendMode, sendEach, unread, updated, access, assigned, network, auto, autoSwitch, allowed, briefed }) => ({
           id,
           updated,
-          hideSend,sendMode,
+          hideSend,sendMode,sendEach,unread,
           restored:log.length?(log[log.length-1]?.type==='error'?'error':'reply'):restored,
           branch,
           lead,
@@ -352,12 +361,21 @@ export function setControl(id: string) {
 export const tell = (notice: string) => update({ notice });
 /** Takes a notice back once it no longer holds, unless something else has been said since. */
 export const untell = (notice: string) => { if (board.notice === notice) update({ notice: '' }); };
-export const changeView = (view: View) => update({ view });
+export const changeView = (view: View) => { update({ view }); seen(); };
 export const openPanel = (panel?: Panel) => update({ panel });
 export function zoom(focus: string) {
   const target = session(focus);
   if (focus && !target) return;
   update({ focus, view: 'agents', focusProject: target?.folder ?? board.focusProject });
+  seen();
+}
+/** Whether the person has this session in front of them right now. */
+const looking = (id: string) => typeof document === 'undefined' ||
+  document.hasFocus() && board.view === 'agents' && (!board.focus || board.focus === id);
+/** What is on the screen is no longer news. */
+export function seen() {
+  if (board.sessions.some(s => s.unread && looking(s.id)))
+    update({sessions: board.sessions.map(s => s.unread && looking(s.id) ? {...s, unread: undefined} : s)}, true);
 }
 export const session = (id: string) => board.sessions.find((s) => s.id === id);
 const accountOf = (s?: Pick<Session,'key'>) => s ? board.accounts.find(a => keyOf(a) === s.key) : undefined;
@@ -514,7 +532,29 @@ export function bootAgentHub(){
     kept.set(s.id,{log,active:false});
     patch(s.id,{log});
   });
+  void readDrafts().then(text=>restoreDrafts(unpackDrafts(text)),()=>{ /* nothing readable was kept */ }).then(()=>{draftsRead=true});
+  window.addEventListener('focus',seen);
   void refresh();
+}
+// The words in the message box and the messages still waiting, written a moment after they change.
+let draftsRead=false,draftTimer=0,draftsKept='';
+function draftsSoon(){
+  if(!draftsRead||draftTimer)return;
+  draftTimer=window.setTimeout(()=>{
+    draftTimer=0;
+    const text=packDrafts(board.sessions);
+    if(text===draftsKept)return;
+    draftsKept=text;
+    writeDrafts(text).catch(()=>{draftsKept=''});
+  },500);
+}
+/** Puts back what was typed and what was waiting. Nothing is sent, and nothing typed since is replaced. */
+export function restoreDrafts(rows:Drafts){
+  for(const s of board.sessions){
+    const row=rows[s.id];
+    if(!row||busy(s))continue;
+    patch(s.id,{...(row.draft&&!s.draft?{draft:row.draft}:{}),...(row.queue.length&&!s.queuedMessages?.length?{queuedMessages:row.queue.map(text=>({text}))}:{})});
+  }
 }
 // Conversations are kept on this computer. A session is written again when its rows change
 // and when a turn ends; while a turn runs it is written now and then, so a crash loses little.
@@ -730,7 +770,7 @@ export function sendChat(s:Session,_a?:Identity){
   if(command(now,false))return;
   const text=now.draft.trim();
   heed(now.id,text);
-  if(!now.sendMode&&calling.has(now.id)&&!now.ticket&&kindOfKey(now.key)!=='agy'){
+  if(!now.sendMode&&calling.has(now.id)&&!asking.has(now.id)&&!now.ticket&&kindOfKey(now.key)!=='agy'){
     // Like typing while the CLI works: the running turn takes the message in at its next step.
     patch(now.id,{draft:'',steering:[...(now.steering||[]),text]});
     hub({action:'steer',id:now.id,text}).catch(()=>requeue(now.id,text));
@@ -853,10 +893,13 @@ async function drainMessages(id:string){
   if(!board.accounts.some(a=>a.kind!=='agy'&&available(a))&&!available(accountOf(s))){
     tell('Tin đang chờ. Hãy kiểm tra tài khoản.');return;
   }
-  const text=s.queuedMessages.map(m=>m.text).join('\n\n');
-  patch(id,{queuedMessages:[]});
+  const [first,...rest]=s.queuedMessages;
+  const text=s.sendEach?first.text:s.queuedMessages.map(m=>m.text).join('\n\n');
+  patch(id,{queuedMessages:s.sendEach?rest:[]});
   await run(id,{text});
 }
+/** Sends what is still waiting, as when the app was closed before the turn ended. */
+export const sendQueued=(id:string)=>drainMessages(id);
 function say(id: string, rows: RecordLine[], change: Partial<Session> = {}, save = false) {
   const s = session(id);
   if (!s) return;
@@ -950,10 +993,9 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
   if (refused) return {ok: false, error: refused, partial: '', stopped: false};
   const source = o.label ? labelOf(s.key) + ' · ' + o.label : '';
   let context = '', key = '';
-  if (a.kind !== 'agy') {
-    if (o.brief) { context = o.brief(a, s, access); key = fingerprint(context); }
-    else ({key, text: context} = surroundings(s, a, access));
-  }
+  if (o.brief || a.kind === 'agy') { context = o.brief ? o.brief(a, s, access) : projectNotes(s.folder); key = fingerprint(context); }
+  else ({key, text: context} = surroundings(s, a, access));
+  const words = a.kind === 'agy' && (!s.thread || s.briefed !== key) ? forAntigravity(text, context) : text;
   const briefing = a.kind === 'claude' || a.kind === 'codex' && (!s.thread || s.briefed !== key || !!o.ephemeral);
   let receivedQuota = false, buf = '', frame = 0, done = false, opened = false, compacted = false, settling = 0;
   const wipe = () => { window.clearTimeout(settling); settling = 0; setLiveText(id, ''); };
@@ -1032,7 +1074,8 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       compact: !!o.compact,
       images: o.media?.images || [],
       pasted: o.media?.pasted || [],
-      text,
+      awake: policy.awake,
+      text: words,
     }, onEvent);
     // Only a call the CLI never accepted is sent again. An accepted turn is
     // never submitted twice.
@@ -1054,7 +1097,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       }
     }
     patch(id, o.ephemeral ? {updated: Date.now()} :
-      {thread: result.thread || session(id)?.thread, briefed: a.kind === 'codex' && !compacted ? key : undefined, updated: Date.now(), email: a.email, space: a.space}, true);
+      {thread: result.thread || session(id)?.thread, briefed: a.kind === 'agy' || a.kind === 'codex' && !compacted ? key : undefined, updated: Date.now(), email: a.email, space: a.space}, true);
     return {ok: true, text: result.text};
   } catch (e) {
     return {ok: false, error: reason(e), partial: buf, stopped: halted(id)};
@@ -1082,6 +1125,9 @@ function transfer(id: string, next: Identity, why: string, o: Options) {
   o.parent?.add(o.label ? to + ' · ' + o.label : '', note, 'info');
   return {from, reason: why};
 }
+/** The conversation as a file the next AI can open. Without it the message still carries the recent turns. */
+const keepWhole = (id: string, log: RecordLine[], partial: string) =>
+  hub<string | null>({action: 'handoff', id, text: wholeConversation(log, partial).slice(-4_000_000)}).then(path => path || undefined, () => undefined);
 /**
  * One message to the AI, on the session's account. When the user has let work
  * move, an account that is running out hands the conversation to the next one
@@ -1113,7 +1159,7 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
     const prior = at >= 0 ? s.log.slice(0, at) : s.log;
     const carry = !s.thread && !o.ephemeral && (moved ? true : !o.fresh && prior.some(l => l.type === 'reply'));
     const message = carry ? handoffText({from: moved?.from || 'phiên trước', reason: moved?.reason || 'đổi tài khoản hoặc thư mục',
-      goal: s.goal, log: prior, partial, text}) : text;
+      goal: s.goal, log: prior, partial, text, file: await keepWhole(id, prior, partial)}) : text;
     const out = await call(id, a!, message, o);
     if (out.ok || out.stopped) return out;
     partial = out.partial || partial;
@@ -1138,6 +1184,8 @@ export type RunOptions = {
   alarm?: Reminder;
   /** Run the CLI's /compact on this session's conversation. */
   compact?: boolean;
+  /** Another AI looks over the last answer first, and this session's AI reads what it found. */
+  review?: {by: Identity; task: string};
 };
 /**
  * A user message and everything that follows from it: the AI's answer, any
@@ -1179,6 +1227,15 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
   let final: string | undefined, replied = false;
   let anchor = prompt, message = text;
   try {
+    if (opts.review) {
+      const plan: Assignment[] = [{task: {title: 'Kiểm lại', task: opts.review.task, access: 'read'}, account: opts.review.by}];
+      const row = handOut(id, state, ['Nhờ kiểm lại, chỉ đọc: ' + describeTasks(plan)]);
+      const {reports, notes} = await delegate(id, plan, state);
+      if (state.stopped) return;
+      if (!reports.some(r => r.ok)) throw Error('Chưa kiểm lại được. ' + (reports[0]?.text || ''));
+      message = resultsMessage({reports, notes: [reviewNote, ...notes]});
+      row.detail = message; anchor = row;
+    }
     for (let round = 0; !state.stopped; round++) {
       // Compacting belongs to this conversation, so it never moves to another account.
       const owner = opts.compact ? accountOf(session(id)) : undefined;
@@ -1234,13 +1291,31 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     patch(id, {
       running: false, job: undefined, ...settled,
       ...(replied ? {} : {step: 'Đã dừng'}),
+      ...(!state.stopped && !now?.branch && !looking(id) ? {unread: true} : {}),
       ...(giveBack ? {draft: [now!.draft, ...waiting.map(m => m.text)].filter(Boolean).join('\n\n'), queuedMessages: []} : {}),
     }, true);
-    if (!giveBack && waiting.length) window.setTimeout(() => void drainMessages(id), 0);
+    // One by one, a message that failed holds the ones behind it until the person says so.
+    if (!giveBack && waiting.length && (replied || !now?.sendEach)) window.setTimeout(() => void drainMessages(id), 0);
     // Work handed out by another session reports to that session, not to the person.
     else if (!now?.branch && !state.stopped) notify((replied ? 'Đã xong · ' : 'Đã dừng · ') + (now?.title || 'Agent Hub'), final || now?.log[now.log.length - 1]?.text || '');
   }
   return replied ? final : undefined;
+}
+
+/** Has another AI, of another vendor when there is one, check the last answer without changing anything. */
+export async function review(id: string) {
+  const s = session(id), a = accountOf(s);
+  if (!s || !a || busy(s) || live.has(id)) return;
+  const at = s.log.map(row => row.type).lastIndexOf('reply');
+  if (at < 0) return tell('Chưa có câu trả lời nào để kiểm lại.');
+  const asked = s.log.slice(0, at).reverse().find(row => row.type === 'you')?.text || s.goal || '';
+  const by = reviewer(a, board.accounts, busyKeys(id));
+  await run(id, {text: 'Nhờ AI khác kiểm lại câu trả lời vừa rồi.', review: {by, task: reviewTask(asked, s.log[at].text)}});
+}
+/** Who `review` would ask, to say so on the button. */
+export function reviewerOf(s: Session) {
+  const a = accountOf(s), by = a && reviewer(a, board.accounts, busyKeys(s.id));
+  return by ? [nameOf(by.kind), slotLabel(by)].filter(Boolean).join(' ') : '';
 }
 
 /** A row in the conversation for what the Workspace is doing, with its own progress feed. */
@@ -1398,6 +1473,30 @@ async function delegate(id: string, plan: Assignment[], state: Live, card?: Card
   if (card) editCard(card.id, {reports: done.map(r => ({name: clean(r.title), key: r.key, text: clean(r.text).slice(0, 12000)}))});
   return {reports: done, notes: plan.flatMap(p => p.account && p.note ? [p.note] : [])};
 }
+/** Sessions whose AI is answering a sub-session. One question at a time: they share its conversation. */
+const asking = new Map<string, Promise<unknown>>();
+/**
+ * Puts a sub-session's question to the AI that gave it the work. Nothing comes back when that AI
+ * leaves it to the person. Permissions never come this way: those always wait for the person.
+ */
+async function askLead(leadId: string, who: string, title: string, question: string, state: Live): Promise<string | undefined> {
+  const before = asking.get(leadId);
+  const mine = (async () => {
+    await before?.catch(() => { /* the earlier question has its own ending */ });
+    if (state.stopped || !session(leadId)) return;
+    const row: RecordLine = {type: 'note', text: 'Phiên con “' + title + '” hỏi: ' + question};
+    say(leadId, [row], {step: 'Đang trả lời phiên con'});
+    const out = await turn(leadId, questionMessage(who, title, question), {feed: state.feed, anchor: row, directives: true});
+    const said = out.ok ? parseDirectives(out.text) : undefined;
+    const reply = said && !said.directives.some(d => d.kind === 'user') ? said.text : '';
+    say(leadId, [{type: 'note', text: reply ? 'Đã trả lời phiên con: ' + reply : 'Câu này cần bạn quyết: ' + question}], {step: 'Đang chờ phiên con'});
+    return reply || undefined;
+  })();
+  asking.set(leadId, mine);
+  try { return await mine; } finally { if (asking.get(leadId) === mine) asking.delete(leadId); }
+}
+/** How many times one piece of work may ask before it has to wait for the person. */
+const maxQuestions = 3;
 async function work(rowId: string, p: Assignment, leadId: string, state: Live, reused: boolean): Promise<Done> {
   const row = session(rowId), lead = session(leadId);
   const none = (text: string): Done => ({title: p.task.title, key: row?.key || '', who: row?.key ? labelOf(row.key) : 'WORKSPACE', ok: false, text});
@@ -1412,16 +1511,31 @@ async function work(rowId: string, p: Assignment, leadId: string, state: Live, r
   feed.add('', 'Bắt đầu'); state.feed.add(label(), 'Bắt đầu');
   const started = Date.now();
   const leadName = lead.title || labelOf(lead.key);
-  const out = await turn(rowId, p.task.task, {
-    feed, parent: state.feed, label: p.task.title, anchor: prompt, fresh: !reused, access: row.assigned,
-    brief: (a, s, access) => workerBrief({account: a, folder: s.folder, repo: s.repo, access, lead: leadName, goal: state.goal}),
-  });
+  const how: Options = {
+    feed, parent: state.feed, label: p.task.title, anchor: prompt, fresh: !reused, access: row.assigned, directives: true,
+    brief: (a, s, access) => workerBrief({account: a, folder: s.folder, repo: s.repo, access, lead: leadName, goal: state.goal, notes: projectNotes(s.folder)}),
+  };
+  let out = await turn(rowId, workOrder(p.task), how), question = '';
+  for (let asked = 0; out.ok; asked++) {
+    const said = parseDirectives(out.text);
+    question = said.directives.flatMap(d => d.kind === 'ask' ? [d.question] : [])[0] || '';
+    if (!question) break;
+    out = {ok: true, text: said.text};
+    say(rowId, [{type: 'reply', text: [said.text, 'Hỏi phiên chính: ' + question].filter(Boolean).join('\n\n')}], {step: 'Đang hỏi phiên chính'});
+    const reply = asked < maxQuestions && !mine.stopped ? await askLead(leadId, labelOf(session(rowId)?.key || row.key), p.task.title, question, state) : undefined;
+    if (!reply || mine.stopped) break;
+    question = '';
+    const line: RecordLine = {type: 'note', text: 'Phiên chính trả lời: ' + reply};
+    say(rowId, [line], {step: 'Đang làm tiếp'});
+    out = await turn(rowId, answerMessage(reply), {...how, anchor: line});
+  }
   const now = session(rowId);
   const key = now?.key || row.key;
-  if (out.ok) say(rowId, [{type: 'reply', text: out.text}], {step: 'Đã trả lời'});
+  if (out.ok && question) patch(rowId, {step: 'Chờ bạn quyết'});
+  else if (out.ok) say(rowId, [{type: 'reply', text: out.text}], {step: 'Đã trả lời'});
   else say(rowId, [...(out.partial ? [{type: 'reply' as const, text: out.partial}] : []), {type: 'error', text: out.error}], {step: 'Đã dừng'});
   feed.finish(out.ok ? 'finished' : 'stopped');
-  state.feed.add(label(), out.ok ? 'Đã xong' : 'Chưa xong', out.ok ? 'done' : 'error');
+  state.feed.add(label(), question ? 'Cần bạn quyết' : out.ok ? 'Đã xong' : 'Chưa xong', question ? 'info' : out.ok ? 'done' : 'error');
   live.delete(rowId);
   patch(rowId, {running: false, job: undefined, updated: Date.now()}, true);
   const account = accountOf({key});
@@ -1429,7 +1543,7 @@ async function work(rowId: string, p: Assignment, leadId: string, state: Live, r
     kind: nameOf(kindOfKey(key)), ms: Date.now() - started, tokens: now?.context?.total, ok: out.ok, at: Date.now()}].slice(-480)});
   if (now?.queuedMessages?.length) window.setTimeout(() => void drainMessages(rowId), 0);
   return {
-    title: p.task.title, key, who: labelOf(key) + ' · ' + nameOf(kindOfKey(key)), ok: out.ok, note: p.note,
+    title: p.task.title, key, who: labelOf(key) + ' · ' + nameOf(kindOfKey(key)), ok: out.ok && !question, note: p.note, question: question || undefined,
     text: out.ok ? out.text : [out.partial && 'Phần đã làm trước khi dừng:\n' + out.partial, 'Lỗi: ' + out.error].filter(Boolean).join('\n\n'),
   };
 }

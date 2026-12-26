@@ -275,7 +275,32 @@ pub(super) async fn inspect(req: &Value) -> Answer {
 }
 
 /// The project's own hand-over note, as it is written on disk.
-pub(super) async fn checkpoint(_req: &Value) -> Answer {
+/// The folder itself comes first, then the top of its repository, then the main copy a separate
+/// work folder came from: such notes are often left out of Git, so the separate copy has none.
+pub(super) async fn checkpoint(req: &Value) -> Answer {
+    const ENOUGH: u64 = 64 * 1024;
+    let dir = PathBuf::from(field(req, "folder"));
+    if !dir.is_absolute() || !dir.is_dir() {
+        return Ok(Value::Null);
+    }
+    let mut places = vec![dir.clone()];
+    if let Some(root) = dir.ancestors().find(|p| p.join(".git").exists()) {
+        places.push(root.to_path_buf());
+        if root.join(".git").is_file() {
+            let common = git(root, &["rev-parse", "--path-format=absolute", "--git-common-dir"]).await.unwrap_or_default();
+            places.extend(Path::new(&common).parent().map(Path::to_path_buf));
+        }
+    }
+    for path in places.iter().map(|place| place.join("CHECKPOINT.md")) {
+        let Ok(meta) = tokio::fs::symlink_metadata(&path).await else { continue };
+        let Ok(file) = tokio::fs::File::open(&path).await else { continue };
+        if !meta.is_file() { continue }
+        let mut bytes = Vec::new();
+        tokio::io::AsyncReadExt::read_to_end(&mut tokio::io::AsyncReadExt::take(file, ENOUGH), &mut bytes).await.map_err(err)?;
+        let at = meta.modified().ok().and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |at| at.as_millis() as u64);
+        let text = String::from_utf8_lossy(&bytes);
+        return Ok(json!({"path":discovery::normal(&path),"at":at,"text":text.trim_start_matches('\u{feff}')}));
+    }
     Ok(Value::Null)
 }
 

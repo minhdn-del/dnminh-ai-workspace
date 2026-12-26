@@ -5,7 +5,7 @@ import {
 import { Button, confirmAction, foldText, Segmented, showToast } from '../../ui';
 import { HeadingActions } from '../../components/layout/HeadingActions';
 import {
-  available, addToDraft, bootAgentHub, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, loadHistory, nameOf, openPanel, patch, rewind, run, same, sendChat, short, slotLabel, tell, useBoard, zoom, session as sessionOf, type Identity, type Session,
+  available, addToDraft, bootAgentHub, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, loadHistory, nameOf, openPanel, patch, review, reviewerOf, rewind, run, same, sendChat, short, slotLabel, tell, useBoard, zoom, session as sessionOf, type Identity, type Session,
 } from './hub';
 import { flushed, ops, persist } from './operations';
 import { candidates, focusTarget, remaining } from './coordination';
@@ -25,6 +25,7 @@ import { Dispatch } from './Dispatch';
 import { FileHost } from './files';
 import { logo } from './identity';
 import { Memory } from './MemoryPage';
+import { LastStop } from './LastStop';
 import { LiveAnswer } from './LiveAnswer';
 import { NextStep } from './NextStep';
 import { Operations } from './OperationsBoard';
@@ -129,6 +130,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     },
     remember:text=>void said.current.remember(text),
     relay:pass,
+    review:()=>void review(said.current.s.id),
     back:row=>void confirmAction({title:'Sửa từ tin này?',text:'Tin này và mọi lượt sau nó rời khỏi hội thoại, AI không còn nhớ nữa. Tệp đã sửa vẫn giữ nguyên.',action:'Sửa từ đây',danger:true})
       .then(yes=>{if(yes)void rewind(said.current.s.id,row)}),
   }),[]);
@@ -178,7 +180,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
             :a.kind==='agy'?'Chọn thư mục dự án rồi giao việc.':'Chưa cần chọn thư mục. Có thể nhờ AI tìm và mở dự án.'}</p>
         </div>}
         <Conversation log={s.log} sent={s.lastFiles} hit={hit} searching={search!==null} follow={follow} box={bottom}
-          back={a.kind==='codex'&&idle} keepsake={!!s.folder} relay={multiple} actions={actions}/>
+          back={a.kind==='codex'&&idle} keepsake={!!s.folder} relay={multiple} reviewer={idle&&!s.ticket&&!s.branch&&a.kind!=='agy'?reviewerOf(s):''} actions={actions}/>
         {s.job && <TeamStatus s={s}/>}
         <LiveAnswer id={s.id} follow={follow}/>
         {s.steering?.map((text,i)=><div key={'steer'+i} className="dh-msg you tm-steering" title="AI nhận tin này ở bước kế tiếp của lượt đang chạy">
@@ -194,6 +196,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
       {(s.running||s.job)&&<PinnedPlan log={s.log} waiting={!!s.ticket} small={multiple&&!focus}/>}
       {s.ticket && <Approval key={s.ticket} s={s}/>}
       {next&&<NextStep next={next} hide={hideNext} send={text=>{begin();void run(s.id,{text})}}/>}
+      {empty&&!s.thread&&!!s.folder&&!small&&<LastStop key={s.folder} folder={s.folder} disabled={!available(a)||!!s.loading} send={text=>{begin();void run(s.id,{text})}}/>}
       <QuotaDock s={s} a={a} suggestion={suggestion} onAccounts={onAccounts}/>
       <Queue s={s}/>
       {!a.pending && !available(a) ? <Button className="dh-sign" onClick={onAccounts}><UsersRound size={17}/>Kiểm tra tài khoản</Button> : (
@@ -260,8 +263,8 @@ export default function AgentHubPage() {
         <div className="dh-tabs" role="tablist" aria-label="Phiên đang mở">
           {b.sessions.map((s) => (
             <button key={s.id} role="tab" aria-selected={b.focus === s.id} title={s.folder||undefined}
-              className={(b.focus === s.id ? 'current ' : '')+(s.ticket ? 'ask' : s.running||s.job ? 'busy' : '')} onClick={() => zoom(s.id)}>
-              <i/>{s.question ? 'Cần trả lời · ' : s.ticket ? 'Cần duyệt · ' : ''}
+              className={(b.focus === s.id ? 'current ' : '')+(s.ticket ? 'ask' : s.running||s.job ? 'busy' : s.unread ? 'fresh' : '')} onClick={() => zoom(s.id)}>
+              <i/>{s.question ? 'Cần trả lời · ' : s.ticket ? 'Cần duyệt · ' : s.unread ? 'Mới · ' : ''}
               <span>{s.title || labelOf(s.key)}</span>
             </button>
           ))}

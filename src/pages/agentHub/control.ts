@@ -13,13 +13,15 @@ export type Controls = {
   defaultAccess: Grant;
   /** A system notification when a turn ends or the AI needs an answer while the window is not in front. */
   notify: boolean;
+  /** The computer does not fall asleep while a turn is running. The screen still may. */
+  awake: boolean;
   /** Whether a new session may move to another account when its own runs out. */
   autoSwitch: boolean;
   /** How many times the AI may hand out work for one message before the Workspace asks. 0 means it never asks. */
   rounds: number;
 };
 export const defaults: Controls = {
-  workers: 0, strategy: 'balanced', blockFull: false, blockConnections: false, retries: 1, defaultAccess: 'agent', notify: true, autoSwitch: false, rounds: 0,
+  workers: 0, strategy: 'balanced', blockFull: false, blockConnections: false, retries: 1, defaultAccess: 'agent', notify: true, awake: true, autoSwitch: false, rounds: 0,
 };
 export function controls(input?: Partial<Controls>): Controls {
   return {
@@ -28,7 +30,7 @@ export function controls(input?: Partial<Controls>): Controls {
     blockFull: !!input?.blockFull, blockConnections: !!input?.blockConnections,
     retries: input?.retries === 0 || input?.retries === 2 ? input.retries : 1,
     defaultAccess: grantOf(input?.defaultAccess),
-    notify: input?.notify !== false, autoSwitch: input?.autoSwitch === true,
+    notify: input?.notify !== false, awake: input?.awake !== false, autoSwitch: input?.autoSwitch === true,
     rounds: [16, 40, 100].includes(input?.rounds as number) ? input!.rounds! : 0,
   };
 }

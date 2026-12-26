@@ -408,6 +408,10 @@ fn start(req: &Value, token: Option<String>) -> Result<Talk, String> {
                 Access::Agent => { cmd.args(["--permission-mode", "acceptEdits"]); }
                 Access::Read => {}
             }
+            // A conversation that came from another AI is kept there, to be read without asking.
+            if let Some(kept) = handoff::dir().ok().filter(|dir| std::fs::create_dir_all(dir).is_ok()) {
+                cmd.arg("--add-dir").arg(kept);
+            }
             if level != Access::Full { allowed = allowed_tools(req); }
             if !allowed.is_empty() {
                 let mut names = allowed.iter().cloned().collect::<Vec<_>>();

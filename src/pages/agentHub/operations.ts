@@ -1,6 +1,7 @@
 import {useSyncExternalStore} from 'react';
 import {readBoard,writeBoard,saveSnapshot,readSnapshot,snapshotExists} from './recovery';
 import {controls, everyProject, restoreAlarm, type Controls, type SharedNote} from './control';
+import {masked} from './workspace';
 import type {Identity,Session} from './hub';
 
 export type Stage='pending'|'running'|'blocked'|'review'|'done';
@@ -143,7 +144,7 @@ export function reserveTurn(a:Identity){
  counts[slot]=(counts[slot]||0)+1;
  persist({counts,usage,day});return '';
 }
-export function clean(text:string){return text.replace(/(?:Bearer\s+\S+|sk-[A-Za-z0-9_-]{12,}|gh[pousr]_[a-zA-Z0-9_]{12,}|(?:api[_-]?key|password|access_token|refresh_token|mật khẩu)\s*[:=]\s*["']?[^\s"']+)/gi,'[đã ẩn]')}
+export const clean=masked;
 /** Notes the user saved for a project, offered to the AI as context. */
 export function projectNotes(folder:string){
  if(!folder)return '';

@@ -81,7 +81,8 @@
 .ws-session { position: relative; gap: 12px; min-height: 56px; padding: 9px 10px; border-radius: 14px }
 .ws-session:hover { background: var(--l-raised) }
 .ws-session[aria-current] { background: var(--l-tint); color: var(--l-on-tint) }
-.ws-session > span:last-child { min-width: 0; flex: 1 }
+.ws-session > span:last-of-type { min-width: 0; flex: 1 }
+.ws-unread { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--l-accent) }
 .ws-session strong { display: flex; align-items: center; gap: 6px; font-weight: 600 }
 .ws-session strong > span, .ws-phase > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 .ws-session strong > svg { flex: none; color: var(--l-faint) }

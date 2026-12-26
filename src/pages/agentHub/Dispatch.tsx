@@ -47,6 +47,7 @@ export function Dispatch({ close }: { close: () => void }) {
         <h3>Báo và giới hạn</h3>
         <div className="l-card">
           <ToggleRow title="Báo ra ngoài cửa sổ" subtitle="Khi xong việc hoặc cần bạn" checked={p.notify} onCheckedChange={(notify) => change({ notify })} />
+          <ToggleRow title="Giữ máy thức khi AI làm việc" subtitle="Máy không tự ngủ giữa chừng, màn hình vẫn tắt như thường" checked={p.awake} onCheckedChange={(awake) => change({ awake })} />
           <Row title="Giới hạn lượt theo tài khoản" subtitle={op.limit ? 'Đang đặt ' + op.limit + ' lượt mỗi ngày' : 'Chưa giới hạn'} trailing={<Button variant="quiet" onClick={() => limit(true)}>Đặt</Button>} />
           <Row title="Bản sao bảng việc" subtitle={backup.blocked ? backup.about + '. ' + backup.blocked + '.' : backup.about + '. Lưu mã hóa trên máy này.'} trailing={<>
             <Button variant="quiet" disabled={!backup.canSave} onClick={() => void backup.save()}>Sao lưu</Button>

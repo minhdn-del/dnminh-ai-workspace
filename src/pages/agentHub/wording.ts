@@ -21,6 +21,16 @@ export function amount(value: number): string {
 export const gigabytes = (bytes: number) => (bytes / 1073741824).toLocaleString('vi-VN', { maximumFractionDigits: 1 });
 
 /** How long ago, for the end of a row: "2 phút", "3 giờ", "Hôm qua", "12/12". */
+/** The same, inside a sentence: "ghi hôm qua lúc 21:05". */
+export function since(at: number, now = Date.now()): string {
+  const minutes = Math.floor((now - at) / 60_000), date = new Date(at), clock = two(date.getHours()) + ':' + two(date.getMinutes());
+  if (minutes < 1) return 'vừa xong';
+  if (minutes < 60) return minutes + ' phút trước';
+  const days = Math.round((midnight(now) - midnight(at)) / day);
+  if (days < 1) return 'hôm nay lúc ' + clock;
+  if (days < 2) return 'hôm qua lúc ' + clock;
+  return 'ngày ' + two(date.getDate()) + '/' + two(date.getMonth() + 1) + (date.getFullYear() === new Date(now).getFullYear() ? '' : '/' + date.getFullYear()) + ' lúc ' + clock;
+}
 export function ago(at: number, now = Date.now()): string {
   const minutes = Math.floor((now - at) / 60_000);
   if (minutes < 1) return 'Vừa xong';

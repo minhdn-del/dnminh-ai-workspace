@@ -80,6 +80,13 @@
 .dn-next>strong {grid-column:1;align-self:center;font-size:15px;font-weight:600;line-height:22px}
 .dn-next>.dn-dock-acts {grid-column:1/-1}
 
+.dh .dn-stop {gap:10px}
+.dn-stop .dn-dock-head>i {background:var(--l-tint);color:var(--l-on-tint)}
+.dn-stop p {margin:0;line-height:21px;text-wrap:pretty}
+.dn-stop-now>small {display:block;margin-bottom:4px;color:var(--l-muted);font-size:13px;font-weight:600}
+.dn-stop ul {display:grid;gap:4px;margin:0;padding-left:18px;line-height:21px;overflow-wrap:anywhere}
+.dn-stop li::marker {color:var(--l-faint)}
+
 /* ── Several sessions at once: everything a size smaller ── */
 .dh .dh-grid.many .dh-chat {padding:14px 14px 32px}
 .dh .dh-grid.many .dh-flow {gap:26px}

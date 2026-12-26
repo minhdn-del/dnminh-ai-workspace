@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { ArrowUp, CalendarClock, ChevronDown, Clock3, EyeOff, Paperclip, Plug, Plus, ShieldCheck, Square, X } from 'lucide-react';
 import { Button, Popover, Row, ToggleRow } from '../../ui';
 import {
-  allowsSwitch, attach, canAttach, connections, keyOf, nameOf, patch, setAccess, setAutoSwitch, slotLabel, stop,
+  allowsSwitch, attach, canAttach, connections, keyOf, nameOf, patch, sendQueued, setAccess, setAutoSwitch, slotLabel, stop,
   type Identity, type Session,
 } from './hub';
 import { activeControls, useOps } from './operations';
@@ -93,6 +93,7 @@ export function ChatBar({ s, a, small, can, waiting, submit, manage }: {
       <Popover open={menu === 'send'} onClose={close} anchorRef={send} label="Cách gửi khi AI đang làm" placement="top-end" className="dn-menu">
         {ways.map(([value, label, hint]) => <Row key={value} title={label} subtitle={hint} current={(s.sendMode || '') === value} onPick={() => { patch(s.id, { sendMode: value || undefined }, true); close(); }} />)}
         <hr />
+        <ToggleRow title="Gửi từng tin một" subtitle="Nhiều tin chờ thì AI làm xong tin này mới nhận tin sau. Tắt thì gộp thành một tin." checked={!!s.sendEach} onCheckedChange={(on) => patch(s.id, { sendEach: on || undefined }, true)} />
         <Row leading={<EyeOff size={16} />} title="Ẩn nút này" subtitle="Bật lại trong Thiết lập phiên" onPick={() => { patch(s.id, { hideSend: true }, true); close(); }} />
       </Popover>
       {scheduling && <Schedule id={s.id} close={() => schedule(false)} />}
@@ -114,11 +115,12 @@ export function AccessRows({ s, a }: { s: Session; a: Identity }) {
 
 /** Messages waiting for the turn to end, one small line each on the message box. */
 export function Queue({ s }: { s: Session }) {
-  const pending = s.queuedMessages || [];
+  const pending = s.queuedMessages || [], idle = !s.running && !s.job && !s.loading;
   const without = (at: number) => pending.filter((_, i) => i !== at);
   return <>{pending.map((message, i) => (
     <div className="dn-queued" key={i + message.text}>
       <Clock3 size={15} /><span>{message.text}</span><small>chờ gửi</small>
+      {idle && i === 0 && <Button variant="quiet" onClick={() => void sendQueued(s.id)}>{pending.length > 1 && !s.sendEach ? 'Gửi cả ' + pending.length + ' tin' : 'Gửi'}</Button>}
       <Button variant="quiet" onClick={() => patch(s.id, { draft: [message.text, s.draft].filter(Boolean).join('\n\n'), queuedMessages: without(i) }, true)}>Sửa</Button>
       <Button variant="quiet" iconOnly aria-label="Bỏ tin này" title="Bỏ tin này" onClick={() => patch(s.id, { queuedMessages: without(i) }, true)}><X size={15} /></Button>
     </div>

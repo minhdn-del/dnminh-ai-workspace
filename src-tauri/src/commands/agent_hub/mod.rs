@@ -336,6 +336,8 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         "findRepos" => return discovery::find_repos(field(&req, "query")).await,
         "resources" => return Ok(projects::resources().1),
         "files" => return projects::files(&req).await,
+        "checkpoint" => return projects::checkpoint(&req).await,
+        "handoff" => return handoff::save(&handoff::dir()?, id, field(&req, "text")),
         "readFile" => return files::text(&req).await,
         "readImage" => return files::image(&req).await,
         "openEditor" => return files::edit(&req).await,
@@ -384,6 +386,8 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         // The conversation of this session was closed or started over.
         "cool" => {
             cool("id", id);
+            // What was written down for another AI leaves with it.
+            let _ = handoff::dir().and_then(|dir| handoff::save(&dir, id, ""));
             return Ok(Value::Null);
         }
         "run" | "history" | "threads" | "rewind" | "warm" if kind == "codex" => {}
@@ -432,6 +436,7 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         return Ok(Value::Null);
     }
     let (_lease, mut rx, mut steers) = claim(id, format!("{kind}/{slot}"))?;
+    let _awake = (req["awake"] == true).then(awake::hold);
     let (approval, decisions) = mpsc::unbounded_channel();
     let execute = async {
         if kind == "codex" {

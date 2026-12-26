@@ -9,20 +9,21 @@ import { Button, Popover, Row } from '../../ui';
 
 type Status = keyof typeof statusLabels;
 
-const SessionRow = memo(function SessionRow({ id, label, provider, mark, status, line, time, selected, open }: {
+const SessionRow = memo(function SessionRow({ id, label, provider, mark, status, line, time, unread, selected, open }: {
   id: string; label: string; provider: string; mark?: 'lead' | 'control';
-  status: Status; line: string; time: string; selected: boolean; open: (id: string) => void;
+  status: Status; line: string; time: string; unread: boolean; selected: boolean; open: (id: string) => void;
 }) {
   const kind = provider === 'agy' || provider === 'claude' ? provider : 'codex';
   const account = kind === 'codex' ? 'Codex ' + provider.toUpperCase() : kind === 'agy' ? 'Antigravity' : 'Claude Code';
   return (
     <button type="button" className="ws-session" aria-current={selected || undefined}
-      onClick={() => open(id)} title={(label || account) + ' · ' + statusLabels[status]}>
+      onClick={() => open(id)} title={(label || account) + ' · ' + statusLabels[status] + (unread ? ' · Chưa đọc' : '')}>
       <SessionMark kind={kind} busy={status === 'running' || status === 'queued'} alert={status === 'waiting' ? 'ask' : status === 'error' ? 'error' : undefined} />
       <span>
         <strong><span>{label || account}</span>{mark === 'lead' ? <Pin size={12} aria-label="Phiên chính" /> : mark && <Inbox size={12} aria-label="Nơi tổng hợp nhiều dự án" />}</strong>
         <small className={'ws-phase ' + status}><span>{line}</span>{time && <time>{time}</time>}</small>
       </span>
+      {unread && <i className="ws-unread" role="img" aria-label="Chưa đọc" />}
     </button>
   );
 });
@@ -70,7 +71,7 @@ export function SessionList({ open, hide }: { open: (id: string) => void; hide: 
     return <SessionRow key={s.id} id={s.id} label={s.title} mark={s.id === b.control ? 'control' : s.lead ? 'lead' : undefined}
       provider={kindOfKey(s.key) === 'claude' ? 'claude' : s.key} status={status} line={lineOf(s, status)}
       time={s.updated && status !== 'running' && status !== 'queued' ? ago(s.updated, Math.max(now, s.updated)) : ''}
-      selected={b.focus === s.id && b.view === 'agents'} open={open} />;
+      unread={!!s.unread && status !== 'running'} selected={b.focus === s.id && b.view === 'agents'} open={open} />;
   };
   const groups = new Map<string, Session[]>();
   for (const s of b.sessions) {
