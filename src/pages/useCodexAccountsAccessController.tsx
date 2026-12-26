@@ -137,8 +137,6 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
     selectedQuickSwitchApiKey,
     selectedQuickSwitchProvider,
     selectedTerminal,
-    setAddMessage,
-    setAddStatus,
     setApiBaseUrlInput,
     setApiKeyInput,
     setApiKeyInputVisible,
