@@ -234,7 +234,6 @@ pub mod vscode_paths;
 pub(crate) mod history_store;
 #[path = "../../../crates/cockpit-core/src/modules/local_history_store.rs"]
 pub(crate) mod local_history_store;
-pub mod web_report;
 pub mod webdav_domain;
 pub mod webdav_sync;
 pub mod webkit_cache_maintenance;

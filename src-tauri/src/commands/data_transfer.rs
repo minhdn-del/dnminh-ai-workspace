@@ -120,10 +120,7 @@ pub fn data_transfer_apply_user_config(
             current.webdav_sync_last_download_file_name.clone();
 
         needs_restart = current.ws_port != next_config.ws_port
-            || current.ws_enabled != next_config.ws_enabled
-            || current.report_enabled != next_config.report_enabled
-            || current.report_port != next_config.report_port
-            || current.report_token != next_config.report_token;
+            || current.ws_enabled != next_config.ws_enabled;
         language_changed = current.language != next_config.language;
         tray_visibility_changed = current.show_tray_icon != next_config.show_tray_icon;
         #[cfg(target_os = "macos")]

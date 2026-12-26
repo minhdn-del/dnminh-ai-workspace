@@ -21,7 +21,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     actualPort,
     appVersion,
     defaultPort,
-    generateReportToken,
     globalProxyEnabled,
     globalProxyNoProxy,
     globalProxyUrl,
@@ -49,13 +48,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     releaseHistoryOpen,
     releaseHistorySections,
     renderReleaseHistoryLine,
-    reportActualPort,
-    reportDefaultPort,
-    reportEnabled,
-    reportPort,
-    reportRawPreviewUrl,
-    reportRenderedPreviewUrl,
-    reportToken,
     setActiveTab,
     setGlobalProxyEnabled,
     setGlobalProxyNoProxy,
@@ -64,9 +56,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
     setMenuBarQuotaDraftPlatform,
     setMenuBarAntigravityMetricDraft,
     setMenuBarQuotaDraftShowPrefix,
-    setReportEnabled,
-    setReportPort,
-    setReportToken,
     setWsEnabled,
     setWsPort,
     showUnlockFireworks,
@@ -192,139 +181,6 @@ export function SettingsPageView(props: SettingsPageViewProps) {
                       </div>
                     </div>
                   )}
-                </>
-              )}
-            </div>
-
-            <div className="group-title">{t('settings.network.reportTitle')}</div>
-            <div className="settings-group">
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">{t('settings.network.reportService')}</div>
-                  <div className="row-desc">{t('settings.network.reportServiceDesc')}</div>
-                </div>
-                <div className="row-control">
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={reportEnabled}
-                      disabled={networkSaving}
-                      onChange={(e) => setReportEnabled(e.target.checked)}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              {reportEnabled && (
-                <>
-                  <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
-                    <div className="row-label">
-                      <div className="row-title">{t('settings.network.reportPort')}</div>
-                      <div className="row-desc">
-                        {t('settings.network.reportPortDesc', { port: reportDefaultPort })}
-                      </div>
-                    </div>
-                    <div className="row-control">
-                      <input
-                        type="number"
-                        className="settings-input"
-                        value={reportPort}
-                        disabled={networkSaving}
-                        onChange={(e) => setReportPort(e.target.value)}
-                        placeholder={String(reportDefaultPort)}
-                        min="1024"
-                        max="65535"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
-                    <div className="row-label">
-                      <div className="row-title">{t('settings.network.reportToken')}</div>
-                      <div className="row-desc">{t('settings.network.reportTokenDesc')}</div>
-                    </div>
-                    <div className="row-control" style={{ minWidth: '260px', display: 'flex', gap: '8px', alignItems: 'center' }}>
-                      <input
-                        type="text"
-                        className="settings-input"
-                        value={reportToken}
-                        disabled={networkSaving}
-                        onChange={(e) => setReportToken(e.target.value)}
-                        placeholder="change-this-token"
-                      />
-                      <button
-                        className="btn btn-secondary"
-                        onClick={() => setReportToken(generateReportToken())}
-                        disabled={networkSaving}
-                        type="button"
-                      >
-                        {t('settings.network.generateToken')}
-                      </button>
-                    </div>
-                  </div>
-
-                  {reportActualPort && (
-                    <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
-                      <div className="row-label">
-                        <div className="row-title">{t('settings.network.currentPort')}</div>
-                        <div className="row-desc">
-                          {reportActualPort === parseInt(reportPort, 10)
-                            ? t('settings.network.portNormal')
-                            : t('settings.network.portFallback', {
-                                configured: reportPort,
-                                actual: reportActualPort,
-                              })}
-                        </div>
-                      </div>
-                      <div className="row-control">
-                        <span style={{
-                          fontFamily: 'var(--font-mono)',
-                          fontSize: '14px',
-                          color: reportActualPort === parseInt(reportPort, 10) ? 'var(--accent)' : 'var(--warning, #f59e0b)',
-                        }}>
-                          {reportActualPort}
-                        </span>
-                      </div>
-                    </div>
-                  )}
-
-                  {reportRawPreviewUrl && <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
-                    <div className="row-label">
-                      <div className="row-title">{t('settings.network.reportUrlPreview')}</div>
-                      <div className="row-desc">
-                        {t('settings.network.reportUrlPreviewDesc')}
-                      </div>
-                    </div>
-                    <div className="row-control">
-                      <div style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: '6px',
-                        alignItems: 'flex-start',
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '12px',
-                        color: 'var(--text-secondary)',
-                        wordBreak: 'break-all',
-                      }}>
-                        <a href={reportRawPreviewUrl} onClick={(event) => {
-                          event.preventDefault();
-                          openLink(reportRawPreviewUrl);
-                        }}>{`${t('settings.network.reportUrlRaw')}: ${reportRawPreviewUrl}`}</a>
-                        <a href={reportRenderedPreviewUrl} onClick={(event) => {
-                          event.preventDefault();
-                          openLink(reportRenderedPreviewUrl);
-                        }}>{`${t('settings.network.reportUrlRendered')}: ${reportRenderedPreviewUrl}`}</a>
-                      </div>
-                    </div>
-                  </div>}
-
-                  <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
-                    <div className="row-label">
-                      <div className="row-title">{t('settings.network.firewallHintTitle')}</div>
-                      <div className="row-desc">{t('settings.network.firewallHint')}</div>
-                    </div>
-                  </div>
                 </>
               )}
             </div>

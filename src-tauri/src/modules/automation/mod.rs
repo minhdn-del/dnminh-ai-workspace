@@ -9,6 +9,7 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::Mutex;
 
 mod accounts;
+mod quota_fields;
 mod quotas;
 
 // A second switch on the same client could overwrite its credentials before the

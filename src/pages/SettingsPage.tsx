@@ -106,11 +106,6 @@ interface NetworkConfig {
   ws_port: number;
   actual_port: number | null;
   default_port: number;
-  report_enabled: boolean;
-  report_port: number;
-  report_actual_port: number | null;
-  report_default_port: number;
-  report_token: string;
   global_proxy_enabled: boolean;
   global_proxy_url: string;
   global_proxy_no_proxy: string;
@@ -375,7 +370,7 @@ interface ReleaseHistoryItem {
   removed: string[];
 }
 
-const generateReportToken = () => {
+const createRandomId = () => {
   const bytes = new Uint8Array(12);
   crypto.getRandomValues(bytes);
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
@@ -426,7 +421,7 @@ const areGeneralConfigPayloadValuesEqual = (left: unknown, right: unknown): bool
 export function useSettingsPageController() {
   const { t } = useTranslation();
   const configUpdateSource = useMemo(
-    () => `${SETTINGS_PAGE_CONFIG_UPDATE_SOURCE_PREFIX}:${generateReportToken()}`,
+    () => `${SETTINGS_PAGE_CONFIG_UPDATE_SOURCE_PREFIX}:${createRandomId()}`,
     [],
   );
   const isMacOS = usePlatformRuntimeSupport('macos-only');
@@ -954,19 +949,9 @@ export function useSettingsPageController() {
   const [wsPort, setWsPort] = useState('19528');
   const [actualPort, setActualPort] = useState<number | null>(null);
   const [defaultPort, setDefaultPort] = useState(19528);
-  const [reportEnabled, setReportEnabled] = useState(false);
-  const [reportPort, setReportPort] = useState('18081');
-  const [reportActualPort, setReportActualPort] = useState<number | null>(null);
-  const [reportDefaultPort, setReportDefaultPort] = useState(18081);
-  const [reportToken, setReportToken] = useState('');
-  const [reportActiveToken, setReportActiveToken] = useState('');
   const [globalProxyEnabled, setGlobalProxyEnabled] = useState(false);
   const [globalProxyUrl, setGlobalProxyUrl] = useState('');
   const [globalProxyNoProxy, setGlobalProxyNoProxy] = useState('');
-  const reportRawPreviewUrl = reportActualPort && reportActiveToken
-    ? `http://127.0.0.1:${reportActualPort}/report?token=${encodeURIComponent(reportActiveToken)}`
-    : '';
-  const reportRenderedPreviewUrl = reportRawPreviewUrl ? `${reportRawPreviewUrl}&render=true` : '';
   const [needsRestart, setNeedsRestart] = useState(false);
   const [networkSaving, setNetworkSaving] = useState(false);
   
@@ -1880,12 +1865,6 @@ export function useSettingsPageController() {
       setWsPort(String(config.ws_port));
       setActualPort(config.actual_port);
       setDefaultPort(config.default_port);
-      setReportEnabled(config.report_enabled);
-      setReportPort(String(config.report_port));
-      setReportActualPort(config.report_actual_port);
-      setReportDefaultPort(config.report_default_port);
-      setReportToken(config.report_token || '');
-      setReportActiveToken(config.report_enabled ? config.report_token.trim() : '');
       setGlobalProxyEnabled(Boolean(config.global_proxy_enabled));
       setGlobalProxyUrl(config.global_proxy_url || '');
       setGlobalProxyNoProxy(config.global_proxy_no_proxy || '');
@@ -1927,13 +1906,7 @@ export function useSettingsPageController() {
     setNetworkSaving(true);
     try {
       const portNum = parseInt(wsPort, 10) || defaultPort;
-      const reportPortNum = parseInt(reportPort, 10) || reportDefaultPort;
-      const normalizedToken = reportToken.trim();
 
-      if (reportEnabled && !normalizedToken) {
-        alert(t('settings.network.reportTokenRequired'));
-        return;
-      }
       const normalizedGlobalProxyUrl = globalProxyUrl.trim();
       const normalizedGlobalProxyNoProxy = globalProxyNoProxy.trim();
       if (globalProxyEnabled && !normalizedGlobalProxyUrl) {
@@ -1943,25 +1916,16 @@ export function useSettingsPageController() {
 
       const result = await invoke<{
         needsRestart: boolean;
-        reportActualPort: number | null;
-        reportError: string | null;
       }>('save_network_config', {
         wsEnabled,
         wsPort: portNum,
-        reportEnabled,
-        reportPort: reportPortNum,
-        reportToken: normalizedToken,
         globalProxyEnabled,
         globalProxyUrl: normalizedGlobalProxyUrl,
         globalProxyNoProxy: normalizedGlobalProxyNoProxy,
       });
       
-      setReportActualPort(result.reportActualPort);
-      setReportActiveToken(reportEnabled ? normalizedToken : '');
       if (result.needsRestart) setNeedsRestart(true);
-      if (result.reportError) {
-        alert(t('settings.network.reportApplyFailed', { error: result.reportError }));
-      } else if (result.needsRestart) {
+      if (result.needsRestart) {
         alert(t('settings.network.saveSuccessRestart'));
       } else {
         alert(t('settings.network.saveSuccess'));
@@ -3244,7 +3208,6 @@ export function useSettingsPageController() {
     externalNetworkEnabled,
     generalLoaded,
     generalLoadFailed,
-    generateReportToken,
     getResetLabelByTarget,
     ghcpAutoRefresh,
     ghcpAutoRefreshCustomMode,
@@ -3358,13 +3321,6 @@ export function useSettingsPageController() {
     renderReleaseHistoryLine,
     renderSessionSharingRow,
     renderTraeVariantSettingsGroup,
-    reportActualPort,
-    reportDefaultPort,
-    reportEnabled,
-    reportPort,
-    reportRawPreviewUrl,
-    reportRenderedPreviewUrl,
-    reportToken,
     sanitizeNumberInput,
     saveGrokCliPath,
     setActiveTab,
@@ -3499,9 +3455,6 @@ export function useSettingsPageController() {
     setQuotaAlertThresholdCustomMode,
     setReducedMotionEnabled,
     setRememberMainWindowState,
-    setReportEnabled,
-    setReportPort,
-    setReportToken,
     setSideNavLayoutMode,
     setStartupMinimized,
     setStartupPage,

@@ -14,10 +14,8 @@ use url::Url;
 
 use crate::modules;
 use crate::modules::config::{
-    self, CloseWindowBehavior, MinimizeWindowBehavior, UserConfig, DEFAULT_REPORT_PORT,
-    DEFAULT_WS_PORT,
+    self, CloseWindowBehavior, MinimizeWindowBehavior, UserConfig, DEFAULT_WS_PORT,
 };
-use crate::modules::web_report;
 use crate::modules::websocket;
 
 #[cfg(target_os = "windows")]
@@ -44,16 +42,6 @@ pub struct NetworkConfig {
     pub actual_port: Option<u16>,
     /// 默认端口
     pub default_port: u16,
-    /// 网页查询服务是否启用
-    pub report_enabled: bool,
-    /// 网页查询服务配置端口
-    pub report_port: u16,
-    /// 网页查询服务实际运行端口（可能与配置不同）
-    pub report_actual_port: Option<u16>,
-    /// 网页查询服务默认端口
-    pub report_default_port: u16,
-    /// 网页查询服务访问令牌
-    pub report_token: String,
     /// 全局代理开关
     pub global_proxy_enabled: bool,
     /// 全局代理地址（如 http://127.0.0.1:7890）
@@ -66,8 +54,6 @@ pub struct NetworkConfig {
 #[serde(rename_all = "camelCase")]
 pub struct NetworkConfigSaveResult {
     pub needs_restart: bool,
-    pub report_actual_port: Option<u16>,
-    pub report_error: Option<String>,
 }
 
 /// 通用设置配置（前端使用）

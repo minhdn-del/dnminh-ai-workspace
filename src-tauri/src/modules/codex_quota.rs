@@ -2410,17 +2410,6 @@ pub async fn refresh_all_quotas() -> Result<Vec<(String, Result<CodexQuota, Stri
     .await
 }
 
-/// 后台自动刷新所有账号配额；运行中的 OAuth 账号由官方 app-server 自己维护凭据，
-/// 避免外部轮换 refresh_token 后让已运行进程进入 Auth/relogin。
-pub async fn refresh_all_quotas_for_background(
-) -> Result<Vec<(String, Result<CodexQuota, String>)>, String> {
-    refresh_all_quotas_with_options(
-        true,
-        crate::modules::codex_quota_refresh_scheduler::RefreshPriority::Background,
-    )
-    .await
-}
-
 async fn refresh_all_quotas_with_options(
     skip_running_oauth_accounts: bool,
     priority: crate::modules::codex_quota_refresh_scheduler::RefreshPriority,

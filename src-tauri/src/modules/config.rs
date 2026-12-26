@@ -35,8 +35,6 @@ pub(crate) fn parse_persisted_enum<T: serde::de::DeserializeOwned>(value: String
 
 /// 默认 WebSocket 端口
 pub const DEFAULT_WS_PORT: u16 = 19528;
-/// 默认网页查询服务端口
-pub const DEFAULT_REPORT_PORT: u16 = 18081;
 
 /// 端口尝试范围（从配置端口开始，最多尝试 100 个）
 pub const PORT_RANGE: u16 = 100;
@@ -84,15 +82,6 @@ pub struct UserConfig {
     /// WebSocket 首选端口（用户配置的，实际可能不同）
     #[serde(default = "default_ws_port")]
     pub ws_port: u16,
-    /// 网页查询服务是否启用
-    #[serde(default = "default_report_enabled")]
-    pub report_enabled: bool,
-    /// 网页查询服务首选端口
-    #[serde(default = "default_report_port")]
-    pub report_port: u16,
-    /// 网页查询服务访问令牌
-    #[serde(default = "default_report_token")]
-    pub report_token: String,
     /// 全局代理开关（仅对受管启动链路生效）
     #[serde(default = "default_global_proxy_enabled")]
     pub global_proxy_enabled: bool,
@@ -731,15 +720,6 @@ fn default_ws_enabled() -> bool {
 fn default_ws_port() -> u16 {
     DEFAULT_WS_PORT
 }
-fn default_report_enabled() -> bool {
-    false
-}
-fn default_report_port() -> u16 {
-    DEFAULT_REPORT_PORT
-}
-fn default_report_token() -> String {
-    "change-this-token".to_string()
-}
 fn default_global_proxy_enabled() -> bool {
     false
 }
@@ -1301,9 +1281,6 @@ impl Default for UserConfig {
         Self {
             ws_enabled: true,
             ws_port: DEFAULT_WS_PORT,
-            report_enabled: default_report_enabled(),
-            report_port: default_report_port(),
-            report_token: default_report_token(),
             global_proxy_enabled: default_global_proxy_enabled(),
             global_proxy_url: default_global_proxy_url(),
             global_proxy_no_proxy: default_global_proxy_no_proxy(),
@@ -2067,18 +2044,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
             );
         }
 
-        if !obj.contains_key("report_enabled") {
-            obj.insert(
-                "report_enabled".to_string(),
-                json!(default_report_enabled()),
-            );
-        }
-        if !obj.contains_key("report_port") {
-            obj.insert("report_port".to_string(), json!(default_report_port()));
-        }
-        if !obj.contains_key("report_token") {
-            obj.insert("report_token".to_string(), json!(default_report_token()));
-        }
         if !obj.contains_key("default_terminal") {
             obj.insert(
                 "default_terminal".to_string(),
@@ -2588,8 +2553,8 @@ fn finish_user_config_update(config: &UserConfig) {
     sync_global_proxy_env(config);
 
     crate::modules::logger::log_info(&format!(
-        "[Config] 用户配置已保存: ws_enabled={}, ws_port={}, report_enabled={}, report_port={}",
-        config.ws_enabled, config.ws_port, config.report_enabled, config.report_port
+        "[Config] 用户配置已保存: ws_enabled={}, ws_port={}",
+        config.ws_enabled, config.ws_port
     ));
 }
 

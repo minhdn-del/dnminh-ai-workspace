@@ -592,13 +592,6 @@ pub fn run() {
                 modules::websocket::start_server().await;
             });
 
-            // 启动网页查询服务（网络服务配置中的独立模块）
-            tauri::async_runtime::spawn(async {
-                if let Err(error) = modules::web_report::apply_server_config().await {
-                    logger::log_warn(&format!("[WebReport] {error}"));
-                }
-            });
-
             tauri::async_runtime::spawn(modules::codex_model_catalog::initialize());
             tauri::async_runtime::spawn(async {
                 modules::codex_local_access::restore_local_access_gateway().await;

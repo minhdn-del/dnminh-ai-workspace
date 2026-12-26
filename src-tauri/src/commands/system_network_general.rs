@@ -5,18 +5,12 @@
 pub fn get_network_config() -> Result<NetworkConfig, String> {
     let user_config = config::get_user_config();
     let ws_actual_port = config::get_actual_port();
-    let report_actual_port = web_report::get_actual_port();
 
     Ok(NetworkConfig {
         ws_enabled: user_config.ws_enabled,
         ws_port: user_config.ws_port,
         actual_port: ws_actual_port,
         default_port: DEFAULT_WS_PORT,
-        report_enabled: user_config.report_enabled,
-        report_port: user_config.report_port,
-        report_actual_port,
-        report_default_port: DEFAULT_REPORT_PORT,
-        report_token: user_config.report_token,
         global_proxy_enabled: user_config.global_proxy_enabled,
         global_proxy_url: user_config.global_proxy_url,
         global_proxy_no_proxy: user_config.global_proxy_no_proxy,
@@ -28,47 +22,30 @@ pub fn get_network_config() -> Result<NetworkConfig, String> {
 pub async fn save_network_config(
     ws_enabled: bool,
     ws_port: u16,
-    report_enabled: Option<bool>,
-    report_port: Option<u16>,
-    report_token: Option<String>,
     global_proxy_enabled: Option<bool>,
     global_proxy_url: Option<String>,
     global_proxy_no_proxy: Option<String>,
 ) -> Result<NetworkConfigSaveResult, String> {
     let needs_restart = tauri::async_runtime::spawn_blocking(move || {
         persist_network_config(
-            ws_enabled, ws_port, report_enabled, report_port, report_token,
+            ws_enabled, ws_port,
             global_proxy_enabled, global_proxy_url, global_proxy_no_proxy,
         )
     })
     .await
     .map_err(|error| error.to_string())??;
-    let report_error = web_report::apply_server_config().await.err();
-    Ok(NetworkConfigSaveResult {
-        needs_restart,
-        report_actual_port: web_report::get_actual_port(),
-        report_error,
-    })
+    Ok(NetworkConfigSaveResult { needs_restart })
 }
 
 fn persist_network_config(
     ws_enabled: bool,
     ws_port: u16,
-    report_enabled: Option<bool>,
-    report_port: Option<u16>,
-    report_token: Option<String>,
     global_proxy_enabled: Option<bool>,
     global_proxy_url: Option<String>,
     global_proxy_no_proxy: Option<String>,
 ) -> Result<bool, String> {
     let mut needs_restart = false;
     config::patch_user_config(|current| {
-        let next_report_enabled = report_enabled.unwrap_or(current.report_enabled);
-        let next_report_port = report_port.unwrap_or(current.report_port);
-        let next_report_token = report_token
-            .unwrap_or_else(|| current.report_token.clone())
-            .trim()
-            .to_string();
         let next_global_proxy_enabled =
             global_proxy_enabled.unwrap_or(current.global_proxy_enabled);
         let next_global_proxy_url = global_proxy_url
@@ -80,9 +57,6 @@ fn persist_network_config(
             .trim()
             .to_string();
 
-        if next_report_enabled && next_report_token.is_empty() {
-            return Err("网页查询服务 token 不能为空".to_string());
-        }
         if next_global_proxy_enabled && next_global_proxy_url.is_empty() {
             return Err("启用全局代理时，代理地址不能为空".to_string());
         }
@@ -91,9 +65,6 @@ fn persist_network_config(
 
         current.ws_enabled = ws_enabled;
         current.ws_port = ws_port;
-        current.report_enabled = next_report_enabled;
-        current.report_port = next_report_port;
-        current.report_token = next_report_token;
         current.global_proxy_enabled = next_global_proxy_enabled;
         current.global_proxy_url = next_global_proxy_url;
         current.global_proxy_no_proxy = next_global_proxy_no_proxy;

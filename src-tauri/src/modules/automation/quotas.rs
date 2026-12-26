@@ -1,5 +1,5 @@
 use super::{accounts::StoredAccount, Failure, Platform};
-use crate::modules::web_report::{
+use super::quota_fields::{
     compute_cursor_used_percent_from_amount, extract_codebuddy_resources,
     extract_workbuddy_resources, get_copilot_snapshot, pick_first_number, pick_first_string,
     pick_number_in_item, pick_preferred_trae_pack, pick_string_in_item, pick_trae_pack_reset,

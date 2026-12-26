@@ -8,36 +8,6 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { loadHookModule } from '../../tests/helpers/reactHookHarness.ts';
 
-test('the network page opens report links only when a listener address is available', () => {
-  const Section = () => null;
-  const h = loadHookModule(new URL('./SettingsPageView.tsx', import.meta.url), {
-    '../components/UnlockFireworksOverlay': { UnlockFireworksOverlay: Section },
-    '../components/SettingsAccountTransferSection': { SettingsAccountTransferSection: Section },
-    '../components/SettingsWebdavSyncSection': { SettingsWebdavSyncSection: Section },
-    '../components/SettingsInstanceCleanupSection': { SettingsInstanceCleanupSection: Section },
-    './SettingsGeneralPanel': { SettingsGeneralPanel: Section },
-  });
-  const opened: string[] = [];
-  const props = {
-    activeTab: 'network', t: (key: string) => key, reportEnabled: true, reportPort: '18081',
-    reportRawPreviewUrl: '', reportRenderedPreviewUrl: '', reportActualPort: null as number | null,
-    menuBarQuotaPlatformOptions: [], releaseHistoryItems: [], releaseHistorySections: [],
-    openLink: (url: string) => opened.push(url),
-  };
-  const links = (node: any): any[] => !node || typeof node !== 'object' ? []
-    : Array.isArray(node) ? node.flatMap(links)
-    : [...(node.type === 'a' && node.props?.href?.includes('/report?') ? [node] : []), ...links(node.props?.children)];
-  const render = () => h.exports.SettingsPageView(props);
-  assert.deepEqual(links(h.render(render)), []);
-  props.reportActualPort = 18082;
-  props.reportRawPreviewUrl = 'http://127.0.0.1:18082/report?token=test%2Btoken';
-  props.reportRenderedPreviewUrl = `${props.reportRawPreviewUrl}&render=true`;
-  const available = links(h.render(render));
-  assert.deepEqual(available.map((link) => link.props.href), [props.reportRawPreviewUrl, props.reportRenderedPreviewUrl]);
-  available[1].props.onClick({ preventDefault() {} });
-  assert.deepEqual(opened, [props.reportRenderedPreviewUrl]);
-  h.unmount();
-});
 
 test('menu bar left-click setting exposes the same choices and disabled state in both layouts', () => {
   const Dropdown = () => null;
