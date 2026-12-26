@@ -53,9 +53,10 @@ const lowContrast = `(() => {
   }
   return [...found].map(([element, data]) => ({ element, ...data }));
 })()`;
-// Whether the page, or the frame around it, can be pushed sideways.
+// Whether the page, the frame around it, or a conversation can be pushed sideways.
 const slides = `document.documentElement.scrollWidth > innerWidth || (() => { const frame = document.querySelector('.app-container'); if (!frame) return false;
-  frame.scrollLeft = 99; const moved = frame.scrollLeft > 0; frame.scrollLeft = 0; return moved; })()`;
+  frame.scrollLeft = 99; const moved = frame.scrollLeft > 0; frame.scrollLeft = 0; return moved; })()
+  || [...document.querySelectorAll('.dh-chat')].some((el) => el.getClientRects().length && el.scrollWidth > el.clientWidth)`;
 const smallText = `[...new Set([...document.querySelectorAll('body *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && el.getClientRects().length && parseFloat(getComputedStyle(el).fontSize) < 12).map((el) => el.tagName.toLowerCase() + '.' + [...el.classList].join('.') + ' ' + getComputedStyle(el).fontSize))].slice(0, 40)`;
 
 async function main() {

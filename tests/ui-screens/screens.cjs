@@ -71,5 +71,6 @@ exports.screens = [
   { name: '63-hop-hoi-dong', page: 'settings', steps: ['Xem thử'] },
   { name: '69-noi-mach', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, { write: '/new' }, '.dh-send'] },
   { name: '70-kiem-lai', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, { write: 'Xem lại phần phí giao hàng giúp mình' }, '.dh-send', 'Nhờ AI khác kiểm lại'] },
+  { name: '71-nhieu-phien-xong', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, { write: 'Xem lại phần phí giao hàng giúp mình' }, '.dh-send', 'Nhiều phiên'] },
   { name: '64-viec-voi-cac-phien', page: 'agent-hub', steps: ['Việc khác với các phiên'] },
 ];

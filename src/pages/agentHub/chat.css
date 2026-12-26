@@ -97,6 +97,10 @@
 .dh .dh-grid.many .dn-dock pre {max-height:64px}
 .dh .dh-grid.many .dh-options {max-height:148px}
 .dh .dh-grid.many .dn-pin {margin-inline:18px}
+/* Side by side there is no room for every name. The icons stay, each with its name on hover. */
+@container (max-width:520px) {
+  .dh .dh-msg.reply>.dh-buttons button>span {display:none}
+}
 @container (max-width:560px) {
   .dh .dh-grid.one .dh-chat {padding:16px 12px 32px}
   .dh .dh-grid.one :is(.dn-dock,.dh-composer,.dh-route) {width:calc(100% - 20px)}

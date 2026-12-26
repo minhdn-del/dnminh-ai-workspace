@@ -50,11 +50,11 @@ const LogRow=memo(function LogRow({row,detail,turn,found,answer,back,keepsake,re
     </div>}
     {row.type==='reply'&&<div className="dh-buttons">
       <button title="Sao chép toàn bộ câu trả lời" aria-label="Sao chép toàn bộ câu trả lời" onClick={()=>copy(row.text)}><Copy/></button>
-      <button title="Bôi đen đoạn cần trích hoặc dùng cả câu trả lời" onMouseDown={e=>e.preventDefault()}
-        onClick={e=>actions.quote(excerpt(e.currentTarget.closest<HTMLElement>('.dh-msg')!,row.text))}><Quote/>Trích dẫn</button>
-      {keepsake&&<button title="Thêm đoạn đang chọn hoặc cả câu trả lời vào ghi nhớ dự án" onMouseDown={e=>e.preventDefault()}
-        onClick={e=>actions.remember(excerpt(e.currentTarget.closest<HTMLElement>('.dh-msg')!,row.text))}><BookOpen/>Ghi nhớ</button>}
-      {relay&&<button onClick={()=>actions.relay(row.text)}><ArrowRightLeft/> Chuyển kết quả</button>}
+      <button title="Trích dẫn: bôi đen đoạn cần trích hoặc dùng cả câu trả lời" aria-label="Trích dẫn" onMouseDown={e=>e.preventDefault()}
+        onClick={e=>actions.quote(excerpt(e.currentTarget.closest<HTMLElement>('.dh-msg')!,row.text))}><Quote/><span>Trích dẫn</span></button>
+      {keepsake&&<button title="Ghi nhớ: thêm đoạn đang chọn hoặc cả câu trả lời vào ghi nhớ dự án" aria-label="Ghi nhớ" onMouseDown={e=>e.preventDefault()}
+        onClick={e=>actions.remember(excerpt(e.currentTarget.closest<HTMLElement>('.dh-msg')!,row.text))}><BookOpen/><span>Ghi nhớ</span></button>}
+      {relay&&<button title="Chuyển kết quả sang phiên khác" aria-label="Chuyển kết quả" onClick={()=>actions.relay(row.text)}><ArrowRightLeft/><span>Chuyển kết quả</span></button>}
       {reviewer&&<button title={reviewer+' đọc lại câu trả lời và tệp thật, không sửa gì. Có dùng thêm lượt của tài khoản đó.'} onClick={actions.review}><SearchCheck/>Nhờ AI khác kiểm lại</button>}
     </div>}
   </div>;
