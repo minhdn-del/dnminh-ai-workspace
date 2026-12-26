@@ -1325,9 +1325,6 @@ fn is_provider_gateway_eligible_account(account: &CodexAccount) -> bool {
         // Grok 供应商账号没有上游 API Key：凭据由绑定的 Grok 平台账号在 sidecar 里提供。
         return true;
     }
-    if codex_account::is_workbuddy_upstream_provider(account) {
-        return true;
-    }
     account.is_api_key_auth()
         && account
             .openai_api_key
@@ -1362,9 +1359,6 @@ fn native_provider_for_provider_account(account: &CodexAccount) -> Option<String
     if codex_account::is_grok_upstream_provider(account) {
         return Some("xai".to_string());
     }
-    if codex_account::is_workbuddy_upstream_provider(account) {
-        return Some(codex_account::WORKBUDDY_NATIVE_PROVIDER.to_string());
-    }
     None
 }
 
@@ -1373,46 +1367,6 @@ include!("codex_local_access_provider_vision.rs");
 fn provider_gateway_for_account(
     account: &CodexAccount,
 ) -> Result<CodexLocalAccessProviderGateway, String> {
-    if codex_account::is_workbuddy_upstream_provider(account) {
-        let source = codex_account::workbuddy_upstream_account(account)
-            .ok_or_else(|| "WorkBuddy 账号还不存在或已删除".to_string())?;
-        if source.access_token.trim().is_empty()
-            || source
-                .expires_at
-                .is_some_and(|expires_at| expires_at <= chrono::Utc::now().timestamp_millis())
-            || source.status.as_deref().is_some_and(|status| {
-                matches!(status, "expired" | "reauth_required" | "reauthorization_required")
-            })
-        {
-            return Err("WorkBuddy 供应商账号缺少可用访问令牌或已过期".to_string());
-        }
-        let upstream_models = provider_gateway_models_for_account(account);
-        if upstream_models.is_empty() {
-            return Err("WorkBuddy 账号还没有可用模型，请先在「模型与能力」中添加".to_string());
-        }
-        let model_capabilities = upstream_models
-            .iter()
-            .map(|model| {
-                (
-                    model.trim().to_lowercase(),
-                    CodexLocalAccessProviderGatewayModelCapability {
-                        supports_vision: false,
-                    },
-                )
-            })
-            .collect::<std::collections::HashMap<_, _>>();
-        return Ok(CodexLocalAccessProviderGateway {
-            auth_scheme: Some("workbuddy_acp".to_string()),
-            base_url: codex_account::WORKBUDDY_ACP_BASE_URL.to_string(),
-            api_key: String::new(),
-            upstream_model: upstream_models.first().cloned().unwrap_or_default(),
-            upstream_models,
-            wire_api: Some("responses".to_string()),
-            supports_vision: false,
-            model_capabilities,
-            vision_routing_model: None,
-        });
-    }
     if let Some(catalog)=remote_catalog_for_account(account) {
         let models=catalog["models"].as_array().cloned().unwrap_or_default();
         let upstream_models=models.iter().filter_map(|m|m["slug"].as_str().map(str::to_owned)).collect::<Vec<_>>();
@@ -1815,7 +1769,6 @@ fn build_mixed_model_gateway_collection_for_profile(
     let now = now_ms();
     collection.api_key = key.clone();
     collection.api_keys.push(CodexLocalAccessApiKey {
-        workbuddy_delegate: None,
         max_reasoning_effort: None,
         id: mixed_model_routing_api_key_id(),
         label: "Mixed Model Routing".to_string(),
@@ -1955,7 +1908,6 @@ fn build_provider_gateway_collection_for_profile(
     // 参与调度，因此这里不写 Provider Gateway（那是直连上游 Base URL 的路径）。
     let uses_grok_upstream = codex_account::is_grok_upstream_provider(account);
     collection.api_keys.push(CodexLocalAccessApiKey {
-        workbuddy_delegate: None,
         max_reasoning_effort: None,
         id: provider_gateway_api_key_id(&account.id),
         label: format!("Provider Gateway: {}", account.email),
@@ -2041,7 +1993,6 @@ fn build_bound_oauth_local_gateway_collection_for_profile(
     let now = now_ms();
     collection.api_key = key.clone();
     collection.api_keys.push(CodexLocalAccessApiKey {
-        workbuddy_delegate: None,
         max_reasoning_effort: None,
         id: provider_gateway_api_key_id(&account.id),
         label: format!("Bound OAuth Local Gateway: {}", account.email),
@@ -2232,7 +2183,6 @@ fn build_model_provider_gateway_test_collection(
         });
     }
     collection.api_keys.push(CodexLocalAccessApiKey {
-        workbuddy_delegate: None,
         max_reasoning_effort: None,
         id: provider_gateway_test_api_key_id(request),
         label: provider_gateway_test_api_key_label(request),

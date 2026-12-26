@@ -116,16 +116,7 @@ export interface CodexLocalAccessModelPricing {
   ultrafastLongOverride?: CodexLocalAccessPriceOverride | null;
 }
 
-export interface CodexLocalAccessWorkbuddyDelegate {
-  providerAccountId: string;
-  modelId: string;
-  publicModel: string;
-  reasoningEffort: string;
-}
-
 export interface CodexLocalAccessApiKey {
-  /** Explicit fixed-source Native DelegateTool mode; absent means the existing routing path. */
-  workbuddyDelegate?: CodexLocalAccessWorkbuddyDelegate | null;
   id: string;
   label: string;
   key: string;
@@ -191,8 +182,6 @@ export interface CodexLocalAccessCollection {
   port: number;
   apiKey: string;
   apiKeys: CodexLocalAccessApiKey[];
-  /** Monotonic native-profile revocation tombstones; never clear in UI snapshots. */
-  workbuddyDelegateRevokedKeyIds?: string[];
   accountPools?: CodexLocalAccessAccountPool[];
   accessScope: CodexLocalAccessScope;
   clientBaseUrlHost: CodexLocalAccessClientBaseUrlHost;

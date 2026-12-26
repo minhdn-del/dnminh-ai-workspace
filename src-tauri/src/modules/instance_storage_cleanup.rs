@@ -172,7 +172,6 @@ fn roots_and_defaults() -> Result<(Vec<PlatformRoot>, Vec<PathBuf>), String> {
     platform!("claude", claude_instance);
     platform!("codebuddy", codebuddy_instance);
     platform!("codebuddy_cn", codebuddy_cn_instance);
-    platform!("workbuddy", workbuddy_instance);
     platform!("grok", grok_instance);
     defaults.push(path_key(
         &modules::claude_instance::get_default_claude_cli_config_dir()?,
@@ -375,7 +374,6 @@ fn process_references() -> Result<Vec<String>, String> {
             "claude",
             "antigravity",
             "codebuddy",
-            "workbuddy",
             "grok",
         ]
         .iter()

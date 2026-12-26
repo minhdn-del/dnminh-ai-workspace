@@ -60,7 +60,6 @@
     "resources": {
       "../scripts/claude-desktop-auth-helper.cjs": "scripts/claude-desktop-auth-helper.cjs",
       "../resources/codex/LICENSE.CLIProxyAPI": "licenses/CLIProxyAPI.txt",
-      "../resources/licenses/WorkBuddy-Switch-Next.txt": "licenses/WorkBuddy-Switch-Next.txt",
       "../resources/licenses/OFL-Inter.txt": "licenses/OFL-Inter.txt",
       "../resources/licenses/OFL-Fraunces.txt": "licenses/OFL-Fraunces.txt",
       "../vendor/wry/LICENSE-APACHE": "licenses/WRY-APACHE.txt",

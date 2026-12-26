@@ -15,7 +15,6 @@ pub(crate) mod codebuddy_cli;
 pub mod codebuddy_cn;
 pub mod codebuddy_cn_instance;
 pub mod codebuddy_instance;
-pub mod codebuddy_session;
 pub mod codex;
 pub mod chatgpt_plan;
 pub mod chatgpt_plan_service;
@@ -42,9 +41,6 @@ pub mod provider_current;
 pub mod ssh_server;
 pub mod system;
 pub mod update;
-pub mod workbuddy;
-pub mod workbuddy_ai;
-pub mod workbuddy_instance;
 
 pub mod codex_proxy_catalog;
 

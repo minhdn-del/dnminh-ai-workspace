@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "Sık kullanılan ayarlar",
-    "automation": {
-      "invalidPlatform": "Bilinmeyen hesap platformu. Desteklenen kimlikleri görmek için cockpit-cli account platforms komutunu çalıştırın.",
-      "hostUnavailable": "Cockpit Tools masaüstü uygulamasını bu veri diziniyle başlatıp yeniden deneyin.",
-      "responseTimeout": "Cockpit Tools zamanında sonuç vermedi. Değişikliği tekrarlamadan önce mevcut durumu kontrol edin.",
-      "versionMismatch": "CLI ve masaüstü uygulaması farklı hesap otomasyonu sürümleri kullanıyor. İkisini birlikte güncelleyin.",
-      "unauthorized": "Yerel hesap otomasyonu isteğinin kimliği doğrulanamadı.",
-      "invalidAccountId": "Seçilen platformdan veya API hizmeti üye listesinden bir hesap kimliği girin.",
-      "accountNotFound": "Hesap seçilen platformda bulunamadı.",
-      "operationFailed": "Cockpit Tools işlemi tamamlayamadı. Ayrıntılar için uygulama günlüklerine bakın.",
-      "appPathMissing": "Cockpit Tools içinde istemci yolunu ayarlayıp hesap değiştirmeyi yeniden deneyin.",
-      "appPathMissingAfterSwitch": "Hesap değiştirildi. Başlatmadan önce istemci yolunu ayarlayın.",
-      "switchBusy": "Bu istemci için hesap değiştirme işlemi zaten sürüyor. Tamamlandıktan sonra yeniden deneyin.",
-      "quotaUnsupported": "Bu hesap türünde komut kotayı anlık olarak yenileyemez. Son kaydedilen kotayı --refresh olmadan sorgulayın.",
-      "quotaRefreshFailed": "Son kota yenilemesi başarısız oldu. Kaydedilen son kotayı --refresh olmadan sorgulayın."
-    },
     "previewTruncated": "Önizleme içeriğin yalnızca bir bölümünü gösterir. Kopyalama veya indirme, JSON içeriğinin tamamını içerir.",
     "collapseAll": "Tümünü daralt",
     "expandAll": "Tümünü genişlet",
@@ -6177,33 +6162,6 @@
       "launchFailed": "CodeBuddy CLI başlatılamadı.",
       "terminalFailed": "Terminal açılamadı.",
       "terminalUnsupported": "Genel Ayarlar’dan desteklenen bir terminal seçin. macOS’ta Terminal, iTerm2 veya Ghostty kullanın."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "Bu yol Node çalışma ortamını ({{path}}) gösteriyor. WorkBuddy.exe dosyasını seçin.",
-      "keyProcessFailed": "Resmî WorkBuddy anahtarı okunamadığı için oturum açma bilgileri korundu. Ayarlardan istemci yolunu ({{path}}) doğrulayın, ardından güncellemeleri kontrol edin."
-    },
-    "credits": {
-      "total": "Toplam kalan kredi"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Bilinmeyen paket",
-      "updatedAt": "Son sorgu: {{time}}",
-      "expireAt": "Bitiş: {{time}}",
-      "packageTitle": {
-        "base": "Temel deneyim paketi",
-        "activity": "Etkinlik hediye paketi"
-      }
-    },
-    "extraCredit": {
-      "title": "Kredi Paketi"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "Bu Key, WorkBuddy yerel araç köprüsü tarafından yönetilir. Değiştirmek için yapılandırmayı iptal edin ve yeni bir yapılandırma oluşturun."
     }
   },
   "minimaxCode": {

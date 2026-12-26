@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "よく使う設定",
-    "automation": {
-      "invalidPlatform": "不明なアカウントプラットフォームです。cockpit-cli account platforms で対応する ID を確認してください。",
-      "hostUnavailable": "このデータディレクトリを使う Cockpit Tools のデスクトップアプリを起動してから再試行してください。",
-      "responseTimeout": "Cockpit Tools から時間内に結果が返りませんでした。変更を再実行する前に現在の状態を確認してください。",
-      "versionMismatch": "CLI とデスクトップアプリのアカウント自動操作のバージョンが異なります。両方を更新してください。",
-      "unauthorized": "ローカルのアカウント自動操作リクエストを認証できませんでした。",
-      "invalidAccountId": "選択したプラットフォームまたは API サービスのメンバー一覧にあるアカウント ID を指定してください。",
-      "accountNotFound": "選択したプラットフォームにアカウントが見つかりません。",
-      "operationFailed": "Cockpit Tools が操作を完了できませんでした。アプリのログを確認してください。",
-      "appPathMissing": "Cockpit Tools でクライアントのパスを設定してから切り替えを再試行してください。",
-      "appPathMissingAfterSwitch": "アカウントは切り替わりました。起動前にクライアントのパスを設定してください。",
-      "switchBusy": "このクライアントのアカウントを切り替え中です。完了後に再試行してください。",
-      "quotaUnsupported": "このアカウント種別では、このコマンドでクォータを即時更新できません。--refresh を外して保存済みクォータを確認してください。",
-      "quotaRefreshFailed": "クォータの更新に失敗しました。--refresh を外して保存済みクォータを確認してください。"
-    },
     "previewTruncated": "プレビューには内容の一部だけが表示されます。コピーやダウンロードには JSON 全体が含まれます。",
     "collapseAll": "すべて折りたたむ",
     "expandAll": "すべて展開",
@@ -6177,33 +6162,6 @@
       "launchFailed": "CodeBuddy CLI を起動できません。",
       "terminalFailed": "ターミナルを開けません。",
       "terminalUnsupported": "一般設定で対応するターミナルを選択してください。macOS では Terminal、iTerm2、Ghostty が使えます。"
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "このパスは Node ランタイム（{{path}}）を指しています。WorkBuddy.exe を選択してください。",
-      "keyProcessFailed": "WorkBuddy の公式キーを読み込めなかったため、ログイン情報の上書きを中止しました。設定でクライアントのパス（{{path}}）を確認し、正しければ更新を確認してください。"
-    },
-    "credits": {
-      "total": "残りクレジット合計"
-    },
-    "quotaQuery": {
-      "packageUnknown": "プラン情報不明",
-      "updatedAt": "最終照会：{{time}}",
-      "expireAt": "有効期限：{{time}}",
-      "packageTitle": {
-        "base": "基本体験パッケージ",
-        "activity": "アクティビティ特典パッケージ"
-      }
-    },
-    "extraCredit": {
-      "title": "追加クレジット"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "この Key は WorkBuddy ネイティブツールブリッジによって管理されています。変更するには、この設定を取り消して、新しい設定を作成してください。"
     }
   },
   "minimaxCode": {

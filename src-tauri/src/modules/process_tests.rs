@@ -19,11 +19,11 @@ fn detached_unix_launch_reaps_child_without_waiting_for_it_to_exit() {
 
 #[cfg(test)]
 #[test]
-fn workbuddy_scoped_close_rechecks_after_taskkill_failure() {
+fn scoped_close_rechecks_after_taskkill_failure() {
     use std::cell::{Cell, RefCell};
 
-    let target_dir = normalize_path_for_compare("workbuddy/target/app");
-    let other_dir = normalize_path_for_compare("workbuddy/other/app");
+    let target_dir = normalize_path_for_compare("fixture/target/app");
+    let other_dir = normalize_path_for_compare("fixture/other/app");
     let old_pid = 1460;
     let replacement_pid = 1461;
     let other_pid = 1462;
@@ -43,12 +43,12 @@ fn workbuddy_scoped_close_rechecks_after_taskkill_failure() {
             entries
         };
         let result = close_managed_instances_common(
-            "WorkBuddy Close",
-            "Closing WorkBuddy instances",
+            "Fixture App Close",
+            "Closing Fixture App instances",
             "No target directory",
-            "WorkBuddy is not running",
-            "WorkBuddy",
-            "WorkBuddy is still running",
+            "Fixture App is not running",
+            "Fixture App",
+            "Fixture App is still running",
             std::slice::from_ref(&target_dir),
             20,
             |pids, timeout| {
@@ -1020,7 +1020,6 @@ mod tests {
             "antigravity_ide",
             "codebuddy",
             "codebuddy_cn",
-            "workbuddy",
             "codex",
             "claude",
         ] {
@@ -1090,21 +1089,6 @@ mod tests {
             Path::new(
                 r"C:\Program Files\WindowsApps\OpenAI.Codex_26.707.9564.0_x64__2p2nqsd0c76g0\app\Codex.exe"
             ),
-            signature,
-        ));
-    }
-
-    #[test]
-    fn running_workbuddy_match_rejects_bundled_node() {
-        let signature = windows_app_launch_signature("workbuddy").unwrap();
-        assert!(running_app_candidate_matches(
-            "workbuddy",
-            Path::new(r"C:\WorkBuddy\WorkBuddy.exe"),
-            signature,
-        ));
-        assert!(!running_app_candidate_matches(
-            "workbuddy",
-            Path::new(r"C:\WorkBuddy\resources\app\node.exe"),
             signature,
         ));
     }

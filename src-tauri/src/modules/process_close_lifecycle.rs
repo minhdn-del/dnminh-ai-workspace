@@ -191,38 +191,6 @@ pub fn close_codebuddy_cn_instances(
     )
 }
 
-pub fn close_workbuddy_instances(
-    user_data_dirs: &[String],
-    timeout_secs: u64,
-) -> Result<(), String> {
-    let default_dir = get_default_workbuddy_user_data_dir_for_os()
-        .map(|value| normalize_path_for_compare(&value))
-        .filter(|value| !value.is_empty());
-    // Official processes expose Electron userData (`.../app`) in cmdline.
-    let normalized: Vec<String> = user_data_dirs
-        .iter()
-        .filter_map(|dir| {
-            let trimmed = dir.trim();
-            if trimmed.is_empty() {
-                return None;
-            }
-            crate::modules::workbuddy_instance::resolve_workbuddy_runtime_dirs(trimmed)
-                .ok()
-                .map(|(_, electron)| electron.to_string_lossy().to_string())
-                .or_else(|| Some(trimmed.to_string()))
-        })
-        .collect();
-    close_user_data_dir_scoped_instances(
-        "WorkBuddy Close",
-        "WorkBuddy",
-        "Unable to close managed WorkBuddy instances; please close them manually and retry",
-        &normalized,
-        timeout_secs,
-        default_dir,
-        collect_workbuddy_process_entries,
-    )
-}
-
 fn request_antigravity_graceful_close(pid: u32) {
     if pid == 0 || !is_pid_running(pid) {
         return;

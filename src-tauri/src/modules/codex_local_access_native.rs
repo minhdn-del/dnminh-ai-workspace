@@ -115,10 +115,6 @@ async fn ensure_native_gateway_locked(
     Ok(())
 }
 
-
-
-
-
 fn native_patch_mode(current: &str, mode: CodexLocalAccessGatewayMode) -> Result<String, String> {
     let mut value: Value = serde_json::from_str(current).map_err(|error| error.to_string())?;
     if !value.is_object() {
@@ -127,14 +123,6 @@ fn native_patch_mode(current: &str, mode: CodexLocalAccessGatewayMode) -> Result
     if mode != CodexLocalAccessGatewayMode::Native && native_json_has_chatgpt_plan_reference(&value)
     {
         return Err("CHATGPT_PLAN_NATIVE_REQUIRED".into());
-    }
-    if mode != CodexLocalAccessGatewayMode::Native
-        && value.get("apiKeys").and_then(Value::as_array).is_some_and(|keys| {
-            keys.iter().any(|key| key.get("enabled").and_then(Value::as_bool).unwrap_or(true)
-                && key.get("workbuddyDelegate").is_some_and(|value| !value.is_null()))
-        })
-    {
-        return Err("WORKBUDDY_DELEGATE_NATIVE_REQUIRED".into());
     }
     value["gatewayMode"] = serde_json::to_value(mode).map_err(|error| error.to_string())?;
     value["nativeGatewayDefaultMigrated"] = json!(true);
@@ -188,11 +176,6 @@ fn native_validate_chatgpt_plan_mode(
     mode: CodexLocalAccessGatewayMode,
 ) -> Result<(), String> {
     if mode != CodexLocalAccessGatewayMode::Native
-        && collection.api_keys.iter().any(|key| key.enabled && key.workbuddy_delegate.is_some())
-    {
-        return Err("WORKBUDDY_DELEGATE_NATIVE_REQUIRED".into());
-    }
-    if mode != CodexLocalAccessGatewayMode::Native
         && (!collection.official_account_bindings.is_empty()
             || effective_sidecar_account_ids(collection)
                 .iter()
@@ -202,8 +185,6 @@ fn native_validate_chatgpt_plan_mode(
     }
     Ok(())
 }
-
-
 
 #[derive(Default)]
 struct NativeHostBridge {
@@ -228,10 +209,6 @@ struct NativeHostBridge {
     routing_sequence: AtomicU64,
     #[cfg(test)]
     identity_fixture: Arc<NativeIdentityFixture>,
-    /// In-memory credential fixtures only. Live opt-in tests never persist the
-    /// user's WorkBuddy token or modify their account store.
-    #[cfg(test)]
-    workbuddy_delegate_test_sources: HashMap<String, crate::models::workbuddy::WorkbuddyAccount>,
 }
 
 #[cfg(test)]
@@ -1254,14 +1231,6 @@ impl native_contract::Host for NativeHostBridge {
         Box::pin(native_select_route_with_owner_wait(self, caller, request, true))
     }
 
-    fn workbuddy_delegate_route<'a>(
-        &'a self,
-        caller: &'a native_contract::Caller,
-        public_model: &'a str,
-    ) -> futures_util::future::BoxFuture<'a, Result<Option<native_contract::WorkbuddyDelegateSelection>, native_contract::ServiceError>> {
-        Box::pin(native_workbuddy_delegate_selection(self, caller, public_model))
-    }
-
     fn route<'a>(
         &'a self,
         caller: &'a native_contract::Caller,
@@ -1319,10 +1288,6 @@ impl native_contract::Host for NativeHostBridge {
         Box::pin(async move {
             let collection = self.collection().await?;
             let key = native_caller_key(&collection, caller)?;
-            if let Some(config) = key.and_then(|key| key.workbuddy_delegate.as_ref()) {
-                workbuddy_delegate_validate_key_scope(&collection, key.unwrap(), config, &config.public_model)?;
-                return Ok(workbuddy_delegate_catalog(config));
-            }
             native_models(self, caller).await
         })
     }

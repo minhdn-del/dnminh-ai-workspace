@@ -1521,7 +1521,7 @@ pub fn import_from_json(content: &str) -> Result<Vec<GrokAccountView>, String> {
     Ok(accounts)
 }
 
-/// 导出完整账号 JSON（含凭据），可再导入恢复；与 Codex / WorkBuddy 等平台一致。
+/// 导出完整账号 JSON（含凭据），可再导入恢复；与 Codex 等平台一致。
 pub fn export_accounts(account_ids: &[String]) -> Result<String, String> {
     let accounts: Vec<GrokAccount> = account_ids
         .iter()

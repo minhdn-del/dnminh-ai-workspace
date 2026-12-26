@@ -10,11 +10,6 @@ fn resolve_provider_current_account_id(platform: &str) -> Result<Option<String>,
             let accounts = crate::modules::codebuddy_cn_account::list_accounts();
             Ok(crate::modules::codebuddy_cn_account::resolve_current_account_id(&accounts))
         }
-        "workbuddy_ai" => crate::modules::workbuddy_ai_account::current_id(),
-        "workbuddy" => {
-            let accounts = crate::modules::workbuddy_account::list_accounts();
-            Ok(crate::modules::workbuddy_account::resolve_current_account_id(&accounts))
-        }
         other => Err(format!("不支持的平台: {}", other)),
     }
 }
@@ -24,11 +19,6 @@ pub async fn get_provider_current_account_id(
     app: AppHandle,
     platform: String,
 ) -> Result<Option<String>, String> {
-    if platform.trim() == "workbuddy_ai" {
-        return tauri::async_runtime::spawn_blocking(crate::modules::workbuddy_ai_account::current_id)
-            .await
-            .map_err(|error| error.to_string())?;
-    }
     let current_account_id = resolve_provider_current_account_id(platform.trim())?;
     let _ = crate::modules::tray::update_tray_menu(&app);
     Ok(current_account_id)
@@ -84,7 +74,6 @@ mod tests {
             "codebuddy",
             "codebuddy_cn",
             "codebuddy-cn",
-            "workbuddy",
         ] {
             let result = resolve_provider_current_account_id(platform)
                 .unwrap_or_else(|err| panic!("platform {platform} should be supported: {err}"));

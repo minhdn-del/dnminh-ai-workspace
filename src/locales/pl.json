@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "Częste ustawienia",
-    "automation": {
-      "invalidPlatform": "Nieznana platforma konta. Polecenie cockpit-cli account platforms wyświetla obsługiwane identyfikatory.",
-      "hostUnavailable": "Uruchom aplikację Cockpit Tools z tym katalogiem danych i spróbuj ponownie.",
-      "responseTimeout": "Cockpit Tools nie odpowiedział w wyznaczonym czasie. Sprawdź bieżący stan przed ponowieniem zmiany.",
-      "versionMismatch": "CLI i aplikacja używają różnych wersji automatyzacji kont. Zaktualizuj je razem.",
-      "unauthorized": "Nie udało się uwierzytelnić lokalnego żądania automatyzacji kont.",
-      "invalidAccountId": "Podaj identyfikator konta z wybranej platformy lub listy członków usługi API.",
-      "accountNotFound": "Nie znaleziono konta na wybranej platformie.",
-      "operationFailed": "Cockpit Tools nie mógł ukończyć operacji. Sprawdź dzienniki aplikacji.",
-      "appPathMissing": "Ustaw ścieżkę klienta w Cockpit Tools i ponów przełączenie konta.",
-      "appPathMissingAfterSwitch": "Konto zostało przełączone. Ustaw ścieżkę klienta przed jego uruchomieniem.",
-      "switchBusy": "Trwa już przełączanie konta tego klienta. Spróbuj ponownie po zakończeniu.",
-      "quotaUnsupported": "To polecenie nie odświeża limitu tego typu konta na żywo. Sprawdź ostatni zapisany limit bez --refresh.",
-      "quotaRefreshFailed": "Ostatnie odświeżanie limitu nie powiodło się. Sprawdź ostatni zapisany limit bez --refresh."
-    },
     "previewTruncated": "Podgląd pokazuje tylko część treści. Kopiowanie lub pobieranie obejmuje cały JSON.",
     "collapseAll": "Zwiń wszystko",
     "expandAll": "Rozwiń wszystko",
@@ -6177,33 +6162,6 @@
       "launchFailed": "Nie udało się uruchomić CodeBuddy CLI.",
       "terminalFailed": "Nie udało się otworzyć terminala.",
       "terminalUnsupported": "Wybierz obsługiwany terminal w ustawieniach ogólnych. W macOS użyj Terminala, iTerm2 lub Ghostty."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "Ta ścieżka wskazuje środowisko uruchomieniowe Node ({{path}}). Wybierz WorkBuddy.exe.",
-      "keyProcessFailed": "Nie udało się odczytać oficjalnego klucza WorkBuddy. Dane logowania zostały zachowane. Sprawdź ścieżkę klienta ({{path}}) w ustawieniach, a następnie sprawdź dostępność aktualizacji."
-    },
-    "credits": {
-      "total": "Łącznie pozostało"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Nieznany pakiet",
-      "updatedAt": "Ostatnie zapytanie: {{time}}",
-      "expireAt": "Wygasa: {{time}}",
-      "packageTitle": {
-        "base": "Podstawowy pakiet doświadczenia",
-        "activity": "Pakiet prezentowy z wydarzeń"
-      }
-    },
-    "extraCredit": {
-      "title": "Pakiet kredytów"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "Ten Key jest zarządzany przez natywny most narzędzi WorkBuddy. Aby go zmienić, unieważnij konfigurację i utwórz nową."
     }
   },
   "minimaxCode": {

@@ -52,7 +52,6 @@ pub mod codebuddy_cn_instance;
 pub mod codebuddy_cn_oauth;
 pub mod codebuddy_instance;
 pub mod codebuddy_oauth;
-pub mod codebuddy_session;
 pub mod codebuddy_session_transfer;
 pub mod codex_account;
 pub mod codex_device_restrictions;
@@ -171,17 +170,6 @@ pub(crate) mod local_history_store;
 pub mod webkit_cache_maintenance;
 pub mod websocket;
 pub mod windows_operation;
-pub mod workbuddy_account;
-pub(crate) mod workbuddy_ai_account;
-pub(crate) mod workbuddy_ai_oauth;
-pub(crate) mod workbuddy_auth_crypto;
-pub mod workbuddy_instance;
-pub mod workbuddy_oauth;
-pub mod workbuddy_log_limits;
-pub mod workbuddy_model_probe;
-pub mod workbuddy_session_transfer;
-mod workbuddy_workspace_rebind;
-pub mod workbuddy_webview;
 
 // 重新导出常用函数
 pub use account::*;
@@ -197,6 +185,4 @@ pub mod codex_proxy_subscription_parser;
 pub mod codex_client_proxy;
 pub(crate) mod codex_proxy_direct_hosts;
 pub mod codex_proxy_targets;
-
-pub mod buddy_resource_api;
 

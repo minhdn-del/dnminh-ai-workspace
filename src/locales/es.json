@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "Ajustes frecuentes",
-    "automation": {
-      "invalidPlatform": "Plataforma de cuenta desconocida. Ejecuta cockpit-cli account platforms para ver los ID compatibles.",
-      "hostUnavailable": "Inicia la aplicación de escritorio Cockpit Tools con este directorio de datos y vuelve a intentarlo.",
-      "responseTimeout": "Cockpit Tools no respondió a tiempo. Comprueba el estado actual antes de repetir un cambio.",
-      "versionMismatch": "La CLI y la aplicación de escritorio usan versiones distintas de la automatización de cuentas. Actualízalas juntas.",
-      "unauthorized": "No se pudo autenticar la solicitud local de automatización de cuentas.",
-      "invalidAccountId": "Indica un ID de cuenta de la plataforma elegida o de la lista de miembros del servicio API.",
-      "accountNotFound": "No se encontró la cuenta en la plataforma seleccionada.",
-      "operationFailed": "Cockpit Tools no pudo completar la operación. Consulta los registros de la aplicación.",
-      "appPathMissing": "Configura la ruta del cliente en Cockpit Tools y vuelve a intentar el cambio.",
-      "appPathMissingAfterSwitch": "Se cambió la cuenta. Configura la ruta del cliente antes de iniciarlo.",
-      "switchBusy": "Ya hay un cambio de cuenta en curso para este cliente. Vuelve a intentarlo cuando termine.",
-      "quotaUnsupported": "Este tipo de cuenta no admite actualizar la cuota en directo con este comando. Consulta la cuota guardada sin --refresh.",
-      "quotaRefreshFailed": "Falló la última actualización de cuota. Consulta la última cuota guardada sin --refresh."
-    },
     "previewTruncated": "La vista previa muestra solo parte del contenido. Al copiar o descargar se incluye el JSON completo.",
     "collapseAll": "Contraer todo",
     "expandAll": "Expandir todo",
@@ -6177,33 +6162,6 @@
       "launchFailed": "No se pudo iniciar CodeBuddy CLI.",
       "terminalFailed": "No se pudo abrir el terminal.",
       "terminalUnsupported": "Elige un terminal compatible en Ajustes generales. En macOS puedes usar Terminal, iTerm2 o Ghostty."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "Esta ruta apunta al entorno de ejecución de Node ({{path}}). Selecciona WorkBuddy.exe.",
-      "keyProcessFailed": "No se pudo leer la clave oficial de WorkBuddy. Se conservaron los datos de inicio de sesión. Comprueba la ruta del cliente ({{path}}) en Ajustes y luego busca actualizaciones."
-    },
-    "credits": {
-      "total": "Créditos restantes"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Paquete desconocido",
-      "updatedAt": "Última consulta: {{time}}",
-      "expireAt": "Vence el: {{time}}",
-      "packageTitle": {
-        "base": "Paquete de experiencia básica",
-        "activity": "Paquete de regalo de actividad"
-      }
-    },
-    "extraCredit": {
-      "title": "Paquete adicional"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "Este Key lo gestiona el puente de herramientas nativas de WorkBuddy. Para cambiarlo, revoca la configuración y crea una nueva."
     }
   },
   "minimaxCode": {

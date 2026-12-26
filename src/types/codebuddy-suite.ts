@@ -1,13 +1,13 @@
 /**
  * CodeBuddy Suite 共享类型定义
  *
- * CodeBuddy CN 和 WorkBuddy 共享相同的账号数据结构，
+ * CodeBuddy CN 共享的账号数据结构，
  * 仅 CodeBuddy CN 有额外的签到相关字段。
  */
 
 /**
  * CodeBuddy Suite 账号基础类型
- * 包含 CodeBuddy CN 和 WorkBuddy 的所有共享字段
+ * 包含 CodeBuddy CN 的共享字段
  */
 export interface CodebuddySuiteAccountBase {
   id: string;
@@ -57,18 +57,8 @@ export interface CodebuddyCnAccount extends CodebuddySuiteAccountBase {
 }
 
 /**
- * WorkBuddy 账号类型
- * 使用基础类型（支持签到字段）
- */
-export interface WorkbuddyAccount extends CodebuddySuiteAccountBase {
-  last_checkin_time?: number | null;
-  checkin_streak?: number;
-  checkin_rewards?: Record<string, unknown> | null;
-}
-
-/**
  * CodeBuddy 账号类型（兼容旧名称）
- * 使用基础类型（与 WorkBuddy 相同）
+ * 使用基础类型
  */
 export type CodebuddyAccount = CodebuddySuiteAccountBase;
 
@@ -217,5 +207,3 @@ export interface QuotaCategoryGroup {
 // 兼容旧常量名称
 export const CB_PACKAGE_CODE = PACKAGE_CODE;
 export const CB_RESOURCE_STATUS = RESOURCE_STATUS;
-export const WORKBUDDY_PACKAGE_CODE = PACKAGE_CODE;
-export const WORKBUDDY_RESOURCE_STATUS = RESOURCE_STATUS;

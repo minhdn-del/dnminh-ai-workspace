@@ -18,6 +18,25 @@ where
         .unwrap_or_else(default_access_scope_for_existing_config))
 }
 
+/// Keys once bound to the removed WorkBuddy delegate must not turn into general
+/// gateway keys, so they load switched off. The owner can turn them on again.
+fn deserialize_stored_api_keys<'de, D>(
+    deserializer: D,
+) -> Result<Vec<CodexLocalAccessApiKey>, D::Error>
+where
+    D: serde::Deserializer<'de>,
+{
+    let mut keys = Vec::<serde_json::Value>::deserialize(deserializer)?;
+    for key in &mut keys {
+        if key.get("workbuddyDelegate").is_some_and(|value| !value.is_null()) {
+            key["enabled"] = false.into();
+        }
+    }
+    keys.into_iter()
+        .map(|key| serde_json::from_value(key).map_err(serde::de::Error::custom))
+        .collect()
+}
+
 fn deserialize_stored_key_budget<'de, D>(deserializer: D) -> Result<CodexApiKeyBudget, D::Error>
 where
     D: serde::Deserializer<'de>,
@@ -624,21 +643,9 @@ pub struct CodexLocalAccessModelRouting {
     pub routes: Vec<CodexLocalAccessModelRoute>,
 }
 
-/// Explicit, fixed-source Native DelegateTool mode. Absence preserves legacy text routing.
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct CodexLocalAccessWorkbuddyDelegate {
-    pub provider_account_id: String,
-    pub model_id: String,
-    pub public_model: String,
-    pub reasoning_effort: String,
-}
-
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CodexLocalAccessApiKey {
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub workbuddy_delegate: Option<CodexLocalAccessWorkbuddyDelegate>,
     pub id: String,
     pub label: String,
     pub key: String,
@@ -872,12 +879,8 @@ pub struct CodexLocalAccessCollection {
     pub enabled: bool,
     pub port: u16,
     pub api_key: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "deserialize_stored_api_keys")]
     pub api_keys: Vec<CodexLocalAccessApiKey>,
-    /// Monotonic tombstones: unrelated stale snapshots cannot re-enable a
-    /// restored/revoked native WorkBuddy profile, even after its key is deleted.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub workbuddy_delegate_revoked_key_ids: Vec<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub account_pools: Vec<CodexLocalAccessAccountPool>,
     #[serde(default)]
@@ -1840,6 +1843,27 @@ pub struct CodexInstanceGatewayView {
 mod automatic_policy_tests {
     use super::*;
     use serde_json::json;
+
+    #[test]
+    fn keys_of_the_removed_delegate_load_switched_off() {
+        let collection: CodexLocalAccessCollection = serde_json::from_value(json!({
+            "enabled": true, "port": 8317, "apiKey": "test-key", "accountIds": [],
+            "createdAt": 1, "updatedAt": 2,
+            "workbuddyDelegateRevokedKeyIds": ["old"],
+            "apiKeys": [
+                {"id": "delegate", "label": "Delegate", "key": "synthetic-1", "enabled": true,
+                 "workbuddyDelegate": {"providerAccountId": "a", "modelId": "m", "publicModel": "p", "reasoningEffort": "low"}},
+                {"id": "ordinary", "label": "Ordinary", "key": "synthetic-2", "workbuddyDelegate": null},
+            ],
+        }))
+        .unwrap();
+        assert_eq!(collection.api_keys.len(), 2);
+        assert!(!collection.api_keys[0].enabled);
+        assert!(collection.api_keys[1].enabled);
+        let saved = serde_json::to_value(&collection).unwrap();
+        assert_eq!(saved["apiKeys"][0]["enabled"], false);
+        assert!(saved["apiKeys"][0].get("workbuddyDelegate").is_none());
+    }
 
     #[test]
     fn persisted_future_enum_values_preserve_service_accounts_and_statistics() {

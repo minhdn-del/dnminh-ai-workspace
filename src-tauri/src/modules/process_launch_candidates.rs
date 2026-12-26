@@ -782,24 +782,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
             ],
             supports_multi_instance: true,
         }),
-        "workbuddy_ai" => Some(WindowsAppLaunchSignature {
-            exe_names: &["WorkBuddyAI.exe"],
-            command_names: &["workbuddyai"],
-            protocol_names: &[],
-            display_keywords: &["workbuddy ai"],
-            label: "WorkBuddy AI",
-            common_paths: &["WorkBuddy AI\\WorkBuddyAI.exe", "workbuddy-ai\\WorkBuddyAI.exe"],
-            supports_multi_instance: true,
-        }),
-        "workbuddy" => Some(WindowsAppLaunchSignature {
-            label: "WorkBuddy",
-            exe_names: &["WorkBuddy.exe"],
-            command_names: &["workbuddy"],
-            protocol_names: &["workbuddy"],
-            display_keywords: &["workbuddy"],
-            common_paths: &["WorkBuddy\\WorkBuddy.exe"],
-            supports_multi_instance: true,
-        }),
         _ => None,
     }
 }
@@ -870,10 +852,6 @@ fn running_app_candidate_matches(
         return false;
     }
 
-    if app == "workbuddy" && is_workbuddy_node_runtime(path) {
-        return false;
-    }
-
     let exe_names_lower = signature
         .exe_names
         .iter()
@@ -886,7 +864,6 @@ fn running_app_candidate_matches(
         .filter(|value| !value.is_empty())
         .collect::<Vec<String>>();
     score_windows_candidate(path, &exe_names_lower, &keywords_lower).is_some()
-        && (app != "workbuddy" || !workbuddy_install_is_international(path))
 }
 
 #[cfg(target_os = "windows")]
@@ -1865,7 +1842,6 @@ fn update_app_path_in_config(app: &str, path: &Path, expected_current: &str) {
             "codex" => &mut current.codex_app_path,
             "codebuddy" => &mut current.codebuddy_app_path,
             "codebuddy_cn" => &mut current.codebuddy_cn_app_path,
-            "workbuddy" => &mut current.workbuddy_app_path,
             _ => return Ok(()),
         };
         if app_path_matches_snapshot(configured_path, expected_current)

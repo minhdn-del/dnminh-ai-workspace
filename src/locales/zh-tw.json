@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "常用設定",
-    "automation": {
-      "invalidPlatform": "未知的帳號平台。執行 cockpit-cli account platforms 可查看支援的平台 ID。",
-      "hostUnavailable": "請啟動使用此資料目錄的 Cockpit Tools 桌面版後再試一次。",
-      "responseTimeout": "Cockpit Tools 未在時限內傳回結果。再次變更前，請先確認目前狀態。",
-      "versionMismatch": "CLI 與桌面版的帳號自動化協定版本不同，請一併更新。",
-      "unauthorized": "無法驗證本機帳號自動化請求。",
-      "invalidAccountId": "請輸入所選平台或 API 服務成員清單中的帳號 ID。",
-      "accountNotFound": "在所選平台找不到該帳號。",
-      "operationFailed": "Cockpit Tools 無法完成操作，請查看應用程式記錄。",
-      "appPathMissing": "請在 Cockpit Tools 中設定用戶端路徑後再試著切換帳號。",
-      "appPathMissingAfterSwitch": "帳號已切換，請先設定用戶端路徑再啟動。",
-      "switchBusy": "此用戶端正在切換帳號，請等完成後再試。",
-      "quotaUnsupported": "此帳號類型無法透過這個命令即時重新整理配額。移除 --refresh 即可查詢上次儲存的配額。",
-      "quotaRefreshFailed": "最近一次配額重新整理失敗。移除 --refresh 即可查詢上次儲存的配額。"
-    },
     "previewTruncated": "預覽僅顯示部分內容。複製或下載時會包含完整的 JSON。",
     "collapseAll": "全部收起",
     "expandAll": "全部展開",
@@ -6177,33 +6162,6 @@
       "launchFailed": "無法啟動 CodeBuddy CLI。",
       "terminalFailed": "無法開啟終端機。",
       "terminalUnsupported": "請在一般設定選擇支援的終端機。macOS 可用 Terminal、iTerm2 或 Ghostty。"
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "目前路徑指向 Node 執行環境（{{path}}）。請選擇 WorkBuddy.exe。",
-      "keyProcessFailed": "無法讀取 WorkBuddy 官方金鑰，已停止覆寫登入資訊。請在設定中核對用戶端路徑（{{path}}），確認路徑正確後再檢查用戶端更新。"
-    },
-    "credits": {
-      "total": "剩餘點數總計"
-    },
-    "quotaQuery": {
-      "packageUnknown": "套餐資訊未知",
-      "updatedAt": "最近查詢：{{time}}",
-      "expireAt": "到期時間：{{time}}",
-      "packageTitle": {
-        "base": "基礎體驗包",
-        "activity": "活動贈送包"
-      }
-    },
-    "extraCredit": {
-      "title": "加量包"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "此 Key 由 WorkBuddy 原生工具橋接管理；如需更換，請撤銷此設定後重新建立。"
     }
   },
   "minimaxCode": {

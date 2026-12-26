@@ -1,11 +1,5 @@
 #[path = "codex_local_access_native_grok.rs"]
 mod native_grok;
-#[path = "codex_local_access_native_workbuddy.rs"]
-mod native_workbuddy;
-
-#[cfg(test)]
-#[path = "codex_local_access_native_workbuddy_route_tests.rs"]
-mod native_workbuddy_route_tests;
 
 // Native provider selection, credentials and model catalogs. No legacy wire executor.
 
@@ -123,16 +117,6 @@ fn native_model_route_plan(
     key: Option<&CodexLocalAccessApiKey>,
     model: &str,
 ) -> Result<NativeModelRoutePlan, native_contract::ServiceError> {
-    if key.is_some_and(|key| key.workbuddy_delegate.is_some()) {
-        // A dedicated native actor owns its live ACP session. No generic
-        // route, auxiliary endpoint, WebSocket or rebuild may reinterpret it
-        // as a cloud text account or a member of another provider pool.
-        return Err(native_error(
-            400,
-            "workbuddy_delegate_http_only",
-            "This dedicated WorkBuddy key supports its HTTP Responses native-delegate profile only",
-        ));
-    }
     let mut plan = NativeModelRoutePlan {
         model: model.into(),
         full_model: model.into(),
@@ -195,7 +179,7 @@ fn native_model_route_plan(
                 || route
                     .native_provider
                     .as_deref()
-                    .is_some_and(|provider| !matches!(provider, "" | "xai" | "workbuddy_acp"))
+                    .is_some_and(|provider| !matches!(provider, "" | "xai"))
             {
                 return Err(native_error(
                     400,
@@ -697,13 +681,7 @@ fn native_account_owner(account: &CodexAccount, base_url: &str) -> String {
     // replacement has no such identity proof, even when the local record is the
     // same, so it must not reuse the old key's upstream continuation state.
     // Keep only a digest; credentials must never enter the identity database.
-    let credential_scope = if codex_account::is_workbuddy_upstream_provider(account) {
-        format!(
-            "{}:{}",
-            account.api_credential_kind.as_deref().unwrap_or(""),
-            account.api_credential_ref.as_deref().unwrap_or("")
-        )
-    } else if account.is_api_key_auth() && !codex_account::is_grok_upstream_provider(account) {
+    let credential_scope = if account.is_api_key_auth() && !codex_account::is_grok_upstream_provider(account) {
         format!(
             "{:x}",
             Sha256::digest(account.openai_api_key.as_deref().unwrap_or("").as_bytes())
@@ -863,23 +841,6 @@ async fn native_account_credentials(
                 account = updated;
                 headers = auth;
                 "https://chatgpt.com/backend-api/codex".to_string()
-            } else if codex_account::is_workbuddy_upstream_provider(&account) {
-                native_workbuddy::validate_reference(&account)?;
-                let source = codex_account::workbuddy_upstream_account(&account)
-                    .ok_or_else(|| "WorkBuddy account is unavailable".to_string())?;
-                if source.access_token.trim().is_empty()
-                    || source
-                        .expires_at
-                        .is_some_and(|expires_at| expires_at <= chrono::Utc::now().timestamp_millis())
-                    || source.status.as_deref().is_some_and(|status| {
-                        matches!(status, "expired" | "reauth_required" | "reauthorization_required")
-                    })
-                {
-                    return Err("WorkBuddy account token is missing or expired".to_string());
-                }
-                headers = native_workbuddy::credential_headers(&source)?;
-                native_workbuddy::bind_owner(&mut account, &source);
-                codex_account::WORKBUDDY_ACP_BASE_URL.to_string()
             } else if account.is_api_key_auth() {
                 if account.api_wire_api.as_deref() == Some("anthropic") && account.api_auth_scheme.as_deref() != Some("bearer") {
                     headers.insert("x-api-key", HeaderValue::from_str(account.openai_api_key.as_deref().unwrap_or("")).map_err(|_| "Invalid API key")?);
@@ -929,11 +890,6 @@ async fn native_account_credentials(
 
 fn native_credential_error(error: &str) -> native_contract::ServiceError {
     match error {
-        "WORKBUDDY_INVALID_REFERENCE" => native_error(
-            400,
-            "invalid_workbuddy_account",
-            "WorkBuddy ACP requires a linked account with the native internal route",
-        ),
         "CHATGPT_PLAN_REAUTH_REQUIRED" | "CHATGPT_PLAN_DISCONNECTED" | "CHATGPT_PLAN_NOT_FOUND" => {
             native_error(
                 401,
@@ -2376,7 +2332,7 @@ async fn native_route_for_reserved_account(
 }
 
 // Share the complete transport-dispatch path with deterministic tests without
-// loading a user's linked WorkBuddy account or credentials from disk.
+// loading a user's linked account or credentials from disk.
 async fn native_route_for_prepared_account(
     host: &NativeHostBridge,
     collection: &CodexLocalAccessCollection,
@@ -2416,11 +2372,6 @@ async fn native_route_for_prepared_account(
                     .with_retry_after(Some(Duration::from_secs(5))),
             );
         }
-    }
-    if codex_account::is_workbuddy_upstream_provider(&account) {
-        // ACP owns its session/client lifecycle. Never feed its internal marker
-        // to HTTP URL validation, installation rewriting, or proxy URL setup.
-        return native_workbuddy::route(&account, &base_url, upstream_model, permit);
     }
     let chatgpt_plan = native_is_chatgpt_plan_account(&account);
     let chatgpt = !account.is_api_key_auth() && !chatgpt_plan;
@@ -2579,10 +2530,6 @@ fn native_chatgpt_plan_auxiliary_error(operation: &str) -> native_contract::Serv
 }
 
 fn native_auxiliary_eligible(account: &CodexAccount, operation: Option<&str>) -> bool {
-    if codex_account::is_workbuddy_upstream_provider(account) {
-        // The ACP MVP only implements stateless text Responses over HTTP/SSE.
-        return operation.is_none();
-    }
     if native_is_chatgpt_plan_account(account) {
         // A client Responses socket is bridged to public HTTP/SSE. It does not
         // grant access to any additional upstream endpoint or hosted tool.
@@ -2610,11 +2557,6 @@ fn native_operation_model(
     operation: Option<&str>,
     image_input: bool,
 ) -> Option<String> {
-    if codex_account::is_workbuddy_upstream_provider(account) && image_input {
-        // Do not let generic provider vision fallback silently strip images
-        // before the text-only ACP executor can enforce its capability limit.
-        return None;
-    }
     let provider_search_model = operation == Some("search") && account.is_api_key_auth();
     // Only the existing OAuth search accepts an omitted model. A provider
     // could otherwise choose an upstream default outside the caller's scope.

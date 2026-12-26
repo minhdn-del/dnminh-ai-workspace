@@ -134,7 +134,7 @@ test('quota-only sessions keep the provider balance and suppress session usage m
     latestSpeed: '63.7 tok/s', speedLabel: 'Output speed',
     showSessionMetrics: false,
     direct: {
-      account: 'workbuddy-test', model: 'DeepSeek', windows: [],
+      account: 'relay-test', model: 'DeepSeek', windows: [],
       balances: [{ name: 'AI Credits', value: '8,640.91' }], firstResponseMs: 700,
     },
   });

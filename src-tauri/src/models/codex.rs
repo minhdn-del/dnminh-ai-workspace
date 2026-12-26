@@ -259,7 +259,7 @@ pub struct CodexAccount {
     /// 外部供应商凭据引用：只保存来源账号 ID，不保存来源账号密钥。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_credential_ref: Option<String>,
-    /// 外部供应商适配器类型，例如 `workbuddy_acp`。
+    /// 外部供应商适配器类型（旧数据可能仍有值）。
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub api_credential_kind: Option<String>,
     /// 上游凭据来自 Grok 平台账号（OAuth）的供应商账号。

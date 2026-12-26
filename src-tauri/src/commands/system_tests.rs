@@ -101,33 +101,6 @@
         assert!(!reloaded.antigravity_desktop_quota_capsule_enabled);
     }
 
-    #[cfg(target_os = "windows")]
-    #[test]
-    fn workbuddy_general_settings_reject_new_node_paths_without_blocking_other_changes() {
-        let previous = r"C:\WorkBuddy\resources\node.exe";
-        let mut config = UserConfig {
-            workbuddy_app_path: previous.into(),
-            ..UserConfig::default()
-        };
-        let unrelated = serde_json::json!({"workbuddy_auto_refresh_minutes": 30});
-        apply_general_config_updates(&mut config, unrelated.as_object().unwrap()).unwrap();
-        assert_eq!(config.workbuddy_auto_refresh_minutes, 30);
-        assert_eq!(config.workbuddy_app_path, previous);
-
-        let other_node = r"D:\WorkBuddy\resources\NODE.EXE";
-        let invalid = serde_json::json!({"workbuddy_app_path": other_node});
-        let error = apply_general_config_updates(&mut config, invalid.as_object().unwrap())
-            .unwrap_err();
-        assert!(error.contains(other_node));
-        assert_eq!(config.workbuddy_app_path, previous);
-
-        for path in [r"C:\WorkBuddy\WorkBuddy.exe", ""] {
-            let update = serde_json::json!({"workbuddy_app_path": path});
-            apply_general_config_updates(&mut config, update.as_object().unwrap()).unwrap();
-            assert_eq!(config.workbuddy_app_path, path);
-        }
-    }
-
     struct MetadataTestDir(PathBuf);
 
     impl MetadataTestDir {
@@ -556,22 +529,10 @@
     fn general_config_patch_persists_session_sharing_switches() {
         let mut config = UserConfig::default();
         assert!(!config.claude_share_code_sessions_on_switch);
-        assert!(config.workbuddy_ai_share_sessions_on_switch);
-        let mut old_config = serde_json::to_value(&config).unwrap();
-        old_config
-            .as_object_mut()
-            .unwrap()
-            .remove("workbuddy_ai_share_sessions_on_switch");
-        old_config["workbuddy_share_sessions_on_switch"] = serde_json::json!(false);
-        config = serde_json::from_value(old_config).unwrap();
-        assert!(!config.workbuddy_share_sessions_on_switch);
-        assert!(config.workbuddy_ai_share_sessions_on_switch);
         let updates = serde_json::json!({
             "claude_share_code_sessions_on_switch": true,
             "codebuddy_share_sessions_on_switch": true,
             "codebuddy_cn_share_sessions_on_switch": true,
-            "workbuddy_share_sessions_on_switch": true,
-            "workbuddy_ai_share_sessions_on_switch": false,
         })
         .as_object()
         .expect("patch should be an object")
@@ -583,8 +544,6 @@
         assert!(config.claude_share_code_sessions_on_switch);
         assert!(config.codebuddy_share_sessions_on_switch);
         assert!(config.codebuddy_cn_share_sessions_on_switch);
-        assert!(config.workbuddy_share_sessions_on_switch);
-        assert!(!config.workbuddy_ai_share_sessions_on_switch);
     }
 
     #[test]

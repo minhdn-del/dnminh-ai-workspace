@@ -219,14 +219,6 @@ provider_index!(
     None
 );
 
-provider_index!(
-    crate::models::workbuddy::WorkbuddyAccountIndex,
-    crate::models::workbuddy::WorkbuddyAccountSummary,
-    "workbuddy",
-    false,
-    None
-);
-
 pub(crate) use provider_index;
 
 #[cfg(test)]

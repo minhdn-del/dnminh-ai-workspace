@@ -1259,66 +1259,6 @@ fn detect_codebuddy_cn_exec_path() -> Option<std::path::PathBuf> {
     None
 }
 
-fn detect_workbuddy_exec_path() -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let system = PathBuf::from("/Applications/WorkBuddy.app");
-        let user = dirs::home_dir().map(|home| home.join("Applications/WorkBuddy.app"));
-        for bundle in std::iter::once(system).chain(user) {
-            if let Some(executable) = resolve_workbuddy_macos_exec_path(&bundle.to_string_lossy()) {
-                if !workbuddy_install_is_international(&executable) {
-                    return Some(executable);
-                }
-            }
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let mut candidates: Vec<std::path::PathBuf> = Vec::new();
-        if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
-            candidates.push(
-                std::path::PathBuf::from(&local_appdata)
-                    .join("Programs")
-                    .join("WorkBuddy")
-                    .join("WorkBuddy.exe"),
-            );
-        }
-        if let Ok(program_files) = std::env::var("PROGRAMFILES") {
-            candidates.push(
-                std::path::PathBuf::from(program_files)
-                    .join("WorkBuddy")
-                    .join("WorkBuddy.exe"),
-            );
-        }
-        for candidate in candidates {
-            if can_probe_passive_windows_path(&candidate.to_string_lossy())
-                && candidate.is_file()
-                && !workbuddy_install_is_international(&candidate)
-            {
-                return Some(candidate);
-            }
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let candidates = [
-            "/usr/bin/workbuddy",
-            "/usr/local/bin/workbuddy",
-            "/opt/workbuddy/workbuddy",
-        ];
-        for candidate in candidates {
-            let path = std::path::PathBuf::from(candidate);
-            if path.exists() {
-                return Some(path);
-            }
-        }
-    }
-
-    None
-}
-
 #[cfg(target_os = "macos")]
 fn resolve_codebuddy_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
     let path = std::path::PathBuf::from(path_str);
@@ -1413,59 +1353,6 @@ fn resolve_codebuddy_cn_macos_exec_path(path_str: &str) -> Option<std::path::Pat
         return Some(path);
     }
     None
-}
-
-#[cfg(target_os = "macos")]
-fn resolve_workbuddy_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    let path = std::path::PathBuf::from(path_str);
-    if let Some(app_root) = normalize_macos_app_root(&path) {
-        let app_root_path = std::path::PathBuf::from(&app_root);
-        let macos_dir = app_root_path.join("Contents").join("MacOS");
-
-        for binary_name in ["WorkBuddy", "Electron"] {
-            let candidate = macos_dir.join(binary_name);
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-
-        if let Ok(entries) = std::fs::read_dir(&macos_dir) {
-            let mut fallback: Option<std::path::PathBuf> = None;
-            for entry in entries.flatten() {
-                let candidate = entry.path();
-                if !candidate.is_file() {
-                    continue;
-                }
-                let file_name = candidate
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or("")
-                    .to_ascii_lowercase();
-                if file_name.contains("crashpad") || file_name.contains("helper") {
-                    continue;
-                }
-                if file_name.contains("workbuddy") || file_name == "electron" {
-                    return Some(candidate);
-                }
-                if fallback.is_none() {
-                    fallback = Some(candidate);
-                }
-            }
-            if let Some(candidate) = fallback {
-                return Some(candidate);
-            }
-        }
-    }
-
-    if path.is_file() {
-        return Some(path);
-    }
-    None
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_workbuddy_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    resolve_macos_exec_path(path_str, "WorkBuddy")
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -2051,10 +1938,6 @@ pub fn ensure_codebuddy_cn_launch_path_configured() -> Result<(), String> {
     resolve_codebuddy_cn_launch_path().map(|_| ())
 }
 
-pub fn ensure_workbuddy_launch_path_configured() -> Result<(), String> {
-    resolve_workbuddy_launch_path().map(|_| ())
-}
-
 fn resolve_codebuddy_launch_path() -> Result<std::path::PathBuf, String> {
     if let Some(custom) = normalize_custom_path(Some(&config::get_user_config().codebuddy_app_path))
     {
@@ -2108,11 +1991,6 @@ fn resolve_codebuddy_cn_launch_path() -> Result<std::path::PathBuf, String> {
     }
 
     Err(app_path_missing_error("codebuddy_cn"))
-}
-
-pub(crate) fn resolve_workbuddy_launch_path() -> Result<std::path::PathBuf, String> {
-    let custom = normalize_custom_path(Some(&config::get_user_config().workbuddy_app_path));
-    select_workbuddy_launch_path(custom.as_deref(), detect_workbuddy_exec_path)
 }
 
 #[cfg(target_os = "macos")]
@@ -2256,19 +2134,6 @@ fn detect_and_save_app_path_raw(app: &str, force: bool) -> Option<String> {
                     &current.codebuddy_cn_app_path,
                 );
                 return Some(config::get_user_config().codebuddy_cn_app_path);
-            }
-        }
-        "workbuddy" => {
-            if !force {
-                if let Some(custom) = normalize_custom_path(Some(&current.workbuddy_app_path)) {
-                    if !workbuddy_install_is_international(Path::new(&custom)) {
-                        return Some(current.workbuddy_app_path);
-                    }
-                }
-            }
-            if let Some(detected) = detect_workbuddy_exec_path() {
-                update_app_path_in_config("workbuddy", &detected, &current.workbuddy_app_path);
-                return Some(config::get_user_config().workbuddy_app_path);
             }
         }
         _ => {}

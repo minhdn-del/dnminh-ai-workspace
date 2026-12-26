@@ -157,9 +157,6 @@ pub struct UserConfig {
     /// CodeBuddy CN 自动刷新间隔（分钟），-1 表示禁用
     #[serde(default = "default_codebuddy_cn_auto_refresh")]
     pub codebuddy_cn_auto_refresh_minutes: i32,
-    /// WorkBuddy 自动刷新间隔（分钟），-1 表示禁用
-    #[serde(default = "default_workbuddy_auto_refresh")]
-    pub workbuddy_auto_refresh_minutes: i32,
     /// 窗口关闭行为
     #[serde(default = "default_close_behavior", deserialize_with = "deserialize_enum_or_default")]
     pub close_behavior: CloseWindowBehavior,
@@ -278,16 +275,6 @@ pub struct UserConfig {
     /// 切换 CodeBuddy CN 账号时是否在本机账号间合并本地会话
     #[serde(default = "default_codebuddy_cn_share_sessions_on_switch")]
     pub codebuddy_cn_share_sessions_on_switch: bool,
-    /// WorkBuddy 启动路径（为空则使用默认路径）
-    #[serde(default = "default_workbuddy_app_path")]
-    pub workbuddy_app_path: String,
-    #[serde(default)]
-    pub workbuddy_ai_app_path: String,
-    /// 切换 WorkBuddy 账号时是否在本机账号间合并本地会话
-    #[serde(default = "default_workbuddy_share_sessions_on_switch")]
-    pub workbuddy_share_sessions_on_switch: bool,
-    #[serde(default = "default_workbuddy_ai_share_sessions_on_switch")]
-    pub workbuddy_ai_share_sessions_on_switch: bool,
     /// 切换 Codex 时是否自动启动/重启 Codex App
     #[serde(default = "default_codex_launch_on_switch")]
     pub codex_launch_on_switch: bool,
@@ -417,12 +404,6 @@ pub struct UserConfig {
     /// CodeBuddy CN 配额预警阈值（百分比）
     #[serde(default = "default_codebuddy_cn_quota_alert_threshold")]
     pub codebuddy_cn_quota_alert_threshold: i32,
-    /// 是否启用 WorkBuddy 配额预警通知
-    #[serde(default = "default_workbuddy_quota_alert_enabled")]
-    pub workbuddy_quota_alert_enabled: bool,
-    /// WorkBuddy 配额预警阈值（百分比）
-    #[serde(default = "default_workbuddy_quota_alert_threshold")]
-    pub workbuddy_quota_alert_threshold: i32,
 }
 
 /// 窗口关闭行为
@@ -593,9 +574,6 @@ fn default_codebuddy_auto_refresh() -> i32 {
 fn default_codebuddy_cn_auto_refresh() -> i32 {
     10
 }
-fn default_workbuddy_auto_refresh() -> i32 {
-    10
-}
 fn default_close_behavior() -> CloseWindowBehavior {
     CloseWindowBehavior::Ask
 }
@@ -659,7 +637,6 @@ pub fn normalize_startup_page(value: &str) -> String {
         "grok",
         "codebuddy",
         "codebuddy-cn",
-        "workbuddy",
         "instances",
         "settings",
     ];
@@ -735,15 +712,6 @@ fn default_codebuddy_cn_app_path() -> String {
 }
 fn default_codebuddy_cn_share_sessions_on_switch() -> bool {
     false
-}
-fn default_workbuddy_app_path() -> String {
-    String::new()
-}
-fn default_workbuddy_share_sessions_on_switch() -> bool {
-    true
-}
-fn default_workbuddy_ai_share_sessions_on_switch() -> bool {
-    true
 }
 fn default_codex_launch_on_switch() -> bool {
     true
@@ -863,12 +831,6 @@ fn default_codebuddy_cn_quota_alert_enabled() -> bool {
 fn default_codebuddy_cn_quota_alert_threshold() -> i32 {
     20
 }
-fn default_workbuddy_quota_alert_enabled() -> bool {
-    false
-}
-fn default_workbuddy_quota_alert_threshold() -> i32 {
-    20
-}
 
 impl Default for UserConfig {
     fn default() -> Self {
@@ -901,7 +863,6 @@ impl Default for UserConfig {
             claude_auto_refresh_minutes: default_claude_auto_refresh(),
             codebuddy_auto_refresh_minutes: default_codebuddy_auto_refresh(),
             codebuddy_cn_auto_refresh_minutes: default_codebuddy_cn_auto_refresh(),
-            workbuddy_auto_refresh_minutes: default_workbuddy_auto_refresh(),
             close_behavior: default_close_behavior(),
             minimize_behavior: default_minimize_behavior(),
             hide_dock_icon: default_hide_dock_icon(),
@@ -944,10 +905,6 @@ impl Default for UserConfig {
             codebuddy_share_sessions_on_switch: default_codebuddy_share_sessions_on_switch(),
             codebuddy_cn_app_path: default_codebuddy_cn_app_path(),
             codebuddy_cn_share_sessions_on_switch: default_codebuddy_cn_share_sessions_on_switch(),
-            workbuddy_app_path: default_workbuddy_app_path(),
-            workbuddy_ai_app_path: String::new(),
-            workbuddy_share_sessions_on_switch: default_workbuddy_share_sessions_on_switch(),
-            workbuddy_ai_share_sessions_on_switch: default_workbuddy_ai_share_sessions_on_switch(),
             codex_launch_on_switch: default_codex_launch_on_switch(),
             codex_cli_auto_refresh_on_switch: false,
             codex_automatic_session_repair: CodexAutomaticSessionRepair::default(),
@@ -997,8 +954,6 @@ impl Default for UserConfig {
             codebuddy_quota_alert_threshold: default_codebuddy_quota_alert_threshold(),
             codebuddy_cn_quota_alert_enabled: default_codebuddy_cn_quota_alert_enabled(),
             codebuddy_cn_quota_alert_threshold: default_codebuddy_cn_quota_alert_threshold(),
-            workbuddy_quota_alert_enabled: default_workbuddy_quota_alert_enabled(),
-            workbuddy_quota_alert_threshold: default_workbuddy_quota_alert_threshold(),
         }
     }
 }
@@ -1252,19 +1207,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
                 .unwrap_or_else(default_codebuddy_cn_auto_refresh);
             obj.insert(
                 "codebuddy_cn_auto_refresh_minutes".to_string(),
-                json!(inherited_refresh),
-            );
-        }
-
-        if !obj.contains_key("workbuddy_auto_refresh_minutes") {
-            let inherited_refresh = obj
-                .get("codebuddy_cn_auto_refresh_minutes")
-                .or_else(|| obj.get("codebuddy_auto_refresh_minutes"))
-                .and_then(|v| v.as_i64())
-                .map(|v| v as i32)
-                .unwrap_or_else(default_workbuddy_auto_refresh);
-            obj.insert(
-                "workbuddy_auto_refresh_minutes".to_string(),
                 json!(inherited_refresh),
             );
         }
@@ -1600,19 +1542,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
         if !obj.contains_key("codebuddy_cn_quota_alert_threshold") {
             obj.insert(
                 "codebuddy_cn_quota_alert_threshold".to_string(),
-                json!(legacy_threshold),
-            );
-        }
-
-        if !obj.contains_key("workbuddy_quota_alert_enabled") {
-            obj.insert(
-                "workbuddy_quota_alert_enabled".to_string(),
-                json!(legacy_enabled),
-            );
-        }
-        if !obj.contains_key("workbuddy_quota_alert_threshold") {
-            obj.insert(
-                "workbuddy_quota_alert_threshold".to_string(),
                 json!(legacy_threshold),
             );
         }
@@ -2338,6 +2267,10 @@ mod tests {
             "t3code_auto_refresh_minutes": 10,
             "t3code_app_ui_injection_enabled": true,
             "t3code_app_path": "C:\\Apps\\T3\\T3.exe",
+            "workbuddy_auto_refresh_minutes": 10,
+            "workbuddy_ai_app_path": "C:\\Apps\\WorkBuddy AI\\WorkBuddyAI.exe",
+            "workbuddy_share_sessions_on_switch": true,
+            "workbuddy_quota_alert_enabled": true,
             "zcode_auto_refresh_minutes": 10,
             "zcode_app_path": "C:\\Apps\\ZCode\\ZCode.exe",
         });
@@ -2356,7 +2289,7 @@ mod tests {
         for field in removed.as_object().unwrap().keys() {
             assert!(saved.get(field).is_none(), "{field}");
         }
-        for page in ["zed", "wakeup", "verification", "t3code", "api-relay", "2fa", "manual", "zcode"] {
+        for page in ["zed", "wakeup", "verification", "t3code", "api-relay", "2fa", "manual", "workbuddy", "zcode"] {
             assert_eq!(super::normalize_startup_page(page), "last", "{page}");
         }
         fs::remove_dir_all(dir).expect("remove temporary configuration");

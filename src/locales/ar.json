@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "إعدادات شائعة",
-    "automation": {
-      "invalidPlatform": "منصة حساب غير معروفة. شغّل cockpit-cli account platforms لعرض المعرّفات المدعومة.",
-      "hostUnavailable": "شغّل تطبيق Cockpit Tools لسطح المكتب باستخدام مجلد البيانات هذا، ثم أعد المحاولة.",
-      "responseTimeout": "لم يُرجع Cockpit Tools نتيجة في الوقت المحدد. تحقّق من الحالة الحالية قبل تكرار التغيير.",
-      "versionMismatch": "إصدار بروتوكول أتمتة الحسابات مختلف بين CLI وتطبيق سطح المكتب. حدّثهما معًا.",
-      "unauthorized": "تعذّرت مصادقة طلب أتمتة الحسابات المحلي.",
-      "invalidAccountId": "استخدم معرّف حساب من المنصة المختارة أو قائمة أعضاء خدمة API.",
-      "accountNotFound": "لم يُعثر على الحساب في المنصة المختارة.",
-      "operationFailed": "تعذّر على Cockpit Tools إكمال العملية. راجع سجلات التطبيق.",
-      "appPathMissing": "اضبط مسار العميل في Cockpit Tools ثم أعد محاولة التبديل.",
-      "appPathMissingAfterSwitch": "تم تبديل الحساب. اضبط مسار العميل قبل تشغيله.",
-      "switchBusy": "يجري تبديل حساب لهذا العميل بالفعل. أعد المحاولة بعد اكتماله.",
-      "quotaUnsupported": "لا يدعم هذا النوع من الحسابات تحديث الحصة مباشرةً بهذا الأمر. اعرض الحصة المحفوظة دون --refresh.",
-      "quotaRefreshFailed": "فشل تحديث الحصة الأخير. اعرض الحصة المحفوظة دون --refresh."
-    },
     "previewTruncated": "يُعرض جزء من المعاينة. يتضمن النسخ أو التنزيل ملف JSON كاملاً.",
     "collapseAll": "طي الكل",
     "expandAll": "توسيع الكل",
@@ -6177,33 +6162,6 @@
       "launchFailed": "تعذّر تشغيل CodeBuddy CLI.",
       "terminalFailed": "تعذّر فتح الطرفية.",
       "terminalUnsupported": "اختر طرفية مدعومة في الإعدادات العامة. على macOS استخدم Terminal أو iTerm2 أو Ghostty."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "يشير هذا المسار إلى بيئة تشغيل Node ‏({{path}}). اختر WorkBuddy.exe.",
-      "keyProcessFailed": "تعذّرت قراءة مفتاح WorkBuddy الرسمي. بقيت بيانات تسجيل الدخول كما هي. تحقّق من مسار التطبيق ({{path}}) في الإعدادات، ثم تحقّق من وجود تحديثات."
-    },
-    "credits": {
-      "total": "إجمالي الرصيد المتبقي"
-    },
-    "quotaQuery": {
-      "packageUnknown": "باقة غير معروفة",
-      "updatedAt": "آخر استعلام: {{time}}",
-      "expireAt": "ينتهي في: {{time}}",
-      "packageTitle": {
-        "base": "حزمة التجربة الأساسية",
-        "activity": "حزمة هدية النشاط"
-      }
-    },
-    "extraCredit": {
-      "title": "باقة الرصيد"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "يتولى جسر الأدوات الأصلي في WorkBuddy إدارة هذا المفتاح. لتغييره، ألغِ الإعداد ثم أنشئ إعدادًا جديدًا."
     }
   },
   "minimaxCode": {

@@ -2,9 +2,7 @@ use super::{
     antigravity_account_index_store::{IndexDocument, IndexStore},
     provider_account_index::{self, provider_index},
 };
-use crate::models::{
-    claude, codebuddy, grok, workbuddy, 
-};
+use crate::models::{claude, codebuddy, grok};
 use std::{collections::VecDeque, path::Path};
 
 provider_index!(
@@ -50,7 +48,6 @@ fn batch<T: IndexDocument + Send + 'static>(root: &Path, file: &str) -> Batch {
 fn schedule_root(root: &Path) {
     let mut work: VecDeque<(Batch, u8)> = [
         batch::<codebuddy::CodebuddyAccountIndex>(root, "codebuddy_accounts.json"),
-        batch::<workbuddy::WorkbuddyAccountIndex>(root, "workbuddy_accounts.json"),
         batch::<grok::GrokAccountIndex>(root, "grok_accounts.json"),
         batch::<claude::ClaudeAccountIndex>(root, "claude_accounts.json"),
         batch::<codebuddy::CodebuddyAccountIndex>(root, "codebuddy_cn_accounts.json"),

@@ -5,7 +5,6 @@ include!("process_launch_candidates.rs");
 include!("process_codex_launch_proxy.rs");
 include!("process_passive_wsl.rs");
 include!("process_path_resolution.rs");
-include!("process_workbuddy_launch_path.rs");
 include!("process_codex_path_recovery.rs");
 include!("process_codex_windows_launch.rs");
 include!("process_codex_windows_default_launch.rs");

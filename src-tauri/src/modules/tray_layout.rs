@@ -14,16 +14,14 @@ pub const PLATFORM_CLAUDE_MANAGER: &str = "claude_manager";
 pub const PLATFORM_GROK: &str = "grok";
 pub const PLATFORM_CODEBUDDY: &str = "codebuddy";
 pub const PLATFORM_CODEBUDDY_CN: &str = "codebuddy_cn";
-pub const PLATFORM_WORKBUDDY: &str = "workbuddy";
 
-pub const SUPPORTED_PLATFORM_IDS: [&str; 7] = [
+pub const SUPPORTED_PLATFORM_IDS: [&str; 6] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_CODEX,
     PLATFORM_ANTIGRAVITY,
     PLATFORM_GROK,
     PLATFORM_CODEBUDDY,
     PLATFORM_CODEBUDDY_CN,
-    PLATFORM_WORKBUDDY,
 ];
 
 const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 2] = [
@@ -31,16 +29,16 @@ const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 2] = [
     PLATFORM_CODEX,
 ];
 
-const MIGRATED_TRAY_PLATFORM_IDS: [&str; 5] = [
+const MIGRATED_TRAY_PLATFORM_IDS: [&str; 4] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_GROK,
     PLATFORM_CODEBUDDY,
     PLATFORM_CODEBUDDY_CN,
-    PLATFORM_WORKBUDDY,
 ];
 
 /// Deleted platforms that older layouts may still name.
-const REMOVED_PLATFORM_IDS: [&str; 13] = [
+const REMOVED_PLATFORM_IDS: [&str; 14] = [
+    "workbuddy",
     "zcode",
     "zed",
     "github_copilot",
@@ -138,7 +136,6 @@ fn normalize_platform_id(id: &str) -> Option<&'static str> {
         PLATFORM_GROK => Some(PLATFORM_GROK),
         PLATFORM_CODEBUDDY => Some(PLATFORM_CODEBUDDY),
         PLATFORM_CODEBUDDY_CN => Some(PLATFORM_CODEBUDDY_CN),
-        PLATFORM_WORKBUDDY => Some(PLATFORM_WORKBUDDY),
         _ => None,
     }
 }
@@ -428,7 +425,7 @@ fn normalize_config(
 pub(crate) fn is_retired(id: &str) -> bool {
     matches!(
         id.trim().replace('-', "_").as_str(),
-        "grok" | "codebuddy" | "codebuddy_cn" | "workbuddy" | "workbuddy_ai"
+        "grok" | "codebuddy" | "codebuddy_cn" 
     )
 }
 
@@ -447,7 +444,6 @@ pub fn is_platform_enabled(platform_id: &str) -> bool {
     let normalize = |id: &str| match id.trim() {
         "antigravity_ide" => Some("antigravity_ide"),
         "codex_api_service" => Some("codex_api_service"),
-        "workbuddy_ai" => Some("workbuddy_ai"),
         "claude" => Some(PLATFORM_CLAUDE_MANAGER),
         id => normalize_platform_id(id),
     };

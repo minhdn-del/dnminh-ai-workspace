@@ -79,21 +79,6 @@ async fn run_codex_path_validation(
 pub async fn set_app_path(app: String, path: String, validate: Option<bool>) -> Result<(), String> {
     let normalized_path = modules::process::normalize_windows_user_facing_path(path.trim());
     tauri::async_runtime::spawn_blocking(move || {
-        #[cfg(target_os = "windows")]
-        if app == "workbuddy" {
-            modules::process::validate_workbuddy_app_path(std::path::Path::new(&normalized_path))
-                .map_err(|error| {
-                    modules::process::format_workbuddy_app_path_error(
-                        error,
-                        &config::get_user_config().language,
-                    )
-                })?;
-        }
-        if app == "workbuddy_ai" && !normalized_path.is_empty()
-            && modules::workbuddy_ai_account::executable_at(std::path::Path::new(&normalized_path)).is_none()
-        {
-            return Err(modules::workbuddy_ai_account::MISSING_APP_PATH.to_string());
-        }
         if validate.unwrap_or(false) && !normalized_path.is_empty()
             && !(cfg!(windows) && app == "claude" && normalized_path.starts_with("shell:AppsFolder\\"))
         {
@@ -115,8 +100,6 @@ pub async fn set_app_path(app: String, path: String, validate: Option<bool>) -> 
                 "claude" => current.claude_app_path = normalized_path,
                 "codebuddy" => current.codebuddy_app_path = normalized_path,
                 "codebuddy_cn" => current.codebuddy_cn_app_path = normalized_path,
-                "workbuddy" => current.workbuddy_app_path = normalized_path,
-                "workbuddy_ai" => current.workbuddy_ai_app_path = normalized_path,
                 _ => return Err("未知应用类型".to_string()),
             }
             Ok(())
@@ -159,11 +142,9 @@ pub fn set_codex_local_access_entry_visible(enabled: bool) -> Result<(), String>
 pub fn detect_app_path(app: String, force: Option<bool>) -> Result<Option<String>, String> {
     let force = force.unwrap_or(false);
     match app.as_str() {
-        "workbuddy_ai" => Ok(modules::workbuddy_ai_account::detect_executable()
-            .map(|path| path.to_string_lossy().into_owned())),
         "claude" => Ok(modules::claude_instance::detect_and_save_claude_launch_path(force)),
         "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "codebuddy"
-        | "codebuddy_cn" | "workbuddy" => {
+        | "codebuddy_cn" => {
             Ok(modules::process::detect_and_save_app_path(app.as_str(), force))
         }
         _ => Err("未知应用类型".to_string()),
@@ -216,7 +197,7 @@ pub async fn scan_app_launch_targets(
 ) -> Result<Vec<modules::process::AppLaunchCandidate>, String> {
     match app.as_str() {
         "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "claude"
-        | "codebuddy" | "codebuddy_cn" | "workbuddy" | "workbuddy_ai" => {}
+        | "codebuddy" | "codebuddy_cn" => {}
         _ => return Err("未知应用类型".to_string()),
     }
     let _ = scan_roots;

@@ -1094,10 +1094,6 @@ fn legacy_backup_roots() -> Vec<(String, PathBuf)> {
                 "codebuddy".to_string(),
                 home.join("Library/Application Support/CodeBuddyExtension/Backups/CockpitTools"),
             ));
-            roots.push((
-                "workbuddy".to_string(),
-                home.join(".workbuddy/Backups/CockpitTools"),
-            ));
         }
         #[cfg(target_os = "windows")]
         {
@@ -1105,20 +1101,12 @@ fn legacy_backup_roots() -> Vec<(String, PathBuf)> {
                 "codebuddy".to_string(),
                 home.join("AppData/Local/CodeBuddyExtension/Backups/CockpitTools"),
             ));
-            roots.push((
-                "workbuddy".to_string(),
-                home.join(".workbuddy/Backups/CockpitTools"),
-            ));
         }
         #[cfg(target_os = "linux")]
         {
             roots.push((
                 "codebuddy".to_string(),
                 home.join(".local/share/CodeBuddyExtension/Backups/CockpitTools"),
-            ));
-            roots.push((
-                "workbuddy".to_string(),
-                home.join(".workbuddy/Backups/CockpitTools"),
             ));
         }
     }

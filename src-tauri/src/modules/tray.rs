@@ -230,11 +230,10 @@ pub(crate) enum PlatformId {
     Grok,
     Codebuddy,
     CodebuddyCn,
-    Workbuddy,
 }
 
 impl PlatformId {
-    pub(crate) fn default_order() -> [Self; 7] {
+    pub(crate) fn default_order() -> [Self; 6] {
         [
             Self::Claude,
             Self::Codex,
@@ -242,7 +241,6 @@ impl PlatformId {
             Self::Grok,
             Self::Codebuddy,
             Self::CodebuddyCn,
-            Self::Workbuddy,
         ]
     }
 
@@ -254,7 +252,6 @@ impl PlatformId {
             crate::modules::tray_layout::PLATFORM_GROK => Some(Self::Grok),
             crate::modules::tray_layout::PLATFORM_CODEBUDDY => Some(Self::Codebuddy),
             crate::modules::tray_layout::PLATFORM_CODEBUDDY_CN => Some(Self::CodebuddyCn),
-            crate::modules::tray_layout::PLATFORM_WORKBUDDY => Some(Self::Workbuddy),
             _ => None,
         }
     }
@@ -267,7 +264,6 @@ impl PlatformId {
             Self::Grok => crate::modules::tray_layout::PLATFORM_GROK,
             Self::Codebuddy => crate::modules::tray_layout::PLATFORM_CODEBUDDY,
             Self::CodebuddyCn => crate::modules::tray_layout::PLATFORM_CODEBUDDY_CN,
-            Self::Workbuddy => crate::modules::tray_layout::PLATFORM_WORKBUDDY,
         }
     }
 
@@ -279,7 +275,6 @@ impl PlatformId {
             Self::Grok => "Grok CLI",
             Self::Codebuddy => "CodeBuddy",
             Self::CodebuddyCn => "CodeBuddy CN",
-            Self::Workbuddy => "WorkBuddy",
         }
     }
 
@@ -291,7 +286,6 @@ impl PlatformId {
             Self::Grok => "grok",
             Self::Codebuddy => "codebuddy",
             Self::CodebuddyCn => "codebuddy-cn",
-            Self::Workbuddy => "workbuddy",
         }
     }
 }
@@ -859,7 +853,6 @@ fn get_account_display_info(platform: PlatformId, lang: &str) -> AccountDisplayI
         PlatformId::Grok => build_grok_display_info(lang),
         PlatformId::Codebuddy => build_codebuddy_display_info(lang),
         PlatformId::CodebuddyCn => build_codebuddy_cn_display_info(lang),
-        PlatformId::Workbuddy => build_workbuddy_display_info(lang),
     }
 }
 
@@ -1293,12 +1286,6 @@ fn build_codebuddy_cn_display_info(lang: &str) -> AccountDisplayInfo {
 }
 
 #[cfg(not(target_os = "macos"))]
-fn build_workbuddy_display_info(lang: &str) -> AccountDisplayInfo {
-    let accounts = crate::modules::workbuddy_account::list_accounts();
-    build_workbuddy_family_display_info(lang, resolve_workbuddy_current_account(&accounts))
-}
-
-#[cfg(not(target_os = "macos"))]
 fn build_codebuddy_family_display_info(
     lang: &str,
     account: Option<crate::models::codebuddy::CodebuddyAccount>,
@@ -1325,48 +1312,9 @@ fn build_codebuddy_family_display_info(
 }
 
 #[cfg(not(target_os = "macos"))]
-fn build_workbuddy_family_display_info(
-    lang: &str,
-    account: Option<crate::models::workbuddy::WorkbuddyAccount>,
-) -> AccountDisplayInfo {
-    let Some(account) = account else {
-        return AccountDisplayInfo {
-            account: format!("📧 {}", get_text("not_logged_in", lang)),
-            quota_lines: vec!["—".to_string()],
-        };
-    };
-
-    let display_email = first_non_empty(&[
-        Some(account.email.as_str()),
-        account.nickname.as_deref(),
-        account.uid.as_deref(),
-        Some(account.id.as_str()),
-    ])
-    .unwrap_or("—");
-
-    AccountDisplayInfo {
-        account: format!("📧 {}", display_email),
-        quota_lines: vec![build_workbuddy_usage_status_line(lang, &account)],
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
 fn build_codebuddy_usage_status_line(
     lang: &str,
     account: &crate::models::codebuddy::CodebuddyAccount,
-) -> String {
-    build_usage_status_line(
-        lang,
-        account.dosage_notify_code.as_deref(),
-        account.dosage_notify_zh.as_deref(),
-        account.dosage_notify_en.as_deref(),
-    )
-}
-
-#[cfg(not(target_os = "macos"))]
-fn build_workbuddy_usage_status_line(
-    lang: &str,
-    account: &crate::models::workbuddy::WorkbuddyAccount,
 ) -> String {
     build_usage_status_line(
         lang,
@@ -1455,18 +1403,6 @@ fn resolve_codebuddy_cn_current_account(
                 .cloned()
         },
     )
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_workbuddy_current_account(
-    accounts: &[crate::models::workbuddy::WorkbuddyAccount],
-) -> Option<crate::models::workbuddy::WorkbuddyAccount> {
-    crate::modules::workbuddy_account::resolve_current_account_id(accounts).and_then(|account_id| {
-        accounts
-            .iter()
-            .find(|account| account.id == account_id)
-            .cloned()
-    })
 }
 
 #[cfg(not(target_os = "macos"))]

@@ -1061,11 +1061,6 @@ http_headers = { "x-cockpit-instance-id" = "default" }
         );
     }
 
-
-
-
-
-
     #[test]
     fn account_model_rules_block_matching_model_only() {
         let mut collection =
@@ -1812,7 +1807,6 @@ http_headers = { "x-cockpit-instance-id" = "default" }
     fn provider_gateway_api_key_disables_profile_websockets() {
         let mut collection = test_local_access_collection(Vec::new());
         collection.api_keys.push(CodexLocalAccessApiKey {
-            workbuddy_delegate: None,
             max_reasoning_effort: None,
             id: "provider_gateway_deepseek".to_string(),
             label: "Provider Gateway: DeepSeek".to_string(),

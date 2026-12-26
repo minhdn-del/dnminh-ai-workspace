@@ -30,7 +30,6 @@ fn normalize_platform(platform: &str) -> Result<&'static str, String> {
         "claude_code_account" => Ok("claude_code_account"),
         "codebuddy" => Ok("codebuddy"),
         "codebuddy_cn" | "codebuddy-cn" => Ok("codebuddy_cn"),
-        "workbuddy" => Ok("workbuddy"),
         other => Err(format!("不支持的平台: {}", other)),
     }
 }
@@ -538,7 +537,7 @@ mod tests {
             .map(|index| (format!("legacy-{index}"), format!("id-{index}")))
             .collect();
         legacy.insert("claude".into(), "old-claude".into());
-        legacy.insert("workbuddy".into(), "old-workbuddy".into());
+        legacy.insert("grok".into(), "old-grok".into());
         let bytes = serde_json::to_vec(&serde_json::json!({
             "version": "1.0", "current_accounts": legacy,
         }))
@@ -551,10 +550,8 @@ mod tests {
         let second = CurrentStore {
             root: directory.path().into(),
         };
-        second
-            .write("workbuddy", Some("new-workbuddy"), None)
-            .unwrap();
         second.write("claude", None, None).unwrap();
+        second.write("grok", Some("new-grok"), None).unwrap();
         for _ in 0..20 {
             if second.migrate_batch().unwrap() {
                 break;
@@ -563,8 +560,8 @@ mod tests {
         assert!(read_state(&second.open().unwrap()).unwrap().complete);
         assert_eq!(second.load("claude").unwrap(), None);
         assert_eq!(
-            second.load("workbuddy").unwrap().as_deref(),
-            Some("new-workbuddy")
+            second.load("grok").unwrap().as_deref(),
+            Some("new-grok")
         );
         assert_eq!(second.load("legacy-59").unwrap().as_deref(), Some("id-59"));
         assert_eq!(fs::read(first.legacy(1)).unwrap(), bytes);

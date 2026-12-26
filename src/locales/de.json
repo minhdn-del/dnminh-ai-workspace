@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "Häufige Einstellungen",
-    "automation": {
-      "invalidPlatform": "Unbekannte Kontoplattform. Unterstützte IDs zeigt cockpit-cli account platforms an.",
-      "hostUnavailable": "Starten Sie die Cockpit Tools-Desktop-App mit diesem Datenverzeichnis und versuchen Sie es erneut.",
-      "responseTimeout": "Cockpit Tools hat nicht rechtzeitig geantwortet. Prüfen Sie vor einer erneuten Änderung den aktuellen Status.",
-      "versionMismatch": "CLI und Desktop-App verwenden unterschiedliche Versionen der Kontoautomatisierung. Aktualisieren Sie beide gemeinsam.",
-      "unauthorized": "Die lokale Anfrage zur Kontoautomatisierung konnte nicht authentifiziert werden.",
-      "invalidAccountId": "Geben Sie eine Konto-ID der gewählten Plattform oder aus der Mitgliederliste des API-Dienstes an.",
-      "accountNotFound": "Das Konto wurde auf der gewählten Plattform nicht gefunden.",
-      "operationFailed": "Cockpit Tools konnte den Vorgang nicht abschließen. Details stehen im Anwendungsprotokoll.",
-      "appPathMissing": "Legen Sie den Clientpfad in Cockpit Tools fest und wiederholen Sie den Kontowechsel.",
-      "appPathMissingAfterSwitch": "Das Konto wurde gewechselt. Legen Sie vor dem Start den Clientpfad fest.",
-      "switchBusy": "Für diesen Client läuft bereits ein Kontowechsel. Versuchen Sie es nach dessen Abschluss erneut.",
-      "quotaUnsupported": "Für diesen Kontotyp kann der Befehl das Kontingent nicht live abrufen. Rufen Sie den letzten gespeicherten Stand ohne --refresh ab.",
-      "quotaRefreshFailed": "Die letzte Kontingentaktualisierung ist fehlgeschlagen. Rufen Sie den gespeicherten Stand ohne --refresh ab."
-    },
     "previewTruncated": "Die Vorschau ist gekürzt. Beim Kopieren oder Herunterladen wird der vollständige JSON-Inhalt übernommen.",
     "collapseAll": "Alle einklappen",
     "expandAll": "Alle ausklappen",
@@ -6177,33 +6162,6 @@
       "launchFailed": "CodeBuddy CLI konnte nicht gestartet werden.",
       "terminalFailed": "Das Terminal konnte nicht geöffnet werden.",
       "terminalUnsupported": "Wähle in den allgemeinen Einstellungen ein unterstütztes Terminal. Unter macOS sind Terminal, iTerm2 und Ghostty verfügbar."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "Dieser Pfad verweist auf die Node-Laufzeit ({{path}}). Wähle WorkBuddy.exe aus.",
-      "keyProcessFailed": "Der offizielle WorkBuddy-Schlüssel konnte nicht gelesen werden. Die Anmeldedaten wurden beibehalten. Prüfe den Clientpfad ({{path}}) in den Einstellungen und suche danach nach Updates."
-    },
-    "credits": {
-      "total": "Restguthaben gesamt"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Unbekanntes Paket",
-      "updatedAt": "Zuletzt abgefragt: {{time}}",
-      "expireAt": "Läuft ab am: {{time}}",
-      "packageTitle": {
-        "base": "Basis-Erlebnispaket",
-        "activity": "Aktions-Geschenkpaket"
-      }
-    },
-    "extraCredit": {
-      "title": "Zusatzpaket"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "Dieser Key wird von der nativen WorkBuddy-Werkzeugbrücke verwaltet. Um ihn zu ändern, widerrufe die Konfiguration und erstelle eine neue."
     }
   },
   "minimaxCode": {

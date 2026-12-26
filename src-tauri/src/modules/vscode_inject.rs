@@ -58,7 +58,6 @@ enum SafeStorageReadMode {
     AntigravityOnly,
     CodeBuddyOnly,
     CodeBuddyCnOnly,
-    WorkBuddyOnly,
 }
 
 // PBKDF2-HMAC-SHA1(1 iteration, key = "peanuts", salt = "saltysalt")
@@ -527,28 +526,6 @@ fn build_macos_safe_storage_candidates(
         ]);
     }
 
-    if matches!(mode, SafeStorageReadMode::WorkBuddyOnly) {
-        return deduplicate_candidates(vec![
-            (
-                "WorkBuddy Safe Storage".to_string(),
-                Some("WorkBuddy".to_string()),
-            ),
-            (
-                "WorkBuddy Safe Storage".to_string(),
-                Some("workbuddy".to_string()),
-            ),
-            (
-                "WorkBuddy Safe Storage".to_string(),
-                Some("WorkBuddy Key".to_string()),
-            ),
-            (
-                "WorkBuddy Safe Storage".to_string(),
-                Some("WorkBuddy Safe Storage".to_string()),
-            ),
-            ("WorkBuddy Safe Storage".to_string(), None),
-        ]);
-    }
-
     let mut app_names: Vec<String> = Vec::new();
     if let Some(root) = data_root {
         if let Some(name) = root.file_name().and_then(|value| value.to_str()) {
@@ -865,9 +842,6 @@ fn get_linux_v11_key(mode: SafeStorageReadMode) -> Option<[u8; 16]> {
             "codebuddy-cn",
             "codebuddycn",
         ],
-        SafeStorageReadMode::WorkBuddyOnly => {
-            &["WorkBuddy", "workbuddy", "workbuddy-cn", "workbuddycn"]
-        }
         _ => &[
             "code",
             "Code",
@@ -1298,20 +1272,6 @@ pub fn read_codebuddy_cn_secret_storage_value(
     )
 }
 
-pub fn read_workbuddy_secret_storage_value(
-    extension_id: &str,
-    key: &str,
-    user_data_dir: Option<&str>,
-) -> Result<Option<String>, String> {
-    let data_root = resolve_vscode_data_root(user_data_dir)?;
-    read_secret_storage_value_with_data_root_and_mode(
-        &data_root,
-        extension_id,
-        key,
-        SafeStorageReadMode::WorkBuddyOnly,
-    )
-}
-
 fn resolve_data_root_from_state_db_path(db_path: &Path) -> Result<&Path, String> {
     db_path
         .parent()
@@ -1423,19 +1383,6 @@ pub(crate) fn client_secret_storage_ready(platform: &str, root: &Path) -> Result
     }
 }
 
-pub fn inject_secret_to_state_db_for_workbuddy(
-    db_path: &std::path::Path,
-    db_key: &str,
-    plaintext: &str,
-) -> Result<(), String> {
-    inject_secret_to_state_db_with_mode(
-        db_path,
-        db_key,
-        plaintext,
-        SafeStorageReadMode::WorkBuddyOnly,
-    )
-}
-
 fn inject_secret_to_state_db_with_mode(
     db_path: &std::path::Path,
     db_key: &str,
@@ -1544,152 +1491,6 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn macos_keychain_probe_caches_password_across_repeated_reads() {
-        let cache = Mutex::new(HashMap::new());
-        let probe_lock = Mutex::new(());
-        let mut calls = 0usize;
-
-        assert_eq!(first, "cached-secret");
-        assert_eq!(calls, 1);
-
-        assert_eq!(second, "cached-secret");
-        assert_eq!(calls, 1);
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn macos_keychain_probe_stops_on_access_blocked_and_enters_cooldown() {
-        let cache = Mutex::new(HashMap::new());
-        let probe_lock = Mutex::new(());
-        let key = build_macos_safe_storage_cache_key(None, SafeStorageReadMode::WorkBuddyOnly);
-        let candidates = build_macos_safe_storage_candidates(None, SafeStorageReadMode::WorkBuddyOnly);
-        let mut probed = Vec::new();
-
-        let err = resolve_macos_safe_storage_password_with(
-            &cache,
-            &probe_lock,
-            key.clone(),
-            &candidates,
-            Duration::from_secs(600),
-            Instant::now,
-            |service, account| {
-                probed.push((service.to_string(), account.map(str::to_string)));
-                if service == "Test Safe Storage" && account == Some("Test Key") {
-                    MacosKeychainReadOutcome::AccessBlocked(
-                        "Keychain access was canceled by user".to_string(),
-                    )
-                } else {
-                    MacosKeychainReadOutcome::Found("should-never-reach".to_string())
-                }
-            },
-        )
-        .unwrap_err();
-        assert!(err.contains("canceled"));
-        assert_eq!(
-            probed,
-            vec![("Test Safe Storage".to_string(), Some("Test Key".to_string()))]
-        );
-
-        let err_during_cooldown = resolve_macos_safe_storage_password_with(
-            &cache,
-            &probe_lock,
-            key.clone(),
-            &candidates,
-            Duration::from_secs(600),
-            Instant::now,
-            |service, account| {
-                probed.push((service.to_string(), account.map(str::to_string)));
-                MacosKeychainReadOutcome::Found("should-not-probe".to_string())
-            },
-        )
-        .unwrap_err();
-        assert!(err_during_cooldown.contains("canceled"));
-        assert_eq!(probed.len(), 1);
-
-        let recovered_with_zero_cooldown = resolve_macos_safe_storage_password_with(
-            &cache,
-            &probe_lock,
-            key,
-            &candidates,
-            Duration::ZERO,
-            Instant::now,
-            |service, account| {
-                probed.push((service.to_string(), account.map(str::to_string)));
-                if service == "Test Safe Storage" && account == Some("Test Key") {
-                    MacosKeychainReadOutcome::Found("recovered-secret".to_string())
-                } else {
-                    MacosKeychainReadOutcome::NotFound
-                }
-            },
-        )
-        .unwrap();
-        assert_eq!(recovered_with_zero_cooldown, "recovered-secret");
-        assert_eq!(probed.len(), 2);
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn macos_keychain_probe_continues_on_not_found_without_long_cooldown() {
-        let cache = Mutex::new(HashMap::new());
-        let probe_lock = Mutex::new(());
-        let key = build_macos_safe_storage_cache_key(None, SafeStorageReadMode::WorkBuddyOnly);
-        let candidates = build_macos_safe_storage_candidates(None, SafeStorageReadMode::WorkBuddyOnly);
-        let mut first_round = Vec::new();
-
-        let err = resolve_macos_safe_storage_password_with(
-            &cache,
-            &probe_lock,
-            key.clone(),
-            &candidates,
-            Duration::from_secs(600),
-            Instant::now,
-            |service, account| {
-                first_round.push((service.to_string(), account.map(str::to_string)));
-                MacosKeychainReadOutcome::NotFound
-            },
-        )
-        .unwrap_err();
-        assert!(err.contains("Failed to read Safe Storage password"));
-        assert!(first_round.contains(&("Test Safe Storage".to_string(), None)));
-
-        let skip_after_none_candidates = vec![
-            ("Test Safe Storage".to_string(), None),
-            ("Test Safe Storage".to_string(), Some("Unused".to_string())),
-        ];
-        let mut skipped_round = Vec::new();
-        let _ = probe_macos_keychain_candidates_with(
-            &skip_after_none_candidates,
-            |service, account| {
-                skipped_round.push((service.to_string(), account.map(str::to_string)));
-                MacosKeychainReadOutcome::NotFound
-            },
-        );
-        assert_eq!(
-            skipped_round,
-            vec![("Test Safe Storage".to_string(), None)]
-        );
-
-        let ok = resolve_macos_safe_storage_password_with(
-            &cache,
-            &probe_lock,
-            key,
-            &candidates,
-            Duration::from_secs(600),
-            Instant::now,
-            |service, account| {
-                if service == "Test Safe Storage" && account == Some("Test Key") {
-                    MacosKeychainReadOutcome::Found("created-secret".to_string())
-                } else {
-                    MacosKeychainReadOutcome::NotFound
-                }
-            },
-        )
-        .unwrap();
-        assert_eq!(ok, "created-secret");
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
     fn macos_security_output_classification_distinguishes_not_found_and_blocked() {
         use std::os::unix::process::ExitStatusExt;
 
@@ -1737,7 +1538,7 @@ mod tests {
             decode_secret_storage_value_with_mode(
                 plain_api_json,
                 None,
-                SafeStorageReadMode::WorkBuddyOnly
+                SafeStorageReadMode::Default
             )
             .unwrap(),
             plain_api_json
@@ -1753,7 +1554,7 @@ mod tests {
             decode_secret_storage_value_with_mode(
                 &buffer_json,
                 None,
-                SafeStorageReadMode::WorkBuddyOnly
+                SafeStorageReadMode::Default
             )
             .unwrap(),
             plain_inner

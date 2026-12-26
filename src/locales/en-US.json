@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "Common settings",
-    "automation": {
-      "invalidPlatform": "Unknown account platform. Run cockpit-cli account platforms to see the supported IDs.",
-      "hostUnavailable": "Start the Cockpit Tools desktop app for this data directory and try again.",
-      "responseTimeout": "Cockpit Tools did not return a result in time. Check the current state before repeating a change.",
-      "versionMismatch": "The CLI and desktop app use different account automation versions. Update them together.",
-      "unauthorized": "The local account automation request could not be authenticated.",
-      "invalidAccountId": "Pass an account ID from the selected platform or API service member list.",
-      "accountNotFound": "The account was not found on the selected platform.",
-      "operationFailed": "Cockpit Tools could not complete the operation. See the app logs for details.",
-      "appPathMissing": "Configure the client path in Cockpit Tools and retry the switch.",
-      "appPathMissingAfterSwitch": "The account was switched. Configure the client path before launching it.",
-      "switchBusy": "An account switch is already in progress for this client. Try again when it finishes.",
-      "quotaUnsupported": "This account type has no live quota refresh through this command. Query the last saved quota without --refresh.",
-      "quotaRefreshFailed": "The latest quota refresh failed. Query the last saved quota without --refresh."
-    },
     "previewTruncated": "The preview shows only part of the content. Copying or downloading includes the full JSON.",
     "collapseAll": "Collapse all",
     "expandAll": "Expand all",
@@ -6206,33 +6191,6 @@
       "launchFailed": "CodeBuddy CLI failed to start.",
       "terminalFailed": "Could not open the terminal.",
       "terminalUnsupported": "Choose a supported terminal in General Settings. On macOS use Terminal, iTerm2, or Ghostty."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "This path points to the Node runtime ({{path}}). Select WorkBuddy.exe.",
-      "keyProcessFailed": "Could not read the official WorkBuddy key. Sign-in data was left intact. Verify the client path ({{path}}) in Settings, then check for client updates."
-    },
-    "credits": {
-      "total": "Total credits left"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Unknown package",
-      "updatedAt": "Next refresh time: {{time}}",
-      "expireAt": "Expires at: {{time}}",
-      "packageTitle": {
-        "base": "Base Experience Package",
-        "activity": "Activity Gift Package"
-      }
-    },
-    "extraCredit": {
-      "title": "Credit Package"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "This key is managed by the WorkBuddy native bridge. To change it, revoke the profile and create a new one."
     }
   },
   "minimaxCode": {

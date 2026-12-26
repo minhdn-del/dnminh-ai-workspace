@@ -781,25 +781,6 @@
   min-width: 104px;
 }
 
-.workbuddy-workspace-rebind {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  color: var(--text-primary);
-}
-
-.workbuddy-workspace-rebind__path {
-  overflow-wrap: anywhere;
-}
-
-.workbuddy-workspace-rebind__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
 .codebuddy-session-manager .codex-session-row__status-badge {
   display: inline-flex;
   align-items: center;

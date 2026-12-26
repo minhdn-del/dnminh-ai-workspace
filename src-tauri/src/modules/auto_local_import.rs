@@ -11,12 +11,10 @@ use tauri::{AppHandle, Emitter};
 use tokio::sync::Notify;
 
 use crate::models::codebuddy::CodebuddyOAuthCompletePayload;
-use crate::models::workbuddy::WorkbuddyOAuthCompletePayload;
 use crate::modules::{
     claude_account, codebuddy_account, codebuddy_cn_account, codebuddy_cn_oauth, codebuddy_oauth,
     codex_account, config, import,
     logger,
-    workbuddy_account, workbuddy_oauth,
 };
 use serde::Serialize;
 
@@ -217,17 +215,6 @@ fn peek_codebuddy_cn_identity() -> Option<String> {
     ])
 }
 
-fn peek_workbuddy_identity() -> Option<String> {
-    let payload = workbuddy_account::import_payload_from_local()
-        .ok()
-        .flatten()?;
-    identity_key(&[
-        Some(payload.email),
-        payload.uid,
-        token_prefix(&payload.access_token),
-    ])
-}
-
 fn peek_claude_identity() -> Option<String> {
     let config_dir = claude_account::get_default_claude_code_config_dir().ok()?;
     let cred_path = config_dir.join(".credentials.json");
@@ -342,70 +329,6 @@ fn import_codebuddy_cn() -> ImportFuture {
     })
 }
 
-async fn enrich_workbuddy_payload(
-    local_payload: WorkbuddyOAuthCompletePayload,
-    oauth_build: impl std::future::Future<Output = Result<WorkbuddyOAuthCompletePayload, String>>,
-    log_prefix: &str,
-) -> WorkbuddyOAuthCompletePayload {
-    match oauth_build.await {
-        Ok(mut payload) => {
-            if payload.uid.is_none() {
-                payload.uid = local_payload.uid.clone();
-            }
-            if payload.nickname.is_none() {
-                payload.nickname = local_payload.nickname.clone();
-            }
-            if payload.refresh_token.is_none() {
-                payload.refresh_token = local_payload.refresh_token.clone();
-            }
-            if payload.domain.is_none() {
-                payload.domain = local_payload.domain.clone();
-            }
-            if payload.token_type.is_none() {
-                payload.token_type = local_payload.token_type.clone();
-            }
-            if payload.expires_at.is_none() {
-                payload.expires_at = local_payload.expires_at;
-            }
-            if payload.auth_raw.is_none() {
-                payload.auth_raw = local_payload.auth_raw.clone();
-            }
-            if payload.profile_raw.is_none() {
-                payload.profile_raw = local_payload.profile_raw.clone();
-            }
-            if payload.email.trim().is_empty() || payload.email == "unknown" {
-                payload.email = local_payload.email.clone();
-            }
-            payload
-        }
-        Err(err) => {
-            logger::log_warn(&format!(
-                "{log_prefix} 拉取账号资料失败，将保留本地导入结果: {err}"
-            ));
-            local_payload
-        }
-    }
-}
-
-fn import_workbuddy() -> ImportFuture {
-    Box::pin(async {
-        let local_payload = tauri::async_runtime::spawn_blocking(
-            workbuddy_account::import_payload_from_local_prepared,
-        )
-        .await
-        .map_err(|error| format!("WorkBuddy 本机导入后台任务失败: {}", error))??
-        .ok_or_else(|| "未在本机 WorkBuddy 客户端中找到登录信息".to_string())?;
-        let access_token = local_payload.access_token.clone();
-        let payload = enrich_workbuddy_payload(
-            local_payload,
-            workbuddy_oauth::build_payload_from_token(&access_token),
-            "[AutoLocalImport][WorkBuddy]",
-        )
-        .await;
-        workbuddy_account::upsert_account(payload).map(|_| true)
-    })
-}
-
 fn import_claude() -> ImportFuture {
     Box::pin(async { claude_account::import_cli_from_local().map(|_| true) })
 }
@@ -431,11 +354,6 @@ fn platform_watchers() -> Vec<PlatformWatcher> {
             platform: "codebuddy_cn",
             peek_identity: peek_codebuddy_cn_identity,
             import_account: import_codebuddy_cn,
-        },
-        PlatformWatcher {
-            platform: "workbuddy",
-            peek_identity: peek_workbuddy_identity,
-            import_account: import_workbuddy,
         },
         PlatformWatcher {
             platform: "claude",

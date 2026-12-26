@@ -1068,7 +1068,6 @@ fn parse_local_access_token(value: &Value) -> Option<String> {
     }
 }
 
-
 fn normalize_local_codebuddy_cn_token(token: &str) -> Option<String> {
     let trimmed = token.trim();
     if trimmed.is_empty() {
@@ -1411,60 +1410,3 @@ pub fn run_quota_alert_if_needed() -> Result<(), String> {
     Ok(())
 }
 
-/// 将 CodeBuddy CN 账号同步到 WorkBuddy
-pub fn sync_accounts_to_workbuddy() -> Result<usize, String> {
-    use crate::models::workbuddy::WorkbuddyOAuthCompletePayload;
-    use crate::modules::workbuddy_account;
-
-    let codebuddy_accounts = list_accounts();
-    if codebuddy_accounts.is_empty() {
-        return Ok(0);
-    }
-
-    let mut synced_count = 0;
-    for cn_account in codebuddy_accounts {
-        // 将 CodeBuddy CN 账号转换为 WorkBuddy payload
-        let payload = WorkbuddyOAuthCompletePayload {
-            email: cn_account.email.clone(),
-            uid: cn_account.uid.clone(),
-            nickname: cn_account.nickname.clone(),
-            enterprise_id: cn_account.enterprise_id.clone(),
-            enterprise_name: cn_account.enterprise_name.clone(),
-            access_token: cn_account.access_token.clone(),
-            refresh_token: cn_account.refresh_token.clone(),
-            token_type: cn_account.token_type.clone(),
-            expires_at: cn_account.expires_at,
-            domain: cn_account.domain.clone(),
-            plan_type: cn_account.plan_type.clone(),
-            dosage_notify_code: cn_account.dosage_notify_code.clone(),
-            dosage_notify_zh: cn_account.dosage_notify_zh.clone(),
-            dosage_notify_en: cn_account.dosage_notify_en.clone(),
-            payment_type: cn_account.payment_type.clone(),
-            quota_raw: cn_account.quota_raw.clone(),
-            auth_raw: cn_account.auth_raw.clone(),
-            profile_raw: cn_account.profile_raw.clone(),
-            usage_raw: cn_account.usage_raw.clone(),
-            status: cn_account.status.clone(),
-            status_reason: cn_account.status_reason.clone(),
-        };
-
-        // 使用 WorkBuddy 的 upsert 函数保存账号
-        match workbuddy_account::upsert_account(payload) {
-            Ok(_) => {
-                synced_count += 1;
-                logger::log_info(&format!(
-                    "[CodeBuddy CN -> WorkBuddy] 同步账号成功: email={}",
-                    cn_account.email
-                ));
-            }
-            Err(e) => {
-                logger::log_warn(&format!(
-                    "[CodeBuddy CN -> WorkBuddy] 同步账号失败: email={}, error={}",
-                    cn_account.email, e
-                ));
-            }
-        }
-    }
-
-    Ok(synced_count)
-}

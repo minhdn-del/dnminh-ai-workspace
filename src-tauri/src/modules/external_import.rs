@@ -60,7 +60,6 @@ fn resolve_provider_and_page(value: &str) -> Option<(&'static str, &'static str)
         "grok" => Some(("grok", "grok")),
         "codebuddy" => Some(("codebuddy", "codebuddy")),
         "codebuddy_cn" | "codebuddycn" => Some(("codebuddy_cn", "codebuddy-cn")),
-        "workbuddy" => Some(("workbuddy", "workbuddy")),
         _ => None,
     }
 }

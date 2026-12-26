@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "Běžná nastavení",
-    "automation": {
-      "invalidPlatform": "Neznámá platforma účtu. Podporovaná ID zobrazíte příkazem cockpit-cli account platforms.",
-      "hostUnavailable": "Spusťte desktopovou aplikaci Cockpit Tools s tímto adresářem dat a zkuste to znovu.",
-      "responseTimeout": "Cockpit Tools nevrátil výsledek v časovém limitu. Před opakováním změny ověřte aktuální stav.",
-      "versionMismatch": "CLI a desktopová aplikace používají různé verze automatizace účtů. Aktualizujte je společně.",
-      "unauthorized": "Místní požadavek automatizace účtů se nepodařilo ověřit.",
-      "invalidAccountId": "Zadejte ID účtu z vybrané platformy nebo seznamu členů služby API.",
-      "accountNotFound": "Účet na vybrané platformě nebyl nalezen.",
-      "operationFailed": "Cockpit Tools nemohl operaci dokončit. Podrobnosti najdete v protokolech aplikace.",
-      "appPathMissing": "Nastavte cestu ke klientu v Cockpit Tools a zkuste účet přepnout znovu.",
-      "appPathMissingAfterSwitch": "Účet byl přepnut. Před spuštěním nastavte cestu ke klientu.",
-      "switchBusy": "Tento klient již přepíná účet. Počkejte na dokončení a zkuste to znovu.",
-      "quotaUnsupported": "Tento typ účtu nepodporuje okamžitou obnovu kvóty tímto příkazem. Poslední uloženou kvótu zobrazíte bez --refresh.",
-      "quotaRefreshFailed": "Poslední obnova kvóty selhala. Poslední uloženou kvótu zobrazíte bez --refresh."
-    },
     "previewTruncated": "Náhled zobrazuje pouze část obsahu. Kopírování nebo stažení zahrnuje celý JSON.",
     "collapseAll": "Sbalit vše",
     "expandAll": "Rozbalit vše",
@@ -6177,33 +6162,6 @@
       "launchFailed": "CodeBuddy CLI se nepodařilo spustit.",
       "terminalFailed": "Terminál se nepodařilo otevřít.",
       "terminalUnsupported": "V obecných nastaveních vyberte podporovaný terminál. V macOS použijte Terminal, iTerm2 nebo Ghostty."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "Tato cesta odkazuje na běhové prostředí Node ({{path}}). Vyberte WorkBuddy.exe.",
-      "keyProcessFailed": "Oficiální klíč WorkBuddy se nepodařilo načíst. Přihlašovací údaje zůstaly beze změny. Ověřte v nastavení cestu ke klientovi ({{path}}) a poté zkontrolujte aktualizace."
-    },
-    "credits": {
-      "total": "Celkem zbývá kreditů"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Neznámý balíček",
-      "updatedAt": "Poslední dotaz: {{time}}",
-      "expireAt": "Vyprší: {{time}}",
-      "packageTitle": {
-        "base": "Základní balíček zkušeností",
-        "activity": "Balíček dárků z akcí"
-      }
-    },
-    "extraCredit": {
-      "title": "Kreditní balíček"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "Tento klíč spravuje nativní most nástrojů WorkBuddy. Chcete-li jej změnit, zneplatněte konfiguraci a vytvořte novou."
     }
   },
   "minimaxCode": {

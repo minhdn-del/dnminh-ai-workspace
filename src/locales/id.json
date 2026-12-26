@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "Pengaturan umum",
-    "automation": {
-      "invalidPlatform": "Platform akun tidak dikenal. Jalankan cockpit-cli account platforms untuk melihat ID yang didukung.",
-      "hostUnavailable": "Jalankan aplikasi desktop Cockpit Tools dengan direktori data ini, lalu coba lagi.",
-      "responseTimeout": "Cockpit Tools tidak memberikan hasil tepat waktu. Periksa status saat ini sebelum mengulangi perubahan.",
-      "versionMismatch": "CLI dan aplikasi desktop memakai versi otomatisasi akun yang berbeda. Perbarui keduanya bersamaan.",
-      "unauthorized": "Permintaan otomatisasi akun lokal tidak dapat diautentikasi.",
-      "invalidAccountId": "Masukkan ID akun dari platform yang dipilih atau daftar anggota layanan API.",
-      "accountNotFound": "Akun tidak ditemukan pada platform yang dipilih.",
-      "operationFailed": "Cockpit Tools tidak dapat menyelesaikan operasi. Lihat log aplikasi untuk detailnya.",
-      "appPathMissing": "Atur lokasi klien di Cockpit Tools, lalu coba beralih akun lagi.",
-      "appPathMissingAfterSwitch": "Akun telah dialihkan. Atur lokasi klien sebelum menjalankannya.",
-      "switchBusy": "Peralihan akun sedang berlangsung untuk klien ini. Coba lagi setelah selesai.",
-      "quotaUnsupported": "Jenis akun ini tidak mendukung penyegaran kuota langsung lewat perintah ini. Lihat kuota terakhir yang disimpan tanpa --refresh.",
-      "quotaRefreshFailed": "Penyegaran kuota terakhir gagal. Lihat kuota terakhir yang disimpan tanpa --refresh."
-    },
     "previewTruncated": "Pratinjau hanya menampilkan sebagian konten. Penyalinan atau pengunduhan mencakup seluruh JSON.",
     "collapseAll": "Ciutkan semua",
     "expandAll": "Perluas semua",
@@ -6177,33 +6162,6 @@
       "launchFailed": "CodeBuddy CLI gagal dijalankan.",
       "terminalFailed": "Terminal tidak dapat dibuka.",
       "terminalUnsupported": "Pilih terminal yang didukung di Pengaturan Umum. Di macOS gunakan Terminal, iTerm2, atau Ghostty."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "Jalur ini mengarah ke lingkungan runtime Node ({{path}}). Pilih WorkBuddy.exe.",
-      "keyProcessFailed": "Kunci resmi WorkBuddy tidak dapat dibaca. Data login tetap tersimpan. Periksa jalur klien ({{path}}) di Pengaturan, lalu periksa pembaruan klien."
-    },
-    "credits": {
-      "total": "Total kredit tersisa"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Unknown package​",
-      "updatedAt": "Next refresh time: {{time}}​",
-      "expireAt": "Expires at: {{time}}​",
-      "packageTitle": {
-        "base": "Base Experience Package​",
-        "activity": "Activity Gift Package​"
-      }
-    },
-    "extraCredit": {
-      "title": "Credit Package​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "Key ini dikelola oleh penghubung alat native WorkBuddy. Untuk menggantinya, cabut konfigurasi ini lalu buat konfigurasi baru."
     }
   },
   "minimaxCode": {

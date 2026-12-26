@@ -56,21 +56,6 @@
   },
   "common": {
     "commonSettings": "Réglages courants",
-    "automation": {
-      "invalidPlatform": "Plateforme de compte inconnue. Exécutez cockpit-cli account platforms pour voir les identifiants pris en charge.",
-      "hostUnavailable": "Démarrez l’application Cockpit Tools avec ce dossier de données, puis réessayez.",
-      "responseTimeout": "Cockpit Tools n’a pas répondu à temps. Vérifiez l’état actuel avant de répéter une modification.",
-      "versionMismatch": "L’interface en ligne de commande et l’application utilisent des versions différentes de l’automatisation des comptes. Mettez-les à jour ensemble.",
-      "unauthorized": "Impossible d’authentifier la demande locale d’automatisation des comptes.",
-      "invalidAccountId": "Indiquez un identifiant de compte de la plateforme choisie ou de la liste des membres du service API.",
-      "accountNotFound": "Le compte est introuvable sur la plateforme sélectionnée.",
-      "operationFailed": "Cockpit Tools n’a pas pu terminer l’opération. Consultez les journaux de l’application.",
-      "appPathMissing": "Configurez le chemin du client dans Cockpit Tools puis réessayez de changer de compte.",
-      "appPathMissingAfterSwitch": "Le compte a été changé. Configurez le chemin du client avant de le lancer.",
-      "switchBusy": "Un changement de compte est déjà en cours pour ce client. Réessayez une fois terminé.",
-      "quotaUnsupported": "Cette commande ne peut pas actualiser le quota de ce type de compte en direct. Consultez le dernier quota enregistré sans --refresh.",
-      "quotaRefreshFailed": "La dernière actualisation du quota a échoué. Consultez le dernier quota enregistré sans --refresh."
-    },
     "previewTruncated": "L’aperçu affiche seulement une partie du contenu. La copie ou le téléchargement inclut le JSON complet.",
     "collapseAll": "Tout réduire",
     "expandAll": "Tout développer",
@@ -6177,33 +6162,6 @@
       "launchFailed": "Impossible de démarrer CodeBuddy CLI.",
       "terminalFailed": "Impossible d’ouvrir le terminal.",
       "terminalUnsupported": "Choisissez un terminal compatible dans les paramètres généraux. Sous macOS, utilisez Terminal, iTerm2 ou Ghostty."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "Ce chemin pointe vers l’environnement d’exécution Node ({{path}}). Sélectionnez WorkBuddy.exe.",
-      "keyProcessFailed": "Impossible de lire la clé officielle de WorkBuddy. Les données de connexion ont été conservées. Vérifiez le chemin du client ({{path}}) dans les paramètres, puis recherchez des mises à jour."
-    },
-    "credits": {
-      "total": "Total des crédits restants"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Forfait inconnu",
-      "updatedAt": "Derniere interrogation : {{time}}",
-      "expireAt": "Expire le : {{time}}",
-      "packageTitle": {
-        "base": "Pack d’expérience de base",
-        "activity": "Pack cadeau d’activité"
-      }
-    },
-    "extraCredit": {
-      "title": "Pack de credit"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "Ce Key est géré par la passerelle d’outils native de WorkBuddy. Pour le changer, révoquez la configuration et créez-en une nouvelle."
     }
   },
   "minimaxCode": {

@@ -225,21 +225,6 @@
   },
   "common": {
     "commonSettings": "Cài đặt thường dùng",
-    "automation": {
-      "invalidPlatform": "Không nhận ra nền tảng tài khoản. Chạy cockpit-cli account platforms để xem các mã được hỗ trợ.",
-      "hostUnavailable": "Khởi động ứng dụng DNMINH AI Workspace với thư mục dữ liệu này rồi thử lại.",
-      "responseTimeout": "DNMINH AI Workspace không trả kết quả đúng hạn. Kiểm tra trạng thái hiện tại trước khi lặp lại thay đổi.",
-      "versionMismatch": "CLI và ứng dụng máy tính dùng các phiên bản tự động hóa tài khoản khác nhau. Hãy cập nhật cả hai.",
-      "unauthorized": "Không thể xác thực yêu cầu tự động hóa tài khoản cục bộ.",
-      "invalidAccountId": "Nhập mã tài khoản từ nền tảng đã chọn hoặc danh sách thành viên dịch vụ API.",
-      "accountNotFound": "Không tìm thấy tài khoản trên nền tảng đã chọn.",
-      "operationFailed": "DNMINH AI Workspace không thể hoàn tất thao tác. Hãy xem nhật ký ứng dụng.",
-      "appPathMissing": "Đặt đường dẫn ứng dụng khách trong DNMINH AI Workspace rồi thử chuyển tài khoản lại.",
-      "appPathMissingAfterSwitch": "Đã chuyển tài khoản. Đặt đường dẫn ứng dụng khách trước khi khởi động.",
-      "switchBusy": "Ứng dụng khách này đang chuyển tài khoản. Thử lại sau khi hoàn tất.",
-      "quotaUnsupported": "Loại tài khoản này không thể làm mới hạn mức trực tiếp bằng lệnh này. Xem hạn mức đã lưu khi bỏ --refresh.",
-      "quotaRefreshFailed": "Lần làm mới hạn mức gần nhất thất bại. Xem hạn mức đã lưu khi bỏ --refresh."
-    },
     "previewTruncated": "Bản xem trước chỉ hiển thị một phần nội dung. Khi sao chép hoặc tải xuống, toàn bộ JSON sẽ được bao gồm.",
     "collapseAll": "Thu gọn tất cả",
     "expandAll": "Mở rộng tất cả",
@@ -6370,33 +6355,6 @@
       "launchFailed": "Không thể khởi động CodeBuddy CLI.",
       "terminalFailed": "Không mở được cửa sổ dòng lệnh.",
       "terminalUnsupported": "Chọn một ứng dụng dòng lệnh được hỗ trợ trong Cài đặt chung. Trên macOS, dùng Terminal, iTerm2 hoặc Ghostty."
-    }
-  },
-  "workbuddy": {
-    "errors": {
-      "nodeAppPath": "Đường dẫn này trỏ đến môi trường chạy Node ({{path}}). Hãy chọn WorkBuddy.exe.",
-      "keyProcessFailed": "Không đọc được khóa chính thức của WorkBuddy. Dữ liệu đăng nhập được giữ nguyên. Hãy kiểm tra đường dẫn ứng dụng ({{path}}) trong Cài đặt, sau đó kiểm tra bản cập nhật."
-    },
-    "credits": {
-      "total": "Tổng điểm còn lại"
-    },
-    "quotaQuery": {
-      "packageUnknown": "Không rõ gói",
-      "updatedAt": "Lần truy vấn gần nhất: {{time}}",
-      "expireAt": "Hết hạn lúc: {{time}}",
-      "packageTitle": {
-        "base": "Gói trải nghiệm cơ bản",
-        "activity": "Gói quà tặng sự kiện"
-      }
-    },
-    "extraCredit": {
-      "title": "Gói cộng thêm"
-    },
-    "quota": {
-      "usedOfTotal": "{{used}} / {{total}}​"
-    },
-    "nativeCodex": {
-      "managedKeyRotation": "Key này do cầu nối công cụ gốc của WorkBuddy quản lý. Để thay đổi, hãy thu hồi cấu hình này rồi tạo cấu hình mới."
     }
   },
   "minimaxCode": {
