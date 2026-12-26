@@ -44,7 +44,7 @@ import {
   hasWork, selectTree, type Repo,
   drop,
   folder,
-  keyOf,
+  keyOf, kindOfKey, labelOf, slotLabel, listed, openClaudeAccounts,
   login,
   nameOf,
   patch,
@@ -111,7 +111,7 @@ const Usage = memo(function Usage({a,context,id,idle,thread}:{a:Identity;context
     </button>}
     {a.kind!=='claude' && <button disabled={loading} title="Cập nhật hạn mức" aria-label="Cập nhật hạn mức" onClick={()=>checkUsage(a)}><RefreshCw className={loading?'dh-spin':''}/></button>}
     {detail && <Pop title="Mức sử dụng" close={()=>set(false)}>
-      <b>{nameOf(a.kind)} {a.slot.toUpperCase()} · {state(a)}</b>
+      <b>{nameOf(a.kind)} {slotLabel(a)} · {state(a)}</b>
       {(a.kind==='codex'||a.kind==='claude')&&<div className="tm-info"><b>Ngữ cảnh phiên · {usageText}</b>
         <small>{context ? 'Lần đo gần nhất dùng '+context.used.toLocaleString('vi-VN')+(context.limit?' / '+context.limit.toLocaleString('vi-VN'):'')+' token. Đây là ước tính riêng cho cuộc trò chuyện.' : 'Số liệu sẽ hiện khi công cụ cung cấp.'}</small>
         {context&&typeof context.input==='number'&&typeof context.output==='number'&&<small>Đầu vào {context.input.toLocaleString('vi-VN')} · Đầu ra {context.output.toLocaleString('vi-VN')}</small>}
@@ -177,6 +177,13 @@ function Accounts({ close }: { close: () => void }) {
   const [adding,add]=useState(false);
   const [keys, set] = useState<string[]>([]);
   const selection = keys.filter((k) => accounts.some((a) => keyOf(a) === k && available(a)));
+  // Claude Code: the accounts of the app's own account page, and the computer's login only while it is signed in.
+  const shown = listed(accounts);
+  const removedName = (k: string) => {
+    if (k === 'agy') return 'Antigravity';
+    if (kindOfKey(k) !== 'claude') return 'Codex ' + k.toUpperCase();
+    return k === 'claude' || labelOf(k) === 'Claude Code' ? 'Claude Code' : 'Claude Code · ' + labelOf(k);
+  };
   return (
     <Pop title="Tài khoản" close={close}>
       <div className="cx-tabs cx-flex"><button aria-pressed={tab==='cli'} onClick={()=>selectTab('cli')}><Terminal/>Chat CLI</button>
@@ -192,9 +199,9 @@ function Accounts({ close }: { close: () => void }) {
       </div>
       {notice && <p className="dh-note">{notice}</p>}
       <div className="dh-accounts">
-        {(['codex','claude','agy'] as const).map(kind=>accounts.some(a=>a.kind===kind)&&<section key={kind}>
+        {(['codex','claude','agy'] as const).map(kind=>shown.some(a=>a.kind===kind)&&<section key={kind}>
          <h3 className="cb-kind">{kind==='codex'?'Codex CLI':kind==='claude'?'Claude Code CLI':'Antigravity CLI'}</h3>
-        {accounts.filter(a=>a.kind===kind).map((a) => {
+        {shown.filter(a=>a.kind===kind).map((a) => {
           const k = keyOf(a),
             checked = selection.includes(k),
             dup = accounts.find((b) => b !== a && same(a, b));
@@ -210,14 +217,14 @@ function Accounts({ close }: { close: () => void }) {
                 {logo(a, 24)}
                 <span>
                   <b>
-                    {nameOf(a.kind)} {a.slot==='desktop'?'· Hồ sơ mặc định':a.slot.toUpperCase()}
+                    {nameOf(a.kind)} {a.slot==='desktop'?'· Hồ sơ mặc định':a.kind==='claude'&&!a.slot&&a.logged?'· Đăng nhập sẵn trên máy':slotLabel(a)}
                   </b>{' '}
                   <small>
-                    {a.plan?.toUpperCase()} {a.space}
+                    {a.plan?.toUpperCase()} {a.space}{a.current?' · Tài khoản hiện tại của app':''}
                   </small>
                   <br />
                   {state(a)}
-                  {dup && <small className="dh-dup">Cùng email với {dup.slot.toUpperCase()}</small>}
+                  {dup && <small className="dh-dup">Cùng email với {dup.kind==='claude'?(dup.slot?'một tài khoản đã lưu trong app':'đăng nhập sẵn trên máy'):dup.slot.toUpperCase()}</small>}
                 </span>
               </label>
               {a.usage && (
@@ -231,7 +238,12 @@ function Accounts({ close }: { close: () => void }) {
                 <small>Kiểm tra cài đặt</small>
               ) : (
                 !a.pending &&
-                !a.logged && a.slot!=='desktop' && (
+                !a.logged && a.slot!=='desktop' && (a.kind==='claude' ? (
+                  // Claude Code has one place to sign in: the app's own account page.
+                  <button className="outlined" onClick={() => {close();openClaudeAccounts()}}>
+                    {a.slot ? 'Mở trang tài khoản để đăng nhập lại' : 'Thêm tài khoản Claude'}
+                  </button>
+                ) : (
                   <button
                     className="outlined"
                     disabled={sessions.some((s) => s.key === k && (s.running || s.job || s.loading))}
@@ -239,9 +251,9 @@ function Accounts({ close }: { close: () => void }) {
                   >
                     Đăng nhập
                   </button>
-                )
+                ))
               )}
-              <button className="ws-delete" aria-label={'Xóa tài khoản '+nameOf(a.kind)+' '+a.slot.toUpperCase()}
+              <button className="ws-delete" aria-label={'Xóa tài khoản '+nameOf(a.kind)+' '+(slotLabel(a)||a.email||'')}
                 title={sessions.some(s=>s.key===k&&(s.running||s.job||s.loading))?'Phiên đang chạy':'Xóa tài khoản'}
                 disabled={refreshing||checking.includes(k)||sessions.some(s=>s.key===k&&(s.running||s.job||s.loading))}
                 onClick={()=>confirm(a)}><Trash2/></button>
@@ -250,7 +262,7 @@ function Accounts({ close }: { close: () => void }) {
         })}</section>)}
       </div>
       {target && <Pop title="Xóa tài khoản khỏi Agent Hub?" close={()=>confirm(undefined)}>
-        <b>{nameOf(target.kind)} {target.slot.toUpperCase()} · {state(target)}</b>
+        <b>{nameOf(target.kind)} {slotLabel(target)} · {state(target)}</b>
         <p>Phiên trống sẽ đóng. Dữ liệu, đăng nhập CLI và tài khoản gốc vẫn được giữ. Bạn có thể kết nối lại.</p>
         {sessions.some(s=>s.key===keyOf(target)&&(s.running||s.job||s.loading||s.draft||s.thread||s.log.length))?
         <p role="alert">Hãy lưu nội dung và đóng các phiên của tài khoản trước khi xóa.</p>:null}
@@ -263,8 +275,9 @@ function Accounts({ close }: { close: () => void }) {
       {adding&&<Pop title="Thêm tài khoản" close={()=>add(false)}>
         <div className="dh-form">
           <button className="primary" onClick={()=>{add(false);void login()}}><Plus/>Đăng nhập Codex mới</button>
+          <button className="outlined" onClick={()=>{add(false);close();openClaudeAccounts()}}><Plus/>Thêm tài khoản Claude</button>
           <small>Kết nối lại</small>
-          {removed.map(k=><button key={k} className="outlined" disabled={refreshing||!!checking.length} onClick={()=>{add(false);void reconnect(k)}}>{k==='agy'?'Antigravity':k==='claude'?'Claude Code':'Codex '+k.toUpperCase()}</button>)}
+          {removed.map(k=><button key={k} className="outlined" disabled={refreshing||!!checking.length} onClick={()=>{add(false);void reconnect(k)}}>{removedName(k)}</button>)}
         </div>
       </Pop>}
       <div className="dh-line">
@@ -314,7 +327,7 @@ function Configure({ s, a, close, older }: { s: Session; a: Identity; close: () 
           >
             {alternatives.map((b) => (
               <option key={keyOf(b)} value={keyOf(b)}>
-                {nameOf(b.kind)} {b.slot.toUpperCase()} · {state(b)}
+                {nameOf(b.kind)} {slotLabel(b)} · {state(b)}
               </option>
             ))}
           </select>
@@ -447,7 +460,7 @@ function Resume({ s, a, close }: { s: Session; a: Identity; close: () => void })
   const locked=!!(s.running||s.job||s.loading);
   return (
     <Pop title="Tiếp tục hội thoại cũ" close={close}>
-      <p>{nameOf(a.kind)}{a.slot?' '+a.slot.toUpperCase():''} đã lưu các hội thoại này cho {s.folder?short(s.folder):'thư mục trò chuyện'}, kể cả hội thoại bạn mở trong terminal.
+      <p>{nameOf(a.kind)}{a.kind!=='claude'&&a.slot?' '+a.slot.toUpperCase():''} đã lưu các hội thoại này cho {s.folder?short(s.folder):'thư mục trò chuyện'}, kể cả hội thoại bạn mở trong terminal.
         {s.log.length>0&&' Hội thoại đang mở vẫn được CLI giữ và có thể mở lại ở đây.'}</p>
       <div className="dh-form dn-saved">
         <input ref={box} value={term} aria-label="Tìm hội thoại" placeholder="Tìm theo nội dung, có dấu hoặc không dấu…" onChange={e=>search(e.target.value)}/>
@@ -506,7 +519,7 @@ function Relay({ s, text, close }: { s: Session; text: string; close: () => void
                 close();
               }}
             >
-              {b === lead && <><Pin/>Phiên chính · </>}{b.title || b.key.toUpperCase()} · {short(b.folder)}
+              {b === lead && <><Pin/>Phiên chính · </>}{b.title || labelOf(b.key)} · {short(b.folder)}
             </button>
           ))}
       </div>
@@ -559,8 +572,8 @@ function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
   if(view==='usage')return <div className="ws-page">
     <div className="ws-heading"><div><h2>Hạn mức</h2><p>Phần còn lại do từng CLI báo về. Muốn app tự đổi tài khoản thì tích “Tự đổi tk” dưới ô soạn tin của phiên.</p></div>
       <button className="outlined" onClick={refresh} disabled={refreshing||!!checking.length}><RefreshCw className={refreshing?'dh-spin':''}/> Làm mới</button></div>
-    <div className="ws-list">{accounts.map(a=><div className="ws-row" key={keyOf(a)}>
-      {logo(a,22)}<div><b>{nameOf(a.kind)} {a.slot.toUpperCase()}</b><small>{state(a)}</small></div>
+    <div className="ws-list">{listed(accounts).map(a=><div className="ws-row" key={keyOf(a)}>
+      {logo(a,22)}<div><b>{nameOf(a.kind)} {slotLabel(a)}</b><small>{state(a)}</small></div>
       {available(a) && a.quota?.some(Boolean) ? <Meter a={a}/> : a.usage ? <pre>{a.usage}</pre> : <button className="outlined" onClick={openAccounts}>{a.logged?'Chi tiết':'Tài khoản'}</button>}
     </div>)}</div>
   </div>;
@@ -589,7 +602,7 @@ function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
       if(review&&result)return <article className="ws-result" key={s.id}>
         <div className="ws-row">
           {a&&logo(a,21)}
-          <div><b>{s.title||s.key.toUpperCase()}</b><small>{short(s.folder)||'Chưa chọn dự án'}</small></div>
+          <div><b>{s.title||labelOf(s.key)}</b><small>{short(s.folder)||'Chưa chọn dự án'}</small></div>
           {open}
         </div>
         {!final && <small>Phản hồi trước hoặc chưa hoàn chỉnh</small>}
@@ -605,7 +618,7 @@ function WorkspaceView({openAccounts}:{openAccounts:()=>void}) {
       return <article className="ws-result ws-feed" data-mood={stand.mood} key={s.id}>
         <div className="ws-row">
           {a&&logo(a,21)}
-          <div><b>{s.title||s.key.toUpperCase()}</b><small>{s.key.toUpperCase()} · {short(s.folder)||'Chưa chọn dự án'}{s.lead?' · phiên chính':''}</small></div>
+          <div><b>{s.title||labelOf(s.key)}</b><small>{labelOf(s.key)} · {short(s.folder)||'Chưa chọn dự án'}{s.lead?' · phiên chính':''}</small></div>
           <span className="ws-chip" data-mood={stand.mood}><i/>{stand.label}</span>
           {open}
         </div>
@@ -707,7 +720,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         <button className="dh-title" title="Thiết lập phiên" onClick={choose}>
           {logo(a, 20)}
           <b>{title}</b>
-          {a.slot && <em>{a.slot.toUpperCase()}</em>}
+          {slotLabel(a) && <em>{slotLabel(a)}</em>}
           <small>{[nameOf(a.kind)+' CLI',state(a),a.plan?.toUpperCase(),a.space].filter(Boolean).join(' · ')}</small>
         </button>
         <div className="dh-strip">
@@ -858,11 +871,11 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         stick.current=true;setAway(false);follow();
       }}><ChevronDown/>Về mới nhất</button>}
       {suggestion&&<button className="tm-low" onClick={()=>alternative(s,suggestion)} title="Mở ngay một phiên riêng trên tài khoản này">
-        {spent(a)?'Đã hết hạn mức':'Sắp hết hạn mức 5 giờ'} · {s.autoSwitch?'Sẽ tự chuyển sang':'Mở phiên riêng trên'} {keyOf(suggestion).toUpperCase()} còn {shortLeft(suggestion)??remaining(suggestion)}%{s.autoSwitch?' khi cần':''} <ChevronRight/>
+        {spent(a)?'Đã hết hạn mức':'Sắp hết hạn mức 5 giờ'} · {s.autoSwitch?'Sẽ tự chuyển sang':'Mở phiên riêng trên'} {labelOf(keyOf(suggestion))} còn {shortLeft(suggestion)??remaining(suggestion)}%{s.autoSwitch?' khi cần':''} <ChevronRight/>
       </button>}
       {(!suggestion||!s.autoSwitch)&&s.quotaBack&&s.quotaBack.at>Date.now()&&!s.running&&!s.job&&<button className="tm-low" onClick={()=>resumeWhenBack(s.id)}
         title="Workspace gửi tin đang soạn, hoặc lời nhắn làm tiếp, khi có lại hạn mức">
-        {s.autoSwitch?'Mọi tài khoản':s.quotaBack.key.toUpperCase()} đã hết hạn mức · Hẹn làm tiếp lúc {new Date(s.quotaBack.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}{s.autoSwitch?' khi '+s.quotaBack.key.toUpperCase()+' hồi lại':''} <ChevronRight/>
+        {s.autoSwitch?'Mọi tài khoản':labelOf(s.quotaBack.key)} đã hết hạn mức · Hẹn làm tiếp lúc {new Date(s.quotaBack.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}{s.autoSwitch?' khi '+labelOf(s.quotaBack.key)+' hồi lại':''} <ChevronRight/>
       </button>}
       {!suggestion&&!s.quotaBack&&!s.job&&a.kind==='codex'&&(remaining(a)??100)<=10&&<button className="tm-low" onClick={onAccounts}>
         Còn {remaining(a)}% hạn mức {(shortLeft(a)??100)<=10?'5 giờ':'tuần'} · Xem tài khoản <ChevronRight/>
@@ -931,7 +944,7 @@ function Jump({close}:{close:()=>void}){
       }}/></label>
     <div role="listbox" id="jump-list" aria-label="Phiên đang mở">
       {rows.map(s=><button className="cr-jump" role="option" aria-selected={s===selected} id={'jump-'+s.id} key={s.id} onClick={()=>openRow(s.id)}>
-        <span><b>{s.title||s.key.toUpperCase()}</b><small>{[s.key.toUpperCase(),s.folder,s.repo?.branch].filter(Boolean).join(' · ')}</small></span>
+        <span><b>{s.title||labelOf(s.key)}</b><small>{[labelOf(s.key),s.folder,s.repo?.branch].filter(Boolean).join(' · ')}</small></span>
         {s.question?'Chờ trả lời':s.ticket?'Chờ duyệt':s.running||s.job?'Đang làm':''}<ChevronRight/>
       </button>)}
     </div>
@@ -991,7 +1004,7 @@ export default function AgentHubPage() {
           </button>}
           <button className="dh-icon" title="Tìm phiên (Ctrl+Shift+K)" aria-label="Tìm phiên (Ctrl+Shift+K)" aria-keyshortcuts="Control+Shift+k" onClick={()=>setJump(true)}><Search/></button>
           {b.view==='agents' && b.sessions.length > 1 && (
-            <button aria-label="Chế độ xem" title={b.focus ? 'Xem mọi phiên cạnh nhau' : 'Mở ' + (target.title || target.key.toUpperCase())}
+            <button aria-label="Chế độ xem" title={b.focus ? 'Xem mọi phiên cạnh nhau' : 'Mở ' + (target.title || labelOf(target.key))}
               onClick={() => zoom(b.focus ? '' : target.id)}>
               {b.focus ? <LayoutGrid /> : <Maximize2 />}
               {b.focus ? 'Lưới' : 'Tập trung'}
@@ -1025,7 +1038,7 @@ export default function AgentHubPage() {
             <button key={s.id} role="tab" aria-selected={b.focus === s.id} title={s.folder||undefined}
               className={(b.focus === s.id ? 'current ' : '')+(s.ticket ? 'ask' : s.running||s.job ? 'busy' : '')} onClick={() => zoom(s.id)}>
               <i/>{s.question ? 'Cần trả lời · ' : s.ticket ? 'Cần duyệt · ' : ''}
-              <span>{s.title || s.key.toUpperCase()}</span>
+              <span>{s.title || labelOf(s.key)}</span>
             </button>
           ))}
         </div>
@@ -1034,7 +1047,7 @@ export default function AgentHubPage() {
         <div className={'dh-grid ' + (visible.length === 1 ? 'one' : visible.length > 2 ? 'many' : '')}>
           {visible.map((s) => {
             const a = b.accounts.find((x) => keyOf(x) === s.key) || {
-              kind: s.key === 'agy' ? 'agy' : s.key === 'claude' ? 'claude' : 'codex',
+              kind: kindOfKey(s.key),
               slot: s.key,
               installed: true,
               pending: b.refreshing,
@@ -1068,7 +1081,7 @@ export default function AgentHubPage() {
           <Worktrees path={pickedRepo?.root||b.folder||currentFolder||''} apply={repo=>chooseRepo(repo)} purpose="Chọn cho phiên mới"/>
         </div>
         {b.accounts.filter(available).map(a=><button key={keyOf(a)} className="outlined tm-pick" onClick={()=>{create([keyOf(a)],pickedRepo?.root||b.folder,pickedRepo);showPicker(false)}}>
-          {logo(a)}<span>{nameOf(a.kind)} {a.slot.toUpperCase()} · {state(a)}</span>
+          {logo(a)}<span>{nameOf(a.kind)} {slotLabel(a)} · {state(a)}</span>
           {a===matches[0]&&<em>Gợi ý</em>}
           {remaining(a)!==null&&<small>Còn {remaining(a)}%</small>}
         </button>)}
@@ -1085,7 +1098,7 @@ export default function AgentHubPage() {
               .map((s) => (
                 <div key={s.id}>
                   <b>
-                    {s.key.toUpperCase()} · {short(s.folder)}{s.access === 'full' ? ' · Toàn quyền' : ''}
+                    {labelOf(s.key)} · {short(s.folder)}{s.access === 'full' ? ' · Toàn quyền' : ''}
                   </b>
                   <pre>{s.draft}</pre>
                 </div>

@@ -1,7 +1,79 @@
 use super::*;
+use crate::modules::claude_account::{self, AgentHubLoginError};
 
-pub(super) async fn status(kind: &str) -> Answer {
+/// The account of the app's own store a Claude run signs in with, or `None`
+/// for the login already on this computer. The id names a file in the store,
+/// so only a plain identifier is let through.
+fn stored_account<'a>(kind: &str, slot: &'a str) -> Result<Option<&'a str>, String> {
+    if kind != "claude" || slot.is_empty() {
+        return Ok(None);
+    }
+    if slot.len() > 80 || !slot.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-') {
+        return Err("Tài khoản Claude không hợp lệ.".into());
+    }
+    Ok(Some(slot))
+}
+/// Whether the CLI's own words say the login was refused or has run out.
+fn login_refused(text: &str) -> bool {
+    let text = text.to_ascii_lowercase();
+    ["api error: 401", "authentication_error", "oauth token has expired", "oauth token revoked", "invalid api key",
+        "invalid bearer token", "not logged in", "run /login"].iter().any(|sign| text.contains(*sign))
+}
+/// One sentence for the user: what went wrong and where to fix it.
+fn login_expired(stored: bool) -> &'static str {
+    if stored {
+        "Claude từ chối đăng nhập của tài khoản này vì đã hết hạn hoặc bị thu hồi; hãy mở trang tài khoản Claude để đăng nhập lại."
+    } else {
+        "Đăng nhập Claude sẵn trên máy đã hết hạn hoặc bị thu hồi; hãy mở trang tài khoản Claude để đăng nhập lại hoặc chọn tài khoản khác cho phiên."
+    }
+}
+/// The app's log gets one line when a Claude Code turn starts and one when it
+/// ends, however it ends: which program ran, which login it used and how the
+/// program exited. Never a token.
+struct TurnLog {
+    program: String,
+    login: String,
+    exit: Option<String>,
+}
+impl TurnLog {
+    fn start(program: &std::ffi::OsStr, stored: Option<&str>) -> Self {
+        let log = Self { program: program.to_string_lossy().into_owned(), login: stored.unwrap_or("máy").to_owned(), exit: None };
+        crate::modules::logger::log_info(&format!("[Agent Hub] Bắt đầu lượt Claude Code: tệp chạy={}, đăng nhập={}", log.program, log.login));
+        log
+    }
+    fn exited(&mut self, status: std::process::ExitStatus) {
+        self.exit = Some(status.code().map_or_else(|| "không có".to_owned(), |code| code.to_string()));
+    }
+}
+impl Drop for TurnLog {
+    fn drop(&mut self) {
+        crate::modules::logger::log_info(&format!(
+            "[Agent Hub] Kết thúc lượt Claude Code: tệp chạy={}, đăng nhập={}, mã thoát={}",
+            self.program,
+            self.login,
+            self.exit.as_deref().unwrap_or("chưa có (lượt bị dừng trước khi CLI thoát)")
+        ));
+    }
+}
+
+pub(super) async fn status(kind: &str, slot: &str) -> Answer {
     let mut cmd = command(kind, "")?;
+    // An account of the app's store is checked with its own token. The login
+    // already on this computer is checked as the CLI finds it, with none.
+    let stored = match stored_account(kind, slot)? {
+        Some(id) => {
+            let row = claude_account::agent_hub_accounts().into_iter().find(|row| row.id == id)
+                .ok_or_else(|| AgentHubLoginError::Gone.message().to_owned())?;
+            match claude_account::agent_hub_access_token(id).await {
+                Ok(token) => { cmd.env(CLAUDE_TOKEN, token); }
+                // Not an error of the Hub: the account simply needs a new login.
+                Err(AgentHubLoginError::NeedsLogin) => return Ok(json!({"logged":false,"email":row.email,"plan":row.plan})),
+                Err(error) => return Err(error.message().into()),
+            }
+            Some(row)
+        }
+        None => None,
+    };
     if kind == "claude" {
         cmd.args(["auth", "status", "--json"]);
     } else {
@@ -20,9 +92,15 @@ pub(super) async fn status(kind: &str) -> Answer {
     let data: Value = serde_json::from_slice(&result.stdout)
         .map_err(|_| "Không đọc được trạng thái. Kiểm tra đăng nhập CLI.")?;
     if kind == "claude" {
-        return Ok(
-            json!({"logged":data["loggedIn"]==true,"email":data["email"],"plan":data["subscriptionType"]}),
-        );
+        return match stored {
+            // The store had a valid token, so a "not signed in" here means the
+            // CLI did not take it. That is said as it is, not as a missing login.
+            Some(_) if data["loggedIn"] != true => Err("Claude Code trên máy không nhận đăng nhập của tài khoản này. Hãy cập nhật Claude Code, hoặc mở trang tài khoản Claude để đăng nhập lại, rồi chọn Làm mới.".into()),
+            // The CLI reads email and plan from its own files, which belong to
+            // the computer's login. A stored account is named by the store.
+            Some(row) => Ok(json!({"logged":true,"email":row.email,"plan":row.plan})),
+            None => Ok(json!({"logged":data["loggedIn"]==true,"email":data["email"],"plan":data["subscriptionType"]})),
+        };
     }
     Ok(
         json!({"logged":result.status.success() && data["status"]=="SUCCESS","usage":field(&data,"response").lines().take(10).collect::<Vec<_>>().join("\n")}),
@@ -87,6 +165,14 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
     let ephemeral = req["ephemeral"] == true;
     let mut thread = if ephemeral { String::new() } else { field(req, "thread").to_string() };
     let mut cmd = command(kind, "")?;
+    // The session's account. Its token is made sure to be valid, then handed to
+    // this one child process: it is never an argument, a log line or an error.
+    let stored = stored_account(kind, field(req, "slot"))?;
+    if let Some(id) = stored {
+        let token = claude_account::agent_hub_access_token(id).await.map_err(|error| error.message().to_owned())?;
+        cmd.env(CLAUDE_TOKEN, token);
+    }
+    let mut turn = (kind == "claude").then(|| TurnLog::start(cmd.as_std().get_program(), stored));
     let context = field(req, "context").trim();
     // Tools the user already allowed for this session, plus those allowed during this run.
     let mut allowed: std::collections::HashSet<String> = req["allowed"].as_array().into_iter().flatten()
@@ -311,8 +397,12 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
             // The turn is over. Closing the pipe lets the CLI exit.
             if let Some(mut pipe)=input.take(){let _=pipe.shutdown().await;}
             if v["is_error"]==true{
-                let reason=[field(&v,"result"),field(&v,"subtype")].into_iter().find(|t|!t.is_empty()).unwrap_or("Claude Code báo lỗi.");
-                return Err(reason.into())
+                let reason=[field(&v,"result"),field(&v,"subtype")].into_iter().find(|t|!t.is_empty()).unwrap_or("Claude Code báo lỗi.").to_owned();
+                // The pipe is closed, so the CLI ends by itself: its exit code belongs in the log.
+                if let Ok(Ok(status))=timeout(Duration::from_secs(5),child.wait()).await{
+                    if let Some(log)=turn.as_mut(){log.exited(status)}
+                }
+                return Err(if kind=="claude"&&login_refused(&reason){login_expired(stored.is_some()).to_owned()}else{reason})
             }
             answer=Some(field(&v,"result").to_string());
         }
@@ -335,7 +425,11 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
         .await
         .map_err(|_| "CLI chưa kết thúc.")?
         .map_err(err)?;
+    if let Some(log) = turn.as_mut() { log.exited(status) }
     let Some(mut text) = answer.filter(|_| status.success()) else {
+        if kind == "claude" && login_refused(&error) {
+            return Err(login_expired(stored.is_some()).into());
+        }
         return Err(format!(
             "{kind} chưa trả về kết quả. Kiểm tra đăng nhập CLI. {}",
             error.chars().take(380).collect::<String>()
@@ -406,6 +500,36 @@ mod usage_tests{
         assert_eq!(yes["response"]["request_id"],"r1");
         assert_eq!(yes["response"]["response"],json!({"behavior":"allow","updatedInput":{"command":"npm install","description":"Cài thư viện"}}));
         assert_eq!(permission_reply(&json!("r1"),&request,false)["response"]["response"]["behavior"],"deny");
+    }
+    #[test]
+    fn a_stored_account_is_a_plain_id_and_the_computers_own_login_is_none(){
+        assert_eq!(stored_account("claude",""),Ok(None));
+        assert_eq!(stored_account("claude","claude_0123abcd"),Ok(Some("claude_0123abcd")));
+        // Only Claude Code signs in with an account of the app's store.
+        assert_eq!(stored_account("agy","claude_0123abcd"),Ok(None));
+        let long="x".repeat(81);
+        for bad in ["../secrets","a/b","a\\b","a b","claude.json",long.as_str()]{
+            assert!(stored_account("claude",bad).is_err(),"{bad}");
+        }
+    }
+    #[test]
+    fn a_refused_login_is_told_apart_and_answered_with_what_to_do(){
+        for text in [
+            "API Error: 401 {\"type\":\"error\",\"error\":{\"type\":\"authentication_error\",\"message\":\"OAuth token has expired.\"}}",
+            "Invalid API key · Please run /login","OAuth token revoked · Please run /login","Not logged in · Please run /login","Invalid bearer token",
+        ]{
+            assert!(login_refused(text),"{text}");
+        }
+        for text in ["Claude AI usage limit reached|1798055400","API Error: 500 Internal server error","error_during_execution","Đã dừng.",""]{
+            assert!(!login_refused(text),"{text}");
+        }
+        for stored in [true,false]{
+            let words=login_expired(stored);
+            assert!(words.contains("mở trang tài khoản Claude để đăng nhập lại"));
+            // One sentence, and nothing the interface would read as a quota problem.
+            assert_eq!(words.matches('.').count(),1);
+            assert!(!words.contains("hạn mức"));
+        }
     }
     #[test]
     fn only_plain_tool_names_reach_the_command_line(){

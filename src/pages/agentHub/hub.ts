@@ -34,6 +34,8 @@ export type Identity = {
   plan?: string;
   space?: string;
   usage?: string;
+  /** A Claude account the app's own account page marks as the one in use. */
+  current?: boolean;
   models?: { id: string; label: string; efforts: string[];base?:boolean;defaultEffort?:string;tiers?:string[] }[];
   quota?: ({ used: number; minutes: number; reset: number } | null)[];
 };
@@ -124,7 +126,8 @@ let targetConnection='';
 let targetFolder='';
 export function connections(key?:string,path=''){
   targetFolder=path;
-  if(key)targetConnection=key;
+  // Every Claude login shares one set of MCP servers and plugins.
+  if(key)targetConnection=kindOfKey(key)==='claude'?'claude':key;
   changeView('connections');
 }
 export const connectionTarget=()=>targetConnection;
@@ -151,7 +154,44 @@ const logLimit = 200;
 export const nameOf = (k: Kind) =>
   k === 'codex' ? 'Codex' : k === 'claude' ? 'Claude Code' : 'Antigravity';
 export const keyOf = (a: Identity) => a.slot || a.kind;
-export const kindOfKey = (key: string): Kind => key === 'claude' ? 'claude' : key === 'agy' ? 'agy' : 'codex';
+/**
+ * A Claude account kept on the app's own account page. Its slot, and so its key, is that
+ * page's account id. The login already on this computer has an empty slot and the key 'claude'.
+ */
+const stored = (key: string) => key.startsWith('claude_');
+export const kindOfKey = (key: string): Kind => key === 'claude' || stored(key) ? 'claude' : key === 'agy' ? 'agy' : 'codex';
+/** Emails of the stored Claude accounts, as last listed. Kept beside the board so an account taken off the Hub can still be named. */
+let claudeEmails: Record<string, string> = {};
+/** How a session's account is named on screen. A stored Claude account goes by its email, never by its id. */
+export const labelOf = (key: string) => stored(key) ? claudeEmails[key] || 'Claude Code' : key.toUpperCase();
+/** Which login of its provider an account is, where the provider's name is printed before it. A stored Claude account is told apart by its email instead. */
+export const slotLabel = (a: Identity) => a.kind === 'claude' ? (!a.slot && a.logged ? 'trên máy' : '') : a.slot.toUpperCase();
+/** One account of the app's Claude account page, as the Hub is told about it. Never a token. */
+export type ClaudeRow = {id: string; email: string; plan?: string | null; current: boolean};
+/**
+ * The Claude logins a session can run on: the accounts of the app's account page in the order
+ * it gives them (its current account first, then OAuth logins), then the login already on this computer.
+ */
+export function claudeIdentities(rows: ClaudeRow[], installed: boolean): Identity[] {
+  return [
+    ...rows.filter(r => r && typeof r.id === 'string' && stored(r.id)).map(r => (
+      {kind: 'claude' as const, slot: r.id, installed, email: r.email || undefined, plan: r.plan || undefined, current: r.current === true})),
+    {kind: 'claude' as const, slot: '', installed},
+  ];
+}
+/** The login a Claude session falls back on: the first of the app's accounts that is ready, else the computer's own login. */
+export const claudeDefault = (accounts: Identity[]) => accounts.find(a => a.kind === 'claude' && available(a));
+/**
+ * The rows of the account list. The computer's own Claude login is listed only while it is
+ * signed in, or when the app has no Claude account to offer and the row is where one is added.
+ */
+export const listed = (accounts: Identity[]) =>
+  accounts.filter(a => a.kind !== 'claude' || !!a.slot || !!a.logged || !accounts.some(b => b.kind === 'claude' && !!b.slot));
+/** Claude Code signs in on the app's own account page: the one place for it. */
+export const openClaudeAccounts = () => {
+  tell('Đăng nhập xong ở trang tài khoản Claude thì quay lại Agent Hub, mở Tài khoản và chọn Làm mới.');
+  window.dispatchEvent(new CustomEvent('dn-hub-account-page', {detail: 'claude-cli'}));
+};
 export const short = (s: string) => s.split(/[\\/]/).filter(Boolean).pop() || s;
 export const same = (a: Identity, b: Identity) =>
   !!a.email && a.email.toLowerCase() === b.email?.toLowerCase() && a.kind === b.kind;
@@ -487,12 +527,15 @@ export async function refresh() {
   if (board.refreshing || board.checking.length) return;
   update({ refreshing: true, notice: '' });
   try {
-    const found = await hub<Record<Kind, boolean> & { slots: string[]; parallel?:number }>({ action: 'list' });
+    const found = await hub<Record<Kind, boolean> & { slots: string[]; parallel?:number; claudeAccounts?: ClaudeRow[] }>({ action: 'list' });
     for (const path of new Set(board.sessions.map(s=>s.folder).filter(Boolean))) void inspect(path);
     if((board.sessions.some(s=>s.key==='desktop')||board.accounts.some(a=>a.slot==='desktop'))&&!found.slots.includes('desktop'))found.slots.push('desktop');
+    // Claude Code runs on the accounts signed in on the app's own account page.
+    const claude = claudeIdentities(Array.isArray(found.claudeAccounts) ? found.claudeAccounts : [], found.claude);
+    claudeEmails = Object.fromEntries(claude.filter(a => a.slot && a.email).map(a => [a.slot, a.email || ''] as const));
     const discovered: Identity[] = [
       ...found.slots.map((slot) => ({ slot, kind: 'codex' as const, installed: found.codex })),
-      { slot: '', kind: 'claude', installed: found.claude },
+      ...claude,
       { slot: '', kind: 'agy', installed: found.agy },
     ];
     const accounts = discovered.filter(a=>!board.removed.includes(keyOf(a)));
@@ -510,6 +553,7 @@ export async function refresh() {
             ),
           });
     });
+    adoptClaudeDefault();
     if (!board.sessions.length && !localStorage.getItem(storageKey)) {
       const first = pool(board.accounts).filter(a => a.kind !== 'agy');
       if (first.length) create(first.slice(0, 2).map(keyOf));
@@ -522,7 +566,21 @@ export async function refresh() {
     schedule();
   }
 }
+/**
+ * A Claude session still set to the computer's own login, when that login is not signed in,
+ * moves to the default: the app's current account, else its first OAuth account. A session
+ * the user put on one of the app's accounts stays there. The move is the same as choosing
+ * the account by hand in the session's settings.
+ */
+function adoptClaudeDefault() {
+  const next = claudeDefault(board.accounts);
+  const own = board.accounts.find(a => a.kind === 'claude' && !a.slot);
+  if (!next || !next.slot || own?.pending || available(own)) return;
+  for (const row of board.sessions.filter(x => x.key === 'claude' && !busy(x))) patch(row.id, {key: keyOf(next)}, true);
+}
 export async function login(a?: Identity) {
+  // Claude Code has one place to sign in: the app's own account page.
+  if (a?.kind === 'claude') return openClaudeAccounts();
   try {
     const result = await hub<{ slot: string }>({
       action: 'login',
@@ -823,7 +881,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
   const access = capAccess(o.access, effectiveAccess(s.access, policy));
   const refused = reserveTurn(a);
   if (refused) return {ok: false, error: refused, partial: '', stopped: false};
-  const source = o.label ? s.key.toUpperCase() + ' · ' + o.label : '';
+  const source = o.label ? labelOf(s.key) + ' · ' + o.label : '';
   const moving = allowsSwitch(s);
   let context = '', key = '';
   if (a.kind !== 'agy') {
@@ -961,7 +1019,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
 
 function transfer(id: string, next: Identity, why: string, o: Options) {
   const s = session(id)!;
-  const from = s.key.toUpperCase(), to = keyOf(next).toUpperCase();
+  const from = labelOf(s.key), to = labelOf(keyOf(next));
   const note = 'Chuyển từ ' + from + ' sang ' + to + ' · ' + why;
   patch(id, {key: keyOf(next), email: next.email, space: next.space}, true);
   say(id, [{type: 'note', text: note}]);
@@ -991,7 +1049,9 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
       const next = moving ? others() : undefined;
       if (next) { moved = transfer(id, next, trouble, o); continue; }
       if (!a || !available(a))
-        return {ok: false, error: 'Tài khoản ' + s.key.toUpperCase() + ' chưa sẵn sàng. Hãy đăng nhập lại hoặc chọn tài khoản khác.', partial, stopped: false};
+        return {ok: false, error: kindOfKey(s.key) === 'claude'
+          ? 'Tài khoản Claude của phiên này chưa đăng nhập được. Hãy mở trang tài khoản Claude để đăng nhập lại hoặc chọn tài khoản khác cho phiên.'
+          : 'Tài khoản ' + s.key.toUpperCase() + ' chưa sẵn sàng. Hãy đăng nhập lại hoặc chọn tài khoản khác.', partial, stopped: false};
     }
     tried.add(signature(a!));
     const at = o.anchor ? s.log.indexOf(o.anchor) : -1;
@@ -1283,7 +1343,7 @@ async function delegate(id: string, plan: Assignment[], state: Live, card?: Card
 }
 async function work(rowId: string, p: Assignment, leadId: string, state: Live, reused: boolean): Promise<Done> {
   const row = session(rowId), lead = session(leadId);
-  const none = (text: string): Done => ({title: p.task.title, key: row?.key || '', who: (row?.key || 'Workspace').toUpperCase(), ok: false, text});
+  const none = (text: string): Done => ({title: p.task.title, key: row?.key || '', who: row?.key ? labelOf(row.key) : 'WORKSPACE', ok: false, text});
   if (!row || !lead) return none('Phiên đã đóng trước khi chạy.');
   if (state.stopped) { patch(rowId, {job: undefined, step: 'Đã dừng'}); return none('Đã dừng trước khi bắt đầu.'); }
   const prompt: RecordLine = {type: 'you', text: p.task.title, detail: p.task.task};
@@ -1291,10 +1351,10 @@ async function work(rowId: string, p: Assignment, leadId: string, state: Live, r
   const mine: Live = {stopped: false, interrupt: false, feed, goal: p.task.task};
   live.set(rowId, mine);
   patch(rowId, {running: true, log: [...row.log, prompt].slice(-logLimit), step: 'Đang kết nối…', output: '', updated: Date.now()});
-  const label = () => (session(rowId)?.key || row.key).toUpperCase() + ' · ' + p.task.title;
+  const label = () => labelOf(session(rowId)?.key || row.key) + ' · ' + p.task.title;
   feed.add('', 'Bắt đầu'); state.feed.add(label(), 'Bắt đầu');
   const started = Date.now();
-  const leadName = lead.title || lead.key.toUpperCase();
+  const leadName = lead.title || labelOf(lead.key);
   const out = await turn(rowId, p.task.task, {
     feed, parent: state.feed, label: p.task.title, anchor: prompt, fresh: !reused, access: row.assigned,
     brief: (a, s, access) => workerBrief({account: a, folder: s.folder, repo: s.repo, access, lead: leadName, goal: state.goal}),
@@ -1312,7 +1372,7 @@ async function work(rowId: string, p: Assignment, leadId: string, state: Live, r
     kind: nameOf(kindOfKey(key)), ms: Date.now() - started, tokens: now?.context?.total, ok: out.ok, at: Date.now()}].slice(-480)});
   if (now?.queuedMessages?.length) window.setTimeout(() => void drainMessages(rowId), 0);
   return {
-    title: p.task.title, key, who: key.toUpperCase() + ' · ' + nameOf(kindOfKey(key)), ok: out.ok, note: p.note,
+    title: p.task.title, key, who: labelOf(key) + ' · ' + nameOf(kindOfKey(key)), ok: out.ok, note: p.note,
     text: out.ok ? out.text : [out.partial && 'Phần đã làm trước khi dừng:\n' + out.partial, 'Lỗi: ' + out.error].filter(Boolean).join('\n\n'),
   };
 }

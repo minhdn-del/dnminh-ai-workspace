@@ -336,7 +336,9 @@ export function resultsMessage(parts: {reports?: Report[]; notes?: string[]; err
 }
 /** Shown to the user in place of a Workspace message. */
 export function describeTasks(rows: Assignment[]) {
-  return rows.map(r => (r.account ? keyFor(r.account).toUpperCase() : 'Chưa có tài khoản') + ' · ' + r.task.title).join('  /  ');
+  // A Claude account of the app's account page is named by its email; its key is an id nobody reads.
+  const name = (a: Identity) => a.kind === 'claude' && a.slot ? a.email || 'Claude Code' : keyFor(a).toUpperCase();
+  return rows.map(r => (r.account ? name(r.account) : 'Chưa có tài khoản') + ' · ' + r.task.title).join('  /  ');
 }
 
 // ---------------------------------------------------------------------------

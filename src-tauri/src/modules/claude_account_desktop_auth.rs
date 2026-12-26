@@ -716,7 +716,7 @@ fn sync_cli_account_from_config_dir(
     }
 
     if let CliCredentialSource::BoundInstance(bound_default_dir) = source {
-        if !bound_cli_config_dirs(
+        if !synced_cli_config_dirs(
             &crate::modules::claude_instance::load_instance_store()?,
             account_id,
             bound_default_dir.map(Path::to_path_buf),
@@ -3388,6 +3388,103 @@ async fn request_usage(access_token: &str) -> Result<Value, String> {
     serde_json::from_str(&body).map_err(|e| format!("解析 Claude usage 响应失败: {}", e))
 }
 
+static CLAUDE_OAUTH_REFRESH_TURN: std::sync::LazyLock<tokio::sync::Mutex<()>> =
+    std::sync::LazyLock::new(|| tokio::sync::Mutex::new(()));
+
+/// How a check of an account's OAuth credentials ended.
+enum FreshOAuthCredentials {
+    /// Usable now: the account as saved and the credentials to send.
+    Ready(ClaudeAccount, Value),
+    /// The account was saved again or changed its kind meanwhile; the caller
+    /// gets it as it is now and does nothing more with the old snapshot.
+    Superseded(ClaudeAccount),
+    /// The refresh was refused or did not get through.
+    Failed(ClaudeAccount, String),
+}
+
+/// Makes sure the account's access token has more than the expiry buffer left:
+/// adopts a newer login from a CLI directory kept in step with the account,
+/// refreshes the token, saves the rotation and passes it on to those
+/// directories. Shared by the quota refresh and the Agent Hub.
+async fn fresh_oauth_credentials(
+    account_id: &str,
+    mut account: ClaudeAccount,
+) -> Result<FreshOAuthCredentials, String> {
+    // One renewal at a time. The server takes a refresh token once, so a quota
+    // refresh and a session starting together must not both spend it: whoever
+    // waits here reads the account again below and finds it already renewed.
+    let _turn = if account
+        .claude_credentials_raw
+        .as_ref()
+        .is_some_and(token_is_expired)
+    {
+        Some(CLAUDE_OAUTH_REFRESH_TURN.lock().await)
+    } else {
+        None
+    };
+    if account.auth_mode == ClaudeAuthMode::OAuth
+        && account
+            .claude_credentials_raw
+            .as_ref()
+            .is_some_and(token_is_expired)
+    {
+        account = read_cli_oauth_before_refresh(account_id).await?;
+        if account.auth_mode != ClaudeAuthMode::OAuth {
+            return Ok(FreshOAuthCredentials::Superseded(account));
+        }
+    }
+
+    let mut credentials = account
+        .claude_credentials_raw
+        .clone()
+        .ok_or_else(|| "Claude 账号缺少 credentials 快照".to_string())?;
+
+    if token_is_expired(&credentials) {
+        let mut result = refresh_oauth_credentials(&credentials).await;
+        if account.auth_mode == ClaudeAuthMode::OAuth
+            && result.as_ref().is_err_and(|error| error.contains("\"invalid_grant\""))
+        {
+            account = read_cli_oauth_before_refresh(account_id).await?;
+            if account.auth_mode != ClaudeAuthMode::OAuth {
+                return Ok(FreshOAuthCredentials::Superseded(account));
+            }
+            let Some(newer) = account.claude_credentials_raw.as_ref() else {
+                return Ok(FreshOAuthCredentials::Superseded(account));
+            };
+            if *newer != credentials {
+                let refresh_token_changed =
+                    credentials_refresh_token(newer) != credentials_refresh_token(&credentials);
+                credentials = newer.clone();
+                if !token_is_expired(&credentials) {
+                    result = Ok(None);
+                } else if refresh_token_changed {
+                    result = refresh_oauth_credentials(&credentials).await;
+                }
+            }
+        }
+        match result {
+            Ok(Some(refreshed)) => {
+                // Persist rotated credentials before the separate usage request can
+                // fail or time out, and update bound CLI instances off the async runtime.
+                account = update_oauth_account_if_current(
+                    account_id, &account.claude_credentials_raw, |current| {
+                        current.claude_credentials_raw = Some(refreshed.clone());
+                        Ok(())
+                    },
+                )?;
+                if account.claude_credentials_raw.as_ref() != Some(&refreshed) {
+                    return Ok(FreshOAuthCredentials::Superseded(account));
+                }
+                credentials = refreshed;
+                schedule_cli_oauth_credential_sync(&account.id);
+            }
+            Ok(None) => {}
+            Err(error) => return Ok(FreshOAuthCredentials::Failed(account, error)),
+        }
+    }
+    Ok(FreshOAuthCredentials::Ready(account, credentials))
+}
+
 pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, String> {
     let Some(_refresh_guard) = ClaudeQuotaRefreshGuard::acquire(account_id) else {
         return load_account(account_id).ok_or_else(|| "Claude 账号不存在".to_string());
@@ -3477,78 +3574,23 @@ pub async fn refresh_account_quota(account_id: &str) -> Result<ClaudeAccount, St
         return save_account_and_index(account);
     }
 
-    if account.auth_mode == ClaudeAuthMode::OAuth
-        && account
-            .claude_credentials_raw
-            .as_ref()
-            .is_some_and(token_is_expired)
-    {
-        account = read_cli_oauth_before_refresh(account_id).await?;
-        if account.auth_mode != ClaudeAuthMode::OAuth {
-            return Ok(account);
+    let (mut account, credentials) = match fresh_oauth_credentials(account_id, account).await? {
+        FreshOAuthCredentials::Ready(account, credentials) => (account, credentials),
+        FreshOAuthCredentials::Superseded(account) => return Ok(account),
+        FreshOAuthCredentials::Failed(mut account, error) => {
+            logger::log_warn(&format!(
+                "[Claude Quota] OAuth 续期失败: account_id={}",
+                account_id
+            ));
+            account.quota_error = Some(ClaudeQuotaErrorInfo {
+                code: Some("refresh_failed".to_string()),
+                message: error,
+                timestamp: now_ts(),
+            });
+            account.usage_updated_at = Some(now_ts_ms());
+            return save_oauth_quota_result(&account);
         }
-    }
-
-    let mut credentials = account
-        .claude_credentials_raw
-        .clone()
-        .ok_or_else(|| "Claude 账号缺少 credentials 快照".to_string())?;
-
-    if token_is_expired(&credentials) {
-        let mut result = refresh_oauth_credentials(&credentials).await;
-        if account.auth_mode == ClaudeAuthMode::OAuth
-            && result.as_ref().is_err_and(|error| error.contains("\"invalid_grant\""))
-        {
-            account = read_cli_oauth_before_refresh(account_id).await?;
-            if account.auth_mode != ClaudeAuthMode::OAuth {
-                return Ok(account);
-            }
-            let Some(newer) = account.claude_credentials_raw.as_ref() else {
-                return Ok(account);
-            };
-            if *newer != credentials {
-                let refresh_token_changed =
-                    credentials_refresh_token(newer) != credentials_refresh_token(&credentials);
-                credentials = newer.clone();
-                if !token_is_expired(&credentials) {
-                    result = Ok(None);
-                } else if refresh_token_changed {
-                    result = refresh_oauth_credentials(&credentials).await;
-                }
-            }
-        }
-        match result {
-            Ok(Some(refreshed)) => {
-                // Persist rotated credentials before the separate usage request can
-                // fail or time out, and update bound CLI instances off the async runtime.
-                account = update_oauth_account_if_current(
-                    account_id, &account.claude_credentials_raw, |current| {
-                        current.claude_credentials_raw = Some(refreshed.clone());
-                        Ok(())
-                    },
-                )?;
-                if account.claude_credentials_raw.as_ref() != Some(&refreshed) {
-                    return Ok(account);
-                }
-                credentials = refreshed;
-                schedule_cli_oauth_credential_sync(&account.id);
-            }
-            Ok(None) => {}
-            Err(error) => {
-                logger::log_warn(&format!(
-                    "[Claude Quota] OAuth 续期失败: account_id={}",
-                    account_id
-                ));
-                account.quota_error = Some(ClaudeQuotaErrorInfo {
-                    code: Some("refresh_failed".to_string()),
-                    message: error,
-                    timestamp: now_ts(),
-                });
-                account.usage_updated_at = Some(now_ts_ms());
-                return save_oauth_quota_result(&account);
-            }
-        }
-    }
+    };
 
     let Some(access_token) = credentials_access_token(&credentials) else {
         account.quota_error = Some(ClaudeQuotaErrorInfo {

@@ -176,6 +176,11 @@ fn cli_sync_before_quota_refresh_adopts_rotation_only_from_still_bound_identity(
     store.instances.clear();
     crate::modules::claude_instance::save_instance_store(&store).unwrap();
     let rotated_again = credentials("newer", "newer-refresh", Some(now_ts_ms() + 7_200_000));
+    // An unbound default CLI signed in to another account is never read. One
+    // holding this same account is covered by the tests further down.
+    let mut stranger = config.clone();
+    stranger["oauthAccount"]["accountUuid"] = json!("someone-else");
+    fs::write(&config_path, stranger.to_string()).unwrap();
     let unbound = read_cli_oauth_before_refresh_blocking(&account.id, Some(dir.clone()), |_| {
         panic!("an unbound default CLI must not be read before refresh")
     })
@@ -300,4 +305,309 @@ fn quota_refresh_guard_deduplicates_and_releases_on_cancellation() {
     assert!(ClaudeQuotaRefreshGuard::acquire("another-account").is_some());
     drop(first);
     assert!(ClaudeQuotaRefreshGuard::acquire(&id).is_some());
+}
+
+/// Points the app's data folder at a temporary one until dropped.
+struct TestDataDir(Option<std::ffi::OsString>);
+
+impl TestDataDir {
+    fn set(path: &Path) -> Self {
+        let previous = std::env::var_os("COCKPIT_TOOLS_TEST_DATA_DIR");
+        std::env::set_var("COCKPIT_TOOLS_TEST_DATA_DIR", path);
+        Self(previous)
+    }
+}
+
+impl Drop for TestDataDir {
+    fn drop(&mut self) {
+        match &self.0 {
+            Some(previous) => std::env::set_var("COCKPIT_TOOLS_TEST_DATA_DIR", previous),
+            None => std::env::remove_var("COCKPIT_TOOLS_TEST_DATA_DIR"),
+        }
+    }
+}
+
+fn shared_login_config() -> Value {
+    json!({"oauthAccount": {
+        "accountUuid": "shared-login", "emailAddress": "shared@example.com", "organizationUuid": "org-a"
+    }})
+}
+
+fn no_bound_instances() {
+    let store: crate::models::InstanceStore =
+        serde_json::from_value(json!({"instances": []})).unwrap();
+    crate::modules::claude_instance::save_instance_store(&store).unwrap();
+}
+
+#[test]
+fn a_cli_directory_holds_an_account_only_by_the_same_account_id() {
+    let config = shared_login_config();
+    let account = derive_account_from_snapshots(
+        credentials("saved", "saved-refresh", Some(2000)),
+        config.clone(),
+        None,
+    )
+    .unwrap();
+    assert!(cli_config_holds_account(&account, &config));
+    let mut upper = config.clone();
+    upper["oauthAccount"]["accountUuid"] = json!("SHARED-LOGIN");
+    assert!(cli_config_holds_account(&account, &upper));
+    let mut stranger = config.clone();
+    stranger["oauthAccount"]["accountUuid"] = json!("someone-else");
+    assert!(!cli_config_holds_account(&account, &stranger));
+    let mut other_org = config.clone();
+    other_org["oauthAccount"]["organizationUuid"] = json!("org-b");
+    assert!(!cli_config_holds_account(&account, &other_org));
+    // The same email passes for a bound instance, but not for a directory nobody bound.
+    let mut email_only = config;
+    email_only["oauthAccount"]
+        .as_object_mut()
+        .unwrap()
+        .remove("accountUuid");
+    assert!(cli_config_matches_account(&account, &email_only));
+    assert!(!cli_config_holds_account(&account, &email_only));
+    assert!(!cli_config_holds_account(&account, &json!({})));
+}
+
+#[test]
+fn the_default_cli_holding_the_same_account_is_adopted_before_a_refresh() {
+    let _lock = crate::modules::test_support::env_lock()
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let temp = tempfile::tempdir().unwrap();
+    let _data = TestDataDir::set(temp.path());
+    let dir = temp.path().join("home-claude");
+    fs::create_dir(&dir).unwrap();
+    let config_path = dir.join(CLAUDE_CODE_CONFIG_FILE);
+    let config = shared_login_config();
+    fs::write(&config_path, config.to_string()).unwrap();
+    let old = credentials("old", "old-refresh", Some(1000));
+    let account = save_account_and_index(
+        derive_account_from_snapshots(old, config.clone(), None).unwrap(),
+    )
+    .unwrap();
+    // Nothing is bound: the directory counts only because of the account it holds.
+    no_bound_instances();
+
+    // The terminal refreshed first. Its newer login is taken over instead of
+    // spending a refresh token that no longer works.
+    let rotated = credentials("new", "new-refresh", Some(now_ts_ms() + 3_600_000));
+    let adopted =
+        read_cli_oauth_before_refresh_blocking(&account.id, Some(dir.clone()), |_| {
+            Ok(rotated.clone())
+        })
+        .unwrap();
+    assert_eq!(adopted.claude_credentials_raw, Some(rotated.clone()));
+    assert_eq!(
+        load_account(&account.id).unwrap().claude_credentials_raw,
+        Some(rotated.clone())
+    );
+
+    // The terminal now belongs to somebody else: it is not even read.
+    let mut stranger = config;
+    stranger["oauthAccount"]["accountUuid"] = json!("someone-else");
+    fs::write(&config_path, stranger.to_string()).unwrap();
+    let untouched =
+        read_cli_oauth_before_refresh_blocking(&account.id, Some(dir.clone()), |_| {
+            panic!("a default CLI of another account must not be read")
+        })
+        .unwrap();
+    assert_eq!(untouched.claude_credentials_raw, Some(rotated));
+}
+
+// The macOS build keeps this login in the Keychain, which a test must not touch.
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn a_refresh_in_the_store_reaches_the_default_cli_holding_the_same_account() {
+    let _lock = crate::modules::test_support::env_lock()
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let temp = tempfile::tempdir().unwrap();
+    let _data = TestDataDir::set(temp.path());
+    let dir = temp.path().join("home-claude");
+    fs::create_dir(&dir).unwrap();
+    let config_path = dir.join(CLAUDE_CODE_CONFIG_FILE);
+    let credentials_path = dir.join(CLAUDE_CODE_CREDENTIALS_FILE);
+    let config = shared_login_config();
+    fs::write(&config_path, config.to_string()).unwrap();
+    // What "switch account" leaves behind: one login in both places.
+    let copied = credentials("old", "old-refresh", Some(1000));
+    let mut local = copied.clone();
+    local["otherCredential"] = json!({"token": "keep"});
+    fs::write(&credentials_path, local.to_string()).unwrap();
+    let account = save_account_and_index(
+        derive_account_from_snapshots(copied, config.clone(), None).unwrap(),
+    )
+    .unwrap();
+    no_bound_instances();
+    let read_local = || read_config_file(&credentials_path).unwrap().unwrap();
+
+    // The app refreshed first. The rotation is written out, and only the OAuth part.
+    let rotated = credentials("new", "new-refresh", Some(now_ts_ms() + 3_600_000));
+    update_oauth_account_if_current(&account.id, &account.claude_credentials_raw, |current| {
+        current.claude_credentials_raw = Some(rotated.clone());
+        Ok(())
+    })
+    .unwrap();
+    sync_account_oauth_to_cli_dirs(&account.id, Some(dir.clone())).unwrap();
+    let written = read_local();
+    assert_eq!(written["claudeAiOauth"], rotated["claudeAiOauth"]);
+    assert_eq!(written["otherCredential"], local["otherCredential"]);
+
+    // A leftover token that cannot renew itself is not a login to bring back.
+    let leftover = json!({"claudeAiOauth": {"accessToken": "stale", "expiresAt": 1000}});
+    fs::write(&credentials_path, leftover.to_string()).unwrap();
+    sync_account_oauth_to_cli_dirs(&account.id, Some(dir.clone())).unwrap();
+    assert_eq!(read_local(), leftover);
+
+    // Another account in that directory is left alone.
+    fs::write(&credentials_path, local.to_string()).unwrap();
+    let mut stranger = config;
+    stranger["oauthAccount"]["accountUuid"] = json!("someone-else");
+    fs::write(&config_path, stranger.to_string()).unwrap();
+    sync_account_oauth_to_cli_dirs(&account.id, Some(dir)).unwrap();
+    assert_eq!(read_local(), local);
+}
+
+#[test]
+fn a_token_is_renewed_once_under_five_minutes_remain() {
+    let now = 1_000_000_000;
+    let lasting = |ms: i64| credentials("access", "refresh", Some(now + ms));
+    assert!(!token_expires_within_buffer(&lasting(5 * 60 * 1000 + 1), now));
+    assert!(token_expires_within_buffer(&lasting(5 * 60 * 1000), now));
+    assert!(token_expires_within_buffer(&lasting(60_000), now));
+    assert!(token_expires_within_buffer(&lasting(-1), now));
+    // No expiry named: the token is used as it is.
+    assert!(!token_expires_within_buffer(
+        &credentials("access", "refresh", None),
+        now
+    ));
+}
+
+#[test]
+fn the_agent_hub_gets_a_token_or_a_reason_the_user_can_act_on() {
+    let now = 1_000_000_000;
+    assert_eq!(
+        agent_hub_usable_token(&credentials("access", "refresh", Some(now + 1)), now),
+        Ok("access".to_string())
+    );
+    assert_eq!(
+        agent_hub_usable_token(&credentials("access", "", None), now),
+        Ok("access".to_string())
+    );
+    // A setup token that ran out cannot be renewed, and an empty login has nothing to send.
+    for unusable in [
+        credentials("access", "", Some(now)),
+        credentials("", "", Some(now + 1)),
+        json!({}),
+    ] {
+        assert_eq!(
+            agent_hub_usable_token(&unusable, now),
+            Err(AgentHubLoginError::NeedsLogin)
+        );
+    }
+    assert_eq!(
+        agent_hub_refresh_failure("HTTP 400 Bad Request {\"error\":\"invalid_grant\"}"),
+        AgentHubLoginError::NeedsLogin
+    );
+    assert_eq!(
+        agent_hub_refresh_failure("HTTP 401 Unauthorized"),
+        AgentHubLoginError::NeedsLogin
+    );
+    assert_eq!(
+        agent_hub_refresh_failure("HTTP 503 Service Unavailable"),
+        AgentHubLoginError::Retry
+    );
+    assert_eq!(
+        agent_hub_refresh_failure("error sending request"),
+        AgentHubLoginError::Retry
+    );
+    // Every reason says where to go next.
+    for error in [
+        AgentHubLoginError::Gone,
+        AgentHubLoginError::NeedsLogin,
+        AgentHubLoginError::Retry,
+    ] {
+        assert!(error.message().contains("trang tài khoản Claude"));
+    }
+}
+
+#[test]
+fn the_agent_hub_offers_only_logins_claude_code_accepts_with_the_default_first() {
+    let account = |uuid: &str, refresh: &str| {
+        derive_account_from_snapshots(
+            credentials("access", refresh, Some(2000)),
+            json!({"oauthAccount": {"accountUuid": uuid, "emailAddress": format!("{uuid}@example.com")}}),
+            None,
+        )
+        .unwrap()
+    };
+    let oauth_a = account("a", "refresh-a");
+    let oauth_b = account("b", "refresh-b");
+    let setup = account("s", "");
+    assert_eq!(setup.auth_mode, ClaudeAuthMode::SetupToken);
+    let mut api_key = account("k", "refresh-k");
+    api_key.auth_mode = ClaudeAuthMode::ApiKey;
+    let mut desktop = account("d", "refresh-d");
+    desktop.auth_mode = ClaudeAuthMode::DesktopOAuth;
+    let mut gateway = account("g", "refresh-g");
+    gateway.auth_mode = ClaudeAuthMode::DesktopGateway;
+    let mut refused = account("x", "refresh-x");
+    refused.quota_error = Some(ClaudeQuotaErrorInfo {
+        code: Some("refresh_failed".to_string()),
+        message: String::new(),
+        timestamp: 0,
+    });
+    let store = [
+        api_key.clone(),
+        setup.clone(),
+        refused.clone(),
+        desktop,
+        oauth_a.clone(),
+        gateway,
+        oauth_b.clone(),
+    ];
+    let ids = |rows: &[AgentHubClaudeAccount]| {
+        rows.iter().map(|row| row.id.clone()).collect::<Vec<_>>()
+    };
+
+    // Nothing marked current: the first OAuth login that still works leads,
+    // and an API key or a Desktop login is never offered.
+    let rows = agent_hub_account_rows(&store, None);
+    assert_eq!(
+        ids(&rows),
+        vec![
+            oauth_a.id.clone(),
+            oauth_b.id.clone(),
+            setup.id.clone(),
+            refused.id.clone()
+        ]
+    );
+    assert!(rows.iter().all(|row| !row.current));
+
+    // The account the app marks as current comes first.
+    let rows = agent_hub_account_rows(&store, Some(refused.id.as_str()));
+    assert_eq!(
+        ids(&rows),
+        vec![
+            refused.id.clone(),
+            oauth_a.id.clone(),
+            oauth_b.id.clone(),
+            setup.id.clone()
+        ]
+    );
+    assert!(rows[0].current && rows[1..].iter().all(|row| !row.current));
+
+    // A current account of a kind that is not offered marks nothing.
+    let rows = agent_hub_account_rows(&store, Some(api_key.id.as_str()));
+    assert_eq!(rows[0].id, oauth_a.id);
+    assert!(rows.iter().all(|row| !row.current));
+    // An empty store leaves the computer's own login as the only choice.
+    assert!(agent_hub_account_rows(&[], None).is_empty());
+
+    // Only what may be shown leaves the store.
+    assert_eq!(
+        serde_json::to_value(&rows[0]).unwrap(),
+        json!({"id": oauth_a.id, "email": "a@example.com", "plan": null, "current": false})
+    );
 }

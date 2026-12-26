@@ -310,11 +310,17 @@ fn credentials_expires_at(credentials: &Value) -> Option<i64> {
     )
 }
 
-fn token_is_expired(credentials: &Value) -> bool {
+/// A token is renewed once it has run out or has less than the buffer (five
+/// minutes) left. Credentials that name no expiry are kept as they are.
+fn token_expires_within_buffer(credentials: &Value, now_ms: i64) -> bool {
     let Some(expires_at) = credentials_expires_at(credentials) else {
         return false;
     };
-    now_ts_ms() + CLAUDE_TOKEN_EXPIRY_BUFFER_MS >= expires_at
+    now_ms + CLAUDE_TOKEN_EXPIRY_BUFFER_MS >= expires_at
+}
+
+fn token_is_expired(credentials: &Value) -> bool {
+    token_expires_within_buffer(credentials, now_ts_ms())
 }
 
 fn config_oauth_account(config: &Value) -> Option<&Value> {

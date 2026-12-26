@@ -3,7 +3,7 @@ import {Worktrees} from './Worktrees';
 import {openUrl} from '@tauri-apps/plugin-opener';
 import {ArrowUpRight, Blocks, Check, ChevronLeft, CirclePlus, Globe2, KeyRound, LoaderCircle, Monitor, Plug, RefreshCw, Search, Terminal, Trash2} from 'lucide-react';
 import {aiBrowserService} from '../../services/aiBrowserService';
-import {hub,connectionTarget,connectionFolder,connections,changeView,useBoard,keyOf,connectDefault,available,nameOf,type Repo} from './hub';
+import {hub,connectionTarget,connectionFolder,connections,changeView,useBoard,keyOf,kindOfKey,connectDefault,available,nameOf,type Repo} from './hub';
 
 type Desktop={codex:{email:string;current:boolean;plan?:string}[];claude:{email:string;current:boolean}[];servers:string[];extensions:string[]};
 type List={plugins:Record<string,boolean>;servers:Record<string,boolean>;missing?:string[]};
@@ -54,7 +54,8 @@ export function Connections(){
  const slot=kind==='claude'?'':target;
  const account=accounts.find(a=>keyOf(a)===target);
  const label=desktop?'Claude Desktop':target==='desktop'?'Codex · Hồ sơ mặc định':target==='claude'?'Claude Code CLI':'Codex CLI · '+target.toUpperCase();
- const running=sessions.some(s=>s.key===target&&(s.running||s.job));
+ // Every Claude login shares one configuration, whichever account a session runs on.
+ const running=sessions.some(s=>(target==='claude'?kindOfKey(s.key)==='claude':s.key===target)&&(s.running||s.job));
  const server=tab==='mcp';
  const list=server?data.servers:data.plugins;
  const rows=Object.entries(list).filter(([k])=>k.toLowerCase().includes(query.toLowerCase()));
@@ -102,11 +103,13 @@ export function Connections(){
        <h3><Monitor/>Ứng dụng Desktop</h3>
        {['desktop','claude-desktop'].map(k=><button key={k} aria-pressed={target===k} disabled={!!busy} onClick={()=>selectTarget(k)}>{k==='desktop'?'Codex mặc định':'Claude Desktop'}</button>)}
        <h3><Terminal/>Phiên CLI</h3>
-       {accounts.filter(a=>a.kind!=='agy'&&a.slot!=='desktop').map(a=><button key={keyOf(a)} aria-pressed={target===keyOf(a)} disabled={!!busy} onClick={()=>selectTarget(keyOf(a))}>
-         <b>{nameOf(a.kind)} {a.slot.toUpperCase()}</b><small>{available(a)?a.email||'Đã kết nối':'Cần đăng nhập'}</small></button>)}
+       {accounts.filter((a,i)=>a.kind==='codex'&&a.slot!=='desktop'||a.kind==='claude'&&accounts.findIndex(b=>b.kind==='claude')===i).map(a=>{
+         const k=a.kind==='claude'?'claude':keyOf(a);
+         return <button key={k} aria-pressed={target===k} disabled={!!busy} onClick={()=>selectTarget(k)}>
+         <b>{nameOf(a.kind)} {a.kind==='claude'?'':a.slot.toUpperCase()}</b><small>{a.kind==='claude'?'Dùng chung cho mọi tài khoản':available(a)?a.email||'Đã kết nối':'Cần đăng nhập'}</small></button>})}
      </aside>
      <main>
-       <h2>{label}</h2><p>{desktop?'Danh sách trong hồ sơ Desktop mặc định. Dùng trình quản lý của Claude để thay đổi tiện ích.':target==='desktop'?'Dùng chung cấu hình mặc định .codex trên máy. Hồ sơ Desktop riêng có thể khác.':account?.email||'Cấu hình riêng theo hồ sơ CLI.'}</p>
+       <h2>{label}</h2><p>{desktop?'Danh sách trong hồ sơ Desktop mặc định. Dùng trình quản lý của Claude để thay đổi tiện ích.':target==='desktop'?'Dùng chung cấu hình mặc định .codex trên máy. Hồ sơ Desktop riêng có thể khác.':target==='claude'?'Dùng chung cho mọi tài khoản Claude Code trên máy này.':account?.email||'Cấu hình riêng theo hồ sơ CLI.'}</p>
        {kind==='claude'&&server&&<div className="cx-scope">
          <span>{path?'Kiểm tra tại · '+path:'Chọn MCP theo worktree để kiểm tra ở thư mục Claude đã tin cậy.'}</span>
          {scope&&<button disabled={!!busy} onClick={()=>{pick(undefined);say('')}}>Đặt lại</button>}

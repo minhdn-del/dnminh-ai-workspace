@@ -213,7 +213,8 @@ pub(super) async fn handle(req: &Value) -> Answer {
                 return Err("Hãy xác nhận thay đổi kết nối.".into());
             }
             let identity = format!("{kind}/{slot}");
-            if live().values().any(|v| v.identity == identity) {
+            // Every Claude login shares one configuration folder, whichever account a session runs on.
+            if live().values().any(|v| if kind == "claude" { v.identity.starts_with("claude/") } else { v.identity == identity }) {
                 return Err("Đợi phiên sử dụng hồ sơ này kết thúc.".into());
             }
             if !CHANGING.lock().map_err(err)?.insert(identity.clone()) {

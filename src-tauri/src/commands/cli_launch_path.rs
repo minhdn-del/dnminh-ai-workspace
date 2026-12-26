@@ -31,29 +31,85 @@ pub(crate) fn executable_file(path: &Path) -> bool {
         })
 }
 
-pub(crate) fn detect_claude_cli() -> Option<PathBuf> {
-    let mut dirs = crate::modules::codex_wakeup::collect_runtime_search_dirs();
-    if let Some(home) = dirs::home_dir() {
-        dirs.push(home.join(".local/bin"));
+/// A smaller `claude.exe` is the placeholder npm leaves behind when its
+/// install script did not run. It is not Claude Code and cannot start.
+const CLAUDE_CLI_MIN_EXE_BYTES: u64 = 64 * 1024;
+/// The program npm's `claude.cmd` shim forwards to, relative to the shim.
+const NPM_CLAUDE_PROGRAM: &str = "node_modules/@anthropic-ai/claude-code/bin/claude.exe";
+
+fn has_extension(path: &Path, wanted: &str) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case(wanted))
+}
+
+/// The first candidate that really is Claude Code. `size` answers with the
+/// byte count of an executable file and `None` for anything else, so the
+/// choice can be tested without a disk.
+pub(crate) fn pick_claude_cli(
+    candidates: impl IntoIterator<Item = PathBuf>,
+    size: impl Fn(&Path) -> Option<u64>,
+) -> Option<PathBuf> {
+    candidates.into_iter().find_map(|path| {
+        let bytes = size(&path)?;
+        if has_extension(&path, "exe") {
+            return (bytes >= CLAUDE_CLI_MIN_EXE_BYTES).then_some(path);
+        }
+        if has_extension(&path, "cmd") {
+            // npm's shim only forwards to a program beside it: use that
+            // program when it is real and skip the shim when it is the placeholder.
+            let program = path.parent().map(|dir| dir.join(NPM_CLAUDE_PROGRAM));
+            if let Some((program, bytes)) =
+                program.and_then(|program| size(&program).map(|bytes| (program, bytes)))
+            {
+                return (bytes >= CLAUDE_CLI_MIN_EXE_BYTES).then_some(program);
+            }
+        }
+        Some(path)
+    })
+}
+
+fn executable_size(path: &Path) -> Option<u64> {
+    if !executable_file(path) {
+        return None;
     }
+    path.metadata().ok().map(|metadata| metadata.len())
+}
+
+/// Where Claude Code is looked for when no path is saved: the native
+/// installer's folder first, then PATH and the usual tool folders.
+fn claude_cli_search_candidates() -> Vec<PathBuf> {
     let names: &[&str] = if cfg!(windows) {
         &["claude.exe", "claude.cmd"]
     } else {
         &["claude"]
     };
-    dirs.into_iter()
+    let mut folders = Vec::new();
+    if let Some(home) = dirs::home_dir() {
+        folders.push(home.join(".local/bin"));
+    }
+    folders.extend(crate::modules::codex_wakeup::collect_runtime_search_dirs());
+    folders
+        .into_iter()
         .flat_map(|dir| names.iter().map(move |name| dir.join(name)))
-        .find(|file| executable_file(file))
+        .collect()
 }
 
+pub(crate) fn detect_claude_cli() -> Option<PathBuf> {
+    pick_claude_cli(claude_cli_search_candidates(), executable_size)
+}
+
+/// The one way the app finds Claude Code, for the account pages and the Agent
+/// Hub alike: the path saved in settings when it is a real program, then
+/// `~/.local/bin`, then PATH.
 pub(crate) fn resolve_claude_cli() -> Result<PathBuf, String> {
     let configured = config::get_user_config().claude_cli_path;
-    (if configured.is_empty() {
-        detect_claude_cli()
-    } else {
-        let path = PathBuf::from(configured);
-        executable_file(&path).then_some(path)
-    })
+    let configured = configured.trim();
+    let saved = (!configured.is_empty()).then(|| PathBuf::from(configured));
+    pick_claude_cli(
+        saved.into_iter().chain(claude_cli_search_candidates()),
+        executable_size,
+    )
     .ok_or_else(|| CLAUDE_CLI_MISSING.to_string())
 }
 
@@ -234,7 +290,89 @@ pub(crate) async fn scan_platform_launch_paths(app: String) -> Result<Vec<String
 
 #[cfg(test)]
 mod tests {
-    use super::matches_desktop_scan_target;
+    use super::{matches_desktop_scan_target, pick_claude_cli};
+    use std::collections::HashMap;
+    use std::path::{Path, PathBuf};
+
+    const REAL: u64 = 200 * 1024 * 1024;
+    const NPM_PROGRAM: &str = "C:/npm/node_modules/@anthropic-ai/claude-code/bin/claude.exe";
+
+    /// A disk that holds only the listed executable files, with their sizes.
+    fn disk(files: &[(&str, u64)]) -> Box<dyn Fn(&Path) -> Option<u64>> {
+        let files: HashMap<PathBuf, u64> = files
+            .iter()
+            .map(|(path, bytes)| (PathBuf::from(*path), *bytes))
+            .collect();
+        Box::new(move |path: &Path| files.get(path).copied())
+    }
+
+    #[test]
+    fn claude_code_is_found_in_one_order_for_the_whole_app() {
+        let saved = PathBuf::from("D:/tools/claude.exe");
+        let native = PathBuf::from("C:/Users/me/.local/bin/claude.exe");
+        let on_path = PathBuf::from("C:/bin/claude.exe");
+        let order = || vec![saved.clone(), native.clone(), on_path.clone()];
+        let everywhere = disk(&[
+            ("D:/tools/claude.exe", REAL),
+            ("C:/Users/me/.local/bin/claude.exe", REAL),
+            ("C:/bin/claude.exe", REAL),
+        ]);
+        assert_eq!(pick_claude_cli(order(), &everywhere), Some(saved.clone()));
+        // A saved path that is no longer a real file gives way to the next place.
+        let moved = disk(&[
+            ("C:/Users/me/.local/bin/claude.exe", REAL),
+            ("C:/bin/claude.exe", REAL),
+        ]);
+        assert_eq!(pick_claude_cli(order(), &moved), Some(native.clone()));
+        let path_only = disk(&[("C:/bin/claude.exe", REAL)]);
+        assert_eq!(pick_claude_cli(order(), &path_only), Some(on_path.clone()));
+        assert_eq!(pick_claude_cli(order(), disk(&[])), None);
+    }
+
+    #[test]
+    fn the_npm_placeholder_is_never_taken_for_claude_code() {
+        let stub = PathBuf::from("C:/stub/claude.exe");
+        let shim = PathBuf::from("C:/npm/claude.cmd");
+        let native = PathBuf::from("C:/Users/me/.local/bin/claude.exe");
+        // A 500-byte claude.exe is skipped, on its own or behind npm's shim.
+        let broken = disk(&[
+            ("C:/stub/claude.exe", 500),
+            ("C:/npm/claude.cmd", 160),
+            (NPM_PROGRAM, 500),
+            ("C:/Users/me/.local/bin/claude.exe", REAL),
+        ]);
+        assert_eq!(
+            pick_claude_cli(vec![stub.clone(), shim.clone(), native.clone()], &broken),
+            Some(native)
+        );
+        assert_eq!(pick_claude_cli(vec![stub, shim.clone()], &broken), None);
+        // A working npm install answers with the program behind the shim.
+        let working = disk(&[("C:/npm/claude.cmd", 160), (NPM_PROGRAM, REAL)]);
+        assert_eq!(
+            pick_claude_cli(vec![shim.clone()], &working),
+            Some(PathBuf::from(NPM_PROGRAM))
+        );
+        // Any other wrapper script is kept as it is.
+        let wrapper = disk(&[("C:/npm/claude.cmd", 160)]);
+        assert_eq!(pick_claude_cli(vec![shim.clone()], &wrapper), Some(shim));
+        // The limit is 64 KiB and only applies to .exe files.
+        let edge = disk(&[
+            ("C:/a/claude.exe", 64 * 1024 - 1),
+            ("C:/b/claude.exe", 64 * 1024),
+            ("/usr/local/bin/claude", 300),
+        ]);
+        assert_eq!(
+            pick_claude_cli(
+                vec![PathBuf::from("C:/a/claude.exe"), PathBuf::from("C:/b/claude.exe")],
+                &edge
+            ),
+            Some(PathBuf::from("C:/b/claude.exe"))
+        );
+        assert_eq!(
+            pick_claude_cli(vec![PathBuf::from("/usr/local/bin/claude")], &edge),
+            Some(PathBuf::from("/usr/local/bin/claude"))
+        );
+    }
 
     #[test]
     fn desktop_scan_distinguishes_client_variants_and_ignores_cli_processes() {

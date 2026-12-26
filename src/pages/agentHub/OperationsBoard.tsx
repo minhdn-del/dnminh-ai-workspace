@@ -1,6 +1,6 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {ArrowUp, BookOpen, Check, ChevronRight, Clock3, FolderOpen, Gauge, Layers3, MessageSquare, Pause, Play, Plus, RotateCcw, Search, Square, Trash2, X} from 'lucide-react';
-import {acceptCard,advance,armQueue,folder as chooseFolder,pauseQueue,short,stopCard,useBoard,zoom,available,keyOf,archiveDone,archiveRows,reopenWorker,maxSessions} from './hub';
+import {acceptCard,advance,armQueue,folder as chooseFolder,pauseQueue,short,stopCard,useBoard,zoom,available,keyOf,labelOf,archiveDone,archiveRows,reopenWorker,maxSessions} from './hub';
 import {useOps,allowance,persist,signal,enqueue,editCard,removeCard,ready,dependencies,accountKey,usedBy,type Card} from './operations';
 import {metrics} from './teamwork';
 import './operations.css';
@@ -81,7 +81,7 @@ export function Operations(){
       const pending=dependencies(t).filter(id=>!rows.some(x=>x.folder===t.folder&&x.id===id&&x.status==='done'));
       const previous=rows.find(x=>x.id===pending[0]);
       return <button key={t.id} className="op-card" data-status={t.status} onClick={()=>{show(t.id);report('')}}>
-       <small>{t.priority&&<ArrowUp/>}{all?short(t.folder):t.lead&&s?s.key.toUpperCase():'Việc '+(rows.indexOf(t)+1)}<time>{date(t.at)}</time></small>
+       <small>{t.priority&&<ArrowUp/>}{all?short(t.folder):t.lead&&s?labelOf(s.key):'Việc '+(rows.indexOf(t)+1)}<time>{date(t.at)}</time></small>
        <strong>{t.goal}</strong>
        {r&&b.sessions.filter(x=>x.job&&x.job.owner===t.lead&&x.id!==t.lead).map(x=><span className="op-member" key={x.id}>{x.running?'● ':x.step==='Đã trả lời'?'✓ ':'· '}{x.title}</span>)}
        {t.result&&<p>{t.result}</p>}
@@ -92,7 +92,7 @@ export function Operations(){
     </section>})}</div>
     {popup==='archive'&&<Dialog name="Phiên đã cất" close={close}><div className="tm-form">
       <small>Phiên con đã xong được tự cất khi sắp đầy {maxSessions} chỗ. Mở lại bất kỳ lúc nào để xem hoặc nhắn tiếp.</small>
-      {op.archive?.map(r=><button key={r.id} onClick={()=>{close();reopenWorker(r.id)}}>{short(r.folder)} · {r.key.toUpperCase()} · {r.title}<ChevronRight/></button>)}
+      {op.archive?.map(r=><button key={r.id} onClick={()=>{close();reopenWorker(r.id)}}>{short(r.folder)} · {labelOf(r.key)} · {r.title}<ChevronRight/></button>)}
     </div></Dialog>}
     {popup==='new'&&<Dialog name="Giao việc" close={close}><form className="tm-form" onSubmit={e=>{
      e.preventDefault();if(enqueue(project,goal,after||undefined,due?new Date(due).getTime():undefined,priority,extra)){close();if(!all)select(project);find('');advance()}
@@ -117,7 +117,7 @@ export function Operations(){
       <small>480 lượt giao việc gần nhất trong 90 ngày, lưu trên máy. Số liệu để bạn tham khảo, không dùng để ràng buộc AI.</small>
       {!metrics(op.measures||[]).size&&<p>Chưa có lượt giao việc nào.</p>}
       {[...metrics(op.measures||[])].map(([key,v])=><div key={key} className="op-limit op-measure">
-        <span><b>{v.slot.toUpperCase()} · {v.kind}</b><small>{v.model}</small></span>
+        <span><b>{labelOf(v.slot)} · {v.kind}</b><small>{v.model}</small></span>
         <span><b>{v.ok}/{v.n} · {Math.max(1,Math.round(v.ms/v.n/1000))} giây/lượt</b>
         <small>{v.measured?Math.round(v.tokens/v.measured).toLocaleString('vi-VN')+' token/lượt có số liệu':'Chưa có số token'}{v.n<3?' · Ít mẫu':''}</small></span>
       </div>)}
@@ -133,7 +133,7 @@ export function Operations(){
       <label>Giới hạn mỗi ngày<input aria-label="Giới hạn mỗi ngày" type="number" min={1} max={100000} value={cap} placeholder="Để trống nếu không giới hạn" onChange={e=>setCap(e.target.value)}/></label>
       {!!identities.length&&<div className="op-limits"><b>Theo tài khoản</b><small>Các phiên cùng dịch vụ và email dùng chung số lượt.</small>
         {identities.map(a=>{
-          const k=accountKey(a),name=b.accounts.filter(x=>accountKey(x)===k).map(x=>keyOf(x).toUpperCase()).join(' + ');
+          const k=accountKey(a),name=b.accounts.filter(x=>accountKey(x)===k).map(x=>labelOf(keyOf(x))).join(' + ');
           return <label className="op-limit" key={k}><span><b>{name} · {usedBy(a)} lượt</b><small>{a.email||a.kind}</small></span>
             <input aria-label={'Giới hạn '+name} type="number" min={1} max={100000} placeholder="Tự do" value={caps[k]||''} onChange={e=>setCaps({...caps,[k]:Number(e.target.value)})}/></label>
         })}
@@ -147,7 +147,7 @@ export function Operations(){
         return item?<button key={id} className="op-link" onClick={()=>{report('');show(id)}}>{item.status==='done'?<Check/>:<Clock3/>}{item.goal.slice(0,60)}<ChevronRight/></button>:null;
       })}
       {selected.result&&<pre>{selected.result}</pre>}
-      {selected.reports?.map((r,i)=><details key={i}><summary>{r.key.toUpperCase()} · {r.name}</summary><pre>{r.text}</pre></details>)}
+      {selected.reports?.map((r,i)=><details key={i}><summary>{labelOf(r.key)} · {r.name}</summary><pre>{r.text}</pre></details>)}
       {selected.history?.map((r,i)=><details key={i}><summary>Kết quả lần {i+1}</summary><pre>{r}</pre></details>)}
       {selected.lead&&b.sessions.some(s=>s.id===selected.lead)&&<button onClick={()=>zoom(selected.lead!)}><MessageSquare/>Mở phiên đang làm</button>}
       {stages(selected)===2&&<textarea value={feedback} aria-label="Yêu cầu sửa" placeholder="Muốn giao lại? Nhập yêu cầu điều chỉnh tại đây." onChange={e=>report(e.target.value)}/>}

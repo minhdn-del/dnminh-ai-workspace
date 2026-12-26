@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Activity, BookOpen, CalendarClock, ChevronRight, Cpu, DatabaseBackup, Folder, Gauge, LockKeyhole, Pause, Plug, Store, Trash2 } from 'lucide-react';
-import { available, changeReminder, changeView, connections, pauseAutomation, stoppingReminder, sampleResources, short, useBoard, zoom, type Resources } from './hub';
+import { available, changeReminder, changeView, connections, labelOf, pauseAutomation, stoppingReminder, sampleResources, short, useBoard, zoom, type Resources } from './hub';
 import { accessLabel } from './workspace';
 import { allowance, backupOps, clean, persist, recoverOps, useOps } from './operations';
 import { approvalTarget, controls, workerLimit, type Controls, type SharedNote } from './control';
@@ -56,8 +56,8 @@ function Live(){
         {!rows.length&&<p>Chọn Mở phiên để bắt đầu.</p>}
         {rows.map(s=><button key={s.id} className="cr-row" onClick={()=>zoom(approvalTarget(b.sessions,s))}>
           <i className={s.ticket?'wait':s.running?'on':''}/>
-          <span><b>{s.title||s.key.toUpperCase()}</b>
-            <small>{[s.key.toUpperCase(),short(s.folder),s.routedModel||s.model,
+          <span><b>{s.title||labelOf(s.key)}</b>
+            <small>{[labelOf(s.key),short(s.folder),s.routedModel||s.model,
               s.assigned&&s.branch?'AI giao: '+accessLabel(s.assigned):s.access==='full'?'Toàn quyền':''].filter(Boolean).join(' · ')}</small></span>
           <em>{s.question?'Chờ trả lời':s.ticket?'Chờ duyệt':s.step||'Sẵn sàng'}</em><ChevronRight/>
         </button>)}

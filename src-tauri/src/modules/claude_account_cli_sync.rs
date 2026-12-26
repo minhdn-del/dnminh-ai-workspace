@@ -125,6 +125,46 @@ fn bound_cli_config_dirs(
     dirs
 }
 
+/// Whether a CLI directory's own files say it is signed in to this very
+/// account: the same `accountUuid`, never a mere email match.
+fn cli_config_holds_account(account: &ClaudeAccount, config: &Value) -> bool {
+    let local = read_string_path(config, &["oauthAccount", "accountUuid"])
+        .map(|uuid| uuid.to_ascii_lowercase());
+    local.is_some()
+        && local == normalized_account_uuid(account)
+        && cli_config_matches_account(account, config)
+}
+
+fn default_cli_dir_holds_account(account_id: &str, default_dir: &Path) -> bool {
+    let Some(account) = load_account(account_id) else {
+        return false;
+    };
+    get_claude_code_global_config_path(default_dir)
+        .and_then(|path| read_config_file(&path))
+        .ok()
+        .flatten()
+        .is_some_and(|config| cli_config_holds_account(&account, &config))
+}
+
+/// Directories whose login is kept in step with the account, both ways: the
+/// bound CLI instances, and the default directory (`~/.claude`) while it holds
+/// the same account. The "switch account" and "open CLI" buttons copy a saved
+/// login there; from then on both sides hold one refresh token, and whichever
+/// refreshes first would otherwise sign the other out.
+fn synced_cli_config_dirs(
+    store: &crate::models::InstanceStore,
+    account_id: &str,
+    default_dir: Option<PathBuf>,
+) -> BTreeSet<PathBuf> {
+    let mut dirs = bound_cli_config_dirs(store, account_id, default_dir.clone());
+    if let Some(dir) = default_dir {
+        if !dirs.contains(&dir) && default_cli_dir_holds_account(account_id, &dir) {
+            dirs.insert(dir);
+        }
+    }
+    dirs
+}
+
 async fn read_cli_oauth_before_refresh(account_id: &str) -> Result<ClaudeAccount, String> {
     let account_id = account_id.to_owned();
     tauri::async_runtime::spawn_blocking(move || {
@@ -144,11 +184,13 @@ fn read_cli_oauth_before_refresh_blocking(
     read_credentials: impl Fn(&Path) -> Result<Value, String>,
 ) -> Result<ClaudeAccount, String> {
     // Keep pre-refresh reads symmetric with `sync_account_oauth_to_bound_cli_instances`:
-    // never adopt credentials from an unbound default terminal, otherwise the next
-    // OAuth rotation would invalidate that terminal's independent session without writing back.
+    // never adopt credentials from an unbound default terminal that is signed in to
+    // another account, otherwise the next OAuth rotation would invalidate that
+    // terminal's independent session without writing back. A default terminal
+    // holding this same account is read here and written back there.
     match crate::modules::claude_instance::load_instance_store() {
         Ok(store) => {
-            for config_dir in bound_cli_config_dirs(&store, account_id, default_dir.clone()) {
+            for config_dir in synced_cli_config_dirs(&store, account_id, default_dir.clone()) {
                 if !config_dir.is_dir() {
                     continue;
                 }
@@ -174,12 +216,16 @@ fn read_cli_oauth_before_refresh_blocking(
 }
 
 fn sync_account_oauth_to_bound_cli_instances(account_id: &str) -> Result<(), String> {
+    sync_account_oauth_to_cli_dirs(account_id, get_default_claude_code_config_dir().ok())
+}
+
+fn sync_account_oauth_to_cli_dirs(
+    account_id: &str,
+    default_dir: Option<PathBuf>,
+) -> Result<(), String> {
     let store = crate::modules::claude_instance::load_instance_store()?;
-    let dirs = bound_cli_config_dirs(
-        &store,
-        account_id,
-        get_default_claude_code_config_dir().ok(),
-    );
+    let bound = bound_cli_config_dirs(&store, account_id, default_dir.clone());
+    let dirs = synced_cli_config_dirs(&store, account_id, default_dir.clone());
     for config_dir in dirs {
         // Refresh snapshots per instance, so a queued task cannot propagate a
         // captured token after a newer refresh, reauthorization or account switch.
@@ -209,18 +255,19 @@ fn sync_account_oauth_to_bound_cli_instances(account_id: &str) -> Result<(), Str
                 continue;
             }
         };
+        // A directory nobody bound is only followed while its own login can still
+        // renew itself: a leftover token there is not a login to bring back.
+        if !bound.contains(&config_dir) && credentials_refresh_token(&instance).is_none() {
+            continue;
+        }
         let Some(merged) = merge_newer_account_oauth_credentials(snapshot, &instance) else {
             continue;
         };
         // A Keychain probe can take seconds. Recheck binding, identity and saved
         // credentials after it to avoid propagating a snapshot superseded meanwhile.
         let current_store = crate::modules::claude_instance::load_instance_store()?;
-        if !bound_cli_config_dirs(
-            &current_store,
-            account_id,
-            get_default_claude_code_config_dir().ok(),
-        )
-        .contains(&config_dir)
+        if !synced_cli_config_dirs(&current_store, account_id, default_dir.clone())
+            .contains(&config_dir)
             || !read_config_file(&config_path)?
                 .as_ref()
                 .is_some_and(|config| cli_config_matches_account(&account, config))
@@ -318,4 +365,168 @@ fn schedule_cli_oauth_credential_sync(account_id: &str) {
             tokio::task::yield_now().await;
         }
     });
+}
+
+// Agent Hub: Claude Code runs there with an account of this store. One login
+// in the app serves both places; the Hub never keeps a login of its own.
+
+/// What the Agent Hub may show of one stored account. Never a token or a key.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub(crate) struct AgentHubClaudeAccount {
+    pub(crate) id: String,
+    pub(crate) email: String,
+    pub(crate) plan: Option<String>,
+    pub(crate) current: bool,
+}
+
+/// Only these logins can be handed to Claude Code as `CLAUDE_CODE_OAUTH_TOKEN`.
+/// An API key or a Claude Desktop login cannot.
+fn agent_hub_can_use(mode: &ClaudeAuthMode) -> bool {
+    matches!(mode, ClaudeAuthMode::OAuth | ClaudeAuthMode::SetupToken)
+}
+
+/// The accounts the Agent Hub offers, the default first: the account the app
+/// marks as current, then OAuth logins, then setup tokens. A login whose last
+/// refresh was refused goes behind the ones that still work.
+fn agent_hub_account_rows(
+    accounts: &[ClaudeAccount],
+    current_id: Option<&str>,
+) -> Vec<AgentHubClaudeAccount> {
+    let mut rows: Vec<(u8, AgentHubClaudeAccount)> = accounts
+        .iter()
+        .filter(|account| agent_hub_can_use(&account.auth_mode))
+        .map(|account| {
+            let current = current_id == Some(account.id.as_str());
+            let refused = account
+                .quota_error
+                .as_ref()
+                .and_then(|error| error.code.as_deref())
+                == Some("refresh_failed");
+            let rank = if current {
+                0
+            } else if refused {
+                3
+            } else if account.auth_mode == ClaudeAuthMode::OAuth {
+                1
+            } else {
+                2
+            };
+            let row = AgentHubClaudeAccount {
+                id: account.id.clone(),
+                email: account.email.clone(),
+                plan: account.plan_type.clone(),
+                current,
+            };
+            (rank, row)
+        })
+        .collect();
+    // A stable sort keeps the store's own order inside each group.
+    rows.sort_by_key(|(rank, _)| *rank);
+    rows.into_iter().map(|(_, row)| row).collect()
+}
+
+/// Reads the store without repairing or saving anything.
+pub(crate) fn agent_hub_accounts() -> Vec<AgentHubClaudeAccount> {
+    let Ok(index) = load_index() else {
+        return Vec::new();
+    };
+    let accounts: Vec<ClaudeAccount> = index
+        .accounts
+        .iter()
+        .filter_map(|row| load_account_file(&row.id))
+        .collect();
+    let current = crate::modules::provider_current_state::resolve_existing_current_account_id(
+        "claude_code_account",
+        accounts.iter().map(|account| account.id.as_str()),
+    );
+    agent_hub_account_rows(&accounts, current.as_deref())
+}
+
+/// Why the Agent Hub got no token for an account. The words are for the user
+/// and never carry a token or a server reply.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum AgentHubLoginError {
+    /// The account left the store or is not a login Claude Code accepts.
+    Gone,
+    /// The saved login has run out or was revoked.
+    NeedsLogin,
+    /// The refresh did not get through this time.
+    Retry,
+}
+
+impl AgentHubLoginError {
+    pub(crate) fn message(self) -> &'static str {
+        match self {
+            Self::Gone => "Tài khoản Claude này không còn dùng được trong app; hãy mở trang tài khoản Claude để chọn hoặc thêm lại.",
+            Self::NeedsLogin => "Đăng nhập Claude của tài khoản này đã hết hạn hoặc bị thu hồi; hãy mở trang tài khoản Claude để đăng nhập lại.",
+            Self::Retry => "Chưa làm mới được đăng nhập Claude do lỗi mạng hoặc máy chủ; hãy thử lại, nếu vẫn lỗi thì mở trang tài khoản Claude để đăng nhập lại.",
+        }
+    }
+}
+
+/// What a failed refresh means for the user: a refused refresh token needs a
+/// new login, anything else may pass by itself.
+fn agent_hub_refresh_failure(error: &str) -> AgentHubLoginError {
+    if ["invalid_grant", "HTTP 401", "HTTP 403"]
+        .iter()
+        .any(|sign| error.contains(*sign))
+    {
+        AgentHubLoginError::NeedsLogin
+    } else {
+        AgentHubLoginError::Retry
+    }
+}
+
+/// The token to hand to Claude Code, unless the credentials hold none or it
+/// has already run out (a setup token cannot be renewed).
+fn agent_hub_usable_token(credentials: &Value, now_ms: i64) -> Result<String, AgentHubLoginError> {
+    if credentials_expires_at(credentials).is_some_and(|expires_at| expires_at <= now_ms) {
+        return Err(AgentHubLoginError::NeedsLogin);
+    }
+    credentials_access_token(credentials).ok_or(AgentHubLoginError::NeedsLogin)
+}
+
+/// A token Claude Code can start a turn with. It is refreshed first when it
+/// has run out or has under five minutes left, by the same steps as the quota
+/// refresh. The token goes to the caller only: it is never written to a log or
+/// put into an error.
+pub(crate) async fn agent_hub_access_token(account_id: &str) -> Result<String, AgentHubLoginError> {
+    let account = load_account(account_id)
+        .filter(|account| agent_hub_can_use(&account.auth_mode))
+        .ok_or(AgentHubLoginError::Gone)?;
+    let credentials = match fresh_oauth_credentials(account_id, account).await {
+        Ok(FreshOAuthCredentials::Ready(_, credentials)) => credentials,
+        // Saved again by another refresh meanwhile: the store now holds the newest.
+        Ok(FreshOAuthCredentials::Superseded(account)) => {
+            if !agent_hub_can_use(&account.auth_mode) {
+                return Err(AgentHubLoginError::Gone);
+            }
+            account
+                .claude_credentials_raw
+                .ok_or(AgentHubLoginError::NeedsLogin)?
+        }
+        Ok(FreshOAuthCredentials::Failed(_, error)) => {
+            let failure = agent_hub_refresh_failure(&error);
+            logger::log_warn(&format!(
+                "[Agent Hub] Không làm mới được đăng nhập Claude: account_id={}, lý do={}",
+                account_id,
+                if failure == AgentHubLoginError::NeedsLogin {
+                    "máy chủ từ chối mã làm mới"
+                } else {
+                    "lỗi mạng hoặc máy chủ"
+                }
+            ));
+            return Err(failure);
+        }
+        Err(_) => {
+            let still_there = load_account(account_id)
+                .is_some_and(|account| account.claude_credentials_raw.is_some());
+            return Err(if still_there {
+                AgentHubLoginError::Retry
+            } else {
+                AgentHubLoginError::Gone
+            });
+        }
+    };
+    agent_hub_usable_token(&credentials, now_ts_ms())
 }

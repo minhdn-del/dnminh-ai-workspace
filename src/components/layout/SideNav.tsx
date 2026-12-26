@@ -8,7 +8,7 @@ import {
 import type { Page } from '../../types/navigation';
 import { PlatformSearch } from './PlatformSearch';
 import { renderPlatformIcon } from '../../utils/platformMeta';
-import { changeView,folder, short, useBoard, zoom, type Session } from '../../pages/agentHub/hub';
+import { changeView,folder, kindOfKey, labelOf, short, useBoard, zoom, type Session } from '../../pages/agentHub/hub';
 import { groupOf, phase, projectKey, railOrder, statusLabels } from '../../pages/agentHub/coordination';
 import './workspace.css';
 
@@ -57,8 +57,9 @@ function ProjectTree({open}: {open:(id:string)=>void}) {
   const b=useBoard();
   const [frozen, freeze] = useState<string[]>();
   const [collapsed,fold] = useState<Record<string,boolean>>({});
-  const item=(s:Session)=><SessionRow key={s.id} id={s.id} label={s.id===b.control?'★ '+(s.title||s.key.toUpperCase()):s.title}
-    provider={s.key} status={phase(s)} lead={!!s.lead} leading={s.job?.role==='lead'}
+  // A Claude session may run on an account whose key is an id: the row is told its provider, not that id.
+  const item=(s:Session)=><SessionRow key={s.id} id={s.id} label={s.id===b.control?'★ '+(s.title||labelOf(s.key)):s.title}
+    provider={kindOfKey(s.key)==='claude'?'claude':s.key} status={phase(s)} lead={!!s.lead} leading={s.job?.role==='lead'}
     selected={b.focus === s.id && b.view === 'agents'} open={open}/>;
   const groups=new Map<string,Session[]>();
   for(const s of b.sessions){

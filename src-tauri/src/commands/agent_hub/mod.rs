@@ -147,6 +147,13 @@ fn slot_path(s: &str) -> Result<PathBuf, String> {
     }
     Ok(p)
 }
+/// A wrapper script. Its arguments pass through cmd.exe, which refuses the
+/// multi-line text a turn carries, so the Hub only starts a real program.
+fn script(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| ext.eq_ignore_ascii_case("cmd") || ext.eq_ignore_ascii_case("bat"))
+}
 fn binary(kind: &str) -> Result<PathBuf, String> {
     let mut options = Vec::new();
     match kind {
@@ -162,9 +169,13 @@ fn binary(kind: &str) -> Result<PathBuf, String> {
             options.push(npm.join(location));
         }
         "claude" => {
-            if let Some(h) = dirs::home_dir() {
-                options.push(h.join(".local/bin/claude.exe"));
+            // The same lookup as the account pages, so the whole app runs one program.
+            let path = super::cli_launch_path::resolve_claude_cli()
+                .map_err(|_| "Chưa tìm thấy claude.exe trên máy.".to_string())?;
+            if script(&path) {
+                return Err("Chỉ tìm thấy Claude Code dạng tệp lệnh (.cmd hoặc .bat), Agent Hub không chạy được dạng này. Hãy cài Claude Code bản chính thức hoặc chỉ đường dẫn tới claude.exe trong Cài đặt.".into());
             }
+            return Ok(path);
         }
         "agy" => options.push(local()?.join("agy/bin/agy.exe")),
         _ => return Err("Nền tảng không hợp lệ.".into()),
@@ -181,6 +192,9 @@ fn binary(kind: &str) -> Result<PathBuf, String> {
         .find(|p| p.is_file())
         .ok_or_else(|| format!("Chưa tìm thấy {kind}.exe trên máy."))
 }
+/// How Claude Code is handed the login of an account kept in the app's store.
+/// The value only ever lives in the child process's environment.
+const CLAUDE_TOKEN: &str = "CLAUDE_CODE_OAUTH_TOKEN";
 fn command(kind: &str, slot: &str) -> Result<Command, String> {
     let mut cmd = Command::new(binary(kind)?);
     for (k, _) in std::env::vars_os() {
@@ -190,6 +204,9 @@ fn command(kind: &str, slot: &str) -> Result<Command, String> {
             || name == "CLAUDECODE"
             || name == "ANTHROPIC_API_KEY"
             || name == "ANTHROPIC_AUTH_TOKEN"
+            // Only the account chosen for a run may sign Claude Code in. A token
+            // the app itself happened to start with must not leak into every run.
+            || name == CLAUDE_TOKEN
         {
             cmd.env_remove(k);
         }
@@ -210,8 +227,11 @@ fn inventory() -> Answer {
         }
     }
     names.sort();
+    // Claude Code signs in with the accounts of the app's own account page:
+    // their id, email and plan are listed here, never a token.
+    let claude_accounts = crate::modules::claude_account::agent_hub_accounts();
     Ok(
-        json!({"slots":names,"codex":binary("codex").is_ok(),"claude":binary("claude").is_ok(),"agy":binary("agy").is_ok(),"parallel":projects::capacity()}),
+        json!({"slots":names,"codex":binary("codex").is_ok(),"claude":binary("claude").is_ok(),"agy":binary("agy").is_ok(),"parallel":projects::capacity(),"claudeAccounts":claude_accounts}),
     )
 }
 fn login(kind: &str, slot: &str) -> Answer {
@@ -240,9 +260,6 @@ fn login(kind: &str, slot: &str) -> Answer {
         return Err("Chờ phiên đang chạy xong trước khi đăng nhập lại.".into());
     }
     let mut cmd = command(kind, &selected)?.into_std();
-    if kind == "claude" {
-        cmd.arg("auth");
-    }
     cmd.arg("login").current_dir(local()?);
     #[cfg(windows)]
     {
@@ -306,6 +323,8 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         "files" => return projects::files(&req).await,
         "capacity" => return Ok(json!(projects::capacity())),
         "project" | "worktree" | "worktrees" | "selectWorktree" => return projects::inspect(&req).await,
+        // Claude Code has one place to sign in: the app's own account page.
+        "login" if kind == "claude" => return Err("Hãy đăng nhập Claude ở trang tài khoản Claude của app.".into()),
         "login" if slot!="desktop" => return login(kind, slot),
         "stop" | "decision" => {
             let key = if action == "stop" {
@@ -343,7 +362,7 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
                 .await
                 .map_err(|_| "Quá thời gian đọc hồ sơ. Hãy thử lại.")?
         }
-        "profile" if kind == "claude" || kind == "agy" => return other::status(kind).await,
+        "profile" if kind == "claude" || kind == "agy" => return other::status(kind, slot).await,
         "run" | "history" | "threads" | "rewind" if kind == "codex" => {}
         // Claude Code keeps its conversations as files; they are read without starting it.
         "history" | "threads" if kind == "claude" => return saved::claude(&req).await,
