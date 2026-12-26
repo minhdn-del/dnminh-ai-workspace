@@ -35,7 +35,7 @@ test('native privileges are scoped to trusted shell webviews rather than every c
 
 test('bundled product history starts with the installed version', () => {
   const config = JSON.parse(source('src-tauri/tauri.conf.json'));
-  const earlier = ['2.0.0', '1.8.1', '1.8.0', '1.7.0', '1.6.0', '1.5.0', '1.4.0', '1.3.2', '1.3.1', '1.3.0', '1.2.0', '1.1.0', '1.0.0'];
+  const earlier = ['2.1.0', '2.0.0', '1.8.1', '1.8.0', '1.7.0', '1.6.0', '1.5.0', '1.4.0', '1.3.2', '1.3.1', '1.3.0', '1.2.0', '1.1.0', '1.0.0'];
   const current = [config.version, ...earlier];
   for (const name of ['CHANGELOG.md', 'CHANGELOG.vi.md']) {
     const versions = [...source(name).matchAll(/^## \[([^\]]+)\]/gm)]
