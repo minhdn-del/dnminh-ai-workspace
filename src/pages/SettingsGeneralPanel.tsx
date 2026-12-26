@@ -73,7 +73,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     externalNetworkEnabled,
     generalLoaded,
     generalLoadFailed,
-    getResetLabelByTarget,
+    getPathResetLabel,
     handlePickAppPath,
     handleResetAppPath,
     handleSelectClaudeLaunchCandidate,
@@ -1186,7 +1186,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                           />
                           {isAppPathResetDetecting('claude')
                             ? t('common.loading', '加载中...')
-                            : getResetLabelByTarget('claude')}
+                            : getPathResetLabel()}
                         </button>
                       </div>
                       {claudeLaunchCandidates.length > 0 ? (

@@ -125,7 +125,6 @@ fn supported_elevation_process_name(name: &str) -> bool {
             | "codebuddy.exe"
             | "codebuddy cn.exe"
             | "workbuddy.exe"
-            | "opencode.exe"
             | "code.exe"
             | "code - insiders.exe"
     )

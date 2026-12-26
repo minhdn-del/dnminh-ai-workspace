@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { loadHookModule, settlePromises } from '../../tests/helpers/reactHookHarness';
-import { INSTANCE_START_COMMANDS, LAUNCH_ONLY_COMMANDS, readMissingLaunchPathApp } from './appLaunchPath';
+import { INSTANCE_START_COMMANDS, readMissingLaunchPathApp } from './appLaunchPath';
 
 interface RecoveryEvent {
   app: string;
@@ -72,13 +72,13 @@ test('canceling path recovery leaves the launch untouched and unrelated errors d
   assert.equal(harness.requests.length, 1);
 });
 
-test('desktop recovery recognizes real missing paths and has distinct launch-only targets', () => {
+test('desktop recovery recognizes real missing paths and ignores removed targets', () => {
   assert.equal(readMissingLaunchPathApp(new Error('APP_PATH_MISSING_AFTER_SWITCH:claude')), 'claude');
   assert.equal(readMissingLaunchPathApp('APP_PATH_NOT_FOUND:codex'), 'codex');
   assert.equal(readMissingLaunchPathApp('APP_PATH_NOT_FOUND:codex unrelated failure'), undefined);
   assert.equal(readMissingLaunchPathApp('APP_PATH_NOT_FOUND:windsurf'), undefined, 'a removed platform has no path to recover');
   assert.equal(INSTANCE_START_COMMANDS.claude, 'claude_start_instance');
-  assert.equal(LAUNCH_ONLY_COMMANDS.claude, undefined);
+  assert.equal(readMissingLaunchPathApp('APP_PATH_NOT_FOUND:opencode'), undefined);
 });
 
 test('Codex CLI path keeps the saved Node path, falls back to detection and reports an unusable path', async () => {

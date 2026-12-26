@@ -824,7 +824,7 @@ async fn activate_provider_gateway_after_switch_if_needed(
 }
 
 /// 若导入结果包含当前激活账号，则重新切号落盘，避免库内 token 已更新但运行中仍用旧凭证。
-/// 成功时返回已重新激活的账号，便于调用方补跑 Hermes/OpenCode/OpenClaw 等切号副作用。
+/// 成功时返回已重新激活的账号，便于调用方补跑切号副作用。
 /// 重新激活失败只记日志，不打断导入成功结果。
 pub async fn reactivate_if_imported_matches_current(
     imported: &[CodexAccount],

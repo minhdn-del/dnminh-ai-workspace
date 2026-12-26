@@ -47,19 +47,14 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
     codexSpecifiedAppPath,
     codexSyncWsl,
     codexWslConfigDir,
-    getResetLabelByTarget,
+    getPathResetLabel,
     handlePickAppPath,
     handlePickCodexSpecifiedAppPath,
     handleResetAppPath,
     handleSelectCodexLaunchCandidate,
-    hermesAuthOverwriteOnSwitch,
     isAppPathResetDetecting,
     isWindows,
     normalizeNumberInput,
-    openclawAuthOverwriteOnSwitch,
-    opencodeAppPath,
-    opencodeAuthOverwriteOnSwitch,
-    opencodeSyncOnSwitch,
     platformSettingsOrder,
     renderAccountLevelRefreshConfig,
     renderCurrentAccountRefreshRow,
@@ -84,11 +79,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
     setCodexSpecifiedAppPath,
     setCodexSyncWsl,
     setCodexWslConfigDir,
-    setHermesAuthOverwriteOnSwitch,
-    setOpenclawAuthOverwriteOnSwitch,
-    setOpencodeAppPath,
-    setOpencodeAuthOverwriteOnSwitch,
-    setOpencodeSyncOnSwitch,
     t,
   } = props;
   const remoteCodexOAuthAppVersion = useRemoteConfigStore(
@@ -310,7 +300,7 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                       <RefreshCw size={16} className={isAppPathResetDetecting('codex') ? 'spin' : undefined} />
                       {isAppPathResetDetecting('codex')
                         ? t('common.loading', '加载中...')
-                        : getResetLabelByTarget('codex')}
+                        : getPathResetLabel()}
                     </button>
                   </div>
                   {isWindows && codexLaunchCandidates.length > 0 ? (
@@ -505,129 +495,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                     groups={codexGroups}
                     useDialog
                   />
-                </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">{t('settings.general.opencodeAuthOverwrite')}</div>
-                  <div className="row-desc">{t('settings.general.opencodeAuthOverwriteDesc')}</div>
-                </div>
-                <div className="row-control">
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={opencodeAuthOverwriteOnSwitch}
-                      onChange={(e) => {
-                        const enabled = e.target.checked;
-                        setOpencodeAuthOverwriteOnSwitch(enabled);
-                        if (!enabled) {
-                          setOpencodeSyncOnSwitch(false);
-                        }
-                      }}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">{t('settings.general.openclawAuthOverwrite')}</div>
-                  <div className="row-desc">{t('settings.general.openclawAuthOverwriteDesc')}</div>
-                </div>
-                <div className="row-control">
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={openclawAuthOverwriteOnSwitch}
-                      onChange={(e) => setOpenclawAuthOverwriteOnSwitch(e.target.checked)}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">
-                    {t('settings.general.hermesAuthOverwrite', '切换 Codex 时同步 Hermes')}
-                  </div>
-                  <div className="row-desc">
-                    {t(
-                      'settings.general.hermesAuthOverwriteDesc',
-                      '仅 OAuth 账号：切号后写入 ~/.hermes/auth.json 的 openai-codex 凭据（默认关闭）'
-                    )}
-                  </div>
-                </div>
-                <div className="row-control">
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={hermesAuthOverwriteOnSwitch}
-                      onChange={(e) => setHermesAuthOverwriteOnSwitch(e.target.checked)}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">{t('settings.general.opencodeRestart')}</div>
-                  <div className="row-desc">
-                    {opencodeAuthOverwriteOnSwitch
-                      ? t('settings.general.opencodeRestartDesc')
-                      : t('settings.general.opencodeRestartRequiresOverwrite')}
-                  </div>
-                </div>
-                <div className="row-control">
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={opencodeSyncOnSwitch}
-                      onChange={(e) => setOpencodeSyncOnSwitch(e.target.checked)}
-                      disabled={!opencodeAuthOverwriteOnSwitch}
-                    />
-                    <span className="slider"></span>
-                  </label>
-                </div>
-              </div>
-
-              <div className="settings-row">
-                <div className="row-label">
-                  <div className="row-title">{t('settings.general.opencodeAppPath')}</div>
-                  <div className="row-desc">
-                    {t('settings.general.opencodeAppPathDesc')}
-                  </div>
-                </div>
-                <div className="row-control row-control--grow">
-                  <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: 1 }}>
-                    <input
-                      type="text"
-                      className="settings-input settings-input--path"
-                      value={opencodeAppPath}
-                      placeholder={t('settings.general.opencodeAppPathPlaceholder')}
-                      onChange={(e) => setOpencodeAppPath(e.target.value)}
-                    />
-                    <button
-                      className="btn btn-secondary"
-                      onClick={() => handlePickAppPath('opencode')}
-                      disabled={isAppPathResetDetecting('opencode')}
-                    >
-                      {t('settings.general.opencodePathSelect', '选择')}
-                    </button>
-                    <button
-                      className="btn btn-secondary"
-                      onClick={() => handleResetAppPath('opencode')}
-                      disabled={isAppPathResetDetecting('opencode')}
-                    >
-                      <RefreshCw size={16} className={isAppPathResetDetecting('opencode') ? 'spin' : undefined} />
-                      {isAppPathResetDetecting('opencode')
-                        ? t('common.loading', '加载中...')
-                        : getResetLabelByTarget('opencode')}
-                    </button>
-                  </div>
                 </div>
               </div>
 

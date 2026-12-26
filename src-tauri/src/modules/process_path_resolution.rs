@@ -1986,62 +1986,6 @@ fn migrate_legacy_codex_launch_path(custom_path: &str) -> Option<std::path::Path
     Some(detected)
 }
 
-#[cfg(windows)]
-pub(crate) fn windows_opencode_install_candidates() -> Vec<PathBuf> {
-    let mut candidates = Vec::new();
-    if let Some(local_appdata) = std::env::var_os("LOCALAPPDATA") {
-        let programs = PathBuf::from(local_appdata).join("Programs");
-        for folder in ["@opencodedesktop", "OpenCode"] {
-            candidates.push(programs.join(folder).join("OpenCode.exe"));
-        }
-    }
-    if let Some(program_files) = std::env::var_os("PROGRAMFILES") {
-        candidates.push(PathBuf::from(program_files).join("OpenCode/OpenCode.exe"));
-    }
-    candidates
-}
-
-fn detect_opencode_exec_path() -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let candidate = std::path::PathBuf::from("/Applications/OpenCode.app");
-        if candidate.exists() {
-            return Some(candidate);
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        for candidate in windows_opencode_install_candidates() {
-            if can_probe_passive_windows_path(&candidate.to_string_lossy()) && candidate.exists() {
-                return Some(candidate);
-            }
-        }
-        if let Some(path) = detect_windows_exec_path_by_signatures(
-            "opencode",
-            &["OpenCode.exe", "opencode.exe"],
-            &["opencode"],
-            &["opencode"],
-            &["opencode", "open code"],
-        ) {
-            return Some(path);
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let candidates = ["/usr/bin/opencode", "/opt/opencode/opencode"];
-        for candidate in candidates {
-            let path = std::path::PathBuf::from(candidate);
-            if path.exists() {
-                return Some(path);
-            }
-        }
-    }
-
-    None
-}
-
 #[derive(serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct DesktopLaunchPath {
@@ -2410,15 +2354,6 @@ fn detect_and_save_app_path_raw(app: &str, force: bool) -> Option<String> {
             if let Some(detected) = detect_zcode_exec_path() {
                 update_app_path_in_config("zcode", &detected, &current.zcode_app_path);
                 return Some(config::get_user_config().zcode_app_path);
-            }
-        }
-        "opencode" => {
-            if !force && !current.opencode_app_path.trim().is_empty() {
-                return Some(current.opencode_app_path);
-            }
-            if let Some(detected) = detect_opencode_exec_path() {
-                update_app_path_in_config("opencode", &detected, &current.opencode_app_path);
-                return Some(config::get_user_config().opencode_app_path);
             }
         }
         "workbuddy" => {

@@ -90,10 +90,6 @@ pub struct GeneralConfig {
     pub grok_auto_refresh_minutes: i32,
     /// 默认实例切号时是否同步写入官方 ~/.grok/auth.json
     pub grok_sync_official_auth_on_switch: bool,
-    /// 切换 Grok 时是否自动重启 OpenCode
-    pub grok_opencode_sync_on_switch: bool,
-    /// 切换 Grok 时是否覆盖 OpenCode 登录信息
-    pub grok_opencode_auth_overwrite_on_switch: bool,
     /// Claude 自动刷新间隔（分钟），-1 表示禁用
     pub claude_auto_refresh_minutes: i32,
     /// CodeBuddy 自动刷新间隔（分钟），-1 表示禁用
@@ -134,8 +130,6 @@ pub struct GeneralConfig {
     pub token_keeper_enabled: bool,
     /// 是否启用本机账号变更后自动导入
     pub auto_import_from_local_enabled: bool,
-    /// OpenCode 启动路径（为空则使用默认路径）
-    pub opencode_app_path: String,
     /// Antigravity IDE 启动路径（为空则使用默认路径）
     pub antigravity_app_path: String,
     pub antigravity_legacy_app_path: String,
@@ -167,13 +161,6 @@ pub struct GeneralConfig {
     pub workbuddy_share_sessions_on_switch: bool,
     /// 切换 WorkBuddy AI 账号时是否在本机账号间合并本地会话
     pub workbuddy_ai_share_sessions_on_switch: bool,
-    /// 切换 Codex 时是否自动重启 OpenCode
-    pub opencode_sync_on_switch: bool,
-    /// 切换 Codex 时是否覆盖 OpenCode 登录信息
-    pub opencode_auth_overwrite_on_switch: bool,
-    /// 切换 Codex 时是否覆盖 OpenClaw 登录信息
-    pub openclaw_auth_overwrite_on_switch: bool,
-    pub hermes_auth_overwrite_on_switch: bool,
     /// 切换 Codex 时是否自动启动/重启 Codex App
     pub codex_launch_on_switch: bool,
     pub codex_automatic_session_repair: config::CodexAutomaticSessionRepair,
@@ -1136,8 +1123,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codex_wsl_config_dir"
             | "grok_auto_refresh_minutes"
             | "grok_sync_official_auth_on_switch"
-            | "grok_opencode_sync_on_switch"
-            | "grok_opencode_auth_overwrite_on_switch"
             | "claude_auto_refresh_minutes"
             | "codebuddy_auto_refresh_minutes"
             | "codebuddy_cn_auto_refresh_minutes"
@@ -1160,7 +1145,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "app_auto_launch_enabled"
             | "token_keeper_enabled"
             | "auto_import_from_local_enabled"
-            | "opencode_app_path"
             | "antigravity_app_path"
             | "antigravity_legacy_app_path"
             | "codex_app_path"
@@ -1177,10 +1161,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "workbuddy_app_path"
             | "workbuddy_share_sessions_on_switch"
             | "workbuddy_ai_share_sessions_on_switch"
-            | "opencode_sync_on_switch"
-            | "opencode_auth_overwrite_on_switch"
-            | "openclaw_auth_overwrite_on_switch"
-            | "hermes_auth_overwrite_on_switch"
             | "codex_launch_on_switch"
             | "codex_automatic_session_repair"
             | "codex_cli_auto_refresh_on_switch"
@@ -1310,7 +1290,6 @@ fn apply_general_config_updates(
             }
         };
     }
-    normalize_app_path_field!("opencode_app_path", opencode_app_path);
     normalize_app_path_field!("antigravity_app_path", antigravity_app_path);
     normalize_app_path_field!("antigravity_legacy_app_path", antigravity_legacy_app_path);
     normalize_app_path_field!("codex_app_path", codex_app_path);
@@ -1358,18 +1337,6 @@ fn apply_general_config_updates(
         );
     }
 
-    if updates.contains_key("opencode_sync_on_switch")
-        || updates.contains_key("opencode_auth_overwrite_on_switch")
-    {
-        next.opencode_sync_on_switch =
-            next.opencode_auth_overwrite_on_switch && next.opencode_sync_on_switch;
-    }
-    if updates.contains_key("grok_opencode_sync_on_switch")
-        || updates.contains_key("grok_opencode_auth_overwrite_on_switch")
-    {
-        next.grok_opencode_sync_on_switch =
-            next.grok_opencode_auth_overwrite_on_switch && next.grok_opencode_sync_on_switch;
-    }
 
     let codex_threshold = json_i32(updates, "codex_quota_alert_threshold")?;
     let codex_primary = json_i32(updates, "codex_quota_alert_primary_threshold")?;

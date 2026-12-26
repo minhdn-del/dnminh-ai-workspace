@@ -118,7 +118,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   app_auto_launch_enabled?: boolean;
   token_keeper_enabled?: boolean;
   auto_import_from_local_enabled?: boolean;
-  opencode_app_path: string;
   antigravity_app_path: string;
   antigravity_legacy_app_path: string;
   codex_app_path: string;
@@ -126,11 +125,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   claude_app_scan_roots: string;
   claude_share_code_sessions_on_switch: boolean;
   codex_specified_app_path: string;
-  vscode_app_path: string;
-  opencode_sync_on_switch: boolean;
-  opencode_auth_overwrite_on_switch: boolean;
-  openclaw_auth_overwrite_on_switch: boolean;
-  hermes_auth_overwrite_on_switch?: boolean;
   codex_launch_on_switch: boolean;
   codex_cli_auto_refresh_on_switch?: boolean;
   codex_automatic_session_repair?: CodexAutomaticSessionRepair;
@@ -169,9 +163,7 @@ type AppPathTarget =
   | 'antigravity'
   | 'antigravity_legacy'
   | 'codex'
-  | 'claude'
-  | 'vscode'
-  | 'opencode';
+  | 'claude';
 
 type ClaudeDesktopLaunchCandidate = {
   target_type: string;
@@ -393,7 +385,6 @@ export function useSettingsPageController() {
   const [autoImportScanStatus, setAutoImportScanStatus] = useState('');
   const [autoImportScanBusy, setAutoImportScanBusy] = useState(false);
   const autoImportScanSeqRef = useRef(0);
-  const [opencodeAppPath, setOpencodeAppPath] = useState('');
   const [antigravityAppPath, setAntigravityAppPath] = useState('');
   const [antigravityLegacyAppPath, setAntigravityLegacyAppPath] = useState('');
   const [codexAppPath, setCodexAppPath] = useState('');
@@ -404,7 +395,6 @@ export function useSettingsPageController() {
   const [claudeAppScanRoots, setClaudeAppScanRoots] = useState('');
   const [claudeShareCodeSessionsOnSwitch, setClaudeShareCodeSessionsOnSwitch] = useState(false);
   const [codexSpecifiedAppPath, setCodexSpecifiedAppPath] = useState('');
-  const [vscodeAppPath, setVscodeAppPath] = useState('');
   const [currentAccountRefreshMinutes, setCurrentAccountRefreshMinutes] = useState<
     Record<CurrentAccountRefreshPlatform, string>
   >(() =>
@@ -421,10 +411,6 @@ export function useSettingsPageController() {
   >({});
   const [appPathResetDetectingTargets, setAppPathResetDetectingTargets] = useState<Set<AppPathTarget>>(new Set());
   const [claudeLaunchCandidates, setClaudeLaunchCandidates] = useState<ClaudeDesktopLaunchCandidate[]>([]);
-  const [opencodeSyncOnSwitch, setOpencodeSyncOnSwitch] = useState(false);
-  const [opencodeAuthOverwriteOnSwitch, setOpencodeAuthOverwriteOnSwitch] = useState(false);
-  const [openclawAuthOverwriteOnSwitch, setOpenclawAuthOverwriteOnSwitch] = useState(false);
-  const [hermesAuthOverwriteOnSwitch, setHermesAuthOverwriteOnSwitch] = useState(false);
   const [codexLaunchOnSwitch, setCodexLaunchOnSwitch] = useState(true);
   const [codexCliAutoRefreshOnSwitch, setCodexCliAutoRefreshOnSwitch] = useState(false);
   const [codexAutomaticSessionRepair, setCodexAutomaticSessionRepair] = useState<CodexAutomaticSessionRepair>('quick');
@@ -794,7 +780,6 @@ export function useSettingsPageController() {
       app_auto_launch_enabled: appAutoLaunchEnabled,
       token_keeper_enabled: tokenKeeperEnabled,
       auto_import_from_local_enabled: autoImportFromLocalEnabled,
-      opencode_app_path: opencodeAppPath,
       antigravity_app_path: antigravityAppPath,
       antigravity_legacy_app_path: antigravityLegacyAppPath,
       codex_app_path: codexAppPath,
@@ -803,11 +788,6 @@ export function useSettingsPageController() {
       claude_app_scan_roots: claudeAppScanRoots,
       claude_share_code_sessions_on_switch: isMacOS ? claudeShareCodeSessionsOnSwitch : undefined,
       codex_specified_app_path: codexSpecifiedAppPath,
-      vscode_app_path: vscodeAppPath,
-      opencode_sync_on_switch: opencodeSyncOnSwitch,
-      opencode_auth_overwrite_on_switch: opencodeAuthOverwriteOnSwitch,
-      openclaw_auth_overwrite_on_switch: openclawAuthOverwriteOnSwitch,
-      hermes_auth_overwrite_on_switch: hermesAuthOverwriteOnSwitch,
       codex_launch_on_switch: codexLaunchOnSwitch,
       codex_cli_auto_refresh_on_switch: isMacOS ? codexCliAutoRefreshOnSwitch : undefined,
       codex_automatic_session_repair: codexAutomaticSessionRepair,
@@ -946,7 +926,6 @@ export function useSettingsPageController() {
     externalNetworkEnabled,
     reducedMotionEnabled,
     uiScale,
-    opencodeAppPath,
     antigravityAppPath,
     antigravityLegacyAppPath,
     codexAppPath,
@@ -954,11 +933,6 @@ export function useSettingsPageController() {
     claudeAppScanRoots,
     claudeShareCodeSessionsOnSwitch,
     codexSpecifiedAppPath,
-    vscodeAppPath,
-    opencodeSyncOnSwitch,
-    opencodeAuthOverwriteOnSwitch,
-    openclawAuthOverwriteOnSwitch,
-    hermesAuthOverwriteOnSwitch,
     codexLaunchOnSwitch,
     codexCliAutoRefreshOnSwitch,
     codexAutomaticSessionRepair,
@@ -1187,7 +1161,6 @@ export function useSettingsPageController() {
       setAppAutoLaunchEnabled(config.app_auto_launch_enabled ?? false);
       setTokenKeeperEnabled(config.token_keeper_enabled ?? true);
       setAutoImportFromLocalEnabled(config.auto_import_from_local_enabled ?? false);
-      setOpencodeAppPath(config.opencode_app_path || '');
       setAntigravityAppPath(config.antigravity_app_path || '');
       setAntigravityLegacyAppPath(config.antigravity_legacy_app_path || '');
       setCodexAppPath(config.codex_app_path || '');
@@ -1197,14 +1170,9 @@ export function useSettingsPageController() {
       setClaudeShareCodeSessionsOnSwitch(config.claude_share_code_sessions_on_switch ?? false);
       setClaudeLaunchCandidates([]);
       setCodexSpecifiedAppPath(config.codex_specified_app_path || '');
-      setVscodeAppPath(config.vscode_app_path || '');
       setCurrentAccountRefreshMinutes(
         toCurrentAccountRefreshMinutesStringMap(loadCurrentAccountRefreshMinutesMap()),
       );
-      setOpencodeSyncOnSwitch(config.opencode_sync_on_switch ?? false);
-      setOpencodeAuthOverwriteOnSwitch(config.opencode_auth_overwrite_on_switch ?? false);
-      setOpenclawAuthOverwriteOnSwitch(config.openclaw_auth_overwrite_on_switch ?? false);
-      setHermesAuthOverwriteOnSwitch(config.hermes_auth_overwrite_on_switch ?? false);
       setCodexLaunchOnSwitch(config.codex_launch_on_switch ?? true);
       setCodexCliAutoRefreshOnSwitch(config.codex_cli_auto_refresh_on_switch ?? false);
       setCodexAutomaticSessionRepair(config.codex_automatic_session_repair ?? 'quick');
@@ -1357,12 +1325,8 @@ export function useSettingsPageController() {
       setCodexAppPath(path);
       setCodexLaunchCandidates([]);
       setCodexAppScanError('');
-    } else if (target === 'claude') {
-      setClaudeAppPath(path);
-    } else if (target === 'vscode') {
-      setVscodeAppPath(path);
     } else {
-      setOpencodeAppPath(path);
+      setClaudeAppPath(path);
     }
   };
 
@@ -1376,25 +1340,12 @@ export function useSettingsPageController() {
         return 'ChatGPT / Codex';
       case 'claude':
         return 'Claude Desktop';
-      case 'vscode':
-        return 'Visual Studio Code';
-      case 'opencode':
-        return 'OpenCode';
     }
   };
 
-  const getResetLabelByTarget = (target: AppPathTarget) => {
+  const getPathResetLabel = () => {
     if (isWindows) {
       return t('appPath.missing.scanApps', '检测运行中应用');
-    }
-    if (target === 'vscode') {
-      return t('settings.general.vscodePathReset', '重置默认');
-    }
-    if (target === 'opencode') {
-      return t('settings.general.opencodePathReset', '重置默认');
-    }
-    if (target === 'claude') {
-      return t('settings.general.codexPathReset', '重置默认');
     }
     return t('settings.general.codexPathReset', '重置默认');
   };
@@ -2212,7 +2163,7 @@ export function useSettingsPageController() {
     externalNetworkEnabled,
     generalLoaded,
     generalLoadFailed,
-    getResetLabelByTarget,
+    getPathResetLabel,
     globalProxyEnabled,
     globalProxyNoProxy,
     globalProxyUrl,
@@ -2227,7 +2178,6 @@ export function useSettingsPageController() {
     handleSaveNetworkConfig,
     handleSelectClaudeLaunchCandidate,
     handleSelectCodexLaunchCandidate,
-    hermesAuthOverwriteOnSwitch,
     hideDockIcon,
     isAppPathResetDetecting,
     isMacOS,
@@ -2251,10 +2201,6 @@ export function useSettingsPageController() {
     needsRestart,
     networkSaving,
     normalizeNumberInput,
-    openclawAuthOverwriteOnSwitch,
-    opencodeAppPath,
-    opencodeAuthOverwriteOnSwitch,
-    opencodeSyncOnSwitch,
     openLink,
     openMenuBarQuotaModal,
     platformSettingsOrder,
@@ -2336,7 +2282,6 @@ export function useSettingsPageController() {
     setGlobalProxyEnabled,
     setGlobalProxyNoProxy,
     setGlobalProxyUrl,
-    setHermesAuthOverwriteOnSwitch,
     setHideDockIcon,
     setShowTrayIcon,
     setLanguage,
@@ -2345,10 +2290,6 @@ export function useSettingsPageController() {
     setMenuBarAntigravityMetricDraft,
     setMenuBarQuotaDraftShowPrefix,
     setMenuBarQuotaEnabled,
-    setOpenclawAuthOverwriteOnSwitch,
-    setOpencodeAppPath,
-    setOpencodeAuthOverwriteOnSwitch,
-    setOpencodeSyncOnSwitch,
     setQuotaAlertEnabled,
     setQuotaAlertThreshold,
     setQuotaAlertThresholdCustomMode,
@@ -2363,7 +2304,6 @@ export function useSettingsPageController() {
     setTrayIconStyle,
     setUiScale,
     setUpdateRemindersEnabled,
-    setVscodeAppPath,
     setWsEnabled,
     setWsPort,
     showUnlockFireworks,
@@ -2384,7 +2324,6 @@ export function useSettingsPageController() {
     updateRemindersLoaded,
     updateRemindersTouchedRef,
     updateSettingsLoadFailed,
-    vscodeAppPath,
     wsEnabled,
     wsPort,
   };

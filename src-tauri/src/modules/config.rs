@@ -151,12 +151,6 @@ pub struct UserConfig {
     /// 默认实例切号时是否同步写入官方 ~/.grok/auth.json
     #[serde(default)]
     pub grok_sync_official_auth_on_switch: bool,
-    /// 切换 Grok 时是否自动重启 OpenCode
-    #[serde(default = "default_grok_opencode_sync_on_switch")]
-    pub grok_opencode_sync_on_switch: bool,
-    /// 切换 Grok 时是否覆盖 OpenCode 登录信息
-    #[serde(default = "default_grok_opencode_auth_overwrite_on_switch")]
-    pub grok_opencode_auth_overwrite_on_switch: bool,
     /// Claude 自动刷新间隔（分钟），-1 表示禁用
     #[serde(default = "default_claude_auto_refresh")]
     pub claude_auto_refresh_minutes: i32,
@@ -248,9 +242,6 @@ pub struct UserConfig {
     /// Cockpit 生成的本地备份根目录；为空时使用数据目录下的 backups
     #[serde(default)]
     pub backup_directory: String,
-    /// OpenCode 启动路径（为空则使用默认路径）
-    #[serde(default = "default_opencode_app_path")]
-    pub opencode_app_path: String,
     /// Antigravity IDE 启动路径（为空则使用默认路径）
     #[serde(default = "default_antigravity_app_path")]
     pub antigravity_app_path: String,
@@ -306,18 +297,6 @@ pub struct UserConfig {
     pub workbuddy_share_sessions_on_switch: bool,
     #[serde(default = "default_workbuddy_ai_share_sessions_on_switch")]
     pub workbuddy_ai_share_sessions_on_switch: bool,
-    /// 切换 Codex 时是否自动重启 OpenCode
-    #[serde(default = "default_opencode_sync_on_switch")]
-    pub opencode_sync_on_switch: bool,
-    /// 切换 Codex 时是否覆盖 OpenCode 登录信息
-    #[serde(default = "default_opencode_auth_overwrite_on_switch")]
-    pub opencode_auth_overwrite_on_switch: bool,
-    /// 切换 Codex 时是否覆盖 OpenClaw 登录信息
-    #[serde(default = "default_openclaw_auth_overwrite_on_switch")]
-    pub openclaw_auth_overwrite_on_switch: bool,
-    /// 切换 Codex 时是否同步 Hermes auth.json（默认关）
-    #[serde(default = "default_hermes_auth_overwrite_on_switch")]
-    pub hermes_auth_overwrite_on_switch: bool,
     /// 切换 Codex 时是否自动启动/重启 Codex App
     #[serde(default = "default_codex_launch_on_switch")]
     pub codex_launch_on_switch: bool,
@@ -746,9 +725,6 @@ pub fn normalize_auto_backup_selection(
         (include_accounts, include_config)
     }
 }
-fn default_opencode_app_path() -> String {
-    String::new()
-}
 fn default_antigravity_app_path() -> String {
     String::new()
 }
@@ -787,24 +763,6 @@ fn default_workbuddy_share_sessions_on_switch() -> bool {
 }
 fn default_workbuddy_ai_share_sessions_on_switch() -> bool {
     true
-}
-fn default_opencode_sync_on_switch() -> bool {
-    false
-}
-fn default_opencode_auth_overwrite_on_switch() -> bool {
-    false
-}
-fn default_grok_opencode_sync_on_switch() -> bool {
-    false
-}
-fn default_grok_opencode_auth_overwrite_on_switch() -> bool {
-    false
-}
-fn default_openclaw_auth_overwrite_on_switch() -> bool {
-    false
-}
-fn default_hermes_auth_overwrite_on_switch() -> bool {
-    false
 }
 fn default_codex_launch_on_switch() -> bool {
     true
@@ -960,9 +918,6 @@ impl Default for UserConfig {
             codex_wsl_config_dir: default_codex_wsl_config_dir(),
             grok_auto_refresh_minutes: default_grok_auto_refresh(),
             grok_sync_official_auth_on_switch: false,
-            grok_opencode_sync_on_switch: default_grok_opencode_sync_on_switch(),
-            grok_opencode_auth_overwrite_on_switch: default_grok_opencode_auth_overwrite_on_switch(
-            ),
             claude_auto_refresh_minutes: default_claude_auto_refresh(),
             codebuddy_auto_refresh_minutes: default_codebuddy_auto_refresh(),
             codebuddy_cn_auto_refresh_minutes: default_codebuddy_cn_auto_refresh(),
@@ -994,7 +949,6 @@ impl Default for UserConfig {
             auto_backup_retention_days_migrated: default_auto_backup_retention_days_migrated(),
             auto_backup_last_backup_at: None,
             backup_directory: String::new(),
-            opencode_app_path: default_opencode_app_path(),
             antigravity_app_path: default_antigravity_app_path(),
             antigravity_legacy_app_path: String::new(),
             codex_app_path: default_codex_app_path(),
@@ -1016,10 +970,6 @@ impl Default for UserConfig {
             workbuddy_ai_app_path: String::new(),
             workbuddy_share_sessions_on_switch: default_workbuddy_share_sessions_on_switch(),
             workbuddy_ai_share_sessions_on_switch: default_workbuddy_ai_share_sessions_on_switch(),
-            opencode_sync_on_switch: default_opencode_sync_on_switch(),
-            opencode_auth_overwrite_on_switch: default_opencode_auth_overwrite_on_switch(),
-            openclaw_auth_overwrite_on_switch: default_openclaw_auth_overwrite_on_switch(),
-            hermes_auth_overwrite_on_switch: default_hermes_auth_overwrite_on_switch(),
             codex_launch_on_switch: default_codex_launch_on_switch(),
             codex_cli_auto_refresh_on_switch: false,
             codex_automatic_session_repair: CodexAutomaticSessionRepair::default(),
@@ -2155,12 +2105,6 @@ mod tests {
     }
 
     #[test]
-    fn openclaw_auth_overwrite_default_is_disabled() {
-        let cfg = UserConfig::default();
-        assert!(!cfg.openclaw_auth_overwrite_on_switch);
-    }
-
-    #[test]
     fn retired_codex_client_policy_is_ignored_when_loading_old_config() {
         for enabled in [false, true] {
             let cfg: UserConfig = serde_json::from_value(serde_json::json!({
@@ -2193,13 +2137,6 @@ mod tests {
     }
 
     #[test]
-    fn openclaw_auth_overwrite_missing_field_falls_back_to_disabled() {
-        let cfg: UserConfig =
-            serde_json::from_value(serde_json::json!({})).expect("反序列化默认配置应成功");
-        assert!(!cfg.openclaw_auth_overwrite_on_switch);
-    }
-
-    #[test]
     fn grok_official_auth_sync_defaults_to_disabled() {
         let default_cfg = UserConfig::default();
         assert!(!default_cfg.grok_sync_official_auth_on_switch);
@@ -2207,18 +2144,6 @@ mod tests {
         let migrated_cfg: UserConfig =
             serde_json::from_value(serde_json::json!({})).expect("旧配置反序列化应成功");
         assert!(!migrated_cfg.grok_sync_official_auth_on_switch);
-    }
-
-    #[test]
-    fn grok_opencode_sync_defaults_to_disabled() {
-        let default_cfg = UserConfig::default();
-        assert!(!default_cfg.grok_opencode_sync_on_switch);
-        assert!(!default_cfg.grok_opencode_auth_overwrite_on_switch);
-
-        let migrated_cfg: UserConfig =
-            serde_json::from_value(serde_json::json!({})).expect("旧配置反序列化应成功");
-        assert!(!migrated_cfg.grok_opencode_sync_on_switch);
-        assert!(!migrated_cfg.grok_opencode_auth_overwrite_on_switch);
     }
 
     #[test]

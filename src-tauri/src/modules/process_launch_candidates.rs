@@ -10,8 +10,6 @@ use std::time::{Duration, Instant};
 #[cfg(not(target_os = "macos"))]
 use sysinfo::{Pid, ProcessRefreshKind, System, UpdateKind};
 
-#[cfg(any(target_os = "macos", target_os = "windows"))]
-const OPENCODE_APP_NAME: &str = "OpenCode";
 #[cfg(target_os = "macos")]
 const CODEX_APP_PATH: &str = "/Applications/Codex.app/Contents/MacOS/Codex";
 #[cfg(target_os = "macos")]
@@ -809,15 +807,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
             protocol_names: &["workbuddy"],
             display_keywords: &["workbuddy"],
             common_paths: &["WorkBuddy\\WorkBuddy.exe"],
-            supports_multi_instance: true,
-        }),
-        "opencode" => Some(WindowsAppLaunchSignature {
-            label: "OpenCode",
-            exe_names: &["OpenCode.exe", "opencode.exe"],
-            command_names: &["opencode"],
-            protocol_names: &["opencode"],
-            display_keywords: &["opencode", "open code"],
-            common_paths: &["OpenCode\\OpenCode.exe"],
             supports_multi_instance: true,
         }),
         _ => None,
@@ -1883,7 +1872,6 @@ fn update_app_path_in_config(app: &str, path: &Path, expected_current: &str) {
             "antigravity" => &mut current.antigravity_app_path,
             "antigravity_legacy" => &mut current.antigravity_legacy_app_path,
             "codex" => &mut current.codex_app_path,
-            "opencode" => &mut current.opencode_app_path,
             "codebuddy" => &mut current.codebuddy_app_path,
             "codebuddy_cn" => &mut current.codebuddy_cn_app_path,
             "zcode" => &mut current.zcode_app_path,

@@ -48,12 +48,8 @@ interface GeneralConfig {
   codex_auto_switch_enabled?: boolean;
   codex_quota_alert_enabled?: boolean;
   close_behavior: string;
-  opencode_app_path?: string;
   antigravity_app_path?: string;
   codex_app_path?: string;
-  vscode_app_path?: string;
-  opencode_sync_on_switch?: boolean;
-  opencode_auth_overwrite_on_switch?: boolean;
   codex_launch_on_switch?: boolean;
 }
 

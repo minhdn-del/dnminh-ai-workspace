@@ -14,8 +14,7 @@ type InstancesAppType =
   | 'antigravity'
   | 'antigravity_ide'
   | 'codex'
-  | 'claude'
-  | 'vscode';
+  | 'claude';
 
 interface PlatformInstancesContentProps<TAccount extends AccountLike> {
   instanceStore: InstanceStoreState;

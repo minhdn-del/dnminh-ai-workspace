@@ -350,9 +350,6 @@ function updateFile(fileName) {
     if(setKey(content, 'codex.token.import', actualTrans.codex_token_import)) modified = true;
     if(setKey(content, 'codex.local.import', actualTrans.codex_local_import)) modified = true;
     if(setKey(content, 'codex.oauth.portInUseAction', actualTrans.codex_oauth_portInUseAction)) modified = true;
-    if(setKey(content, 'codex.opencodeSwitch', actualTrans.codex_opencode_switch)) modified = true;
-    if(setKey(content, 'codex.opencodeSwitchDesc', actualTrans.codex_opencode_switch_desc)) modified = true;
-    if(setKey(content, 'codex.opencodeSwitchFailed', actualTrans.codex_opencode_switch_failed)) modified = true;
     if(setKey(content, 'codex.import.localDesc', actualTrans.codex_import_localDesc)) modified = true;
     if(setKey(content, 'accounts.filterTags', actualTrans.accounts_filterTags)) modified = true;
     if(setKey(content, 'accounts.filterTagsCount', actualTrans.accounts_filterTagsCount)) modified = true;
@@ -376,13 +373,6 @@ function updateFile(fileName) {
     if(setKey(content, 'settings.general.closeBehaviorAsk', actualTrans.settings_general_closeBehaviorAsk)) modified = true;
     if(setKey(content, 'settings.general.closeBehaviorMinimize', actualTrans.settings_general_closeBehaviorMinimize)) modified = true;
     if(setKey(content, 'settings.general.closeBehaviorQuit', actualTrans.settings_general_closeBehaviorQuit)) modified = true;
-    if(setKey(content, 'settings.general.opencodeAppPathDesc', actualTrans.settings_general_opencodeAppPathDesc)) modified = true;
-    if(setKey(content, 'settings.general.opencodeTitle', actualTrans.settings_general_opencodeTitle)) modified = true;
-    if(setKey(content, 'settings.general.opencodeRestart', actualTrans.settings_general_opencodeRestart)) modified = true;
-    if(setKey(content, 'settings.general.opencodeRestartDesc', actualTrans.settings_general_opencodeRestartDesc)) modified = true;
-    if(setKey(content, 'settings.general.opencodeAppPath', actualTrans.settings_general_opencodeAppPath)) modified = true;
-    if(setKey(content, 'settings.general.opencodeAppPathPlaceholder', actualTrans.settings_general_opencodeAppPathPlaceholder)) modified = true;
-    if(setKey(content, 'settings.general.opencodePathReset', actualTrans.settings_general_opencodePathReset)) modified = true;
     if(setKeyIfEnglish(content, 'settings.general.dataDir', actualTrans.settings_general_dataDir, enTrans.settings_general_dataDir)) modified = true;
     if(setKeyIfEnglish(content, 'settings.general.dataDirDesc', actualTrans.settings_general_dataDirDesc, enTrans.settings_general_dataDirDesc)) modified = true;
 

@@ -1,5 +1,5 @@
 import { CLI_PATH_LABELS, isCliPathApp, readCliLaunchPath, saveCliLaunchPath, type CliPathApp } from './utils/cliLaunchPath';
-import { APP_PATH_LABELS, INSTANCE_START_COMMANDS, LAUNCH_ONLY_COMMANDS, isLaunchPathApp, readMissingLaunchPathApp, type LaunchPathApp } from './utils/appLaunchPath';
+import { APP_PATH_LABELS, INSTANCE_START_COMMANDS, isLaunchPathApp, readMissingLaunchPathApp, type LaunchPathApp } from './utils/appLaunchPath';
 import { hydrateDurableUiSettings } from './utils/durableUiSettings';
 import { CodexAccountServiceHost } from './components/codex/CodexAccountServiceHost';
 import { AppBackground } from './components/AppBackground';
@@ -189,12 +189,10 @@ interface GeneralConfigLanguage {
 }
 
 interface GeneralConfig extends GeneralConfigTheme, GeneralConfigLanguage {
-  opencode_app_path: string;
   antigravity_app_path: string;
   antigravity_legacy_app_path: string;
   codex_app_path: string;
   codex_launch_on_switch: boolean;
-  vscode_app_path: string;
   claude_app_path: string;
   claude_app_scan_roots: string;
 }
@@ -2502,11 +2500,8 @@ function MainApp() {
       } else {
         const instanceId = retry?.kind === 'instance' || retry?.kind === 'launchOnly'
           ? retry.instanceId ?? '__default__' : '__default__';
-        const command = LAUNCH_ONLY_COMMANDS[app];
         const instanceCommand = INSTANCE_START_COMMANDS[app];
-        if (command && (retry?.kind === 'launchOnly' || !instanceCommand)) {
-          await invoke(command);
-        } else if (instanceCommand) {
+        if (instanceCommand) {
           await invoke(instanceCommand, { instanceId });
         } else if (app === 'antigravity') {
           if (retry?.kind === 'launchOnly') {
@@ -2867,11 +2862,7 @@ function MainApp() {
                           ? t('common.loading', '加载中...')
                           : isWindowsPlatform()
                             ? t('appPath.missing.scanApps', '检测运行中应用')
-                            : (
-                            appPathMissing.app === 'vscode'
-                              ? t('settings.general.vscodePathReset', '重置默认')
-                              : t('settings.general.codexPathReset', '重置默认')
-                          )
+                            : t('settings.general.codexPathReset', '重置默认')
                       }
                     >
                       {isWindowsPlatform() ? (

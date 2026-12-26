@@ -1,8 +1,6 @@
 export const APP_PATH_LABELS = {
   codex: 'Codex',
   claude: 'Claude Desktop',
-  vscode: 'VS Code',
-  opencode: 'OpenCode',
   antigravity: 'Antigravity',
 } as const;
 
@@ -20,8 +18,4 @@ export function readMissingLaunchPathApp(error: unknown): LaunchPathApp | undefi
 
 export const INSTANCE_START_COMMANDS: Partial<Record<LaunchPathApp, string>> = {
   claude: 'claude_start_instance',
-};
-
-export const LAUNCH_ONLY_COMMANDS: Partial<Record<LaunchPathApp, string>> = {
-  opencode: 'launch_opencode_current',
 };

@@ -118,7 +118,6 @@ pub async fn set_app_path(app: String, path: String, validate: Option<bool>) -> 
                 "zcode" => current.zcode_app_path = normalized_path,
                 "workbuddy" => current.workbuddy_app_path = normalized_path,
                 "workbuddy_ai" => current.workbuddy_ai_app_path = normalized_path,
-                "opencode" => current.opencode_app_path = normalized_path,
                 _ => return Err("未知应用类型".to_string()),
             }
             Ok(())
@@ -165,21 +164,11 @@ pub fn detect_app_path(app: String, force: Option<bool>) -> Result<Option<String
             .map(|path| path.to_string_lossy().into_owned())),
         "claude" => Ok(modules::claude_instance::detect_and_save_claude_launch_path(force)),
         "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "codebuddy"
-        | "codebuddy_cn" | "zcode" | "opencode" | "workbuddy" => {
+        | "codebuddy_cn" | "zcode" | "workbuddy" => {
             Ok(modules::process::detect_and_save_app_path(app.as_str(), force))
         }
         _ => Err("未知应用类型".to_string()),
     }
-}
-
-#[tauri::command]
-pub async fn launch_opencode_current() -> Result<(), String> {
-    tauri::async_runtime::spawn_blocking(|| {
-        let config = config::get_user_config();
-        modules::process::start_opencode_with_path(Some(&config.opencode_app_path))
-    })
-    .await
-    .map_err(|error| error.to_string())?
 }
 
 #[tauri::command]
@@ -228,7 +217,7 @@ pub async fn scan_app_launch_targets(
 ) -> Result<Vec<modules::process::AppLaunchCandidate>, String> {
     match app.as_str() {
         "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "claude"
-        | "codebuddy" | "codebuddy_cn" | "zcode" | "workbuddy" | "opencode" | "workbuddy_ai" => {}
+        | "codebuddy" | "codebuddy_cn" | "zcode" | "workbuddy" | "workbuddy_ai" => {}
         _ => return Err("未知应用类型".to_string()),
     }
     let _ = scan_roots;

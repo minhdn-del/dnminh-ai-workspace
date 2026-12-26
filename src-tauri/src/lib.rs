@@ -1014,7 +1014,6 @@ pub fn run() {
             commands::cli_launch_path::get_platform_launch_path,
             commands::cli_launch_path::scan_platform_launch_paths,
             commands::cli_launch_path::save_cli_launch_path,
-            commands::system::launch_opencode_current,
             commands::system::validate_codex_app_path,
             commands::system::set_claude_app_scan_roots,
             commands::system::set_codex_launch_on_switch,

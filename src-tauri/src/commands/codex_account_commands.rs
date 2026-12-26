@@ -1695,8 +1695,6 @@ async fn switch_codex_account_internal(
         flow_started.elapsed().as_millis()
     ));
 
-    apply_codex_switch_auth_projections(&account, &user_config);
-
     // SSH projection is a follow-up. Do not delay local launch by several SSH
     // round trips or by an offline server's timeout. The worker serializes
     // remote writes and drops queued accounts superseded by a newer switch.
@@ -2103,46 +2101,9 @@ pub async fn clear_codex_batch_delete(job_id: String) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
-/// Shared OpenCode / OpenClaw / Hermes projections after a successful Codex switch.
-/// Failures are best-effort (warn only), matching the interactive switch path.
-fn apply_codex_switch_auth_projections(account: &CodexAccount, user_config: &config::UserConfig) {
-    if user_config.opencode_auth_overwrite_on_switch {
-        opencode_auth::schedule_codex_account_sync();
-    }
-
-    if user_config.openclaw_auth_overwrite_on_switch {
-        match openclaw_auth::replace_openai_codex_entry_from_codex(account) {
-            Ok(()) => {}
-            Err(e) => {
-                logger::log_warn(&format!("OpenClaw auth 同步失败: {}", e));
-            }
-        }
-    } else {
-        logger::log_info("已关闭切换 Codex 时覆盖 OpenClaw 登录信息");
-    }
-
-    if user_config.hermes_auth_overwrite_on_switch {
-        match hermes_auth::replace_openai_codex_entry_from_codex(account) {
-            Ok(()) => {}
-            Err(e) => {
-                logger::log_warn(&format!("Hermes auth 同步失败: {}", e));
-            }
-        }
-    } else {
-        logger::log_info("已关闭切换 Codex 时覆盖 Hermes 登录信息");
-    }
-
-    // Full #1404: after switch, sync selected SSH host with verified remote projection.
-    // Note: apply_codex_switch_auth_projections is sync; spawn is handled by callers that
-    // are already async. Here we only log intent — actual auto-sync is triggered from
-    // switch_codex_account after this returns.
-}
-
-/// Re-activate current account after import when needed, then project auth side effects.
+/// Re-activate current account after import when needed.
 pub(crate) async fn reactivate_imported_current_if_needed(imported: &[CodexAccount]) {
     if let Some(account) = codex_account::reactivate_if_imported_matches_current(imported).await {
-        let user_config = config::get_user_config();
-        apply_codex_switch_auth_projections(&account, &user_config);
         if let Err(e) = codex_speed::write_official_app_speed(account.app_speed.clone()) {
             logger::log_warn(&format!("[Codex导入] 重新激活后写入 app speed 失败: {}", e));
         }

@@ -196,8 +196,7 @@ interface InstancesManagerProps<TAccount extends AccountLike> {
     | "antigravity"
     | "antigravity_ide"
     | "codex"
-    | "claude"
-    | "vscode";
+    | "claude";
   onLaunchRequest?: (instance: InstanceProfile) => void;
   onInstanceStarted?: (instance: InstanceProfile) => void | Promise<void>;
   onBeforeStart?: (instance: InstanceProfile) => boolean | Promise<boolean>;

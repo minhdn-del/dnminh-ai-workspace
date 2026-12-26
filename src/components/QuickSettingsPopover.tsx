@@ -108,18 +108,12 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   tray_icon_style?: 'template' | 'color';
   menu_bar_left_click_opens_main_window?: boolean;
   menu_bar_antigravity_metric?: string;
-  opencode_app_path: string;
   antigravity_app_path: string;
   antigravity_legacy_app_path: string;
   codex_app_path: string;
   claude_app_path: string;
   claude_app_scan_roots: string;
   codex_specified_app_path: string;
-  vscode_app_path: string;
-  opencode_sync_on_switch: boolean;
-  opencode_auth_overwrite_on_switch: boolean;
-  openclaw_auth_overwrite_on_switch: boolean;
-  hermes_auth_overwrite_on_switch?: boolean;
   codex_launch_on_switch: boolean;
   codex_auto_restore_takeover_on_launch: boolean;
   antigravity_launch_on_switch: boolean;
@@ -164,8 +158,7 @@ type AppPathTarget =
   | 'antigravity'
   | 'antigravity_legacy'
   | 'codex'
-  | 'claude'
-  | 'vscode';
+  | 'claude';
 
 type QuotaAlertEnabledKey =
   | 'quota_alert_enabled'
@@ -201,8 +194,6 @@ const getAppPathKeyForTarget = (target: AppPathTarget): keyof GeneralConfig => {
       return 'codex_app_path';
     case 'claude':
       return 'claude_app_path';
-    case 'vscode':
-      return 'vscode_app_path';
   }
 };
 
@@ -2105,7 +2096,7 @@ export function QuickSettingsPopover({
               </div>
             )}
 
-            {/* ─── Codex: opencode sync ─── */}
+            {/* ─── Codex: config file and quota display ─── */}
             {type === 'codex' && (
               <div className="qs-section">
                 <div className="qs-row">
@@ -2127,103 +2118,6 @@ export function QuickSettingsPopover({
                 </div>
                 <div className="qs-hint" style={{ marginTop: -2, marginBottom: 2 }}>
                   {t('quickSettings.codex.openConfigHint', '快速打开当前使用的 Codex config.toml 文件。')}
-                </div>
-
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>
-                      {t(
-                        'settings.general.openclawAuthOverwrite',
-                        '切换 Codex 时覆盖 OpenClaw 登录信息'
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.openclaw_auth_overwrite_on_switch}
-                        onChange={(e) =>
-                          saveConfig({ openclaw_auth_overwrite_on_switch: e.target.checked })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>
-                      {t(
-                        'settings.general.hermesAuthOverwrite',
-                        '切换 Codex 时同步 Hermes'
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={Boolean(config.hermes_auth_overwrite_on_switch)}
-                        onChange={(e) =>
-                          saveConfig({ hermes_auth_overwrite_on_switch: e.target.checked })
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>
-                      {t(
-                        'settings.general.opencodeAuthOverwrite',
-                        '切换 Codex 时覆盖 OpenCode 登录信息'
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.opencode_auth_overwrite_on_switch}
-                        onChange={(e) =>
-                          saveConfig(
-                            e.target.checked
-                              ? { opencode_auth_overwrite_on_switch: true }
-                              : {
-                                  opencode_auth_overwrite_on_switch: false,
-                                  opencode_sync_on_switch: false,
-                                }
-                          )
-                        }
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <Zap size={15} />
-                    <span>{t('settings.general.opencodeRestart', '切换时自动重启 OpenCode')}</span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.opencode_sync_on_switch}
-                        disabled={!config.opencode_auth_overwrite_on_switch}
-                        onChange={(e) => saveConfig({ opencode_sync_on_switch: e.target.checked })}
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
                 </div>
 
                 <div className="qs-row">
