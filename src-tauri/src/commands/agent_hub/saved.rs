@@ -9,13 +9,17 @@ use std::io::{Read, Seek, SeekFrom};
 const HEAD: u64 = 512 * 1024;
 const TAIL: u64 = 24 * 1024 * 1024;
 
-fn profile() -> Result<PathBuf, String> {
+pub(super) fn profile() -> Result<PathBuf, String> {
     let home = dirs::home_dir().ok_or("Không có thư mục người dùng.")?;
     Ok(std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).unwrap_or_else(|| home.join(".claude")))
 }
 /// The name Claude Code gives a folder's directory of conversations.
 fn directory(folder: &str) -> String {
     folder.trim_end_matches(['/', '\\']).chars().map(|c| if c.is_ascii_alphanumeric() { c } else { '-' }).collect()
+}
+/// Where Claude Code writes one conversation of a folder.
+pub(super) fn file(folder: &str, thread: &str) -> Result<PathBuf, String> {
+    Ok(profile()?.join("projects").join(directory(folder)).join(format!("{thread}.jsonl")))
 }
 /// The part of a file that is read: its beginning for a title, its end for the latest turns.
 fn part(path: &Path, from_end: bool, max: u64) -> String {

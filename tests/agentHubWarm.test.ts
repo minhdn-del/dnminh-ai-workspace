@@ -55,6 +55,16 @@ test('typing opens the CLI ahead of the message, with exactly what the message w
   assert.equal(ahead.text, undefined, 'nothing the person typed is sent before they send it');
 });
 
+test('Claude Code is opened with what the Workspace tells it, word for word', async () => {
+  const s = await open('claude');
+  s.hub.warm(s.id);
+  await settle();
+  await s.send('Sửa lỗi');
+  const [ahead] = of('warm'), [run] = of('run');
+  assert.match(String(ahead.context), /DNMINH Workspace/);
+  for (const key of ['kind', 'slot', 'context', 'speed', 'allowed']) assert.deepEqual(ahead[key], run[key], key);
+});
+
 test('another right or folder is opened again, and nothing is opened while the AI works', async () => {
   const s = await open();
   s.hub.warm(s.id);

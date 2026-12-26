@@ -94,6 +94,19 @@ fn claude_config(dir:&Path)->Answer{
     let root=if std::env::var_os("CLAUDE_CONFIG_DIR").is_some(){dir}else{dir.parent().ok_or("Thiếu hồ sơ.")?};
     read_json(root.join(".claude.json"))
 }
+/// A fingerprint of the MCP servers Claude Code starts in a folder, to tell
+/// whether one that is still open has the same ones. Nothing of them is kept.
+pub(super) fn claude_servers(folder:&str)->u64{
+    use std::hash::{DefaultHasher,Hash,Hasher};
+    let normalize=|s:&str|s.replace('\\',"/").trim_end_matches('/').to_lowercase();
+    let config=base("claude","").and_then(|dir|claude_config(&dir)).unwrap_or_default();
+    let mut hash=DefaultHasher::new();
+    config["mcpServers"].to_string().hash(&mut hash);
+    for (path,scope) in config["projects"].as_object().into_iter().flatten(){
+        if normalize(path)==normalize(folder){scope["mcpServers"].to_string().hash(&mut hash)}
+    }
+    hash.finish()
+}
 fn shadowed(config:&Value,path:&Path,key:&str)->bool{
     let normalize=|s:&str|s.replace('\\',"/").trim_end_matches('/').to_lowercase();
     let expected=normalize(&path.to_string_lossy());
@@ -220,12 +233,14 @@ pub(super) async fn handle(req: &Value) -> Answer {
                 return Err("Đang cập nhật hồ sơ này.".into());
             }
             let guard = Change(identity);
+            // A CLI left open still runs with the old connections.
+            if is_codex { codex::close("slot", slot) } else { other::close("", "") }
             let is_server = valid_name(key) && config["servers"].get(key).is_some();
             match op {
                 "business" if is_codex && slot!="desktop" && !field(req,"email").is_empty()
                     && (is_server && config["servers"][key]==true || key=="codex_apps" && !is_server) => {
                     let _keep = guard;
-                    return timeout(Duration::from_secs(70),codex::run(req,&|_|Ok(()),None,None))
+                    return timeout(Duration::from_secs(70),codex::run(req))
                         .await.map_err(|_|"Hết thời gian chờ kết nối Mộc Sinh.")?;
                 }
                 "probe" if is_server && config["servers"][key] == true => {
@@ -234,7 +249,7 @@ pub(super) async fn handle(req: &Value) -> Answer {
                             return Err("Thiếu tệp khởi động MCP. Khôi phục tệp rồi bấm Làm mới.".into())
                         }
                         let _keep = guard;
-                        return timeout(Duration::from_secs(30),codex::run(req,&|_|Ok(()),None,None))
+                        return timeout(Duration::from_secs(30),codex::run(req))
                             .await.map_err(|_| "Máy chủ chưa trả lời trong 30 giây.")?
                             .map_err(|_|"Không xác nhận được kết nối. Kiểm tra máy chủ hoặc đăng nhập lại.".into());
                     }

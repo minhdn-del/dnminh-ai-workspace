@@ -1,5 +1,6 @@
 use super::*;
 use crate::modules::claude_account::{self, AgentHubLoginError};
+use std::collections::HashSet;
 
 /// The account of the app's own store a Claude run signs in with, or `None`
 /// for the login already on this computer. The id names a file in the store,
@@ -249,25 +250,133 @@ async fn write(input: &mut Option<ChildStdin>, value: &Value) -> Result<(), Stri
     pipe.write_all(format!("{value}\n").as_bytes()).await.map_err(err)?;
     pipe.flush().await.map_err(err)
 }
-pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers: &mut Steers) -> Answer {
+/// Tools the user already allowed for this session.
+fn allowed_tools(req: &Value) -> HashSet<String> {
+    req["allowed"].as_array().into_iter().flatten().filter_map(Value::as_str).filter(|name| tool_name(name)).take(64).map(str::to_owned).collect()
+}
+/// A CLI process with one conversation, ready for a message. Dropping it closes the CLI and everything it started.
+struct Talk {
+    input: Option<ChildStdin>,
+    out: Pipe,
+    errors: Lines<BufReader<tokio::process::ChildStderr>>,
+    child: tokio::process::Child,
+    _job: hosted::ProcessLifetime,
+    program: std::ffi::OsString,
+    /// The sign-in this process was given. It is only ever compared.
+    token: Option<String>,
+    /// The tools it was started with as allowed, and a fingerprint of the MCP servers it started.
+    allowed: HashSet<String>,
+    servers: u64,
+    marks: keep::Marks,
+}
+/// Claude Code conversations left open between two messages.
+static OPEN: LazyLock<keep::Shelf<Talk>> = LazyLock::new(|| keep::Shelf::new(3, Duration::from_secs(5 * 60)));
+/// What Claude Code was started with. Any difference starts another one: rights and accounts never carry over.
+fn seal(req: &Value) -> Value {
+    json!({"slot":field(req, "slot"),"folder":field(req, "folder"),"access":field(req, "access"),"auto":req["auto"] == true,
+        "model":field(req, "model"),"effort":field(req, "effort"),"speed":field(req, "speed"),
+        "context":field(req, "context").trim(),"thread":field(req, "thread")})
+}
+/// Whether a tool may go on after the answer. Claude Code would then speak up
+/// with nobody listening, so it closes at the end of such a turn.
+fn lingers(item: &Value) -> bool {
+    item["input"]["run_in_background"] == true
+        || matches!(field(item, "name"), "Agent" | "Task" | "Workflow" | "Monitor" | "CronCreate" | "ScheduleWakeup")
+}
+impl keep::Held for Talk {
+    async fn rest(&mut self) {
+        let mut listening = true;
+        loop {
+            tokio::select! {
+                line = self.out.next_line() => {
+                    let Ok(Some(line)) = line else { return };
+                    let row = serde_json::from_str::<Value>(&line).unwrap_or_default();
+                    // Work it began by itself is not left running unseen.
+                    if matches!(field(&row, "type"), "assistant" | "user" | "stream_event" | "result" | "control_request") { return; }
+                }
+                line = self.errors.next_line(), if listening => if !matches!(line, Ok(Some(_))) { listening = false },
+                _ = self.marks.settle() => {}
+            }
+        }
+    }
+}
+impl Talk {
+    /// Whether it can take a message as a newly started CLI would.
+    fn ready(&mut self, token: &Option<String>, allowed: &HashSet<String>, folder: &str) -> bool {
+        self.input.is_some() && self.token == *token && self.allowed.is_subset(allowed) && self.marks.same()
+            && self.servers == connections::claude_servers(folder) && matches!(self.child.try_wait(), Ok(None))
+    }
+}
+/// Closes what is left open for a session or an account, or everything when no key is named.
+pub(super) fn close(key: &str, value: &str) {
+    OPEN.close(|id, seal| match key { "" => true, "id" => id == value, _ => seal[key] == value });
+}
+/// Starts Claude Code and opens the conversation ahead of the message, while the user is still typing it.
+pub(super) fn warm(req: &Value) {
+    let id = field(req, "id");
+    let seal = seal(req);
+    if OPEN.touch(id, &seal) {
+        return;
+    }
+    let req = req.clone();
+    OPEN.put(id, seal, async move { greet(&req).await.ok() });
+}
+/// The same first words the menu of models uses: Claude Code gets everything ready and waits.
+async fn greet(req: &Value) -> Result<Talk, String> {
+    let mut talk = start(req, sign_in(req).await?)?;
+    write(&mut talk.input, &json!({"type":"control_request","request_id":"open","request":{"subtype":"initialize"}})).await?;
+    timeout(Duration::from_secs(20), async {
+        while let Some(line) = talk.out.next_line().await.map_err(err)? {
+            if serde_json::from_str::<Value>(&line).is_ok_and(|row| row["type"] == "control_response") { return Ok(()); }
+        }
+        Err("Claude Code đã đóng.".to_owned())
+    })
+    .await
+    .map_err(|_| "Claude Code chưa trả lời.".to_owned())??;
+    Ok(talk)
+}
+/// The session's account. Its token is made sure to be valid, then handed to
+/// the one child process: it is never an argument, a log line or an error.
+async fn sign_in(req: &Value) -> Result<Option<String>, String> {
+    match stored_account(field(req, "kind"), field(req, "slot"))? {
+        Some(id) => claude_account::agent_hub_access_token(id).await.map(Some).map_err(|error| error.message().to_owned()),
+        None => Ok(None),
+    }
+}
+/// A very long block would not fit on a Windows command line. It goes with the message instead.
+fn inline(context: &str) -> bool {
+    context.len() > 20_000
+}
+/// One message, as the CLI reads it on its pipe.
+fn message(req: &Value) -> Result<Value, String> {
+    if field(req, "kind") == "agy" {
+        return Ok(json!({"event":"user","message":{"content":req["text"]}}));
+    }
+    let context = field(req, "context").trim();
+    let text = if inline(context) { json!(format!("{context}\n\n{}", field(req, "text"))) } else { req["text"].clone() };
+    // An explicit frame avoids the CLI's 3-second piped-text detection window.
+    let mut images = attachments::pasted(req, true)?;
+    let content = if images.is_empty() { text } else {
+        images.push(json!({"type":"text","text":text}));
+        Value::Array(images)
+    };
+    Ok(json!({"type":"user","message":{"role":"user","content":content}}))
+}
+/// Starts the CLI for this request. It has not been sent anything yet.
+fn start(req: &Value, token: Option<String>) -> Result<Talk, String> {
     let kind = field(req, "kind");
     let level = access(req)?;
     let ephemeral = req["ephemeral"] == true;
-    let mut thread = if ephemeral { String::new() } else { field(req, "thread").to_string() };
+    let thread = if ephemeral { "" } else { field(req, "thread") };
+    let folder = field(req, "folder");
     let mut cmd = command(kind, "")?;
-    // The session's account. Its token is made sure to be valid, then handed to
-    // this one child process: it is never an argument, a log line or an error.
-    let stored = stored_account(kind, field(req, "slot"))?;
-    if let Some(id) = stored {
-        let token = claude_account::agent_hub_access_token(id).await.map_err(|error| error.message().to_owned())?;
+    if let Some(token) = &token {
         cmd.env(CLAUDE_TOKEN, token);
     }
-    let mut turn = (kind == "claude").then(|| TurnLog::start(cmd.as_std().get_program(), stored));
     let context = field(req, "context").trim();
-    // Tools the user already allowed for this session, plus those allowed during this run.
-    let mut allowed: std::collections::HashSet<String> = req["allowed"].as_array().into_iter().flatten()
-        .filter_map(Value::as_str).filter(|name| tool_name(name)).take(64).map(str::to_owned).collect();
-    let body = match kind {
+    let mut allowed = HashSet::new();
+    let mut read = Vec::new();
+    match kind {
         "claude" => {
             // The same Claude Code the user runs in a terminal: its own tools,
             // MCP servers, plugins, skills and project settings. Permission
@@ -299,7 +408,8 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
                 Access::Agent => { cmd.args(["--permission-mode", "acceptEdits"]); }
                 Access::Read => {}
             }
-            if !allowed.is_empty() && level != Access::Full {
+            if level != Access::Full { allowed = allowed_tools(req); }
+            if !allowed.is_empty() {
                 let mut names = allowed.iter().cloned().collect::<Vec<_>>();
                 names.sort();
                 cmd.args(["--allowedTools", &names.join(",")]);
@@ -307,21 +417,18 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
             if ephemeral {
                 cmd.arg("--no-session-persistence");
             } else if !thread.is_empty() {
-                cmd.args(["--resume", &thread]);
+                cmd.args(["--resume", thread]);
             }
-            // A very long block would not fit on a Windows command line.
-            let inline = context.len() > 20_000;
-            if !context.is_empty() && !inline {
+            if !context.is_empty() && !inline(context) {
                 cmd.args(["--append-system-prompt", context]);
             }
-            let text = if inline { json!(format!("{context}\n\n{}", field(req, "text"))) } else { req["text"].clone() };
-            // An explicit frame avoids the CLI's 3-second piped-text detection window.
-            let mut images = attachments::pasted(req, true)?;
-            let content = if images.is_empty() { text } else {
-                images.push(json!({"type":"text","text":text}));
-                Value::Array(images)
-            };
-            json!({"type":"user","message":{"role":"user","content":content}})
+            // What it reads as it starts. A change to any of these needs a new one.
+            let home = saved::profile()?;
+            read.push(PathBuf::from(cmd.as_std().get_program()));
+            read.extend(["settings.json", "CLAUDE.md"].map(|name| home.join(name)));
+            if token.is_none() { read.push(home.join(".credentials.json")); }
+            read.extend(["CLAUDE.md", "CLAUDE.local.md", ".mcp.json", ".claude/CLAUDE.md", ".claude/settings.json", ".claude/settings.local.json"]
+                .map(|name| Path::new(folder).join(name)));
         }
         "agy" => {
             cmd.args([
@@ -334,27 +441,60 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
                 if level == Access::Read { "plan" } else { "accept-edits" },
             ]);
             if !thread.is_empty() {
-                cmd.args(["--conversation", &thread]);
+                cmd.args(["--conversation", thread]);
             }
-            json!({"event":"user","message":{"content":req["text"]}})
         }
         _ => return Err("Nền tảng không hợp lệ.".into()),
-    };
-    cmd.current_dir(Path::new(field(req,"folder")))
+    }
+    let program = cmd.as_std().get_program().to_owned();
+    cmd.current_dir(Path::new(folder))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .kill_on_drop(true);
-    let (mut child, _job) = hosted::spawn(&mut cmd).map_err(err)?;
-    let mut out = BufReader::new(child.stdout.take().ok_or("Thiếu stdout")?).lines();
-    let mut errors = BufReader::new(child.stderr.take().ok_or("Thiếu stderr")?).lines();
-    let mut input = Some(child.stdin.take().ok_or("Thiếu stdin")?);
-    write(&mut input, &body).await?;
+    let servers = if kind == "claude" { connections::claude_servers(folder) } else { 0 };
+    let marks = keep::Marks::new(read, PathBuf::new());
+    let (mut child, job) = hosted::spawn(&mut cmd).map_err(err)?;
+    let out = BufReader::new(child.stdout.take().ok_or("Thiếu stdout")?).lines();
+    let errors = BufReader::new(child.stderr.take().ok_or("Thiếu stderr")?).lines();
+    let input = Some(child.stdin.take().ok_or("Thiếu stdin")?);
+    Ok(Talk { input, out, errors, child, _job: job, program, token, allowed, servers, marks })
+}
+pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers: &mut Steers) -> Answer {
+    let kind = field(req, "kind");
+    let ephemeral = req["ephemeral"] == true;
+    let mut thread = if ephemeral { String::new() } else { field(req, "thread").to_string() };
+    let folder = field(req, "folder");
+    let stored = stored_account(kind, field(req, "slot"))?;
+    let token = sign_in(req).await?;
+    // Tools the user already allowed for this session, plus those allowed during this run.
+    let mut allowed = allowed_tools(req);
+    let body = message(req)?;
+    let mut kept = None;
+    if kind == "claude" && !ephemeral {
+        if let Some(mut talk) = OPEN.take(field(req, "id"), &seal(req)).await {
+            // A pipe that refuses the message has not taken it in, so a new CLI may get it.
+            if talk.ready(&token, &allowed, folder) && write(&mut talk.input, &body).await.is_ok() { kept = Some(talk); }
+        }
+    }
+    let talk = match kept {
+        Some(talk) => talk,
+        None => {
+            let mut talk = start(req, token)?;
+            write(&mut talk.input, &body).await?;
+            talk
+        }
+    };
+    let Talk { mut input, mut out, mut errors, mut child, _job, program, token, allowed: launched, servers, mut marks } = talk;
+    let mut turn = (kind == "claude").then(|| TurnLog::start(&program, stored));
     // Claude Code asks for permission on this pipe, so it stays open until
     // the turn ends. Antigravity reads one message and needs the end of input.
     if kind != "claude" {
         if let Some(mut pipe) = input.take() { pipe.shutdown().await.map_err(err)?; }
     }
+    // The CLI stays open for the next message unless something may still go on in it.
+    let mut stays = kind == "claude" && !ephemeral && req["keep"] == true && roomy();
+    let mut open = false;
     let mut error = String::new();
     let mut stderr_open = true;
     let mut answer: Option<String> = None;
@@ -370,6 +510,8 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
         // Typed while Claude works. The CLI takes the message in at its next step, as in a terminal.
         Some(text)=steers.recv(),if kind=="claude"&&input.is_some()=>{
             write(&mut input,&json!({"type":"user","message":{"role":"user","content":text}})).await?;
+            // It may run as a turn of its own after this one, so the end is only known when the CLI ends.
+            stays=false;
             emit(json!({"type":"steered","text":text}))?;
         }
         l=errors.next_line(),if stderr_open=>match l{
@@ -423,6 +565,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
                     if !thought.is_empty(){emit(json!({"type":"thinking","text":tail(thought,20_000)}))?}
                 }
                 if item["type"]=="tool_use"{
+                    if lingers(item){stays=false}
                     if main&&!spoken.trim().is_empty(){
                         emit(json!({"type":"clear","text":""}))?;
                         emit(json!({"type":"commentary","text":spoken.trim()}))?;
@@ -473,6 +616,8 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
                     .filter(|name|!name.is_empty()&&name.len()<=60).take(200).map(|name|format!("/{}",name.trim_start_matches('/'))).collect::<Vec<_>>();
                 if !names.is_empty(){emit(json!({"type":"commands","items":names}))?}
             }
+            // Work that goes on in the background reports this way.
+            name if name.starts_with("task_")=>stays=false,
             "status" if v["status"]=="compacting"=>emit(json!({"type":"status","text":"Đang nén hội thoại"}))?,
             "compact_boundary"=>{
                 let meta=&v["compact_metadata"];
@@ -485,7 +630,8 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
         },
         "result"=>{
             // The turn is over. Closing the pipe lets the CLI exit.
-            if let Some(mut pipe)=input.take(){let _=pipe.shutdown().await;}
+            open=stays&&v["is_error"]!=true;
+            if !open{if let Some(mut pipe)=input.take(){let _=pipe.shutdown().await;}}
             if v["is_error"]==true{
                 let reason=[field(&v,"result"),field(&v,"subtype")].into_iter().find(|t|!t.is_empty()).unwrap_or("Claude Code báo lỗi.").to_owned();
                 // The pipe is closed, so the CLI ends by itself: its exit code belongs in the log.
@@ -495,6 +641,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
                 return Err(if kind=="claude"&&login_refused(&reason){login_expired(stored.is_some()).to_owned()}else{reason})
             }
             answer=Some(field(&v,"result").to_string());
+            if open{break}
         }
         _=>{}
         }
@@ -510,13 +657,17 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
         }
         }
     }
-    drop(input);
-    let status = timeout(Duration::from_secs(10), child.wait())
-        .await
-        .map_err(|_| "CLI chưa kết thúc.")?
-        .map_err(err)?;
-    if let Some(log) = turn.as_mut() { log.exited(status) }
-    let Some(mut text) = answer.filter(|_| status.success()) else {
+    let mut success = open;
+    if !open {
+        drop(input.take());
+        let status = timeout(Duration::from_secs(10), child.wait())
+            .await
+            .map_err(|_| "CLI chưa kết thúc.")?
+            .map_err(err)?;
+        if let Some(log) = turn.as_mut() { log.exited(status) }
+        success = status.success();
+    }
+    let Some(mut text) = answer.filter(|_| success) else {
         if kind == "claude" && login_refused(&error) {
             return Err(login_expired(stored.is_some()).into());
         }
@@ -532,6 +683,14 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
             Some((before, after)) => format!("Đã nén hội thoại: {before} → {after} token. Các lượt sau dùng bản tóm tắt thay cho toàn bộ nội dung cũ."),
             None => "(AI kết thúc lượt mà không viết câu trả lời.)".into(),
         };
+    }
+    if open {
+        if let Some(log) = turn.as_mut() { log.exit = Some("vẫn mở cho tin sau".to_owned()) }
+        let mut seal = seal(req);
+        seal["thread"] = json!(thread);
+        marks.park(saved::file(folder, &thread).ok());
+        let talk = Talk { input, out, errors, child, _job, program, token, allowed: launched, servers, marks };
+        OPEN.put(field(req, "id"), seal, async { Some(talk) });
     }
     Ok(json!({"thread":thread,"text":text}))
 }
@@ -608,6 +767,30 @@ mod usage_tests{
         assert_eq!(yes["response"]["request_id"],"r1");
         assert_eq!(yes["response"]["response"],json!({"behavior":"allow","updatedInput":{"command":"npm install","description":"Cài thư viện"}}));
         assert_eq!(permission_reply(&json!("r1"),&request,false)["response"]["response"]["behavior"],"deny");
+    }
+    #[test]
+    fn claude_code_stays_open_only_for_the_same_session_settings_and_never_with_work_left_behind(){
+        let base=json!({"slot":"","folder":"D:\\a","access":"agent","auto":false,"model":"m","effort":"low","speed":"","context":"c","thread":"t","text":"x"});
+        for (key,value) in [("slot",json!("claude_1")),("folder",json!("D:\\b")),("access",json!("full")),("auto",json!(true)),("model",json!("n")),
+            ("effort",json!("high")),("speed",json!("fast")),("context",json!("d")),("thread",json!("u"))]{
+            let mut other=base.clone();other[key]=value;
+            assert_ne!(seal(&base),seal(&other),"{key}");
+        }
+        let mut other=base.clone();other["text"]=json!("y");
+        assert_eq!(seal(&base),seal(&other));
+        for item in [json!({"name":"Bash","input":{"command":"npm run dev","run_in_background":true}}),json!({"name":"Agent","input":{}}),json!({"name":"Monitor","input":{}})]{
+            assert!(lingers(&item),"{item}");
+        }
+        assert!(!lingers(&json!({"name":"Bash","input":{"command":"git status"}})));
+    }
+    #[test]
+    fn a_message_carries_the_context_only_when_it_is_too_long_for_the_command_line(){
+        let req=json!({"kind":"claude","context":"ngắn","text":"Sửa lỗi"});
+        assert_eq!(message(&req).unwrap()["message"]["content"],"Sửa lỗi");
+        let long="x".repeat(20_001);
+        let req=json!({"kind":"claude","context":long,"text":"Sửa lỗi"});
+        assert_eq!(message(&req).unwrap()["message"]["content"],format!("{long}\n\nSửa lỗi"));
+        assert_eq!(message(&json!({"kind":"agy","text":"Chào"})).unwrap(),json!({"event":"user","message":{"content":"Chào"}}));
     }
     #[test]
     fn a_stored_account_is_a_plain_id_and_the_computers_own_login_is_none(){

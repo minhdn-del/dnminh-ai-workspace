@@ -75,6 +75,15 @@ fn access(req: &Value) -> Result<Access, String> {
         _ => Err("Lượt chạy thiếu mức quyền.".into()),
     }
 }
+/// Whether the computer has room to leave a CLI open: with several MCP servers it takes a few hundred MB.
+fn roomy() -> bool {
+    projects::resources().1["available"].as_u64().unwrap_or(0) > 3 * 1024 * 1024 * 1024
+}
+/// Closes what is left open for a session, an account or a conversation.
+fn cool(key: &str, value: &str) {
+    codex::close(key, value);
+    other::close(key, value);
+}
 /// Waits for the user's answer to one request. There is no time limit: the
 /// request stays open until the user answers or stops the run.
 async fn verdict(decisions: &mut Inbox, ticket: &str) -> Choice {
@@ -259,6 +268,7 @@ fn login(kind: &str, slot: &str) -> Answer {
     {
         return Err("Chờ phiên đang chạy xong trước khi đăng nhập lại.".into());
     }
+    if kind == "codex" { codex::close("slot", &selected); }
     let mut cmd = command(kind, &selected)?.into_std();
     cmd.arg("login").current_dir(local()?);
     {
@@ -364,12 +374,20 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
             return Ok(Value::Null);
         }
         "profile" if kind == "codex" => {
-            return timeout(Duration::from_secs(35), codex::run(&req, emit, None, None))
+            return timeout(Duration::from_secs(35), codex::run(&req))
                 .await
                 .map_err(|_| "Quá thời gian đọc hồ sơ. Hãy thử lại.")?
         }
         "profile" if kind == "claude" || kind == "agy" => return other::status(kind, slot).await,
-        "run" | "history" | "threads" | "rewind" if kind == "codex" => {}
+        // The conversation of this session was closed or started over.
+        "cool" => {
+            cool("id", id);
+            return Ok(Value::Null);
+        }
+        "run" | "history" | "threads" | "rewind" | "warm" if kind == "codex" => {}
+        // Antigravity ends with every message, so there is nothing to open ahead.
+        "warm" if kind == "agy" => return Ok(Value::Null),
+        "warm" if kind == "claude" => {}
         // Claude Code keeps its conversations as files; they are read without starting it.
         "history" | "threads" if kind == "claude" => return saved::claude(&req).await,
         "run" if matches!(kind, "claude" | "agy") => {}
@@ -386,12 +404,14 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         if action == "rewind" && !field(&req, "turn").is_empty() && uuid::Uuid::parse_str(field(&req, "turn")).is_err() {
             return Err("Không tìm thấy lượt cần bỏ.".into());
         }
-        return timeout(Duration::from_secs(35), codex::run(&req, emit, None, None))
+        // It changes the history of the conversation, which an open CLI would not see.
+        if action == "rewind" { codex::close("thread", field(&req, "thread")); }
+        return timeout(Duration::from_secs(35), codex::run(&req))
             .await
             .map_err(|_| "Codex chưa trả lời. Hãy thử lại.")?;
     }
     let text = field(&req, "text");
-    if text.trim().is_empty() {
+    if action != "warm" && text.trim().is_empty() {
         return Err("Hãy nhập yêu cầu.".into());
     }
     if text.len() + field(&req, "context").len() > MAX_TEXT {
@@ -403,11 +423,17 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         return Err("Mã hội thoại không hợp lệ.".into());
     }
     access(&req)?;
+    if action == "warm" {
+        if uuid::Uuid::parse_str(id).is_ok() && !live().contains_key(id) && roomy() {
+            if kind == "codex" { codex::warm(&req) } else { other::warm(&req) }
+        }
+        return Ok(Value::Null);
+    }
     let (_lease, mut rx, mut steers) = claim(id, format!("{kind}/{slot}"))?;
     let (approval, decisions) = mpsc::unbounded_channel();
     let execute = async {
         if kind == "codex" {
-            codex::run(&req, emit, Some(decisions), Some(&mut steers)).await
+            codex::turn(&req, emit, decisions, &mut steers).await
         } else {
             other::run(&req, emit, decisions, &mut steers).await
         }

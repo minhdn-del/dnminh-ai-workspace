@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {File as FileIcon,Folder,SquareSlash} from 'lucide-react';
-import {hub,patch,stop,tell,untell,type Identity,type Session} from './hub';
+import {hub,patch,stop,tell,untell,warm,type Identity,type Session} from './hub';
 import {insertMention,matchCommands,mentionAt,recall,slashQuery} from './compose';
 
 const again='Nhấn Esc lần nữa để dừng lượt này.';
@@ -91,7 +91,7 @@ export function Prompt({s,a,label,placeholder,submit,own}:Props){
     </div>}
     <textarea ref={box} value={s.draft} aria-label={label} rows={1} placeholder={placeholder} readOnly={!!s.loading}
       aria-expanded={open} aria-autocomplete="list"
-      onChange={e=>{setCaret(e.target.selectionStart);close(null);patch(s.id,{draft:e.target.value,dispatchError:undefined})}}
+      onChange={e=>{setCaret(e.target.selectionStart);close(null);patch(s.id,{draft:e.target.value,dispatchError:undefined});if(e.target.value.trim())warm(s.id)}}
       onSelect={e=>setCaret(e.currentTarget.selectionStart)}
       onBlur={()=>close(s.draft)}
       onFocus={()=>close(null)}

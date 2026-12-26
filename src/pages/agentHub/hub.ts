@@ -460,6 +460,7 @@ export function drop(id: string) {
   if (!s || busy(s)) return;
   if(ops().alarms?.some(x=>x.session===id))return tell('Hãy xóa lịch của phiên trước khi đóng.');
   briefs.delete(id);
+  cool(id);
   kept.delete(id);void forget(id);
   update(
     {
@@ -814,6 +815,7 @@ export async function rewind(id:string,row?:RecordLine){
   const target=row??[...s.log].reverse().find(r=>r.type==='you'&&r.turn);
   if(!target?.turn||!s.log.includes(target))return tell('Không xác định được lượt cần bỏ. Chỉ bỏ được các lượt chạy trong hội thoại hiện tại.');
   patch(id,{loading:true});
+  warmed.delete(id);
   try{
     await hub({action:'rewind',kind:a.kind,slot:a.slot,email:a.email,space:a.space,folder:await place(s),thread:s.thread,turn:target.turn});
     const now=session(id),at=now?.log.indexOf(target)??-1;
@@ -832,6 +834,7 @@ export function newConversation(id:string){
   const s=session(id);
   if(!s||busy(s)||live.has(id))return tell('Đợi lượt này xong rồi mở hội thoại mới.');
   briefs.delete(id);
+  cool(id);
   patch(id,{thread:undefined,briefed:undefined,log:[],context:undefined,goal:undefined,title:'',restored:undefined,step:'',accepted:false,
     quotaBack:undefined,assigned:undefined,lastFiles:undefined,dispatchError:undefined,distribution:undefined},true);
   tell('Đã mở hội thoại mới trong phiên này. Hội thoại cũ vẫn nằm trong lịch sử của CLI.');
@@ -894,6 +897,50 @@ type Options = {
 };
 type Outcome = {ok: true; text: string} | {ok: false; error: string; partial: string; stopped: boolean; quotaBack?: {at: number; key: string}};
 
+/** What the Workspace tells the AI about where it is. Unchanged facts give the very same text. */
+function surroundings(s: Session, a: Identity, access: Access) {
+  const policy = activeControls(), moving = allowsSwitch(s);
+  const around = {
+    account: a, folder: s.folder, repo: s.repo, access, title: s.title, accounts: moving ? board.accounts : [a], busy: busyKeys(s.id),
+    projects: knownProjects(), notes: projectNotes(s.folder), preference: preferences[policy.strategy],
+    free: Math.max(0, maxSessions - board.sessions.length + archiveRows().length), moves: moving,
+  };
+  const key = fingerprint(contextKey(around));
+  // The same text is reused while nothing material changed, so the
+  // provider's prompt cache keeps working across turns.
+  const cached = briefs.get(s.id);
+  const text = cached?.key === key ? cached.text : contextBlock(around);
+  briefs.set(s.id, {key, text});
+  return {key, text};
+}
+/** What a CLI is opened with. The same words for opening it ahead of a message and for the message itself. */
+const opening = async (s: Session, a: Identity, access: Access, context?: string, speed = speedOf(s, a)) => ({
+  id: s.id, kind: a.kind, slot: a.slot, folder: s.folder || await hub<string>({action: 'chatFolder'}),
+  access, network: s.network, auto: s.auto, thread: s.thread, model: s.model, effort: s.effort, speed, context, allowed: s.allowed,
+});
+/** Sessions whose CLI was asked to open ahead, with what, and when. */
+const warmed = new Map<string, {at: number; key: string}>();
+/**
+ * Opens the CLI and the conversation while the person is still typing, so the
+ * message does not wait for them. Nothing the person typed is sent.
+ */
+export function warm(id: string) {
+  const s = session(id), a = accountOf(s);
+  if (!s || busy(s) || live.has(id) || !a || a.kind === 'agy' || !available(a)) return;
+  const access = effectiveAccess(s.access, activeControls());
+  // Claude Code is told where it is as it starts; Codex hears it with the message.
+  const around = a.kind === 'claude' ? surroundings(s, a, access) : undefined;
+  const key = JSON.stringify([keyOf(a), s.folder, access, s.network, s.auto, s.thread, s.model, s.effort, speedOf(s, a), s.allowed, around?.key]), last = warmed.get(id);
+  if (last?.key === key && Date.now() - last.at < 60_000) return;
+  warmed.set(id, {at: Date.now(), key});
+  void opening(s, a, access, around?.text).then(what => hub({...what, action: 'warm'})).catch(() => { /* the message opens it itself */ });
+}
+/** The conversation of this session is over: what was left open for it closes. */
+function cool(id: string) {
+  warmed.delete(id);
+  void hub({action: 'cool', id}).catch(() => { /* it closes by itself after a few minutes */ });
+}
+
 /** One call to the provider's own CLI. */
 async function call(id: string, a: Identity, text: string, o: Options): Promise<Outcome> {
   const s = session(id)!;
@@ -902,23 +949,10 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
   const refused = reserveTurn(a);
   if (refused) return {ok: false, error: refused, partial: '', stopped: false};
   const source = o.label ? labelOf(s.key) + ' · ' + o.label : '';
-  const moving = allowsSwitch(s);
   let context = '', key = '';
   if (a.kind !== 'agy') {
     if (o.brief) { context = o.brief(a, s, access); key = fingerprint(context); }
-    else {
-      const around = {
-        account: a, folder: s.folder, repo: s.repo, access, title: s.title, accounts: moving ? board.accounts : [a], busy: busyKeys(id),
-        projects: knownProjects(), notes: projectNotes(s.folder), preference: preferences[policy.strategy],
-        free: Math.max(0, maxSessions - board.sessions.length + archiveRows().length), moves: moving,
-      };
-      key = fingerprint(contextKey(around));
-      // The same text is reused while nothing material changed, so the
-      // provider's prompt cache keeps working across turns.
-      const cached = briefs.get(id);
-      context = cached?.key === key ? cached.text : contextBlock(around);
-      briefs.set(id, {key, text: context});
-    }
+    else ({key, text: context} = surroundings(s, a, access));
   }
   const briefing = a.kind === 'claude' || a.kind === 'codex' && (!s.thread || s.briefed !== key || !!o.ephemeral);
   let receivedQuota = false, buf = '', frame = 0, done = false, opened = false, compacted = false, settling = 0;
@@ -986,25 +1020,16 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
   };
   try {
     const request = async () => hub<{thread: string; text: string}>({
+      ...await opening(s, a, access, briefing ? context : undefined, o.speed ?? speedOf(s, a)),
       action: 'run',
-      id,
-      kind: a.kind,
-      slot: a.slot,
-      folder: s.folder || await hub<string>({action: 'chatFolder'}),
-      access,
-      network: s.network,
-      auto: s.auto,
-      thread: o.ephemeral ? undefined : s.thread,
+      ...(o.ephemeral ? {thread: undefined} : {}),
       ephemeral: !!o.ephemeral,
+      // The person's own session stays open for the next message, as in a terminal. Handed-out work ends with its answer.
+      keep: !o.ephemeral && !o.label,
       email: a.email,
       space: a.space,
       title: s.title,
-      model: s.model,
-      effort: s.effort,
-      speed: o.speed ?? speedOf(s, a),
-      context: briefing ? context : undefined,
       compact: !!o.compact,
-      allowed: s.allowed,
       images: o.media?.images || [],
       pasted: o.media?.pasted || [],
       text,
@@ -1014,6 +1039,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
     const attempts = !s.thread && !o.media?.images.length && !o.media?.pasted.length ? policy.retries : 0;
     let result: {thread: string; text: string};
     calling.add(id);
+    warmed.delete(id);
     for (let n = 0; ; n++) {
       try { result = await request(); break; }
       catch (e) {
