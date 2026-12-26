@@ -49,6 +49,7 @@
 
 - Trạng thái của các phiên khác không còn làm cả màn vẽ lại khi một phiên đang trả lời.
 - Các chỗ đọc cấu hình cùng lúc nay dùng chung một lần đọc.
+- Cả cửa sổ không còn bị trượt sang trái, hở một mảng trống bên phải khi con trỏ nhảy sang ô khác.
 
 ## [3.1.0] - 2026-12-27
 

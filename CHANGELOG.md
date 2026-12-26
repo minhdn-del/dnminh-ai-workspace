@@ -51,6 +51,7 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 
 - The state of other sessions no longer redraws the whole screen while one of them is answering.
 - Settings read at the same moment now share one read.
+- The whole window no longer slides to the left, leaving a gap on the right, when the focus moves.
 
 ## [3.1.0] - 2026-12-27
 

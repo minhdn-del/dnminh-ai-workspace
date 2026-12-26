@@ -53,6 +53,9 @@ const lowContrast = `(() => {
   }
   return [...found].map(([element, data]) => ({ element, ...data }));
 })()`;
+// Whether the page, or the frame around it, can be pushed sideways.
+const slides = `document.documentElement.scrollWidth > innerWidth || (() => { const frame = document.querySelector('.app-container'); if (!frame) return false;
+  frame.scrollLeft = 99; const moved = frame.scrollLeft > 0; frame.scrollLeft = 0; return moved; })()`;
 const smallText = `[...new Set([...document.querySelectorAll('body *')].filter((el) => [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim()) && el.getClientRects().length && parseFloat(getComputedStyle(el).fontSize) < 12).map((el) => el.tagName.toLowerCase() + '.' + [...el.classList].join('.') + ' ' + getComputedStyle(el).fontSize))].slice(0, 40)`;
 
 async function main() {
@@ -176,7 +179,7 @@ async function main() {
         const picture = await send('Page.captureScreenshot', { format: 'png' });
         fs.writeFileSync(path.join(out, file), Buffer.from(picture.data, 'base64'));
         Object.assign(entry, {
-          file, contrast: await run(lowContrast), small: await run(smallText), overflow: await run('document.documentElement.scrollWidth > innerWidth'),
+          file, contrast: await run(lowContrast), small: await run(smallText), overflow: await run(slides),
           ...(await run('({ unknown: uiScreens.unknown, errors: uiScreens.errors.slice(0, 8) })')), exceptions: exceptions.slice(0, 5),
         });
       }

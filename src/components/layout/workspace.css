@@ -1,6 +1,7 @@
 /* Frame around every page: side rail, heading with its tabs, session list. */
 .dn-workspace.app-container {
-  position: relative; display: flex; height: 100vh; overflow: hidden; isolation: isolate;
+  /* Clip, not hidden: the ribbon reaches past the edge, and a hidden box can still be scrolled to it by moving the focus. */
+  position: relative; display: flex; height: 100vh; overflow: clip; isolation: isolate;
   color: var(--text-primary); background: var(--l-bg); font-family: var(--font-sans);
 }
 .dn-workspace button { cursor: pointer }
