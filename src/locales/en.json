@@ -1116,7 +1116,14 @@
       "accountLevelRefreshOpen": "Set",
       "quotaRemaining": "Remaining",
       "quotaUsed": "Used",
-      "codexAutomaticSessionRepairOff": "Do nothing"
+      "codexAutomaticSessionRepairOff": "Do nothing",
+      "themeColorDefault": "Default",
+      "themeColorNord": "Nord",
+      "themeColorTokyoNight": "Tokyo Night",
+      "themeColorCatppuccin": "Catppuccin",
+      "themeColorGruvbox": "Gruvbox",
+      "themeColorEverforest": "Everforest",
+      "themeColorOled": "OLED"
     },
     "tabs": {
       "general": "General",

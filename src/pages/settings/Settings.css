@@ -160,6 +160,60 @@
 
 .settings-row .btn {
   min-height: 36px;
+  height: auto;
+  padding: 6px 14px;
+  border-radius: 11px;
+  box-shadow: none;
+  font-size: 13.5px;
+}
+
+/* The path and host fields of shared parts, drawn like the other rows. */
+.settings-row .platform-launch-path {
+  gap: 8px;
+  color: var(--l-muted);
+  font-size: 12.5px;
+}
+
+.settings-row :is(.platform-launch-path, .codex-proxy-direct-hosts) > label {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--l-text);
+}
+
+.settings-row .platform-launch-path-controls,
+.settings-row .platform-launch-path-actions {
+  gap: 8px;
+}
+
+.settings-row .platform-launch-path .platform-launch-path-actions > .btn {
+  min-height: 36px;
+  padding: 6px 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.settings-row .platform-launch-path-controls > input,
+.settings-row .codex-proxy-direct-hosts textarea {
+  border-radius: 10px;
+  background: var(--l-raised);
+  color: var(--l-text);
+  font-size: 13.5px;
+}
+
+.settings-row .platform-launch-path-controls > input {
+  height: 36px;
+  padding: 0 12px;
+}
+
+.settings-row .codex-proxy-direct-hosts textarea {
+  padding: 8px 12px;
+}
+
+.settings-row .codex-proxy-direct-hosts p {
+  font-size: 12.5px;
+  line-height: 18px;
 }
 
 .settings-row :is(.settings-input, .settings-number > input),

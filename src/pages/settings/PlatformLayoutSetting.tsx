@@ -8,7 +8,6 @@ export function PlatformLayoutSetting() {
   return (
     <SettingsRow title={t('settings.general.arrange')} hint={t('settings.general.arrangeDesc')}>
       <Button
-        variant="quiet"
         onClick={() => window.dispatchEvent(new CustomEvent('app-open-platform-layout'))}
       >
         {t('settings.general.arrangeOpen')}

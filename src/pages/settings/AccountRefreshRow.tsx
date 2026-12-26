@@ -34,7 +34,7 @@ export function AccountRefreshRow({ accounts, overrides, onChange }: AccountRefr
         ? t('settings.general.accountLevelRefreshSummaryActive', { count })
         : t('settings.general.accountLevelRefreshSummary')}
     >
-      <Button variant="quiet" onClick={() => setOpen(true)}>{t('settings.general.accountLevelRefreshOpen')}</Button>
+      <Button onClick={() => setOpen(true)}>{t('settings.general.accountLevelRefreshOpen')}</Button>
       <Dialog
         open={open}
         onClose={close}

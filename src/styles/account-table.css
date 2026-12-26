@@ -5,3 +5,4 @@
 .main-wrapper .account-table tbody tr:hover { --row: color-mix(in srgb, var(--l-text) 4%, var(--bg-secondary)) }
 .main-wrapper .account-table tbody tr:is(.current, .selected) { --row: color-mix(in srgb, var(--l-text) 7%, var(--bg-secondary)) }
 .main-wrapper .account-table td:is(.sticky-action-cell, .table-action-cell) { background: var(--row) }
+.main-wrapper .account-table th:is(.sticky-action-header, .table-action-header) { text-align: right }

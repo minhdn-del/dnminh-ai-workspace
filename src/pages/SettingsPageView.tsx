@@ -36,7 +36,7 @@ export function SettingsPageView(props: SettingsPageViewProps) {
           {(dataVisited || activeTab === 'data') && (
             <div className="settings-panel" hidden={activeTab !== 'data'}>
               <SettingsInstanceCleanupSection />
-              <SettingsAccountTransferSection />
+              <section className="settings-section"><SettingsAccountTransferSection /></section>
             </div>
           )}
 
