@@ -10,6 +10,7 @@ import {
 import type { Account } from "../types/account";
 import type { CodexAccount } from "../types/codex";
 import type { ClaudeAccount } from "../types/claude";
+import type { GrokAccount } from "../types/grok";
 import {
   formatResetTimeDisplay,
   getAntigravityTierBadge,
@@ -41,6 +42,13 @@ import {
   getClaudePlanBadge,
   getClaudePlanBadgeClass,
 } from "../types/claude";
+import {
+  formatGrokQuotaUsedTotal,
+  getGrokAccountDisplayEmail,
+  getGrokPlanBadge,
+  getGrokQuotaClass,
+  getGrokQuotaSummaryItems,
+} from "../types/grok";
 import {
   resolveClaudeDisplayPercentage,
   resolveClaudeDisplayQuotaClass,
@@ -841,6 +849,54 @@ export function buildClaudeAccountPresentation(
   };
 }
 
+
+export function buildGrokAccountPresentation(
+  account: GrokAccount,
+  t: Translate,
+): UnifiedAccountPresentation {
+  const quotaItems: UnifiedQuotaMetric[] = getGrokQuotaSummaryItems(account, t).map(
+    (item) => {
+      const usedPercent = clampPercent(item.percentage);
+      const remaining = clampPercent(100 - Math.floor(usedPercent));
+      const amountText = formatGrokQuotaUsedTotal(item.used, item.total);
+      const left =
+        item.used != null && item.total != null
+          ? Math.max(0, item.total - item.used)
+          : null;
+      // 与 Gemini 一致：文案与进度条均为剩余%（额度越少条越短）；颜色按已用比例
+      const remainingText = t("common.shared.quota.leftPercent", "{{value}}% left", {
+        value: Math.round(remaining),
+      });
+      const valueText = amountText
+        ? `${amountText} · ${remainingText}`
+        : remainingText;
+      return {
+        key: item.key,
+        label: item.label,
+        percentage: remaining,
+        progressPercent: remaining,
+        quotaClass: getGrokQuotaClass(usedPercent),
+        valueText,
+        resetAt: item.resetAtMs,
+        resetText: formatMetricResetText(item.resetAtMs, t),
+        used: item.used ?? usedPercent,
+        total: item.total ?? 100,
+        left: left ?? remaining,
+        showProgress: true,
+      };
+    },
+  );
+
+  const planBadge = getGrokPlanBadge(account);
+  return {
+    id: account.id,
+    displayName: getGrokAccountDisplayEmail(account),
+    planLabel: planBadge || t("common.none", "暂无"),
+    // Missing tier (暂无) uses Free styling, not red unknown.
+    planClass: planBadge ? "plan-badge-default" : "free",
+    quotaItems,
+  };
+}
 
 export function buildQuotaPreviewLines(
   quotaItems: UnifiedQuotaMetric[],

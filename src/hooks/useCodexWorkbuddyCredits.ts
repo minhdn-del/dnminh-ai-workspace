@@ -33,7 +33,9 @@ export function useCodexWorkbuddyCredits(accounts: readonly CodexAccount[]) {
     };
     void read();
     const stop = subscribeTauriEvent<AccountSyncEventPayload>(ACCOUNTS_CHANGED_EVENT, ({ payload }) => {
-      if (payload?.platformId === 'workbuddy') void read();
+      // WorkBuddy no longer has a page, only the balance shown here.
+      const changed: string | null | undefined = payload?.platformId;
+      if (changed === 'workbuddy') void read();
     });
     return () => { active = false; stop(); };
   }, [accounts]);
