@@ -71,7 +71,7 @@ jobs:
   # them without blocking, until the ones that went stale are repaired.
   rust-tests:
     runs-on: windows-latest
-    timeout-minutes: 75
+    timeout-minutes: 45
     continue-on-error: true
     steps:
       - uses: actions/checkout@v5

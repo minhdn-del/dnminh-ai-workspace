@@ -20,6 +20,19 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [3.0.0] - 2026-12-26
+
+### Điểm nổi bật
+
+- Khung app mới: thanh bên còn năm mục Phiên, Việc, Tài khoản, Trình duyệt, Tiện ích, và Cài đặt ở đáy. Các màn cùng nhóm là hàng thẻ ngay trên đầu trang.
+- Nhấn Ctrl+K để tìm nhanh phiên, màn hình và lệnh, rồi Enter để mở.
+- Danh sách phiên xếp theo dự án nằm cạnh khung chat và ẩn được. Phiên đang chờ bạn duyệt hiện dấu nhắc ở thanh bên và nút trên đầu trang.
+- Một bảng màu than khói cho mọi màn, có nền tối và nền sáng. Chữ nhỏ nhất là 12 px và đủ tương phản để đọc.
+
+### Ghi chú
+
+- Bỏ thanh bên kiểu cổ điển, ô chọn nền tảng ở từng trang và tiêu đề lặp lại. Các gói màu cũ vẫn chọn được trong Cài đặt.
+
 ## [2.3.0] - 2026-12-26
 
 ### Điểm nổi bật
