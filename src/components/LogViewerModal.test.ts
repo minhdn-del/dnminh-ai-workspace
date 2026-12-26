@@ -61,7 +61,7 @@ test('unchanged log polls preserve visible and cleared output, while refresh fet
   await settlePromises();
   assert.equal(displayed(), 'first line\n');
 
-  click('breakout.historyClear');
+  click('common.clear');
   poll?.();
   await settlePromises();
   assert.equal(displayed(), undefined);

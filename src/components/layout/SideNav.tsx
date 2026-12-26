@@ -16,9 +16,6 @@ interface SideNavProps {
   page: Page;
   setPage: (page: Page) => void;
   onOpenPlatformLayout: () => void;
-  easterEggClickCount: number;
-  onEasterEggTriggerClick: () => void;
-  hasBreakoutSession: boolean;
   updateActionState: 'hidden' | 'available' | 'downloading' | 'installing' | 'ready';
   updateProgress: number;
   onUpdateActionClick: () => void;
