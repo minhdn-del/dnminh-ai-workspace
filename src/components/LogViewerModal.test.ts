@@ -47,7 +47,8 @@ test('unchanged log polls preserve visible and cleared output, while refresh fet
   });
   const displayed = () => nodes(h.flush()).find(({ type }) => type === 'pre')?.props.children;
   const click = (label: string) => {
-    const button = nodes(h.flush()).find(({ type, props }) =>
+    // The search field has its own clear button; the footer action comes last.
+    const button = nodes(h.flush()).reverse().find(({ type, props }) =>
       type === 'button' && props.children === label);
     assert.ok(button?.props.onClick);
     button.props.onClick();
