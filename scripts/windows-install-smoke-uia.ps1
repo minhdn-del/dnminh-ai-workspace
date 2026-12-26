@@ -117,7 +117,7 @@ try {
         throw 'Local shell document not found'
     }
     function Find-BrowserNav {
-        return Find-Control $shellNativeRoot @('Trình duyệt AI', 'ChatGPT') ([System.Windows.Automation.ControlType]::Button)
+        return Find-Control $shellNativeRoot @('Trình duyệt', 'Trình duyệt AI', 'ChatGPT') ([System.Windows.Automation.ControlType]::Button)
     }
     $nav = Find-BrowserNav
     $shell = Get-ShellDocument $nav
