@@ -1,0 +1,908 @@
+/*
+ * Lụa: tokens and component styles for src/ui.
+ * Source of truth: docs/superpowers/specs/2026-12-26-giao-dien-lua-mau.dc.html.
+ * Every class starts with `l-` and nothing selects a bare element, so screens that
+ * do not use src/ui are never affected.
+ */
+
+:root {
+  --l-font: 'Segoe UI Variable Text', 'Segoe UI', Inter, sans-serif;
+  --l-font-display: 'Segoe UI Variable Display', 'Segoe UI', Inter, sans-serif;
+  --l-spring: cubic-bezier(0.2, 0.88, 0.24, 1);
+  --l-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --l-silk: linear-gradient(90deg, #7a4df0, #d65cc6 55%, #ff8a70);
+  --l-scrim: rgba(4, 8, 8, 0.42);
+  --l-shadow: 0 2px 6px rgba(8, 2, 34, 0.2), 0 24px 60px rgba(8, 2, 34, 0.42);
+  /* Level with .modal-overlay, so among old and new dialogs the last opened is on top. */
+  --l-z-layer: 10000;
+  --l-z-toast: 14000;
+
+  --l-bg: linear-gradient(180deg, #24262d, #111217);
+  --l-surface: rgba(255, 255, 255, 0.065);
+  --l-raised: rgba(255, 255, 255, 0.09);
+  --l-line: rgba(255, 255, 255, 0.12);
+  --l-text: #fafaff;
+  --l-muted: #cfd4df;
+  --l-faint: #a9b0be;
+  --l-accent: #e8ecf4;
+  --l-accent-hover: #ffffff;
+  --l-on-accent: #17141f;
+  --l-tint: rgba(255, 255, 255, 0.15);
+  --l-on-tint: #ffffff;
+  --l-warn: #ffb86b;
+  --l-warn-tint: rgba(255, 184, 107, 0.16);
+  --l-danger: #ff9a92;
+  --l-danger-tint: rgba(255, 138, 128, 0.16);
+  --l-track: rgba(255, 255, 255, 0.15);
+  --l-glass: rgba(30, 32, 38, 0.62);
+  --l-solid: #1e2026;
+}
+
+:root[data-theme="light"] {
+  --l-bg: linear-gradient(180deg, #f1f1f6, #e3e4ec);
+  --l-surface: rgba(255, 255, 255, 0.78);
+  --l-raised: #ffffff;
+  --l-line: rgba(30, 24, 60, 0.12);
+  --l-text: #1b1826;
+  --l-muted: #524e60;
+  --l-faint: #646072;
+  --l-accent: #2a2438;
+  --l-accent-hover: #3a3350;
+  --l-on-accent: #ffffff;
+  --l-tint: rgba(42, 36, 56, 0.1);
+  --l-on-tint: #2a2438;
+  --l-warn: #8f4e0c;
+  --l-warn-tint: #fbebd8;
+  --l-danger: #a83a35;
+  --l-danger-tint: #fbe5e3;
+  --l-track: rgba(42, 36, 56, 0.13);
+  --l-glass: rgba(255, 255, 255, 0.78);
+  --l-solid: #ffffff;
+}
+
+/* ---------- Shared ---------- */
+
+.l-button,
+.l-segmented,
+.l-card,
+.l-row,
+.l-rail,
+.l-popover,
+.l-dialog,
+.l-drawer,
+.l-palette,
+.l-toast {
+  font: 400 14px/20px var(--l-font);
+  color: var(--l-text);
+}
+
+.l-button,
+.l-switch,
+.l-segmented__item,
+.l-rail__item,
+.l-row--pick {
+  appearance: none;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+:is(.l-button, .l-switch, .l-segmented__item):disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.l-button svg,
+.l-segmented__item svg,
+.l-rail__item svg,
+.l-row__leading svg {
+  flex: none;
+  stroke-width: 1.8;
+}
+
+:is([class^="l-"], [class*=" l-"]):focus-visible {
+  outline: 2px solid var(--l-on-tint);
+  outline-offset: 2px;
+}
+
+/* ---------- Button ---------- */
+
+.l-button {
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 11px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  white-space: nowrap;
+  transition: background 0.14s, transform 0.12s var(--l-out), color 0.14s;
+}
+
+.l-button:active:not(:disabled) {
+  transform: scale(0.96);
+}
+
+.l-button--icon {
+  width: 40px;
+  padding: 0;
+}
+
+.l-button--primary {
+  background: var(--l-accent);
+  color: var(--l-on-accent);
+}
+
+.l-button--primary:hover:not(:disabled) {
+  background: var(--l-accent-hover);
+}
+
+.l-button--soft {
+  background: var(--l-tint);
+  color: var(--l-on-tint);
+}
+
+.l-button--danger {
+  background: var(--l-danger-tint);
+  color: var(--l-danger);
+}
+
+:is(.l-button--soft, .l-button--danger):hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+.l-button--quiet {
+  color: var(--l-muted);
+}
+
+.l-button--quiet:hover:not(:disabled) {
+  background: var(--l-raised);
+  color: var(--l-text);
+}
+
+/* ---------- Switch ---------- */
+
+/* The button is taller than the 22px track to give a 36px target. */
+.l-switch {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 36px;
+}
+
+.l-switch::before {
+  content: '';
+  position: absolute;
+  inset: 7px 0;
+  border-radius: 11px;
+  background: var(--l-track);
+  transition: background 0.18s;
+}
+
+.l-switch::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 10px;
+  width: 16px;
+  height: 16px;
+  border-radius: 8px;
+  background: var(--l-muted);
+  transition: transform 0.24s var(--l-spring), background 0.18s;
+}
+
+.l-switch[aria-checked="true"]::before {
+  background: var(--l-accent);
+}
+
+.l-switch[aria-checked="true"]::after {
+  transform: translateX(18px);
+  background: var(--l-on-accent);
+}
+
+.l-switch:focus-visible {
+  outline: none;
+}
+
+.l-switch:focus-visible::before {
+  outline: 2px solid var(--l-on-tint);
+  outline-offset: 2px;
+}
+
+/* ---------- Segmented ---------- */
+
+.l-segmented {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(var(--l-count), minmax(112px, 1fr));
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--l-raised);
+}
+
+.l-segmented__marker {
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
+  width: calc((100% - 6px) / var(--l-count));
+  border-radius: 9px;
+  background: var(--l-tint);
+  transform: translateX(calc(var(--l-index) * 100%));
+  transition: transform 0.28s var(--l-spring);
+}
+
+.l-segmented__item {
+  position: relative;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font: inherit;
+  font-weight: 600;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--l-muted);
+  transition: color 0.15s;
+}
+
+/* Extends the target over the group's padding, 38px in total. */
+.l-segmented__item::after {
+  content: '';
+  position: absolute;
+  inset: -3px 0;
+}
+
+.l-segmented__item[aria-checked="true"] {
+  color: var(--l-on-tint);
+}
+
+/* ---------- Card ---------- */
+
+.l-card {
+  background: var(--l-surface);
+  border: 1px solid var(--l-line);
+  border-radius: 16px;
+}
+
+.l-card--padded {
+  padding: 18px;
+  display: grid;
+  gap: 14px;
+}
+
+.l-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.l-card:not(.l-card--padded) > .l-card__head {
+  padding: 12px 18px;
+}
+
+.l-card__heading {
+  flex: 1;
+  min-width: 0;
+}
+
+.l-card__title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.l-card__subtitle {
+  font-size: 12.5px;
+  color: var(--l-muted);
+}
+
+/* ---------- Row ---------- */
+
+.l-row {
+  display: flex;
+  align-items: center;
+}
+
+.l-row--plain {
+  gap: 14px;
+  min-height: 60px;
+  padding: 6px 18px;
+  flex-wrap: wrap;
+}
+
+.l-row--plain + .l-row--plain {
+  box-shadow: inset 0 1px 0 var(--l-line);
+}
+
+.l-row--pick {
+  width: 100%;
+  gap: 12px;
+  min-height: 42px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  text-align: start;
+  transition: background 0.12s;
+}
+
+.l-row--pick:hover {
+  background: var(--l-raised);
+}
+
+.l-row[aria-current="true"] {
+  background: var(--l-tint);
+}
+
+.l-row__leading {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  background: var(--l-raised);
+  color: var(--l-muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.l-row--pick > .l-row__leading {
+  width: 32px;
+  height: 32px;
+}
+
+.l-row__main {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.l-row--plain > .l-row__main {
+  flex-basis: 240px;
+}
+
+.l-row__title,
+.l-row__subtitle {
+  display: block;
+}
+
+.l-row__title {
+  font-weight: 600;
+}
+
+.l-row--pick .l-row__title {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.l-row__subtitle {
+  font-size: 12.5px;
+  color: var(--l-muted);
+}
+
+.l-row--pick .l-row__subtitle {
+  font-size: 12px;
+  line-height: 17px;
+}
+
+.l-row__subtitle[data-tone="active"] {
+  color: var(--l-on-tint);
+}
+
+.l-row__subtitle[data-tone="attention"] {
+  color: var(--l-warn);
+}
+
+/* ---------- Meter ---------- */
+
+.l-meter {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--l-track);
+  overflow: hidden;
+}
+
+.l-meter__fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--l-silk);
+  transform-origin: left;
+  animation: l-grow 0.55s var(--l-out);
+}
+
+/* ---------- SilkStrip ---------- */
+
+.l-silk {
+  height: 3px;
+  border-radius: 2px;
+  background: var(--l-track);
+  overflow: hidden;
+}
+
+.l-silk--idle {
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 1px 0 var(--l-line);
+}
+
+/* The colours repeat every half, so moving by half the width loops without a seam. */
+.l-silk__flow {
+  display: block;
+  width: 200%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    #7a4df0, #d65cc6, #ff8a70, #d65cc6, #7a4df0, #d65cc6, #ff8a70, #d65cc6, #7a4df0
+  );
+  animation: l-flow 1.8s linear infinite;
+}
+
+.l-silk[data-paused] > .l-silk__flow {
+  animation-play-state: paused;
+}
+
+/* ---------- Floating layers ---------- */
+
+.l-popover,
+.l-dialog,
+.l-drawer,
+.l-palette {
+  background: var(--l-glass);
+  -webkit-backdrop-filter: blur(30px) saturate(160%);
+  backdrop-filter: blur(30px) saturate(160%);
+  border: 1px solid var(--l-line);
+  border-radius: 20px;
+  box-shadow: var(--l-shadow);
+}
+
+/* At most two blurred layers at once; anything opened above them is solid. */
+.l-layer ~ .l-layer ~ .l-layer.l-popover,
+.l-layer ~ .l-layer ~ .l-layer > .l-dialog,
+.l-layer ~ .l-layer ~ .l-layer > .l-drawer,
+.l-layer ~ .l-layer ~ .l-layer > .l-palette {
+  background: var(--l-solid);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.l-popover:focus-visible,
+.l-dialog:focus-visible,
+.l-drawer:focus-visible,
+.l-palette:focus-visible {
+  outline: none;
+}
+
+.l-popover {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: var(--l-z-layer);
+  max-width: calc(100vw - 16px);
+  max-height: calc(100dvh - 16px);
+  padding: 8px;
+  overflow: auto;
+  transform-origin: 20% 0;
+  animation: l-pop 0.3s var(--l-spring);
+}
+
+.l-popover[data-align="end"] {
+  transform-origin: 80% 0;
+}
+
+.l-popover[data-side="top"] {
+  transform-origin: 20% 100%;
+}
+
+.l-popover[data-side="top"][data-align="end"] {
+  transform-origin: 80% 100%;
+}
+
+.l-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--l-z-layer);
+  display: grid;
+  padding: 24px;
+}
+
+/* Fading .l-scrim itself would switch off the blur of the panel inside it. */
+.l-scrim::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--l-scrim);
+  animation: l-fade 0.16s ease-out;
+}
+
+.l-scrim--dialog {
+  place-items: center;
+}
+
+.l-scrim--drawer {
+  justify-items: end;
+  padding: 12px;
+}
+
+.l-scrim--palette {
+  justify-items: center;
+  align-items: start;
+  padding-top: 12vh;
+}
+
+.l-dialog,
+.l-drawer {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.l-dialog {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 48px);
+  animation: l-pop 0.3s var(--l-spring);
+}
+
+.l-drawer {
+  width: min(420px, 100%);
+  height: calc(100dvh - 24px);
+  animation: l-slide-in 0.3s var(--l-spring);
+}
+
+.l-sheet__head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 14px 12px 20px;
+}
+
+.l-sheet__heading {
+  flex: 1;
+  min-width: 0;
+  padding-top: 5px;
+}
+
+.l-sheet__title {
+  font: 600 20px/26px var(--l-font-display);
+}
+
+.l-sheet__description {
+  margin-top: 4px;
+  color: var(--l-muted);
+}
+
+.l-sheet__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 20px 20px;
+}
+
+.l-sheet__footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 20px 18px;
+  box-shadow: inset 0 1px 0 var(--l-line);
+}
+
+/* ---------- CommandPalette ---------- */
+
+.l-palette {
+  position: relative;
+  width: min(560px, 90%);
+  padding: 10px;
+  animation: l-pop 0.3s var(--l-spring);
+}
+
+.l-palette__input {
+  display: block;
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+
+.l-palette__input:focus-visible {
+  outline: none;
+}
+
+.l-palette__input::placeholder {
+  color: var(--l-faint);
+  opacity: 1;
+}
+
+.l-palette__list {
+  display: grid;
+  gap: 2px;
+  max-height: 60vh;
+  padding-top: 6px;
+  overflow: auto;
+  box-shadow: inset 0 1px 0 var(--l-line);
+}
+
+.l-palette__option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  padding: 0 12px;
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.l-palette__option[aria-selected="true"] {
+  background: var(--l-tint);
+}
+
+.l-palette__label {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.l-palette__kind {
+  flex: none;
+  font-size: 12.5px;
+  color: var(--l-muted);
+}
+
+.l-palette__empty:not(:empty) {
+  padding: 14px 12px;
+  color: var(--l-muted);
+}
+
+/* ---------- Toast ---------- */
+
+/* Below the header and away from the message box, which sits at the bottom. */
+.l-toasts {
+  position: fixed;
+  top: 64px;
+  right: 20px;
+  z-index: var(--l-z-toast);
+  display: grid;
+  justify-items: end;
+  gap: 8px;
+  max-width: min(420px, calc(100vw - 40px));
+  pointer-events: none;
+}
+
+.l-toast {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 8px 8px 16px;
+  border: 1px solid var(--l-line);
+  border-radius: 16px;
+  background: var(--l-solid);
+  box-shadow: var(--l-shadow);
+  pointer-events: auto;
+  animation: l-rise 0.28s var(--l-spring);
+}
+
+.l-toast__message {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.l-toast__message[data-tone="attention"] {
+  color: var(--l-warn);
+}
+
+.l-toast__message[data-tone="danger"] {
+  color: var(--l-danger);
+}
+
+/* ---------- Rail ---------- */
+
+.l-rail {
+  flex: none;
+  position: relative;
+  width: 92px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 14px 0 12px;
+}
+
+.l-rail__brand {
+  margin-bottom: 14px;
+}
+
+.l-rail__items {
+  position: relative;
+  flex: 1;
+}
+
+.l-rail__item {
+  position: relative;
+  width: 76px;
+  height: 58px;
+  border-radius: 11px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 5px;
+  font: 600 12px/15px var(--l-font);
+  color: var(--l-muted);
+  transition: color 0.15s;
+}
+
+.l-rail__item:hover {
+  color: var(--l-text);
+}
+
+.l-rail__item[aria-current="page"] {
+  color: var(--l-on-tint);
+}
+
+.l-rail__item > svg,
+.l-rail__item > span {
+  position: relative;
+}
+
+.l-rail__item > svg {
+  width: 22px;
+  height: 22px;
+}
+
+.l-rail__marker,
+.l-rail__footer > .l-rail__item::before {
+  position: absolute;
+  left: 11px;
+  top: 4px;
+  width: 54px;
+  height: 30px;
+  border-radius: 15px;
+  background: var(--l-tint);
+  transition: transform 0.3s var(--l-spring), opacity 0.15s;
+}
+
+.l-rail__marker {
+  transform: translateY(calc(var(--l-index) * 58px));
+}
+
+.l-rail__marker[data-visible="false"] {
+  opacity: 0;
+}
+
+.l-rail__footer > .l-rail__item::before {
+  content: '';
+  opacity: 0;
+  transform: scale(0.7);
+}
+
+.l-rail__footer > .l-rail__item[aria-current="page"]::before {
+  opacity: 1;
+  transform: none;
+}
+
+.l-rail__item > .l-rail__dot {
+  position: absolute;
+  right: 20px;
+  top: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--l-warn);
+}
+
+/* ---------- Closing: 160ms, kept in step with EXIT_MS in useLayer.ts ---------- */
+
+.l-popover[data-closing],
+.l-scrim[data-closing] > .l-dialog,
+.l-scrim[data-closing] > .l-palette,
+.l-toast[data-closing] {
+  animation: l-sink 0.16s var(--l-out) forwards;
+}
+
+.l-scrim[data-closing] > .l-drawer {
+  animation: l-slide-out 0.16s ease-in forwards;
+}
+
+.l-scrim[data-closing]::before {
+  animation: l-vanish 0.16s ease-out forwards;
+}
+
+/* ---------- Motion ---------- */
+
+@keyframes l-pop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.95);
+  }
+}
+
+@keyframes l-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@keyframes l-sink {
+  to {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+
+@keyframes l-slide-in {
+  from {
+    transform: translateX(calc(100% + 12px));
+  }
+}
+
+@keyframes l-slide-out {
+  to {
+    transform: translateX(calc(100% + 12px));
+  }
+}
+
+@keyframes l-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes l-vanish {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes l-grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes l-flow {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* ---------- User preferences ---------- */
+
+/* Movement stops; shadows and glass stay. */
+html[data-reduced-motion="true"] :is([class^="l-"], [class*=" l-"]),
+html[data-reduced-motion="true"] :is([class^="l-"], [class*=" l-"])::before,
+html[data-reduced-motion="true"] :is([class^="l-"], [class*=" l-"])::after {
+  animation: none !important;
+  transition: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is([class^="l-"], [class*=" l-"]),
+  :is([class^="l-"], [class*=" l-"])::before,
+  :is([class^="l-"], [class*=" l-"])::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-theme="light"] {
+    --l-glass: var(--l-solid);
+  }
+
+  .l-popover,
+  .l-dialog,
+  .l-drawer,
+  .l-palette {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
