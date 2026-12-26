@@ -1,6 +1,6 @@
 # Codex Windows sandbox ownership recovery (temporary workaround)
 
-中文说明见下半部分。 Related: [Cockpit #2972](https://github.com/jlcodes99/cockpit-tools/issues/2972), [Codex #57617](https://github.com/openai/codex/issues/57617).
+Related: [Cockpit #2972](https://github.com/jlcodes99/cockpit-tools/issues/2972), [Codex #57617](https://github.com/openai/codex/issues/57617).
 
 ## Scope and cause
 
@@ -63,17 +63,3 @@ Run isolated native ownership/rollback tests in an administrator PowerShell sess
 Tests cover read-only inspection, WhatIf, ownership repair, unchanged DACL/child security and content, idempotence, owner rollback, backup collision, wrong directory identity, junction rejection and relative-path rejection. They create and clean up only temporary fixtures.
 
 On Windows with OpenAI.Codex 26.1027.3384.0 (bundled runner 0.166.0-alpha.5.1), the workaround was applied to an affected directory. Two subsequent sandbox echo executions succeeded, both setup refreshes logged `errors=[]`, SYSTEM ownership persisted, and the existing DACL was unchanged. The affected user subsequently confirmed that the local client issue was fixed. Behavior across a future Codex update has not been verified.
-
----
-
-## 中文说明
-
-这是 **Codex 上游问题的手动临时恢复方案**，关联 [Cockpit #2972](https://github.com/jlcodes99/cockpit-tools/issues/2972) 和 [Codex #57617](https://github.com/openai/codex/issues/57617)。不能把“Windows 设置未完成”的所有情况都归为同一原因，也不能据此认定 Cockpit 启动逻辑有问题。
-
-本机已复现：SYSTEM 只有 Modify，而 Codex 的初始化需要 WRITE_DAC。临时补上该权限可完成初始化，但 Codex 随后又会移除它。工具将**这一个 `.sandbox-bin` 目录的所有者**改为运行沙箱服务的 SYSTEM，使其在刷新后仍能管理目录 DACL；不递归修改权限，也不扩大沙箱账号权限。
-
-先核对当前错误、时间戳及服务身份，再用上面的命令检查和预览。修复与回滚需要管理员 PowerShell；工具不自行提权，也不自动随 Cockpit 启动执行。多实例必须传入真正受影响实例的 CODEX_HOME。原所有者会先备份，备份不可覆盖，并绑定目录的实际身份，便于安全回滚。
-
-工具不修改 Codex 安装文件、更新机制或配置格式，不注册后台任务，不会不断覆盖上游修复。Codex 修复后，Cockpit 可直接删除这两个独立脚本和本说明。**删除工具不会自动撤销已经发生的所有者调整**；如需撤销，可先用上面的 RestoreBackup 命令仅恢复所有者，同时保留 Codex 更新后的 DACL。若目录已被更新重建，工具会拒绝套用旧备份。
-
-已通过临时目录的原生回归测试；在受影响本机连续两次沙箱执行及刷新均成功，SYSTEM 所有者保持不变。受影响用户随后确认本地客户端问题已修复。未来 Codex 更新尚未验证，不将该结果夸大为对所有版本的保证。

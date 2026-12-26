@@ -376,25 +376,6 @@ fn commit_chatgpt_plan_member_switch(
     Err("CHATGPT_PLAN_SERVICE_CHANGED".into())
 }
 
-pub(crate) async fn switch_chatgpt_plan_service_member(
-    source_id: &str,
-    projection_id: Option<&str>,
-    official: bool,
-    binding_snapshot: Option<crate::modules::chatgpt_plan::SourceBindingSnapshot>,
-    association_snapshot: Option<crate::modules::chatgpt_plan::SourceAssociationSnapshot>,
-) -> Result<CodexLocalAccessState, String> {
-    switch_chatgpt_plan_service_member_intent(
-        source_id,
-        projection_id,
-        official,
-        binding_snapshot,
-        association_snapshot,
-        false,
-        false,
-    )
-    .await
-}
-
 pub(crate) async fn switch_chatgpt_plan_service_member_intent(
     source_id: &str,
     projection_id: Option<&str>,

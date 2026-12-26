@@ -15,13 +15,6 @@ use windows::Win32::Foundation::{LocalFree, HLOCAL};
 use windows::Win32::Security::Cryptography::{CryptUnprotectData, CRYPT_INTEGER_BLOB};
 
 const V10_PREFIX: &[u8] = b"v10";
-const V11_PREFIX: &[u8] = b"v11";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-enum SafeStorageReadMode {
-    Default,
-    AntigravityOnly,
-}
 
 fn resolve_vscode_data_root(user_data_dir: Option<&str>) -> Result<PathBuf, String> {
     crate::modules::vscode_paths::resolve_vscode_data_root(user_data_dir)
@@ -150,28 +143,12 @@ fn decrypt_windows_gcm_v10(key: &[u8], encrypted: &[u8]) -> Result<Vec<u8>, Stri
 }
 
 fn detect_prefix(encrypted: &[u8]) -> Option<&'static str> {
-    if encrypted.starts_with(V10_PREFIX) {
-        Some("v10")
-    } else if encrypted.starts_with(V11_PREFIX) {
-        Some("v11")
-    } else {
-        None
-    }
+    encrypted.starts_with(V10_PREFIX).then_some("v10")
 }
 
-
-fn decrypt_secret_payload_with_mode_and_cooldown(
-    encrypted: &[u8],
-    data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-    passive_cooldown: bool,
-) -> Result<Vec<u8>, String> {
-    let _ = passive_cooldown;
-
-    let _ = mode;
+fn decrypt_secret_payload(encrypted: &[u8], data_root: Option<&Path>) -> Result<Vec<u8>, String> {
     let key = get_windows_encryption_key(data_root)?;
-    return decrypt_windows_gcm_v10(&key, encrypted);
-
+    decrypt_windows_gcm_v10(&key, encrypted)
 }
 
 fn decode_buffer_data(buffer: &serde_json::Value) -> Result<Vec<u8>, String> {
@@ -248,8 +225,6 @@ fn is_buffer_object_value(parsed: &serde_json::Value) -> bool {
 fn decode_encrypted_bytes_to_utf8(
     encrypted_bytes: &[u8],
     data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-    passive_cooldown: bool,
 ) -> Result<String, String> {
     if detect_prefix(encrypted_bytes).is_none() {
         if let Ok(plain) = std::str::from_utf8(encrypted_bytes) {
@@ -261,28 +236,13 @@ fn decode_encrypted_bytes_to_utf8(
             }
         }
     }
-    let decrypted = decrypt_secret_payload_with_mode_and_cooldown(
-        encrypted_bytes,
-        data_root,
-        mode,
-        passive_cooldown,
-    )?;
+    let decrypted = decrypt_secret_payload(encrypted_bytes, data_root)?;
     String::from_utf8(decrypted).map_err(|e| format!("Decrypted data is not valid UTF-8: {}", e))
 }
 
-fn decode_secret_storage_value_with_mode(
+fn decode_secret_storage_value(
     raw_value: &str,
     data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-) -> Result<String, String> {
-    decode_secret_storage_value_with_mode_and_cooldown(raw_value, data_root, mode, false)
-}
-
-fn decode_secret_storage_value_with_mode_and_cooldown(
-    raw_value: &str,
-    data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-    passive_cooldown: bool,
 ) -> Result<String, String> {
     let parsed: serde_json::Value = match serde_json::from_str(raw_value) {
         Ok(value) => value,
@@ -290,12 +250,7 @@ fn decode_secret_storage_value_with_mode_and_cooldown(
             if let Some(encrypted_bytes) = try_decode_prefixed_hex_ciphertext(raw_value)
                 .or_else(|| try_decode_prefixed_base64_ciphertext(raw_value))
             {
-                return decode_encrypted_bytes_to_utf8(
-                    &encrypted_bytes,
-                    data_root,
-                    mode,
-                    passive_cooldown,
-                );
+                return decode_encrypted_bytes_to_utf8(&encrypted_bytes, data_root);
             }
             return Ok(raw_value.to_string());
         }
@@ -303,24 +258,14 @@ fn decode_secret_storage_value_with_mode_and_cooldown(
 
     if is_buffer_object_value(&parsed) {
         let encrypted_bytes = decode_buffer_data(&parsed)?;
-        return decode_encrypted_bytes_to_utf8(
-            &encrypted_bytes,
-            data_root,
-            mode,
-            passive_cooldown,
-        );
+        return decode_encrypted_bytes_to_utf8(&encrypted_bytes, data_root);
     }
 
     if let Some(arr) = parsed.as_array() {
         if let Some(encrypted_bytes) =
             try_decode_json_byte_array(arr).filter(|bytes| detect_prefix(bytes).is_some())
         {
-            return decode_encrypted_bytes_to_utf8(
-                &encrypted_bytes,
-                data_root,
-                mode,
-                passive_cooldown,
-            );
+            return decode_encrypted_bytes_to_utf8(&encrypted_bytes, data_root);
         }
     }
 
@@ -330,24 +275,14 @@ fn decode_secret_storage_value_with_mode_and_cooldown(
             if let Ok(inner) = serde_json::from_str::<serde_json::Value>(trimmed) {
                 if is_buffer_object_value(&inner) {
                     let encrypted_bytes = decode_buffer_data(&inner)?;
-                    return decode_encrypted_bytes_to_utf8(
-                        &encrypted_bytes,
-                        data_root,
-                        mode,
-                        passive_cooldown,
-                    );
+                    return decode_encrypted_bytes_to_utf8(&encrypted_bytes, data_root);
                 }
             }
         }
         if let Some(encrypted_bytes) = try_decode_prefixed_hex_ciphertext(trimmed)
             .or_else(|| try_decode_prefixed_base64_ciphertext(trimmed))
         {
-            return decode_encrypted_bytes_to_utf8(
-                &encrypted_bytes,
-                data_root,
-                mode,
-                passive_cooldown,
-            );
+            return decode_encrypted_bytes_to_utf8(&encrypted_bytes, data_root);
         }
         return Ok(value.to_string());
     }
@@ -355,11 +290,10 @@ fn decode_secret_storage_value_with_mode_and_cooldown(
     Ok(raw_value.to_string())
 }
 
-fn read_secret_storage_value_with_data_root_and_mode(
+fn read_secret_storage_value(
     data_root: &Path,
     extension_id: &str,
     key: &str,
-    mode: SafeStorageReadMode,
 ) -> Result<Option<String>, String> {
     let db_path = data_root
         .join("User")
@@ -394,7 +328,7 @@ fn read_secret_storage_value_with_data_root_and_mode(
 
     match raw_value {
         Some(value) => {
-            decode_secret_storage_value_with_mode(&value, Some(data_root), mode).map(Some)
+            decode_secret_storage_value(&value, Some(data_root)).map(Some)
         }
         None => Ok(None),
     }
@@ -406,11 +340,10 @@ pub fn read_antigravity_secret_storage_value(
     user_data_dir: Option<&str>,
 ) -> Result<Option<String>, String> {
     let data_root = resolve_vscode_data_root(user_data_dir)?;
-    read_secret_storage_value_with_data_root_and_mode(
+    read_secret_storage_value(
         &data_root,
         extension_id,
         key,
-        SafeStorageReadMode::AntigravityOnly,
     )
 }
 
@@ -422,10 +355,9 @@ mod tests {
     fn decode_secret_storage_value_handles_plaintext_json_with_data_and_unencrypted_buffer() {
         let plain_api_json = r#"{"code":0,"data":{"used":12,"total":100}}"#;
         assert_eq!(
-            decode_secret_storage_value_with_mode(
+            decode_secret_storage_value(
                 plain_api_json,
                 None,
-                SafeStorageReadMode::Default
             )
             .unwrap(),
             plain_api_json
@@ -438,10 +370,9 @@ mod tests {
         })
         .to_string();
         assert_eq!(
-            decode_secret_storage_value_with_mode(
+            decode_secret_storage_value(
                 &buffer_json,
                 None,
-                SafeStorageReadMode::Default
             )
             .unwrap(),
             plain_inner

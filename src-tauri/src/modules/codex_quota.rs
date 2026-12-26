@@ -1989,16 +1989,6 @@ fn attach_runtime_snapshot_to_account_ids(
         .collect()
 }
 
-/// 按账号 ID 列表限流并发刷新配额（分组/勾选批量共用）。
-///
-/// `respect_group_quota_refresh=true`：跳过分组策略为「不刷新」的账号。
-/// 显式「刷新分组」应传 `false`。
-pub async fn refresh_quotas_for_account_ids(
-    account_ids: &[String],
-) -> Result<Vec<(String, Result<CodexQuota, String>)>, String> {
-    refresh_quotas_for_account_ids_with_options(account_ids, true).await
-}
-
 pub async fn refresh_quotas_for_account_ids_with_options(
     account_ids: &[String],
     respect_group_quota_refresh: bool,

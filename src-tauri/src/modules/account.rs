@@ -1628,13 +1628,6 @@ fn model_matches_group_model(model_name: &str, group_model_id: &str) -> bool {
     left.starts_with(&(right.clone() + "-")) || right.starts_with(&(left + "-"))
 }
 
-pub(super) fn model_summary_family(model: &str) -> Option<SummaryBucketFamily> {
-    default_auto_switch_groups()
-        .into_iter()
-        .find(|group| group.models.iter().any(|id| model_matches_group_model(model, id)))
-        .map(|group| group.summary_family)
-}
-
 fn collect_group_quotas(
     account: &Account,
     groups: &[AutoSwitchGroupDefinition],

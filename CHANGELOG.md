@@ -22,6 +22,21 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
+## [2.2.0] - 2026-12-26
+
+### Highlights
+
+- The app is now built around Claude, Codex and Antigravity. Other AI tools (Grok, CodeBuddy, WorkBuddy, Zcode and the ones hidden earlier) are gone. Their account data on disk is left as it is; the app no longer reads it.
+- Only Vietnamese and English remain. Times and token counts in the Codex session list follow the chosen language.
+- The model provider list keeps the official entries, AWS Bedrock, OpenRouter and your own entries. Accounts added earlier still work.
+- Backup and restore work on this computer only.
+- Switching Codex accounts no longer copies the sign-in to OpenCode, OpenClaw or Hermes.
+- The app no longer checks for or downloads new versions; update with the installer.
+- The "Allow external network" switch is gone, because what it blocked (WebDAV, update checks, remote notices) has been removed.
+- The log no longer records full account import links.
+- The Claude page marks the account in use.
+- The installer and the source are for Windows only.
+
 ## [2.1.0] - 2026-12-26
 
 ### Highlights

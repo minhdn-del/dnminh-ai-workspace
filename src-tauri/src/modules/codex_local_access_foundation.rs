@@ -150,72 +150,6 @@ pub(crate) async fn acquire_internal_request_permit(
     Ok((global, account))
 }
 
-/// 统一承接宿主内部发起的 Codex 模型请求。
-///
-/// 内部调用也必须经过 API Service sidecar，这样账号选择、Token Authority、账号级并发、
-/// quota cooldown、重试和请求日志都与外部 API 请求使用同一条链路。请求只连接本机，
-/// 不复用上游代理，避免把内部控制头发到公网。
-async fn send_internal_api_service_request(
-    account_id: &str,
-    target: &str,
-    headers: &HashMap<String, String>,
-    body: &[u8],
-    request_timeout: Duration,
-) -> Result<reqwest::Response, String> {
-    let account_id = account_id.trim();
-    if account_id.is_empty() {
-        return Err("Codex API 内部请求缺少目标账号".to_string());
-    }
-    register_internal_api_account(account_id)?;
-    let target = resolve_internal_api_service_target(target)?;
-    ensure_runtime_loaded_without_start().await?;
-    ensure_gateway_matches_runtime().await?;
-
-    let (port, api_key, running) = {
-        let runtime = gateway_runtime().lock().await;
-        let collection = runtime
-            .collection
-            .as_ref()
-            .ok_or_else(|| "API 服务集合尚未创建".to_string())?;
-        (
-            collection.port,
-            internal_api_service_key().to_string(),
-            runtime.running,
-        )
-    };
-    if !running {
-        return Err("API 服务 sidecar 未运行，无法承接内部请求".to_string());
-    }
-    if api_key.is_empty() {
-        return Err("API 服务缺少内部 API Key".to_string());
-    }
-
-    let url = format!(
-        "http://{}:{}{}",
-        CODEX_LOCAL_ACCESS_LOCALHOST_BIND_HOST, port, target
-    );
-    let client = build_localhost_http_client(request_timeout, "API 服务内部请求")?;
-    let mut request = client
-        .post(&url)
-        .header(AUTHORIZATION, format!("Bearer {}", api_key))
-        .header("X-Cockpit-Target-Account-Id", account_id)
-        .header(CONTENT_TYPE, "application/json");
-    for (name, value) in headers {
-        if matches!(
-            name.as_str(),
-            "authorization" | "host" | "content-length" | "connection" | "x-api-key"
-        ) {
-            continue;
-        }
-        request = request.header(name, value);
-    }
-    request
-        .body(body.to_vec())
-        .send()
-        .await
-        .map_err(|error| format!("连接 API 服务 sidecar 失败: {}", error))
-}
-
 /// 宿主内部请求打到 API 服务 sidecar 时使用的路径。
 ///
 /// 内部请求的输入仍是客户端路径形态（`/v1/*` 或 `/backend-api/codex/*`），但必须还原成
@@ -315,7 +249,6 @@ const CODEX_LEGACY_PROVIDER_MODEL_CATALOG_FILE: &str = "cockpit-provider-model-c
 const CODEX_MODEL_CACHE_FILE: &str = "models_cache.json";
 const CODEX_PROVIDER_MODEL_BACKUP_FILE: &str = ".cockpit-provider-model-backup.json";
 const MAX_HTTP_REQUEST_BYTES: usize = 256 * 1024 * 1024;
-const DEFAULT_REQUEST_READ_TIMEOUT: Duration = Duration::from_secs(15);
 const MAX_REQUEST_RETRY_ATTEMPTS: usize = 1;
 const DEFAULT_UPSTREAM_CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
 
@@ -327,8 +260,6 @@ fn is_cockpit_managed_model_catalog_name(value: &str) -> bool {
             | CODEX_LEGACY_PROVIDER_MODEL_CATALOG_FILE
     )
 }
-const DEFAULT_UPSTREAM_STREAM_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
-const DEFAULT_UPSTREAM_STREAM_TOTAL_TIMEOUT: Duration = Duration::from_secs(180);
 const STATS_FLUSH_INTERVAL: Duration = Duration::from_secs(1);
 const MAX_RETRY_CREDENTIALS_PER_REQUEST: usize = 8;
 const SESSION_AFFINITY_TTL_MIN_MS: i64 = 60 * 1000;
@@ -383,7 +314,6 @@ const LOCAL_ACCESS_PORT_RECOVERY_ATTEMPTS: usize = 5;
 const GATEWAY_ACCOUNT_REFRESH_CONCURRENCY: usize = 4;
 const GATEWAY_ACCOUNT_REFRESH_TIMEOUT: Duration = Duration::from_secs(30);
 const GATEWAY_PREPARATION_CANCELLED: &str = "GATEWAY_PREPARATION_CANCELLED";
-const SIDECAR_READY_TIMEOUT: Duration = Duration::from_secs(15);
 const UPSTREAM_CODEX_BASE_URL: &str = "https://chatgpt.com/backend-api/codex";
 const DEFAULT_OPENAI_RESPONSES_BASE_URL: &str = "https://api.openai.com/v1";
 const DEFAULT_CODEX_USER_AGENT: &str =
@@ -392,8 +322,6 @@ const DEFAULT_CODEX_ORIGINATOR: &str = "codex-tui";
 const CODEX_RESPONSES_WEBSOCKET_BETA_HEADER_VALUE: &str = "responses_websockets=2026-02-06";
 const CODEX_RESPONSES_LITE_HEADER: &str = "x-openai-internal-codex-responses-lite";
 const MAX_GPT_REASONING_SIGNATURE_LEN: usize = 32 * 1024 * 1024;
-const CODEX_WEBSOCKET_CONNECT_TIMEOUT: Duration = Duration::from_secs(30);
-const CODEX_WEBSOCKET_INITIAL_MESSAGE_TIMEOUT: Duration = Duration::from_secs(30);
 #[cfg(not(test))]
 const CODEX_WEBSOCKET_HEARTBEAT_INTERVAL: Duration = Duration::from_secs(30);
 #[cfg(test)]
@@ -471,8 +399,6 @@ static PROVIDER_GATEWAY_LIFECYCLE_LOCK: OnceLock<TokioMutex<()>> = OnceLock::new
 /// 手动恢复账号状态的后台单飞锁：多次点击时按顺序执行，避免“移出再加回”的
 /// 成员保存互相穿插导致集合状态错乱。
 static LOCAL_ACCESS_RECOVERY_LOCK: OnceLock<TokioMutex<()>> = OnceLock::new();
-static GATEWAY_ROUND_ROBIN_CURSOR: AtomicUsize = AtomicUsize::new(0);
-static UPSTREAM_HTTP_CLIENT: OnceLock<Mutex<Option<CachedUpstreamHttpClient>>> = OnceLock::new();
 static BOUND_OAUTH_QUOTA_REFRESH_FAILURES: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 static BOUND_OAUTH_QUOTA_REFRESH_CONTROL: OnceLock<TokioMutex<BoundOauthQuotaRefreshControl>> =
     OnceLock::new();
@@ -488,7 +414,6 @@ const SIDECAR_AUTO_RESTART_MIN_INTERVAL: Duration = Duration::from_secs(30);
 const SIDECAR_AUTO_RESTART_WINDOW: Duration = Duration::from_secs(10 * 60);
 const SIDECAR_AUTO_RESTART_MAX_ATTEMPTS: u8 = 3;
 const SIDECAR_CRASH_RECOVERY_MIN_INTERVAL: Duration = Duration::from_secs(3);
-const SIDECAR_PROCESS_MONITOR_INTERVAL: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 struct SidecarAutoRestartControl {
@@ -902,34 +827,6 @@ enum UpstreamProxySource {
 }
 
 #[derive(Debug, Clone)]
-struct UpstreamProxyDiagnostics {
-    proxy_source: UpstreamProxySource,
-    proxy_url: Option<String>,
-}
-
-#[derive(Clone)]
-struct CachedUpstreamHttpClient {
-    signature: UpstreamHttpClientSignature,
-    client: Client,
-}
-
-#[derive(Debug)]
-struct ProxyDispatchSuccess {
-    upstream: reqwest::Response,
-    account_id: String,
-    account_email: String,
-}
-
-#[derive(Debug)]
-struct ProxyDispatchError {
-    status: u16,
-    message: String,
-    account_id: Option<String>,
-    account_email: Option<String>,
-    error_category: Option<String>,
-}
-
-#[derive(Debug, Clone)]
 struct ResolvedLocalApiKey {
     id: String,
     label: String,
@@ -941,14 +838,6 @@ struct ResolvedLocalApiKey {
     excluded_models: Vec<String>,
     token_limit: Option<u64>,
     token_used: u64,
-}
-
-#[derive(Debug, Clone)]
-struct RequestStatsContext {
-    request_kind: CodexLocalAccessRequestKind,
-    model_id: String,
-    api_key_id: String,
-    api_key_label: String,
 }
 
 struct ResponseUsageCollector {
@@ -998,14 +887,6 @@ struct RequestRoutingHint {
     model_key: String,
     previous_response_id: Option<String>,
     session_affinity_key: Option<String>,
-}
-
-#[derive(Debug)]
-struct WebSocketDispatchSuccess {
-    upstream: WebSocketStream<MaybeTlsStream<TcpStream>>,
-    account: CodexAccount,
-    account_id: String,
-    account_email: String,
 }
 
 #[derive(Debug, Clone)]
@@ -1147,10 +1028,6 @@ fn update_gateway_preparation_progress(context: GatewayPreparationContext, compl
         return;
     }
     GATEWAY_PREPARATION_COMPLETED.store(completed.min(context.total), Ordering::SeqCst);
-}
-
-fn upstream_http_client_cache() -> &'static Mutex<Option<CachedUpstreamHttpClient>> {
-    UPSTREAM_HTTP_CLIENT.get_or_init(|| Mutex::new(None))
 }
 
 fn duration_to_millis(duration: Duration) -> u64 {
@@ -1505,11 +1382,6 @@ pub(crate) fn system_proxy_url_for_target(target_url: &str) -> Option<String> {
     windows_system_proxy_url_for_target(target_url, None)
 }
 
-pub(crate) fn windows_system_proxy_url_for_target_with_bypass(target_url: &str) -> Option<String> {
-    let target = Url::parse(target_url).ok()?;
-    windows_system_proxy_url_for_target(target_url, Some(&target))
-}
-
 fn windows_system_proxy_url_for_target(
     target_url: &str,
     bypass_target: Option<&Url>,
@@ -1593,126 +1465,12 @@ fn current_upstream_http_client_signature(
     }
 }
 
-fn redact_proxy_url_for_log(proxy_url: &str) -> String {
-    match Url::parse(proxy_url) {
-        Ok(mut url) => {
-            if !url.username().is_empty() {
-                let _ = url.set_username("redacted");
-            }
-            if url.password().is_some() {
-                let _ = url.set_password(Some("redacted"));
-            }
-            url.to_string()
-        }
-        Err(_) => "<invalid>".to_string(),
-    }
-}
-
-fn current_upstream_proxy_diagnostics(
-    upstream_proxy_url: Option<&str>,
-) -> UpstreamProxyDiagnostics {
-    let signature = current_upstream_http_client_signature(
-        upstream_proxy_url,
-        DEFAULT_UPSTREAM_CONNECT_TIMEOUT,
-    );
-    UpstreamProxyDiagnostics {
-        proxy_source: signature.proxy_source,
-        proxy_url: signature.proxy_url.as_deref().map(redact_proxy_url_for_log),
-    }
-}
-
-fn build_upstream_http_client(signature: &UpstreamHttpClientSignature) -> Result<Client, String> {
-    let mut builder = Client::builder().connect_timeout(duration_from_millis(
-        signature.connect_timeout_ms,
-        DEFAULT_UPSTREAM_CONNECT_TIMEOUT,
-    ));
-
-    if let Some(proxy_url) = signature.proxy_url.as_deref() {
-        let proxy = Proxy::all(proxy_url).map_err(|e| format!("Codex 上游代理地址无效: {}", e))?;
-        builder = builder.proxy(proxy);
-    }
-
-    builder
-        .build()
-        .map_err(|e| format!("创建 Codex 上游 HTTP 客户端失败: {}", e))
-}
-
 fn build_localhost_http_client(request_timeout: Duration, label: &str) -> Result<Client, String> {
     Client::builder()
         .no_proxy()
         .timeout(request_timeout)
         .build()
         .map_err(|e| format!("创建{}客户端失败: {}", label, e))
-}
-
-fn log_upstream_http_client_signature(signature: &UpstreamHttpClientSignature) {
-    match (signature.proxy_source, signature.proxy_url.as_deref()) {
-        (UpstreamProxySource::ApiService, Some(proxy_url)) => logger::log_info(&format!(
-            "[CodexLocalAccess][legacy] 上游 HTTP 客户端已应用 API 服务代理 proxy_url={}",
-            redact_proxy_url_for_log(proxy_url)
-        )),
-        (UpstreamProxySource::Global, Some(proxy_url)) => logger::log_info(&format!(
-            "[CodexLocalAccess][legacy] 上游 HTTP 客户端已跟随全局代理 proxy_url={}，API 服务上游请求不应用 no_proxy 绕过",
-            redact_proxy_url_for_log(proxy_url)
-        )),
-        (UpstreamProxySource::SystemEnv, Some(proxy_url)) => logger::log_info(&format!(
-            "[CodexLocalAccess][legacy] 上游 HTTP 客户端已使用环境代理 proxy_url={}，API 服务上游请求不应用 no_proxy 绕过",
-            redact_proxy_url_for_log(proxy_url)
-        )),
-        (UpstreamProxySource::SystemAuto, None) => logger::log_info(
-            "[CodexLocalAccess][legacy] 未配置 API 服务代理、全局代理或环境代理，已回退到 reqwest 系统自动代理配置",
-        ),
-        _ => logger::log_warn("[CodexLocalAccess][legacy] 上游 HTTP 客户端代理状态异常"),
-    }
-}
-
-fn log_sidecar_proxy_signature(signature: &UpstreamHttpClientSignature) {
-    match (signature.proxy_source, signature.proxy_url.as_deref()) {
-        (UpstreamProxySource::ApiService, Some(proxy_url)) => logger::log_info(&format!(
-            "[CodexLocalAccess][sidecar] 上游代理已按旧网关规则应用 API 服务代理 proxy_url={}",
-            redact_proxy_url_for_log(proxy_url)
-        )),
-        (UpstreamProxySource::Global, Some(proxy_url)) => logger::log_info(&format!(
-            "[CodexLocalAccess][sidecar] 上游代理已按旧网关规则跟随全局代理 proxy_url={}",
-            redact_proxy_url_for_log(proxy_url)
-        )),
-        (UpstreamProxySource::SystemEnv, Some(proxy_url)) => logger::log_info(&format!(
-            "[CodexLocalAccess][sidecar] 上游代理已按旧网关规则使用环境代理 proxy_url={}",
-            redact_proxy_url_for_log(proxy_url)
-        )),
-        (UpstreamProxySource::SystemAuto, Some(proxy_url)) => logger::log_info(&format!(
-            "[CodexLocalAccess][sidecar] 上游代理已从系统代理配置解析并写入 sidecar proxy_url={}",
-            redact_proxy_url_for_log(proxy_url)
-        )),
-        (UpstreamProxySource::SystemAuto, None) => logger::log_info(
-            "[CodexLocalAccess][sidecar] 未解析到可写入 sidecar 的系统代理配置，sidecar 将按自身默认网络行为连接上游",
-        ),
-        _ => logger::log_warn("[CodexLocalAccess][sidecar] 上游代理状态异常"),
-    }
-}
-
-fn upstream_http_client(
-    upstream_proxy_url: Option<&str>,
-    connect_timeout: Duration,
-) -> Result<Client, String> {
-    let signature = current_upstream_http_client_signature(upstream_proxy_url, connect_timeout);
-    let mut cache = upstream_http_client_cache()
-        .lock()
-        .map_err(|_| "Codex 上游 HTTP 客户端缓存已损坏".to_string())?;
-
-    if let Some(cached) = cache.as_ref() {
-        if cached.signature == signature {
-            return Ok(cached.client.clone());
-        }
-    }
-
-    let client = build_upstream_http_client(&signature)?;
-    log_upstream_http_client_signature(&signature);
-    *cache = Some(CachedUpstreamHttpClient {
-        signature,
-        client: client.clone(),
-    });
-    Ok(client)
 }
 
 fn local_access_file_path() -> Result<PathBuf, String> {
@@ -1945,19 +1703,6 @@ fn validate_loaded_local_access_bound_oauth_account(
 
 fn valid_quota_remaining_percent(value: i32) -> Option<i32> {
     (0..=100).contains(&value).then_some(value)
-}
-
-async fn cache_prepared_account(account: &CodexAccount) {
-    let mut runtime = gateway_runtime().lock().await;
-    let now = now_ms();
-    prune_prepared_account_cache(&mut runtime, now);
-    runtime.prepared_accounts.insert(
-        account.id.clone(),
-        CachedPreparedAccount {
-            account: account.clone(),
-            cached_at_ms: now,
-        },
-    );
 }
 
 fn invalidate_prepared_account_if_unlocked(account_id: &str) {
@@ -2438,15 +2183,6 @@ fn account_health_blocks_dispatch(health: Option<&RuntimeAccountHealth>, now: i6
     account_health_blocks_routing(health) || sidecar_scheduler_blocks_account(health, now)
 }
 
-async fn account_id_blocked_by_health(account_id: &str) -> bool {
-    let account_id = account_id.trim();
-    if account_id.is_empty() {
-        return false;
-    }
-    let runtime = gateway_runtime().lock().await;
-    account_health_blocks_dispatch(runtime.account_health.get(account_id), now_ms())
-}
-
 fn selected_accounts_have_image_generation_capacity(
     collection: &CodexLocalAccessCollection,
     health_by_account_id: Option<&HashMap<String, RuntimeAccountHealth>>,
@@ -2850,66 +2586,6 @@ fn validate_client_model_visible(
         && !model_matches_any_rule(canonical_model, &api_key.excluded_models)
 }
 
-fn rewrite_request_model_for_access_policy_value(
-    body_value: &mut Value,
-    collection: &CodexLocalAccessCollection,
-    api_key: &ResolvedLocalApiKey,
-    health_by_account_id: Option<&HashMap<String, RuntimeAccountHealth>>,
-) -> Result<bool, String> {
-    let Some(body_obj) = body_value.as_object_mut() else {
-        return Ok(false);
-    };
-    let Some(model) = body_obj
-        .get("model")
-        .and_then(Value::as_str)
-        .map(str::to_string)
-    else {
-        return Ok(false);
-    };
-
-    let canonical_model = canonical_model_for_client_model(&model, collection, api_key);
-    if !validate_client_model_visible(
-        &model,
-        &canonical_model,
-        collection,
-        api_key,
-        health_by_account_id,
-    ) {
-        return Err(format!(
-            "模型 {} 不在当前 API Key 的可用模型范围内",
-            model.trim()
-        ));
-    }
-
-    if canonical_model == model {
-        return Ok(false);
-    }
-    body_obj.insert("model".to_string(), Value::String(canonical_model));
-    Ok(true)
-}
-
-fn rewrite_request_model_for_access_policy(
-    request: &mut ParsedRequest,
-    collection: &CodexLocalAccessCollection,
-    api_key: &ResolvedLocalApiKey,
-    health_by_account_id: Option<&HashMap<String, RuntimeAccountHealth>>,
-) -> Result<(), String> {
-    let Some(mut body_value) = parse_request_body_json(&request.body) else {
-        return Ok(());
-    };
-    if !rewrite_request_model_for_access_policy_value(
-        &mut body_value,
-        collection,
-        api_key,
-        health_by_account_id,
-    )? {
-        return Ok(());
-    }
-    request.body = serde_json::to_vec(&body_value)
-        .map_err(|e| format!("序列化模型访问规则后的请求体失败: {}", e))?;
-    Ok(())
-}
-
 fn resolve_supported_model_alias(model: &str) -> String {
     let trimmed = model.trim();
     let normalized = trimmed.to_ascii_lowercase();
@@ -2993,99 +2669,11 @@ fn is_responses_compact_request(target: &str) -> bool {
         || path.ends_with("/responses/compact")
 }
 
-fn is_backend_codex_request(target: &str) -> bool {
-    let path = proxy_target_path(target);
-    path == BACKEND_CODEX_PREFIX || path.starts_with(&format!("{}/", BACKEND_CODEX_PREFIX))
-}
-
-fn is_backend_codex_responses_websocket_request(target: &str) -> bool {
-    proxy_target_path(target) == BACKEND_CODEX_RESPONSES_PATH
-}
-
-fn is_supported_proxy_target(target: &str) -> bool {
-    target.starts_with("/v1/") || is_backend_codex_request(target)
-}
-
 fn request_kind_is_image(request_kind: CodexLocalAccessRequestKind) -> bool {
     matches!(
         request_kind,
         CodexLocalAccessRequestKind::ImageGeneration | CodexLocalAccessRequestKind::ImageEdit
     )
-}
-
-fn request_kind_from_adapter(adapter: &GatewayResponseAdapter) -> CodexLocalAccessRequestKind {
-    match adapter {
-        GatewayResponseAdapter::ChatCompletions { .. } => CodexLocalAccessRequestKind::Text,
-        GatewayResponseAdapter::Images { stream_prefix, .. } => {
-            if stream_prefix == "image_edit" {
-                CodexLocalAccessRequestKind::ImageEdit
-            } else {
-                CodexLocalAccessRequestKind::ImageGeneration
-            }
-        }
-        GatewayResponseAdapter::Passthrough { .. } => CodexLocalAccessRequestKind::Text,
-    }
-}
-
-fn request_kind_from_target(target: &str) -> CodexLocalAccessRequestKind {
-    if is_images_generations_request(target) {
-        CodexLocalAccessRequestKind::ImageGeneration
-    } else if is_images_edits_request(target) {
-        CodexLocalAccessRequestKind::ImageEdit
-    } else {
-        CodexLocalAccessRequestKind::Text
-    }
-}
-
-fn extract_request_model_id(body: &[u8]) -> Option<String> {
-    parse_request_body_json(body)
-        .and_then(|value| {
-            value
-                .get("model")
-                .and_then(Value::as_str)
-                .map(str::to_string)
-        })
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-}
-
-fn stats_model_id_for_request_kind(
-    body: &[u8],
-    request_kind: CodexLocalAccessRequestKind,
-) -> String {
-    if request_kind_is_image(request_kind) {
-        return extract_request_model_id(body).unwrap_or_else(|| CODEX_IMAGE_MODEL_ID.to_string());
-    }
-    extract_request_model_id(body).unwrap_or_default()
-}
-
-fn stats_model_id_from_adapter(
-    request: &ParsedRequest,
-    adapter: &GatewayResponseAdapter,
-) -> String {
-    match adapter {
-        GatewayResponseAdapter::ChatCompletions {
-            requested_model, ..
-        } => requested_model.clone(),
-        GatewayResponseAdapter::Images { .. } => CODEX_IMAGE_MODEL_ID.to_string(),
-        GatewayResponseAdapter::Passthrough { .. } => {
-            stats_model_id_for_request_kind(&request.body, request_kind_from_adapter(adapter))
-        }
-    }
-}
-
-fn build_request_stats_context(
-    request: &ParsedRequest,
-    adapter: &GatewayResponseAdapter,
-    api_key: &ResolvedLocalApiKey,
-) -> RequestStatsContext {
-    let request_kind = request_kind_from_adapter(adapter);
-    RequestStatsContext {
-        request_kind,
-        model_id: stats_model_id_from_adapter(request, adapter),
-        api_key_id: api_key.id.clone(),
-        api_key_label: api_key.label.clone(),
-    }
 }
 
 fn normalize_image_model_base(model: &str) -> String {
@@ -3532,34 +3120,6 @@ fn bound_oauth_quota_reserve_blocks_account(
 
 fn quota_reserve_warning_threshold(reserve_percent: i32) -> i32 {
     20.max(reserve_percent.saturating_add(5)).min(100)
-}
-
-fn apply_bound_oauth_quota_reserve(
-    collection: &CodexLocalAccessCollection,
-    scoped_account_ids: Vec<String>,
-) -> Vec<String> {
-    let Some(reserve) = collection.bound_oauth_quota_reserve.as_ref() else {
-        return scoped_account_ids;
-    };
-    let Some(bound_account_id) =
-        normalize_optional_account_ref(collection.bound_oauth_account_id.as_deref())
-    else {
-        return scoped_account_ids;
-    };
-    if !scoped_account_ids
-        .iter()
-        .any(|account_id| account_id == &bound_account_id)
-    {
-        return scoped_account_ids;
-    }
-
-    let account = codex_account::load_account(&bound_account_id);
-    filter_bound_oauth_quota_reserve_account(
-        scoped_account_ids,
-        &bound_account_id,
-        reserve,
-        account.as_ref(),
-    )
 }
 
 fn filter_bound_oauth_quota_reserve_account(

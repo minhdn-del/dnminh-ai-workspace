@@ -890,7 +890,7 @@ export function useCodexAccountsOAuthController(context: Pick<ReturnType<typeof 
       const raw = String(error).replace(/^Error:\s*/, "");
       if (!oauthProxyEnabled) return raw;
       if (raw.includes("PROXY_ENGINE_MISSING")) return t("codex.proxy.engineMissing");
-      if (raw.includes("PROXY_OAUTH_BROWSER_UNSUPPORTED")) return t("codex.oauthProxy.macUnavailable");
+      if (raw.includes("PROXY_OAUTH_BROWSER_UNSUPPORTED")) return t("codex.oauthProxy.privateWindowUnavailable");
       if (raw.includes("CODEX_OAUTH_START_BUSY") || raw.includes("PROXY_OAUTH_SESSION_ACTIVE")) return t("codex.oauthProxy.busy");
       if (raw.startsWith("PROXY_")) return t("codex.oauthProxy.connectFailed");
       return raw;

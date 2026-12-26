@@ -106,19 +106,6 @@ pub fn merge_local_no_proxy(raw: &str) -> String {
     items.join(",")
 }
 
-pub fn is_codex_client_models_request(target: &str) -> bool {
-    let Some(query) = target.split_once('?').map(|(_, query)| query) else {
-        return false;
-    };
-
-    query.split('&').any(|pair| {
-        pair.split_once('=')
-            .map(|(key, _)| key)
-            .unwrap_or(pair)
-            .eq_ignore_ascii_case("client_version")
-    })
-}
-
 pub fn build_codex_client_models_response(model_ids: &[String]) -> Value {
     let models = model_ids
         .iter()

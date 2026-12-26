@@ -1927,7 +1927,7 @@
     "oauthProxy": {
       "toggle": "Đăng nhập qua proxy",
       "hint": "Cửa sổ tích hợp, trao đổi token và lần kiểm tra hạn mức đầu dùng proxy này. Tắt tùy chọn này nếu đăng nhập cần cửa sổ bật lên.",
-      "macUnavailable": "Bản macOS này chưa hỗ trợ proxy trong cửa sổ tích hợp.",
+      "privateWindowUnavailable": "Cửa sổ riêng tư của trình duyệt không dùng được proxy đăng nhập. Hãy đăng nhập bằng cửa sổ tích hợp.",
       "reauthExit": "Lần đăng nhập này dùng lối ra: {{name}}",
       "urlLabel": "Liên kết proxy",
       "urlPlaceholder": "HTTP(S), SOCKS5 hoặc liên kết nút",

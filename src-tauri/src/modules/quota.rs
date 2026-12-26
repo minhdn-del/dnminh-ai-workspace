@@ -563,10 +563,6 @@ pub fn format_google_validation_url(raw_url: &str, email: &str) -> String {
     }
 }
 
-pub fn parse_google_api_error(status: u16, text: &str) -> QuotaFetchError {
-    parse_google_api_error_with_email(status, text, None)
-}
-
 pub fn parse_google_api_error_with_email(
     status: u16,
     text: &str,
@@ -900,44 +896,12 @@ pub struct ProjectMetadataResult {
     pub is_gcp_tos: Option<bool>,
 }
 
-/// 获取项目 ID、订阅类型和积分信息（优先使用 token 中的 project_id / is_gcp_tos 上下文）
-pub async fn fetch_project_id_for_token(
-    token: &TokenData,
-    email: &str,
-) -> (Option<String>, Option<String>, Vec<CreditInfo>) {
-    let meta = fetch_project_metadata_for_token(token, email).await;
-    (meta.project_id, meta.subscription_tier, meta.credits)
-}
-
-/// 获取项目 ID、订阅类型和积分信息，并在配置账号独立代理时通过该代理请求。
-pub async fn fetch_project_id_for_token_with_proxy(
-    token: &TokenData,
-    email: &str,
-    egress_proxy_url: Option<&str>,
-) -> Result<(Option<String>, Option<String>, Vec<CreditInfo>), String> {
-    let client = crate::utils::http::create_client_with_proxy(15, egress_proxy_url)?;
-    let ctx = QuotaCloudCodeContext::from_token(token);
-    let meta =
-        fetch_project_metadata_with_context_and_client(&client, &token.access_token, email, &ctx)
-            .await;
-    Ok((meta.project_id, meta.subscription_tier, meta.credits))
-}
-
 pub async fn fetch_project_metadata_for_token(
     token: &TokenData,
     email: &str,
 ) -> ProjectMetadataResult {
     let ctx = QuotaCloudCodeContext::from_token(token);
     fetch_project_metadata_with_context(&token.access_token, email, &ctx).await
-}
-
-pub async fn fetch_project_id_with_context(
-    access_token: &str,
-    email: &str,
-    ctx: &QuotaCloudCodeContext,
-) -> (Option<String>, Option<String>, Vec<CreditInfo>) {
-    let meta = fetch_project_metadata_with_context(access_token, email, ctx).await;
-    (meta.project_id, meta.subscription_tier, meta.credits)
 }
 
 pub async fn fetch_project_metadata_with_context(

@@ -934,11 +934,6 @@ fn insert_local_access_usage_event_with_identity(conn:&Connection,event:&CodexLo
     Ok(())
 }
 
-fn persist_local_access_usage_event(event: &CodexLocalAccessUsageEvent) -> Result<(), String> {
-    let (_write_guard, conn) = open_local_access_logs_db_for_write()?;
-    insert_live_local_access_usage_event(&conn, event)
-}
-
 // Live Rust and sidecar events use this wrapper. Historical JSON migration
 // intentionally calls the original insert function and never backfills summaries.
 fn insert_live_local_access_usage_event(
@@ -1965,16 +1960,6 @@ fn push_like_filter(
     if let Some(value) = normalize_log_filter(value) {
         clauses.push(clause.to_string());
         params.push(SqlValue::Text(format!("%{}%", value)));
-    }
-}
-
-fn empty_usage_event_page(page: u32, page_size: u32) -> CodexLocalAccessUsageEventPage {
-    CodexLocalAccessUsageEventPage {
-        events: Vec::new(),
-        total: 0,
-        page: page.max(1),
-        page_size: page_size.clamp(1, 200),
-        total_pages: 1,
     }
 }
 

@@ -1074,17 +1074,6 @@ where
     }
 }
 
-fn is_default_codex_projection_dir(dir: &Path) -> bool {
-    if projection_dirs_equal(dir, &get_codex_home()) {
-        return true;
-    }
-
-    configured_codex_wsl_config_dir()
-        .as_deref()
-        .map(|wsl_dir| projection_dirs_equal(dir, wsl_dir))
-        .unwrap_or(false)
-}
-
 fn is_bound_api_key_account_id(
     bound_account_id: Option<&str>,
     oauth_account_id: &str,
@@ -1286,10 +1275,6 @@ pub fn cleanup_managed_model_catalogs_on_startup() -> Result<usize, String> {
             failures.join("; ")
         ))
     }
-}
-
-fn projection_dirs_equal(left: &Path, right: &Path) -> bool {
-    left.to_string_lossy() == right.to_string_lossy()
 }
 
 fn sync_managed_account_sidecar(account: &CodexAccount) {

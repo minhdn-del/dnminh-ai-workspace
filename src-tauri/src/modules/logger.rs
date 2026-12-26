@@ -395,10 +395,6 @@ pub fn log_codex_api_warn(message: &str) {
     warn!(target: CODEX_API_LOG_TARGET, "{}", sanitize_message(message));
 }
 
-pub fn log_codex_api_error(message: &str) {
-    error!(target: CODEX_API_LOG_TARGET, "{}", sanitize_message(message));
-}
-
 /// Codex 授权诊断日志。只接受已经去除 bearer 凭据的诊断摘要，禁止写入原始 token。
 pub fn log_codex_auth_diagnostic(message: &str) {
     if !crate::modules::account::is_dev_profile() {

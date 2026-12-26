@@ -28,8 +28,6 @@ Mở Agent Hub, bấm **Mở phiên**, chọn tài khoản rồi nhắn như khi
 
 Đăng nhập các hồ sơ Codex CLI và tài khoản Claude cần dùng. Không cần mở ứng dụng Desktop của từng hãng.
 
-Dành cho người phát triển: `node scripts/agent-hub-e2e/run.cjs` chạy phần backend của Agent Hub với Codex CLI thật và một mô hình giả trên máy (Linux hoặc macOS), không cần tài khoản và không gọi ra ngoài. Thêm `--claude` để chạy một lượt ngắn trên Claude Code đang đăng nhập.
-
 Ứng dụng Windows của DNMINH để quản lý tài khoản AI và các phiên ChatGPT trong một nơi. Repository này được tạo độc lập cho sản phẩm DNMINH AI Workspace, với tên ứng dụng, định danh trình cài đặt và quy trình build riêng.
 
 ## ChatGPT ngay trong cửa sổ ứng dụng — bản 1.1.0 preview
@@ -112,4 +110,4 @@ Thiết kế hiện tại và so sánh WebView2/Electron nằm trong [AI Browser
 
 Sản phẩm bắt đầu từ [bản DNMINH AI Desktop đã build Windows](https://github.com/minhdn-del/dnminh-ai-desktop/tree/8908720b345e8a4395b02c91c353b672e141293d), dựa trên [Cockpit Tools v1.5.5](https://github.com/jlcodes99/cockpit-tools/tree/v1.5.5) của jlcodes99 và những người đóng góp. Repository độc lập không thay đổi giấy phép của mã kế thừa: dự án tiếp tục được phân phối theo **CC BY-NC-SA 4.0**, cùng các giấy phép riêng của thành phần bên thứ ba.
 
-Xem [NOTICE.md](NOTICE.md), [LICENSE.md](LICENSE.md) và [README gốc được lưu lại](README.upstream.md).
+Xem [NOTICE.md](NOTICE.md) và [LICENSE.md](LICENSE.md).

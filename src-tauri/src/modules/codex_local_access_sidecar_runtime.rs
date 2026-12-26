@@ -1125,31 +1125,6 @@ fn update_sidecar_stdout_diagnostics(
     }
 }
 
-fn update_sidecar_stderr_diagnostics(diagnostics: &SharedSidecarStartupDiagnostics, line: &str) {
-    if let Ok(mut diagnostics) = diagnostics.lock() {
-        diagnostics.last_stderr = clean_diagnostic_text(line);
-    }
-}
-
-fn sidecar_startup_diagnostics_text(diagnostics: &SharedSidecarStartupDiagnostics) -> String {
-    let diagnostics = diagnostics.lock().ok().map(|item| item.clone());
-    let Some(diagnostics) = diagnostics else {
-        return "startup_diagnostics_unavailable".to_string();
-    };
-    format!(
-        "ready_seen={}, last_stdout={}, last_stderr={}",
-        diagnostics.ready_seen,
-        diagnostics
-            .last_stdout
-            .as_deref()
-            .unwrap_or("未捕获 stdout"),
-        diagnostics
-            .last_stderr
-            .as_deref()
-            .unwrap_or("未捕获 stderr")
-    )
-}
-
 fn sidecar_ready_signal_from_value(value: &Value) -> SidecarReadySignal {
     let port = value
         .get("port")
@@ -1244,97 +1219,6 @@ async fn handle_sidecar_stdout_line(
         }
         _ => {
             logger::log_codex_api_info(&format!("[CodexLocalAccess][sidecar] {}", trimmed));
-        }
-    }
-}
-
-async fn drain_sidecar_stdout(
-    stdout: tokio::process::ChildStdout,
-    ready_sender: oneshot::Sender<SidecarReadySignal>,
-    diagnostics: SharedSidecarStartupDiagnostics,
-) {
-    // Profile gateways can start before the global service runtime is loaded.
-    // The shared poller only observes live owned children; it never starts services.
-    ensure_request_diagnostics_poller_started();
-    let mut lines = BufReader::new(stdout).lines();
-    let mut ready_sender = Some(ready_sender);
-    loop {
-        match lines.next_line().await {
-            Ok(Some(line)) => {
-                handle_sidecar_stdout_line(&line, &mut ready_sender, &diagnostics).await
-            }
-            Ok(None) => break,
-            Err(error) => {
-                logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] 读取 sidecar stdout 失败: {}",
-                    error
-                ));
-                break;
-            }
-        }
-    }
-}
-
-async fn drain_sidecar_stderr(
-    stderr: tokio::process::ChildStderr,
-    diagnostics: SharedSidecarStartupDiagnostics,
-) {
-    let mut lines = BufReader::new(stderr).lines();
-    loop {
-        match lines.next_line().await {
-            Ok(Some(line)) => {
-                let trimmed = line.trim();
-                if !trimmed.is_empty() {
-                    update_sidecar_stderr_diagnostics(&diagnostics, trimmed);
-                    logger::log_codex_api_warn(&format!("[CodexLocalAccess][sidecar] {}", trimmed));
-                }
-            }
-            Ok(None) => break,
-            Err(error) => {
-                logger::log_codex_api_warn(&format!(
-                    "[CodexLocalAccess] 读取 sidecar stderr 失败: {}",
-                    error
-                ));
-                break;
-            }
-        }
-    }
-}
-
-async fn wait_for_sidecar_ready(
-    ready_receiver: &mut oneshot::Receiver<SidecarReadySignal>,
-    child: &mut Child,
-    expected_generation: Option<u64>,
-) -> Result<SidecarReadySignal, String> {
-    let started_at = Instant::now();
-
-    loop {
-        if expected_generation.is_some_and(gateway_lifecycle_generation_changed) {
-            return Err(GATEWAY_PREPARATION_CANCELLED.to_string());
-        }
-        let Some(remaining) = SIDECAR_READY_TIMEOUT.checked_sub(started_at.elapsed()) else {
-            return Err("API 服务 sidecar 启动后未收到 ready 事件".to_string());
-        };
-        if remaining.is_zero() {
-            return Err("API 服务 sidecar 启动后未收到 ready 事件".to_string());
-        }
-
-        let poll_interval = remaining.min(Duration::from_millis(120));
-        tokio::select! {
-            result = &mut *ready_receiver => {
-                return result.map_err(|_| "API 服务 sidecar stdout 在 ready 前关闭".to_string());
-            }
-            _ = tokio::time::sleep(poll_interval) => {
-                match child.try_wait() {
-                    Ok(Some(status)) => {
-                        return Err(format!("API 服务 sidecar 在 ready 前退出: {}", status));
-                    }
-                    Ok(None) => {}
-                    Err(error) => {
-                        return Err(format!("检查 API 服务 sidecar ready 状态失败: {}", error));
-                    }
-                }
-            }
         }
     }
 }

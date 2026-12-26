@@ -554,19 +554,6 @@ fn codex_profile_mutation_lock_is_stale(path: &Path) -> bool {
     }
 }
 
-pub(crate) fn profile_mutation_lease_held_by_other_process(profile_dir: &Path) -> bool {
-    let path = codex_profile_mutation_lock_path(profile_dir);
-    if !path.exists() {
-        return false;
-    }
-    if codex_profile_mutation_lock_is_stale(&path) {
-        let _ = fs::remove_dir_all(&path);
-        return false;
-    }
-    let owner_pid = codex_profile_mutation_lock_owner_pid(&path);
-    owner_pid != Some(std::process::id())
-}
-
 fn codex_token_refresh_file_lock_age(path: &Path) -> Option<Duration> {
     let metadata = fs::metadata(path).ok()?;
     let modified = metadata.modified().ok()?;

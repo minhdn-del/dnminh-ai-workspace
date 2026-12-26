@@ -54,41 +54,6 @@ fn gateway_sidecar_monitor_matches(
         && active_pid == Some(expected_pid)
 }
 
-async fn monitor_gateway_sidecar_process(expected_pid: u32, expected_generation: u64) {
-    loop {
-        let process_exit = {
-            let mut runtime = gateway_runtime().lock().await;
-            let active_pid = runtime.sidecar_child.as_ref().and_then(Child::id);
-            if !gateway_sidecar_monitor_matches(
-                runtime.running,
-                active_pid,
-                runtime.sidecar_generation,
-                expected_pid,
-                expected_generation,
-                current_gateway_lifecycle_generation(),
-                GATEWAY_STOP_REQUESTS.load(Ordering::SeqCst),
-            ) {
-                return;
-            }
-            let process_exit = refresh_gateway_process_status(&mut runtime);
-            if process_exit.is_some() {
-                // The output-drain task may already be complete. Dropping its
-                // handle is non-blocking and lets the recovery path start now.
-                runtime.task.take();
-                runtime.sidecar_monitor_task.take();
-            }
-            process_exit
-        };
-
-        if let Some(process_exit) = process_exit {
-            emit_local_access_state_updated();
-            schedule_sidecar_crash_recovery(process_exit);
-            return;
-        }
-        tokio::time::sleep(SIDECAR_PROCESS_MONITOR_INTERVAL).await;
-    }
-}
-
 async fn stop_gateway_sidecar_child(child: &mut Child) -> Result<(), String> {
     match timeout(GATEWAY_SHUTDOWN_TIMEOUT, child.kill()).await {
         Ok(Ok(())) => Ok(()),
@@ -875,19 +840,6 @@ async fn record_request_stats_with_meta(
         }
     }
     Ok(())
-}
-
-fn stats_model_id_from_response_capture(
-    requested_model: &str,
-    response_capture: &ResponseCapture,
-) -> String {
-    response_capture
-        .response_model
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or(requested_model)
-        .to_string()
 }
 
 fn build_state_snapshot_inner(

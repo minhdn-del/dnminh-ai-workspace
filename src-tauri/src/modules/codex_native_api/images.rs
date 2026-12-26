@@ -238,10 +238,6 @@ impl ImageRequest {
         Ok(request)
     }
 
-    pub(super) fn is_multipart(&self) -> bool {
-        self.parts.is_some()
-    }
-
     /// The host supplies the exact selected Images model, including vendor suffixes.
     pub(super) fn native_json(&self, actual_model: &str) -> Value {
         let mut body = self.original.clone();

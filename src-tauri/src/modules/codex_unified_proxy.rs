@@ -273,15 +273,6 @@ pub fn active() -> Result<bool, String> { Ok(current()?.active()) }
 
 pub fn reference() -> Result<Option<Reference>, String> { Ok(current()?.reference) }
 
-pub fn matches_source(source_id: &str) -> Result<bool, String> {
-    Ok(reference()?.is_some_and(|reference| reference.source_id == source_id))
-}
-
-/// Summary only: never send the credential-bearing binding snapshot to the frontend.
-pub fn snapshot_summary() -> Result<Option<serde_json::Value>, String> {
-    Ok(effective_snapshot()?.and_then(|snapshot| binding::summary(&snapshot)))
-}
-
 pub fn enable(reference: Reference, snapshot: String) -> Result<UnifiedProxyState, String> {
     let snapshot = snapshot.trim().to_string();
     if snapshot.is_empty() || !snapshot.starts_with(binding::PREFIX) {
@@ -304,25 +295,6 @@ pub fn disable() -> Result<UnifiedProxyState, String> {
         stale_error: None,
         updated_at: now_millis(),
     })
-}
-
-/// 引用的来源被删除：直接关闭统一代理，避免账号继续使用已删除来源的出口。
-pub fn disable_with_stale(error: &str) -> Result<UnifiedProxyState, String> {
-    publish(UnifiedProxyState {
-        mode: MODE_OFF.to_string(),
-        reference: None,
-        snapshot: None,
-        stale_error: Some(error.to_string()),
-        updated_at: now_millis(),
-    })
-}
-
-/// 订阅刷新后重建失败等场景：保留最后一次可用快照，只标记待更新。
-pub fn mark_stale(error: Option<&str>) -> Result<UnifiedProxyState, String> {
-    let mut next = current()?;
-    next.stale_error = error.map(str::to_string);
-    next.updated_at = now_millis();
-    publish(next)
 }
 
 /// A refresh may finish after the user has changed or disabled the unified exit.

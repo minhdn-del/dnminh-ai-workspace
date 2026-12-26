@@ -192,32 +192,6 @@ fn can_preserve_gateway_accounts(signatures: &HashMap<String, String>) -> bool {
         })
 }
 
-async fn can_preserve_gateway_for_key_recovery(collection: &CodexLocalAccessCollection) -> bool {
-    let signatures = {
-        let runtime = gateway_runtime().lock().await;
-        let same_configuration = runtime.applied_collection.as_ref().is_some_and(|applied| {
-            recovery_collection_signature(applied).is_some()
-                && recovery_collection_signature(applied)
-                    == recovery_collection_signature(collection)
-        });
-        if !runtime.running || !same_configuration {
-            return false;
-        }
-        runtime.applied_account_signatures.clone()
-    };
-    // Fail closed for missing/revoked credentials and bounded local verification.
-    matches!(
-        timeout(
-            Duration::from_secs(2),
-            tauri::async_runtime::spawn_blocking(move || {
-                can_preserve_gateway_accounts(&signatures)
-            })
-        )
-        .await,
-        Ok(Ok(true))
-    )
-}
-
 async fn key_recovery_ticket_is_current(ticket: &KeyRecoveryTicket) -> bool {
     if gateway_lifecycle_generation_changed(ticket.generation)
         || GATEWAY_STOP_REQUESTS.load(Ordering::SeqCst) > 0

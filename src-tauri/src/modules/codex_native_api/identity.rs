@@ -1311,17 +1311,6 @@ fn successful_response_event(event: &Value) -> Result<bool, ServiceError> {
     Ok(identity_value(response.get("id"))?.is_some_and(|id| !id.trim().is_empty()))
 }
 
-fn validate_opaque(
-    connection: &Connection,
-    caller: &str,
-    reference: &OpaqueRef,
-    thread: Option<&str>,
-    turn: Option<&str>,
-) -> Result<(String, String), ServiceError> {
-    automatic_history::lookup(connection, caller, reference, thread, turn)?
-        .ok_or_else(unknown_state)
-}
-
 fn unknown_state() -> ServiceError {
     ServiceError::new(409, "unknown_upstream_state", "This continuation belongs to an unknown or expired upstream session; start a new conversation in this service")
 }

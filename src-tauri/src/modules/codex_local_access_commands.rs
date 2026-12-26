@@ -975,16 +975,6 @@ async fn save_image_generation_models(
     snapshot_state().await
 }
 
-/// 更新 API 服务的生图转发账号池。
-///
-/// 生图转发账号池接收带 refresh_token 的 OAuth 或匹配当前图片模型的 API Key；
-/// 设置后图片生成 / 图片编辑请求只交给这些账号执行，对话请求仍按服务账号池调度。
-pub async fn update_local_access_image_generation_accounts(
-    account_ids: Vec<String>,
-) -> Result<CodexLocalAccessState, String> {
-    update_local_access_image_generation_accounts_with_models(account_ids, None).await
-}
-
 pub async fn update_local_access_image_generation_accounts_with_models(
     account_ids: Vec<String>,
     image_generation_account_models: Option<HashMap<String, String>>,

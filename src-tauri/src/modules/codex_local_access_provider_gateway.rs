@@ -367,13 +367,6 @@ fn rollback_mixed_model_profile_after_start_failure(
     Ok(())
 }
 
-fn mixed_model_start_error_with_rollback(profile_dir: &Path, error: String) -> String {
-    match rollback_mixed_model_profile_after_start_failure(profile_dir, None) {
-        Ok(()) => error,
-        Err(rollback_error) => format!("{}; 启动失败回滚也失败: {}", error, rollback_error),
-    }
-}
-
 pub fn restore_mixed_model_gateway_profile(profile_dir: &Path) -> Result<bool, String> {
     let Some(state) =
         load_provider_gateway_profile_state(profile_dir, MIXED_MODEL_ROUTING_RUNTIME_ID)?
@@ -2218,68 +2211,6 @@ fn add_model_provider_test_header(
     }
 }
 
-fn add_model_provider_test_header_b64(
-    builder: reqwest::RequestBuilder,
-    name: &'static str,
-    value: &str,
-) -> reqwest::RequestBuilder {
-    let value = value.trim();
-    if value.is_empty() {
-        return builder;
-    }
-    let encoded = general_purpose::STANDARD.encode(value.as_bytes());
-    add_model_provider_test_header(builder, name, &encoded)
-}
-
-async fn stop_temporary_provider_gateway_sidecar(
-    mut child: Child,
-    mut task: tokio::task::JoinHandle<()>,
-    bind_host: String,
-    port: u16,
-    sidecar_dir: PathBuf,
-) {
-    match timeout(GATEWAY_SHUTDOWN_TIMEOUT, child.kill()).await {
-        Ok(Ok(())) => {
-            let _ = child.wait().await;
-        }
-        Ok(Err(error)) => {
-            logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess][provider-gateway-test] 停止临时 sidecar 失败: {}",
-                error
-            ));
-        }
-        Err(_) => {
-            logger::log_codex_api_warn(
-                "[CodexLocalAccess][provider-gateway-test] 停止临时 sidecar 超时",
-            );
-        }
-    }
-    tokio::select! {
-        result = &mut task => {
-            let _ = result;
-        }
-        _ = tokio::time::sleep(GATEWAY_SHUTDOWN_TIMEOUT) => {
-            logger::log_codex_api_warn("[CodexLocalAccess][provider-gateway-test] 停止临时 sidecar 监听任务超时，已中止");
-            task.abort();
-        }
-    }
-    if let Err(error) = wait_for_gateway_port_release(&bind_host, port).await {
-        logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess][provider-gateway-test] 等待临时端口释放失败: bind={}:{} error={}",
-            bind_host, port, error
-        ));
-    }
-    if sidecar_dir.exists() {
-        if let Err(error) = std::fs::remove_dir_all(&sidecar_dir) {
-            logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess][provider-gateway-test] 清理临时 sidecar 目录失败: dir={} error={}",
-                sidecar_dir.display(),
-                error
-            ));
-        }
-    }
-}
-
 pub async fn run_model_provider_gateway_chat_test(
     request: CodexModelProviderGatewayChatTestRequest,
 ) -> Result<CodexModelProviderGatewayChatTestResult, String> {
@@ -2791,40 +2722,6 @@ fn provider_gateway_sidecar_parent_pid(persistent_after_host_exit: bool) -> u32 
         0
     } else {
         std::process::id()
-    }
-}
-
-async fn stop_spawned_provider_gateway_sidecar(
-    mut child: Child,
-    mut task: tokio::task::JoinHandle<()>,
-    bind_host: &str,
-    port: u16,
-) {
-    match timeout(GATEWAY_SHUTDOWN_TIMEOUT, child.kill()).await {
-        Ok(Ok(())) => {
-            let _ = child.wait().await;
-        }
-        Ok(Err(error)) => logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess][provider-gateway] 启动回滚停止 sidecar 失败: {}",
-            error
-        )),
-        Err(_) => logger::log_codex_api_warn(
-            "[CodexLocalAccess][provider-gateway] 启动回滚停止 sidecar 超时",
-        ),
-    }
-    tokio::select! {
-        result = &mut task => {
-            let _ = result;
-        }
-        _ = tokio::time::sleep(GATEWAY_SHUTDOWN_TIMEOUT) => {
-            task.abort();
-        }
-    }
-    if let Err(error) = wait_for_gateway_port_release(bind_host, port).await {
-        logger::log_codex_api_warn(&format!(
-            "[CodexLocalAccess][provider-gateway] 启动回滚等待端口释放失败: bind={}:{} error={}",
-            bind_host, port, error
-        ));
     }
 }
 

@@ -833,17 +833,6 @@ fn apply_routing_strategy(
     apply_account_usage_priority(ordered, custom_rules)
 }
 
-fn effective_routing_strategy(
-    collection: &CodexLocalAccessCollection,
-    scoped_account_ids: &[String],
-) -> CodexLocalAccessRoutingStrategy {
-    if scoped_account_ids == collection.account_ids {
-        collection.routing_strategy
-    } else {
-        CodexLocalAccessRoutingStrategy::Auto
-    }
-}
-
 fn max_credential_attempts_for_strategy(
     collection: &CodexLocalAccessCollection,
     total: usize,
@@ -917,23 +906,6 @@ fn pin_account_to_front_for_strategy(
     highest.extend(normal);
     highest.extend(lowest);
     highest
-}
-
-fn format_retry_after_duration(wait: Duration) -> String {
-    let seconds = wait.as_secs().max(1);
-    format!("{} 秒", seconds)
-}
-
-fn build_cooldown_unavailable_message(model_key: &str, wait: Duration) -> String {
-    let wait_text = format_retry_after_duration(wait);
-    if model_key.trim().is_empty() {
-        format!("当前 API 服务账号均在冷却中，请 {} 后重试", wait_text)
-    } else {
-        format!(
-            "模型 {} 的可用账号均在冷却中，请 {} 后重试",
-            model_key, wait_text,
-        )
-    }
 }
 
 fn parse_codex_retry_after(status: StatusCode, error_body: &str) -> Option<Duration> {
@@ -2130,16 +2102,6 @@ fn calculate_usage_cost_usd(
         usage.cached_tokens,
         pricing,
     )
-}
-
-pub fn estimate_model_token_cost_usd(
-    model: &str,
-    input_tokens: u64,
-    cached_input_tokens: u64,
-    output_tokens: u64,
-) -> f64 {
-    estimate_known_model_token_cost_usd(model, input_tokens, cached_input_tokens, output_tokens)
-        .unwrap_or(0.0)
 }
 
 pub fn estimate_known_model_token_cost_usd(

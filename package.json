@@ -1,7 +1,7 @@
 {
   "name": "dnminh-ai-workspace",
   "private": true,
-  "version": "2.1.0",
+  "version": "2.2.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -35,23 +35,18 @@
     "@tauri-apps/plugin-fs": "^2.5.0",
     "@tauri-apps/plugin-opener": "^2.5.3",
     "blueimp-md5": "^2.19.0",
-    "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
     "i18next": "^25.7.4",
     "lucide-react": "^0.562.0",
     "marked": "17.0.1",
     "otpauth": "^9.5.0",
-    "otplib": "^13.4.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
     "react-i18next": "^16.5.3",
-    "tailwind-merge": "^3.4.0",
     "zustand": "^5.0.10"
   },
   "devDependencies": {
     "@tauri-apps/cli": "2.12.6",
     "@types/blueimp-md5": "^2.18.2",
-    "@types/otplib": "^7.0.0",
     "@types/react": "^19.1.8",
     "@types/react-dom": "^19.1.6",
     "@vitejs/plugin-react": "^4.6.0",

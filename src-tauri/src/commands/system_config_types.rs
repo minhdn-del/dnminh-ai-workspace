@@ -701,10 +701,6 @@ fn antigravity_ide_version_uses_shared_credentials(version: &str) -> Option<bool
     Some((major, minor) >= (2, 6))
 }
 
-pub(crate) fn antigravity_desktop_version_at(root: &Path) -> Option<String> {
-    return read_antigravity_windows_exe_metadata(root).map(|info| info.version);
-}
-
 fn resolve_antigravity_installed_version_info_for_target_with_mode(
     target: Option<&str>,
     scan_mode: AntigravityVersionScanMode,

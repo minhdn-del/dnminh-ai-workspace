@@ -1,6 +1,6 @@
 [package]
 name = "cockpit-tools"
-version = "2.1.0"
+version = "2.2.0"
 description = "DNMINH AI Workspace"
 authors = ["minhdn-del", "jlcodes"]
 license = "CC-BY-NC-SA-4.0"

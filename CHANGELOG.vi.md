@@ -20,6 +20,21 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [2.2.0] - 2026-12-26
+
+### Điểm nổi bật
+
+- Ứng dụng gọn lại quanh Claude, Codex và Antigravity. Các công cụ AI khác (Grok, CodeBuddy, WorkBuddy, Zcode và những công cụ đã ẩn trước đó) được gỡ hẳn. Dữ liệu tài khoản cũ trên máy giữ nguyên, ứng dụng chỉ không đọc nữa.
+- Chỉ còn tiếng Việt và tiếng Anh. Thời gian và số token trong mục phiên Codex hiện theo kiểu Việt, ví dụ "5 phút trước", "12,3K".
+- Danh sách nhà cung cấp mô hình chỉ còn các mục chính hãng, AWS Bedrock, OpenRouter và mục bạn tự nhập. Tài khoản đã thêm từ trước vẫn chạy.
+- Sao lưu và khôi phục chỉ làm trên máy này.
+- Đổi tài khoản Codex không còn chép thông tin đăng nhập sang OpenCode, OpenClaw hay Hermes.
+- Ứng dụng không tự kiểm tra và tải bản mới; bạn cập nhật bằng gói cài.
+- Bỏ công tắc "Cho phép mạng ngoài", vì những phần nó chặn (WebDAV, kiểm tra bản mới, thông báo từ xa) đã gỡ.
+- Nhật ký không còn ghi nguyên liên kết nhập tài khoản.
+- Trang Claude đánh dấu tài khoản đang dùng.
+- Bộ cài và mã nguồn chỉ còn cho Windows.
+
 ## [2.1.0] - 2026-12-26
 
 ### Điểm nổi bật

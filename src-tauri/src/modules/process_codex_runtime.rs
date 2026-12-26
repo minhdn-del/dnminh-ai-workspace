@@ -1,27 +1,3 @@
-// Process 模块：Codex process discovery, startup and port-process management。
-// 通过 include! 保持原 modules::process 作用域和平台分支行为。
-/// 启动 Codex 默认桌面实例，保留用户配置的数据目录。
-pub fn start_codex_default(extra_args: &[String]) -> Result<u32, String> {
-    start_codex_default_internal(extra_args, false, &CodexLaunchProxy::Inherit, None)
-}
-
-pub fn start_codex_default_fast_after_close(extra_args: &[String]) -> Result<u32, String> {
-    start_codex_default_internal(extra_args, true, &CodexLaunchProxy::Inherit, None)
-}
-
-pub fn start_codex_default_with_egress(
-    extra_args: &[String],
-    launch_proxy: &CodexLaunchProxy,
-) -> Result<u32, String> {
-    start_codex_default_internal(extra_args, false, launch_proxy, None)
-}
-
-pub fn start_codex_default_fast_after_close_with_egress(
-    extra_args: &[String],
-    launch_proxy: &CodexLaunchProxy,
-) -> Result<u32, String> {
-    start_codex_default_internal(extra_args, true, launch_proxy, None)
-}
 
 /// The launch transaction supplies the same home it used to write credentials/config.
 /// This does not turn the default instance into a managed multi-instance profile.
@@ -269,101 +245,6 @@ fn start_codex_default_internal(
 
 }
 
-/// 关闭 Codex 默认实例。默认实例没有 CODEX_HOME 环境变量时按默认 ~/.codex 处理。
-pub fn close_codex_default_fast_by_pid(
-    last_pid: Option<u32>,
-    timeout_secs: u64,
-) -> Result<bool, String> {
-    let Some(pid) = last_pid.filter(|pid| *pid != 0 && is_pid_running(*pid)) else {
-        return Ok(false);
-    };
-    let launch_path = match resolve_codex_launch_path() {
-        Ok(path) => path,
-        Err(err) => {
-            crate::modules::logger::log_warn(&format!(
-                "[Codex Close] fast default close skipped, launch path unavailable: {}",
-                err
-            ));
-            return Ok(false);
-        }
-    };
-    let default_home = crate::modules::codex_account::get_codex_home()
-        .to_string_lossy()
-        .to_string();
-    let default_app_dirs = get_default_codex_windows_app_user_data_dirs(default_home.as_str());
-    let fast_entries = collect_codex_windows_default_process_entries(
-        launch_path.to_string_lossy().as_ref(),
-        &default_app_dirs,
-        true,
-    );
-    if !fast_entries.iter().any(|(candidate, _)| *candidate == pid) {
-        let fast_pids = fast_entries
-            .iter()
-            .map(|(candidate, _)| *candidate)
-            .collect::<Vec<u32>>();
-        crate::modules::logger::log_warn(&format!(
-            "[Codex Close] fast default close skipped, last_pid={} is not a default instance; matches={}",
-            pid,
-            summarize_pid_list_for_log(&fast_pids)
-        ));
-        return Ok(false);
-    }
-    if fast_entries.len() > 1 {
-        let fast_pids = fast_entries
-            .iter()
-            .map(|(candidate, _)| *candidate)
-            .collect::<Vec<u32>>();
-        crate::modules::logger::log_warn(&format!(
-            "[Codex Close] fast default close skipped because multiple default instances are running: {}",
-            summarize_pid_list_for_log(&fast_pids)
-        ));
-        return Ok(false);
-    }
-
-    crate::modules::logger::log_info(&format!(
-        "[Codex Close] fast default close by last_pid={}",
-        pid
-    ));
-    if request_codex_graceful_close(pid) {
-        let graceful_wait_secs = timeout_secs.min(2).max(1);
-        if wait_pids_exit(&[pid], graceful_wait_secs) {
-            crate::modules::logger::log_info(&format!(
-                "[Codex Close] fast graceful close finished, pid={}",
-                pid
-            ));
-            return Ok(true);
-        }
-    } else {
-        crate::modules::logger::log_warn(
-            "[Codex Close] fast graceful taskkill failed, force close last_pid directly",
-        );
-    }
-
-    let remaining = collect_running_pids(&[pid]);
-    if !remaining.is_empty() {
-        close_windows_codex_main_pids(&remaining, timeout_secs)?;
-    }
-    if is_pid_running(pid) {
-        return Err(
-            "failed to close default ChatGPT instance; please close it manually and retry"
-                .to_string(),
-        );
-    }
-    let default_pids_after_fast_close = collect_codex_windows_default_process_entries(
-        launch_path.to_string_lossy().as_ref(),
-        &default_app_dirs,
-        true,
-    );
-    if !default_pids_after_fast_close.is_empty() {
-        crate::modules::logger::log_warn(
-            "[Codex Close] fast default close incomplete, fallback to full default close",
-        );
-        return Ok(false);
-    }
-    Ok(true)
-
-}
-
 fn close_windows_codex_default_pids(pids: &[u32], timeout_secs: u64) -> Result<(), String> {
     let mut targets = pids
         .iter()
@@ -594,13 +475,6 @@ fn request_codex_graceful_close(pid: u32) -> bool {
 
 fn close_windows_codex_main_pids(pids: &[u32], timeout_secs: u64) -> Result<(), String> {
     close_pids_with_signal(pids, timeout_secs, |pid| send_close_signal_with_tree(pid, false))
-}
-
-/// 重启 Codex 默认实例，让官方 App 重新读取磁盘上的全局状态。
-pub fn restart_codex_default(extra_args: &[String], timeout_secs: u64) -> Result<u32, String> {
-    ensure_codex_launch_path_configured()?;
-    close_codex_default(timeout_secs)?;
-    start_codex_default(extra_args)
 }
 
 pub(crate) fn default_codex_desktop_pids() -> Result<Vec<u32>, String> {

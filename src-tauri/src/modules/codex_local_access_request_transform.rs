@@ -1106,29 +1106,6 @@ fn request_body_has_service_tier(body_value: &Value) -> bool {
         .unwrap_or(false)
 }
 
-fn service_tier_from_request_body(body: &[u8]) -> Option<String> {
-    parse_request_body_json(body).and_then(|value| {
-        value
-            .get("service_tier")
-            .and_then(Value::as_str)
-            .and_then(normalize_proxy_service_tier)
-            .map(str::to_string)
-    })
-}
-
-fn normalize_proxy_reasoning_effort(value: &str) -> Option<&'static str> {
-    match value.trim().to_ascii_lowercase().as_str() {
-        "none" | "minimal" | "min" => Some("minimal"),
-        "low" => Some("low"),
-        "medium" | "med" | "default" => Some("medium"),
-        "high" => Some("high"),
-        "xhigh" | "x-high" | "extra_high" | "extrahigh" => Some("xhigh"),
-        "max" => Some("max"),
-        "ultra" => Some("ultra"),
-        _ => None,
-    }
-}
-
 fn normalize_recorded_reasoning_effort(value: &str) -> Option<&'static str> {
     match value.trim().to_ascii_lowercase().as_str() {
         "none" => Some("none"),
@@ -1142,25 +1119,6 @@ fn normalize_recorded_reasoning_effort(value: &str) -> Option<&'static str> {
         "ultra" => Some("ultra"),
         _ => None,
     }
-}
-
-fn reasoning_effort_from_request_body(body: &[u8]) -> Option<String> {
-    let value = parse_request_body_json(body)?;
-    if let Some(effort) = value
-        .get("reasoning_effort")
-        .and_then(Value::as_str)
-        .and_then(normalize_proxy_reasoning_effort)
-    {
-        return Some(effort.to_string());
-    }
-    if let Some(effort) = value
-        .pointer("/reasoning/effort")
-        .and_then(Value::as_str)
-        .and_then(normalize_proxy_reasoning_effort)
-    {
-        return Some(effort.to_string());
-    }
-    None
 }
 
 fn api_service_default_service_tier() -> Result<Option<&'static str>, String> {

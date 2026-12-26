@@ -216,20 +216,6 @@
     }
 
     #[test]
-    fn antigravity_menu_quota_metric_defaults_and_survives_unrelated_settings() {
-        let mut old = serde_json::to_value(UserConfig::default()).unwrap();
-        old.as_object_mut().unwrap().remove("menu_bar_antigravity_metric");
-        let mut config: UserConfig = serde_json::from_value(old).unwrap();
-        assert!(config.menu_bar_antigravity_metric.is_empty());
-        let patch = serde_json::json!({ "menu_bar_antigravity_metric": " gemini:weekly " });
-        apply_general_config_updates(&mut config, patch.as_object().unwrap()).unwrap();
-        let patch = serde_json::json!({ "menu_bar_quota_platform": "codex" });
-        apply_general_config_updates(&mut config, patch.as_object().unwrap()).unwrap();
-        let reloaded: UserConfig = serde_json::from_value(serde_json::to_value(config).unwrap()).unwrap();
-        assert_eq!(reloaded.menu_bar_antigravity_metric, "gemini:weekly");
-    }
-
-    #[test]
     fn general_config_patch_validates_codex_app_enhancements_atomically() {
         let mut config = UserConfig::default();
         config.language = "ja".to_string();

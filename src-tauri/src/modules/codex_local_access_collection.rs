@@ -795,40 +795,6 @@ fn prune_runtime_routing_state(runtime: &mut GatewayRuntime, now: i64) {
     }
 }
 
-async fn resolve_affinity_account(previous_response_id: &str) -> Option<String> {
-    let mut runtime = gateway_runtime().lock().await;
-    let now = now_ms();
-    prune_runtime_routing_state(&mut runtime, now);
-    runtime
-        .response_affinity
-        .get(previous_response_id)
-        .map(|binding| binding.account_id.clone())
-}
-
-async fn bind_response_affinity(response_id: &str, account_id: &str) {
-    let response_id = response_id.trim();
-    let account_id = account_id.trim();
-    if response_id.is_empty() || account_id.is_empty() {
-        return;
-    }
-
-    let mut runtime = gateway_runtime().lock().await;
-    let now = now_ms();
-    prune_runtime_routing_state(&mut runtime, now);
-    runtime.response_affinity.insert(
-        response_id.to_string(),
-        ResponseAffinityBinding {
-            account_id: account_id.to_string(),
-            updated_at_ms: now,
-        },
-    );
-    prune_runtime_routing_state(&mut runtime, now);
-}
-
-fn session_affinity_binding_key(value: &str) -> String {
-    format!("session:{}", value.trim())
-}
-
 fn extract_body_string_path(value: &Value, path: &[&str]) -> Option<String> {
     let mut cursor = value;
     for key in path {
@@ -1094,140 +1060,6 @@ fn align_codex_prompt_cache(
     Ok(Some(session_id))
 }
 
-async fn touch_local_access_api_key(api_key_id: &str) {
-    let api_key_id = api_key_id.trim();
-    if api_key_id.is_empty() || api_key_id == "legacy" {
-        return;
-    }
-    let mut collection_to_save = None;
-    {
-        let mut runtime = gateway_runtime().lock().await;
-        let Some(collection) = runtime.collection.as_mut() else {
-            return;
-        };
-        if let Some(api_key) = collection
-            .api_keys
-            .iter_mut()
-            .find(|item| item.id == api_key_id)
-        {
-            let now = now_ms();
-            api_key.last_used_at = Some(now);
-            api_key.updated_at = now;
-            collection.updated_at = now;
-            collection_to_save = Some(collection.clone());
-        }
-    }
-    if let Some(collection) = collection_to_save {
-        if let Err(err) = save_collection_to_disk(&collection) {
-            logger::log_codex_api_warn(&format!(
-                "[CodexLocalAccess] 更新 API Key 最近使用时间失败: {}",
-                err
-            ));
-        }
-    }
-}
-
-async fn clear_model_cooldown(account_id: &str, model_key: &str) {
-    let Some(cooldown_key) = build_cooldown_key(account_id, model_key) else {
-        return;
-    };
-
-    let mut runtime = gateway_runtime().lock().await;
-    let now = now_ms();
-    prune_runtime_routing_state(&mut runtime, now);
-    runtime.model_cooldowns.remove(&cooldown_key);
-}
-
-async fn set_model_cooldown(
-    account_id: &str,
-    model_key: &str,
-    retry_after: Duration,
-    reason: &str,
-) {
-    let Some(cooldown_key) = build_cooldown_key(account_id, model_key) else {
-        return;
-    };
-    if retry_after <= Duration::ZERO {
-        return;
-    }
-
-    let mut runtime = gateway_runtime().lock().await;
-    let now = now_ms();
-    let next_retry_at_ms = now.saturating_add(retry_after.as_millis() as i64);
-    prune_runtime_routing_state(&mut runtime, now);
-    runtime.model_cooldowns.insert(
-        cooldown_key,
-        AccountModelCooldown {
-            model_key: model_key.trim().to_string(),
-            next_retry_at_ms,
-            reason: reason.trim().to_string(),
-        },
-    );
-}
-
-async fn mark_account_success(account: &CodexAccount, request_kind: CodexLocalAccessRequestKind) {
-    let mut runtime = gateway_runtime().lock().await;
-    let now = now_ms();
-    let health = runtime
-        .account_health
-        .entry(account.id.clone())
-        .or_default();
-    health.email = account.email.clone();
-    health.consecutive_failures = 0;
-    health.last_success_at = Some(now);
-    health.last_failure_at = None;
-    health.last_failure_status = None;
-    health.last_failure_category = None;
-    health.last_failure_message = None;
-    if request_kind_is_image(request_kind) {
-        health.image_generation_status = CodexLocalAccessImageGenerationStatus::Available;
-        health.image_generation_checked_at = Some(now);
-    }
-}
-
-async fn mark_account_failure(
-    account: &CodexAccount,
-    status: Option<u16>,
-    category: Option<&str>,
-    message: &str,
-    request_kind: CodexLocalAccessRequestKind,
-) {
-    let mut runtime = gateway_runtime().lock().await;
-    let now = now_ms();
-    let health = runtime
-        .account_health
-        .entry(account.id.clone())
-        .or_default();
-    health.email = account.email.clone();
-    health.consecutive_failures = health.consecutive_failures.saturating_add(1);
-    health.last_failure_at = Some(now);
-    health.last_failure_status = status;
-    health.last_failure_category = category.map(str::to_string);
-    health.last_failure_message =
-        Some(message.trim().to_string()).filter(|value| !value.is_empty());
-    if category == Some("image_generation_not_enabled") {
-        health.image_generation_status = CodexLocalAccessImageGenerationStatus::Unavailable;
-        health.image_generation_checked_at = Some(now);
-    } else if request_kind_is_image(request_kind)
-        && health.image_generation_status == CodexLocalAccessImageGenerationStatus::Unknown
-    {
-        health.image_generation_checked_at = Some(now);
-    }
-}
-
-async fn get_model_cooldown_wait(account_id: &str, model_key: &str) -> Option<Duration> {
-    let cooldown_key = build_cooldown_key(account_id, model_key)?;
-    let mut runtime = gateway_runtime().lock().await;
-    let now = now_ms();
-    prune_runtime_routing_state(&mut runtime, now);
-    let cooldown = runtime.model_cooldowns.get(&cooldown_key)?;
-    let wait_ms = cooldown.next_retry_at_ms.saturating_sub(now);
-    if wait_ms <= 0 {
-        return None;
-    }
-    Some(Duration::from_millis(wait_ms as u64))
-}
-
 fn ensure_local_port_available(
     bind_host: &str,
     port: u16,
@@ -1278,22 +1110,6 @@ async fn wait_for_gateway_port_release(bind_host: &str, port: u16) -> Result<(),
     }
 }
 
-async fn bind_gateway_listener(bind_host: &str, port: u16) -> Result<TcpListener, std::io::Error> {
-    let deadline = Instant::now() + GATEWAY_PORT_RELEASE_TIMEOUT;
-
-    loop {
-        match TcpListener::bind((bind_host, port)).await {
-            Ok(listener) => return Ok(listener),
-            Err(error)
-                if error.kind() == std::io::ErrorKind::AddrInUse && Instant::now() < deadline =>
-            {
-                tokio::time::sleep(GATEWAY_PORT_RELEASE_POLL_INTERVAL).await;
-            }
-            Err(error) => return Err(error),
-        }
-    }
-}
-
 /// 判断端口是否落在保留区间列表内（闭区间）。
 pub fn port_in_reserved_ranges(port: u16, ranges: &[(u16, u16)]) -> bool {
     ranges
@@ -1324,34 +1140,6 @@ pub fn format_gateway_bind_error_message(
     format!("启动本地接入服务失败: {}", error)
 }
 
-fn windows_excluded_tcp_port_ranges() -> Vec<(u16, u16)> {
-    use std::os::windows::process::CommandExt;
-    use std::process::Command;
-
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let output = Command::new("netsh")
-        .args([
-            "interface",
-            "ipv4",
-            "show",
-            "excludedportrange",
-            "protocol=tcp",
-        ])
-        .stdin(std::process::Stdio::null())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
-        .output();
-
-    let Ok(output) = output else {
-        return Vec::new();
-    };
-    if !output.status.success() {
-        return Vec::new();
-    }
-    parse_windows_excluded_port_ranges(&String::from_utf8_lossy(&output.stdout))
-}
-
 /// 解析 `netsh ... excludedportrange` 文本中的起止端口。
 pub fn parse_windows_excluded_port_ranges(output: &str) -> Vec<(u16, u16)> {
     let mut ranges = Vec::new();
@@ -1369,11 +1157,6 @@ pub fn parse_windows_excluded_port_ranges(output: &str) -> Vec<(u16, u16)> {
         ranges.push((start, end));
     }
     ranges
-}
-
-fn format_gateway_bind_error(bind_host: &str, port: u16, error: &std::io::Error) -> String {
-    let reserved = windows_excluded_tcp_port_ranges();
-    format_gateway_bind_error_message(bind_host, port, error, &reserved)
 }
 
 fn is_free_plan_type(plan_type: Option<&str>) -> bool {

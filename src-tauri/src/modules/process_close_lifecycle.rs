@@ -581,19 +581,6 @@ pub fn normalize_actual_path_case(path: &std::path::Path) -> std::path::PathBuf 
     }
 }
 
-/// 启动 Antigravity IDE
-pub fn start_antigravity() -> Result<u32, String> {
-    start_antigravity_with_args("", &[])
-}
-
-/// 启动 Antigravity IDE（支持 user-data-dir 与附加参数）
-pub fn start_antigravity_with_args(
-    user_data_dir: &str,
-    extra_args: &[String],
-) -> Result<u32, String> {
-    start_antigravity_with_args_proxy(user_data_dir, extra_args, None)
-}
-
 /// 启动 Antigravity IDE，注入账号自定义出口代理（None = 回落全局代理）。
 pub fn start_antigravity_with_args_proxy(
     user_data_dir: &str,
@@ -638,13 +625,6 @@ pub fn start_antigravity_with_args_proxy(
     ));
     return Ok(child.id());
 
-}
-
-pub fn start_antigravity_legacy_with_args(
-    user_data_dir: &str,
-    extra_args: &[String],
-) -> Result<u32, String> {
-    start_antigravity_legacy_with_args_proxy(user_data_dir, extra_args, None)
 }
 
 /// 启动 Antigravity 桌面端，注入账号自定义出口代理（None = 回落全局代理）。

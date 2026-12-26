@@ -381,10 +381,3 @@ fn clear_runtime_quota_cooldowns(runtime: &mut GatewayRuntime, account_ids: &[St
     }
 }
 
-async fn account_quota_blocks_dispatch(account_id: &str, model: &str) -> bool {
-    if model.trim().eq_ignore_ascii_case(CODEX_GPT_RESERVE_MODEL_ID) {
-        return false;
-    }
-    let runtime = gateway_runtime().lock().await;
-    runtime.account_quota_cooldowns.get(account_id).is_some_and(|quota| quota.active(now_ms()))
-}

@@ -30,8 +30,6 @@ mod projects;
 mod saved;
 mod discovery;
 mod connections;
-#[cfg(test)]
-mod live_tests;
 
 type Answer = Result<Value, String>;
 /// The user's answer to one request from the AI.

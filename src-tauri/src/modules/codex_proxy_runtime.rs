@@ -796,12 +796,6 @@ pub async fn save_binding_with_mode(
     save_binding_with_policy(account_id, input, disabled, false, false).await
 }
 
-/// Explicit pool allocation must not overwrite a manual binding made while a
-/// candidate engine was starting. Recheck under the durable account token lock.
-pub(crate) async fn save_binding_if_unbound(account_id: String, input: String) -> Result<CodexAccount, String> {
-    save_binding_with_policy(account_id, Some(input), false, true, false).await
-}
-
 pub async fn save_client_defaults(account_id: String) -> Result<CodexAccount, String> {
     save_binding_with_policy(account_id, None, false, false, true).await
 }

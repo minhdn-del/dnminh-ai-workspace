@@ -89,14 +89,3 @@ pub(super) fn parse(bytes: &[u8]) -> Result<PriceBook, String> {
     Ok(book)
 }
 
-pub(super) fn parse_remote(bytes: &[u8]) -> Result<PriceBook, String> {
-    let book = parse(bytes)?;
-    let bundled = bundled();
-    if book.revision > bundled.revision && bundled.models.iter().any(|expected| {
-        !book.models.iter().any(|entry| entry.id == expected.id
-            && expected.aliases.iter().all(|alias| entry.aliases.contains(alias)))
-    }) {
-        return Err("OpenAI price book is missing a bundled model or alias".into());
-    }
-    Ok(book)
-}

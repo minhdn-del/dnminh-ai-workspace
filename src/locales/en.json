@@ -1927,7 +1927,7 @@
     "oauthProxy": {
       "toggle": "Authorize via proxy",
       "hint": "The built-in sign-in window, token exchange and first quota check use this proxy. Turn this off if sign-in requires a pop-up.",
-      "macUnavailable": "This macOS build cannot proxy the built-in sign-in window.",
+      "privateWindowUnavailable": "A private browser window cannot use the sign-in proxy. Sign in with the built-in window instead.",
       "reauthExit": "This sign-in uses this exit: {{name}}",
       "urlLabel": "Proxy link",
       "urlPlaceholder": "HTTP(S), SOCKS5 or node link",

@@ -35,8 +35,6 @@ struct QuotaReserveCoordinator {
 
 static QUOTA_RESERVE_COORDINATOR: OnceLock<Mutex<QuotaReserveCoordinator>> = OnceLock::new();
 static QUOTA_RESERVE_NOTIFY_PENDING: AtomicBool = AtomicBool::new(false);
-// A complete usage query can correct small clock drift within a five-hour or weekly window.
-const QUOTA_RESET_BACKWARD_DRIFT_SECONDS: i64 = 120;
 
 fn quota_refresh_failure_backoff(failures: u32, error: Option<&str>) -> Duration {
     let seconds = (5_u64 << failures.min(5)).min(120);

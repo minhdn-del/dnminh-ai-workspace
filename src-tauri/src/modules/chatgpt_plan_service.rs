@@ -268,14 +268,6 @@ pub async fn unbind(id: &str) -> Result<chatgpt_plan::ChatgptPlanAccountSummary,
 include!("chatgpt_plan_service_release.rs");
 include!("chatgpt_plan_service_origins.rs");
 
-fn existing_projection_models(id: &str) -> Vec<String> {
-    codex_account::chatgpt_plan_projection_id(id)
-        .ok()
-        .and_then(|projection| codex_account::load_account(&projection))
-        .map(|account| account.api_model_catalog)
-        .unwrap_or_default()
-}
-
 static CATALOG_REFRESHES: LazyLock<Mutex<std::collections::HashSet<String>>> =
     LazyLock::new(|| Mutex::new(std::collections::HashSet::new()));
 

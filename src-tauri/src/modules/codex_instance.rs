@@ -399,11 +399,6 @@ pub fn get_windows_app_user_data_dir(codex_home: &Path) -> Result<PathBuf, Strin
     Ok(root.join(digest))
 }
 
-pub fn delete_windows_app_user_data_dir(codex_home: &Path) -> Result<(), String> {
-    let app_user_data_dir = get_windows_app_user_data_dir(codex_home)?;
-    modules::instance::delete_instance_directory(&app_user_data_dir)
-}
-
 fn create_directory_symlink(source: &Path, target: &Path) -> Result<(), String> {
     create_directory_shared_link_or_copy(
         source,

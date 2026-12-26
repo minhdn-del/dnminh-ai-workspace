@@ -566,25 +566,6 @@ impl RequestTracker {
         self.dispatch_count
     }
 
-    /// Only the first actual dispatch can arm this one-shot body recovery.
-    /// Generic rollback leaves the latch in place. A confirmed initial
-    /// connection failure can restore its unused eligibility.
-    pub(super) fn capture_stream_recovery(
-        &mut self,
-        prepared: &super::mapping::Prepared,
-        body: &serde_json::Value,
-        request: &reqwest::Request,
-    ) {
-        if self.stream_recovery_captured {
-            return;
-        }
-        self.stream_recovery_captured = true;
-        if self.dispatch_count == 1 {
-            self.stream_recovery =
-                super::stream_recovery::Candidate::capture(prepared, body, request);
-        }
-    }
-
     pub(super) fn upstream_account_ids(&self) -> std::collections::HashSet<String> {
         self.diagnostics.as_ref().map(|context| context.attempts.iter()
             .map(|attempt| attempt.account_id.clone()).chain(self.earlier_attempt_accounts.iter().cloned()).collect()).unwrap_or_default()

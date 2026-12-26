@@ -565,15 +565,6 @@ fn relocate_threads(
     tx.commit().map_err(|e| e.to_string())
 }
 
-fn copied_rollout(path: &Path) -> Option<PathBuf> {
-    if path.is_file() {
-        return Some(path.to_path_buf());
-    }
-    let compressed = path.with_extension("jsonl.zst");
-    (path.extension().is_some_and(|extension| extension == "jsonl") && compressed.is_file())
-        .then_some(compressed)
-}
-
 #[derive(Clone)]
 struct Rollout {
     path: PathBuf,

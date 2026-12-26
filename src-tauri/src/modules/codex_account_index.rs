@@ -331,14 +331,6 @@ pub fn load_account_index() -> CodexAccountIndex {
     }
 }
 
-pub(crate) fn list_indexed_account_ids() -> Result<HashSet<String>, String> {
-    Ok(load_account_index_checked()?
-        .accounts
-        .into_iter()
-        .map(|account| account.id)
-        .collect())
-}
-
 fn load_account_index_checked() -> Result<CodexAccountIndex, String> {
     load_account_index_inner(true)
 }
@@ -1242,17 +1234,6 @@ fn load_indexed_account_detail(summary: &CodexAccountSummary) -> Option<CodexAcc
             None
         }
     }
-}
-
-pub(crate) fn load_indexed_accounts_by_ids(ids: &[String]) -> Vec<CodexAccount> {
-    let selected: HashSet<&str> = ids.iter().map(String::as_str).collect();
-    load_account_index()
-        .accounts
-        .iter()
-        .filter(|summary| selected.contains(summary.id.as_str()))
-        .filter_map(load_indexed_account_detail)
-        .filter(|account| selected.contains(account.id.as_str()))
-        .collect()
 }
 
 /// 列出所有账号

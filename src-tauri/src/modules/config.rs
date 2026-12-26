@@ -894,16 +894,12 @@ fn split_legacy_antigravity_app_path(config: &mut serde_json::Map<String, serde_
     let Some(path) = config.get("antigravity_app_path").and_then(|value| value.as_str()) else {
         return;
     };
-    let normalized = path.trim().trim_matches('"').replace('\\', "/");
-    let lower = normalized.to_ascii_lowercase();
-    let desktop_bundle = lower.split('/').any(|part| part == "antigravity.app");
+    let lower = path.trim().trim_matches('"').replace('\\', "/").to_ascii_lowercase();
     let windows_desktop = lower.as_bytes().get(1) == Some(&b':')
         && lower.split('/').any(|part| part == "antigravity")
         && !lower.contains("antigravity ide")
         && !lower.contains("antigravity-ide");
-    let linux_desktop = normalized.trim_end_matches('/') == "/opt/Antigravity"
-        || normalized.starts_with("/opt/Antigravity/");
-    if desktop_bundle || windows_desktop || linux_desktop {
+    if windows_desktop {
         let desktop_path = config.remove("antigravity_app_path").unwrap_or_default();
         config.insert("antigravity_legacy_app_path".to_string(), desktop_path);
     }
@@ -1463,27 +1459,6 @@ pub(crate) fn persist_codex_native_predictions_default() {
             "[Config] 保存 Codex 下一步预测默认值失败，下次启动将重试: {error}"
         ));
     }
-}
-
-/// 保存完整用户配置。
-pub fn save_user_config(config: &UserConfig) -> Result<(), String> {
-    let replacement = config.clone();
-    patch_runtime_state(
-        get_runtime_state(),
-        |cached| {
-            let lock_path = get_data_dir()?.join(USER_CONFIG_LOCK_FILE);
-            let guard = acquire_config_file_lock(&lock_path)?;
-            Ok((cached.clone(), guard))
-        },
-        persist_user_config,
-        finish_user_config_update,
-        move |current| {
-            *current = replacement;
-            Ok(())
-        },
-    )?;
-
-    Ok(())
 }
 
 /// 获取用户配置（从内存）

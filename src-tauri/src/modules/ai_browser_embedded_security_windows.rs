@@ -53,13 +53,6 @@ pub fn configure_webview_security(webview: &wry::WebView) -> Result<(), String> 
     Ok(())
 }
 
-/// WRY's download callback suppresses the engine's built-in UI when returning
-/// true. Production attaches a native DownloadStarting handler instead so the
-/// standard WebView2 download experience remains visible to the user.
-pub fn is_allowed_download(url: &str) -> bool {
-    download_allowed(url)
-}
-
 fn downloads_error() -> String {
     "AI_BROWSER_EMBEDDED_DOWNLOADS: Could not open this profile's downloads. Update WebView2 Runtime and retry.".into()
 }

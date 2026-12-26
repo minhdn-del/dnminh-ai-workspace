@@ -321,10 +321,6 @@ fn provider_gateway_lifecycle_lock() -> &'static TokioMutex<()> {
     PROVIDER_GATEWAY_LIFECYCLE_LOCK.get_or_init(|| TokioMutex::new(()))
 }
 
-fn sanitize_sidecar_command_env(command: &mut TokioCommand) {
-    let _ = command;
-}
-
 fn sidecar_auth_file_name(account_id: &str) -> String {
     let mut safe = account_id
         .trim()
@@ -1813,40 +1809,12 @@ fn collection_gateway_mode(_collection: &CodexLocalAccessCollection) -> CodexLoc
     CodexLocalAccessGatewayMode::Native
 }
 
-fn log_gateway_mode_info(mode: CodexLocalAccessGatewayMode, message: impl AsRef<str>) {
-    logger::log_codex_api_info(&format!(
-        "[CodexLocalAccess][{}] {}",
-        gateway_mode_label(mode),
-        message.as_ref()
-    ));
-}
-
 fn log_gateway_mode_warn(mode: CodexLocalAccessGatewayMode, message: impl AsRef<str>) {
     logger::log_codex_api_warn(&format!(
         "[CodexLocalAccess][{}] {}",
         gateway_mode_label(mode),
         message.as_ref()
     ));
-}
-
-fn legacy_debug_log(enabled: bool, message: impl AsRef<str>) {
-    if !enabled {
-        return;
-    }
-
-    logger::log_codex_api_info(&format!(
-        "[CodexLocalAccess][legacy][debug] {}",
-        message.as_ref()
-    ));
-}
-
-fn request_kind_log_label(request_kind: CodexLocalAccessRequestKind) -> &'static str {
-    match request_kind {
-        CodexLocalAccessRequestKind::Text => "text",
-        CodexLocalAccessRequestKind::ImageGeneration => "image_generation",
-        CodexLocalAccessRequestKind::ImageEdit => "image_edit",
-        CodexLocalAccessRequestKind::Other => "other",
-    }
 }
 
 fn is_client_disconnect_error_message(message: &str) -> bool {
@@ -1980,36 +1948,6 @@ fn sidecar_local_account_usable_for_start(account: &CodexAccount) -> bool {
         || (!account.is_web_session_auth()
             && (!codex_oauth::is_token_expired(&account.tokens.access_token)
                 || (!account.requires_reauth && codex_account::account_has_refresh_token(account))))
-}
-
-async fn prepare_sidecar_launch_config(
-    collection: &CodexLocalAccessCollection,
-    preparation: GatewayPreparationContext,
-) -> Result<SidecarLaunchConfig, String> {
-    crate::modules::codex_proxy_runtime::prepare_accounts(effective_sidecar_account_ids(
-        collection,
-    ))
-    .await?;
-    let health_snapshot = {
-        let runtime = gateway_runtime().lock().await;
-        runtime.account_health.clone()
-    };
-    let default_service_tier = api_service_default_service_tier()?;
-    let collection = collection.clone();
-    let base_dir = local_access_sidecar_dir()?;
-    tauri::async_runtime::spawn_blocking(move || {
-        prepare_sidecar_launch_config_in_dir_sync(
-            &collection,
-            base_dir,
-            health_snapshot,
-            default_service_tier,
-            HashMap::new(),
-            true,
-            Some(preparation),
-        )
-    })
-    .await
-    .map_err(|error| format!("准备 API 服务 sidecar 配置任务失败: {}", error))?
 }
 
 async fn prepare_sidecar_launch_config_in_dir(
