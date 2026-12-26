@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MAIN_WINDOW_NAVIGABLE_PAGES } from '../../types/navigation';
 import { rankCommands } from '../../ui/commandSearch';
-import { placeOf, places, placesIn } from './places';
+import { entryFrom, placeOf, places, placesIn } from './places';
 
 test('every page belongs to a section, and each Agent Hub view to its own place', () => {
   for (const page of MAIN_WINDOW_NAVIGABLE_PAGES) assert.ok(placeOf(page, 'agents'), page);
@@ -15,6 +15,14 @@ test('every page belongs to a section, and each Agent Hub view to its own place'
   assert.equal(placeOf('antigravity-usage', 'agents').id, 'overview');
   // The hub keeps its last view while another page is open; that must not move the marker.
   assert.equal(placeOf('codex', 'board').id, 'codex');
+});
+
+test('a screen comes in from the side the user is heading to', () => {
+  const at = (id: string) => places.find((place) => place.id === id)!;
+  assert.deepEqual(entryFrom(at('activity'), at('review')), [18, 0]);
+  assert.deepEqual(entryFrom(at('review'), at('activity')), [-18, 0]);
+  assert.deepEqual(entryFrom(at('sessions'), at('settings')), [0, 18]);
+  assert.deepEqual(entryFrom(at('settings'), at('usage')), [0, -18]);
 });
 
 test('places have distinct ids and every section leads somewhere', () => {

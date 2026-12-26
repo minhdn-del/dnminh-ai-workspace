@@ -513,6 +513,14 @@
   background: var(--l-on-accent);
 }
 
+.l-switch:active:not(:disabled)::after {
+  transform: scale(1.12, 0.92);
+}
+
+.l-switch[aria-checked="true"]:active:not(:disabled)::after {
+  transform: translateX(18px) scale(1.12, 0.92);
+}
+
 .l-switch:focus-visible {
   outline: none;
 }
@@ -921,7 +929,12 @@ textarea.l-input {
 .l-drawer {
   width: min(420px, 100%);
   height: calc(100dvh - 24px);
-  animation: l-slide-in 0.3s var(--l-spring);
+  animation: l-slide-in 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+/* What is inside follows the drawer a moment later. */
+.l-drawer > .l-sheet__body > * {
+  animation: l-follow 0.44s var(--l-out) backwards;
 }
 
 .l-sheet__head {
@@ -1128,6 +1141,11 @@ textarea.l-input {
 .l-rail__item > svg {
   width: 22px;
   height: 22px;
+  transition: transform 0.3s var(--l-spring);
+}
+
+.l-rail__item:active > svg {
+  transform: scale(0.86);
 }
 
 .l-rail__marker,
@@ -1188,7 +1206,38 @@ textarea.l-input {
   animation: l-vanish 0.16s ease-out forwards;
 }
 
+/* ---------- RollingText ---------- */
+
+.l-roll {
+  display: inline-flex;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.l-roll__cell {
+  overflow: hidden;
+}
+
+.l-roll__face {
+  display: block;
+  animation: l-roll 0.5s var(--l-spring);
+}
+
 /* ---------- Motion ---------- */
+
+@keyframes l-roll {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
+@keyframes l-follow {
+  from {
+    opacity: 0;
+    transform: translateX(26px);
+  }
+}
 
 @keyframes l-pop {
   from {

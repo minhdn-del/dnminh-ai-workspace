@@ -62,6 +62,9 @@
 .dn-workspace .main-wrapper {
   flex: 1; min-width: 0; height: auto; margin: 0; padding: 8px 20px 28px 6px; overflow: auto; background: none; z-index: 0;
 }
+/* A screen comes in from where the user is heading. The browser stays put: the real page is laid over it by position. */
+.dn-workspace .main-wrapper > :not(.dh, .ai-browser-page), .dn-workspace .dh .ws-page { animation: ws-enter .44s var(--l-out) }
+@keyframes ws-enter { from { opacity: 0; transform: translate(var(--ws-x), var(--ws-y)) } }
 .dn-workspace .main-wrapper:has(> .dh) { padding: 0 14px 14px 0; overflow: hidden }
 
 /* ---- Sessions by project ---- */

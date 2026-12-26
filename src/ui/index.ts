@@ -13,6 +13,7 @@ export { Meter, type MeterProps } from './Meter';
 export { Popover, type PopoverProps } from './Popover';
 export type { PopoverPlacement } from './popoverPosition';
 export { Rail, type RailItem, type RailProps } from './Rail';
+export { RollingText } from './RollingText';
 export { Row, type RowProps } from './Row';
 export { Segmented, type SegmentedOption, type SegmentedProps } from './Segmented';
 export { Select, type SelectOption, type SelectProps } from './Select';

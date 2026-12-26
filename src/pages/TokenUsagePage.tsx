@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Download, RefreshCw, X } from 'lucide-react';
-import { Button, Card, confirmAction, Drawer, Row, Segmented, Select, showToast, SilkStrip } from '../ui';
+import { Button, Card, confirmAction, Drawer, RollingText, Row, Segmented, Select, showToast, SilkStrip } from '../ui';
 import { openCodexPage } from '../components/codex/openCodexPage';
 import { useUsageSources, type SourceState } from '../components/usage/useUsageSources';
 import {
@@ -191,7 +191,7 @@ export function TokenUsagePage({ onNavigate }: { onNavigate?: (page: Page) => vo
     </div>
     <SilkStrip active={loading} label={t('tokenUsage.reading')} />
     {!total && <p className="tku-alert" role="alert">{t('tokenUsage.overflow')}</p>}
-    <div className="tku-tiles">{tiles.map(([title, value, hint]) => <Card key={title} padded><div className="tku-note">{title}</div><div className="tku-big">{value}</div><div className="tku-note">{hint}</div></Card>)}</div>
+    <div className="tku-tiles">{tiles.map(([title, value, hint]) => <Card key={title} padded><div className="tku-note">{title}</div><div className="tku-big"><RollingText>{value}</RollingText></div><div className="tku-note">{hint}</div></Card>)}</div>
 
     <Card title={t(range === 'today' ? 'tokenUsage.byHour' : range === 'all' ? 'tokenUsage.byMonth' : 'tokenUsage.byDay')}
       subtitle={noHours ? t('tokenUsage.noHours') : chosen ? t('tokenUsage.chartOf', { model: chosen.label }) : t('tokenUsage.chartHint')}

@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Button, Card, Row, Segmented, SilkStrip } from '../../ui';
+import { Button, Card, RollingText, Row, Segmented, SilkStrip } from '../../ui';
 import { available, changeView, kindOfKey, listed, openPanel, short, stop, useBoard, zoom, type RecordLine, type Session } from './hub';
 import { approvalTarget } from './control';
 import { railOrder, standing } from './coordination';
@@ -64,13 +64,13 @@ export function Activity() {
     <section className="ws-page" aria-label="Hoạt động">
       <div className="wk">
         <div className="wk-tiles">
-          <Tile name="Đang chạy" value={<>{of('busy').length}<small> phiên</small></>} open={() => filter('busy')}
+          <Tile name="Đang chạy" value={<><RollingText>{of('busy').length}</RollingText><small> phiên</small></>} open={() => filter('busy')}
             note={of('ask').length ? <span className="wk-warn">{of('ask').length} việc chờ bạn</span> : 'Không có gì chờ bạn'} />
-          <Tile name="Tài khoản sẵn sàng" value={<>{accounts.filter(available).length}<small> / {known.length}</small></>} open={() => changeView('usage')}
+          <Tile name="Tài khoản sẵn sàng" value={<><RollingText>{accounts.filter(available).length}</RollingText><small> / {known.length}</small></>} open={() => changeView('usage')}
             note={out ? out + ' cần đăng nhập' : 'Đều dùng được'} />
-          <Tile name="Lượt AI hôm nay" value={<>{allowance()}{op.limit > 0 && <small> / {op.limit}</small>}</>} open={() => limit(true)}
+          <Tile name="Lượt AI hôm nay" value={<><RollingText>{allowance()}</RollingText>{op.limit > 0 && <small> / {op.limit}</small>}</>} open={() => limit(true)}
             note={tokens ? amount(tokens) + ' token ở phiên con' : 'Chưa đo token ở phiên con'} />
-          <Tile name="Máy này" value={machine?.cpu == null ? '…' : <>{Math.round(machine.cpu)}%<small> CPU</small></>} open={() => openPanel('controls')}
+          <Tile name="Máy này" value={machine?.cpu == null ? '…' : <><RollingText>{Math.round(machine.cpu) + '%'}</RollingText><small> CPU</small></>} open={() => openPanel('controls')}
             note={machine ? 'Còn trống ' + gigabytes(machine.available) + ' GB bộ nhớ' : 'Đang đo'} />
         </div>
         {rows.length > 0 && <Segmented compact className="wk-filter" label="Lọc phiên" value={only} onValueChange={filter} options={[

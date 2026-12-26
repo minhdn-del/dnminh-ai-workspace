@@ -55,6 +55,12 @@ const openedFrom: Partial<Record<Page, string>> = {
 
 export const placesIn = (section: Section): Place[] => places.filter((place) => place.section === section);
 
+/** Where the next screen comes in from, in pixels: along the rail between sections, along the tabs inside one. */
+export function entryFrom(from: Place, to: Place): [x: number, y: number] {
+  const step = Math.sign(places.indexOf(to) - places.indexOf(from)) * 18;
+  return from.section === to.section ? [step, 0] : [0, step];
+}
+
 /** Which place the app is showing. */
 export function placeOf(page: Page, view: View): Place {
   const id = openedFrom[page];

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Blocks, FileText, Globe2, ListChecks, MessageSquare, PanelLeft, SlidersHorizontal, UserRound } from 'lucide-react';
 import { version } from '../../../package.json';
 import type { Page } from '../../types/navigation';
@@ -6,7 +6,8 @@ import { changeView, useBoard, zoom } from '../../pages/agentHub/hub';
 import { approvalTarget } from '../../pages/agentHub/control';
 import { BoardBadge } from '../../pages/agentHub/BoardBadge';
 import { Button, Rail, SilkStrip, type RailItem } from '../../ui';
-import { placeOf, placesIn, sectionLabels, type Place, type Section } from './places';
+import { isReducedMotionEnabled } from '../../utils/reducedMotion';
+import { entryFrom, placeOf, placesIn, sectionLabels, type Place, type Section } from './places';
 import { HeadingSlot } from './HeadingActions';
 import { QuickSearch } from './QuickSearch';
 import { SessionList } from './SessionList';
@@ -38,6 +39,22 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
   // Each section reopens on the tab it was left on.
   const lastTab = useRef<Partial<Record<Section, Place>>>({});
   lastTab.current[section] = place;
+  const entry = useRef<{ place: Place; from: [number, number] }>({ place, from: [0, 10] });
+  if (entry.current.place !== place) entry.current = { place, from: entryFrom(entry.current.place, place) };
+
+  // The line under the open tab glides over from the tab that was open before.
+  const tabsRef = useRef<HTMLElement>(null);
+  const lineRef = useRef<{ section: Section; left: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    const tab = tabsRef.current?.querySelector<HTMLElement>('[aria-current]');
+    const old = lineRef.current;
+    lineRef.current = tab ? { section, left: tab.offsetLeft, width: tab.offsetWidth } : null;
+    if (!tab || old?.section !== section || isReducedMotionEnabled() || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    tab.animate(
+      [{ transformOrigin: '0 0', transform: `translateX(${old.left - tab.offsetLeft}px) scaleX(${(old.width - 24) / (tab.offsetWidth - 24)})` }, { transformOrigin: '0 0', transform: 'none' }],
+      { duration: 380, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', pseudoElement: '::after' },
+    );
+  }, [place, section]);
 
   const go = useCallback((to: Place) => {
     if (to.view) changeView(to.view);
@@ -90,7 +107,7 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
           )}
           <h1>{sectionLabels[section]}</h1>
           {tabs.length > 1 && (
-            <nav className="ws-tabs" aria-label={'Trong mục ' + sectionLabels[section]}>
+            <nav ref={tabsRef} className="ws-tabs" aria-label={'Trong mục ' + sectionLabels[section]}>
               {tabs.map((tab) => (
                 <button key={tab.id} type="button" aria-current={tab === place ? 'page' : undefined} onClick={() => go(tab)}>
                   {tab.label}{tab.id === 'activity' && asking.length > 0 && <small>{asking.length}</small>}{tab.id === 'board' && <BoardBadge />}
@@ -106,7 +123,7 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
           <QuickSearch onGo={go} onOpenSession={openSession} onOpenLogViewer={onOpenLogViewer} />
         </header>
         <SilkStrip active={running > 0} label={running + ' phiên đang chạy'} className="ws-silk" />
-        <div className={'ws-body' + (showList ? ' ws-body--list' : '')}>
+        <div className={'ws-body' + (showList ? ' ws-body--list' : '')} style={{ '--ws-x': entry.current.from[0] + 'px', '--ws-y': entry.current.from[1] + 'px' } as CSSProperties}>
           {showList && <SessionList open={openSession} />}
           <HeadingSlot.Provider value={slot}>{children}</HeadingSlot.Provider>
         </div>

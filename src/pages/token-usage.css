@@ -12,7 +12,8 @@
 .tku-chart > div:hover { color: var(--l-text); }
 .tku-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tku-track { display: flex; align-items: end; width: 100%; max-width: 52px; }
-.tku-track i { width: 100%; border-radius: 7px 7px 3px 3px; background: var(--l-accent); opacity: .72; }
+.tku-track i { width: 100%; border-radius: 7px 7px 3px 3px; background: var(--l-accent); opacity: .72; transform-origin: 0 100%; transition: height .5s var(--l-out), opacity .16s; animation: tku-rise .55s var(--l-out) backwards; }
+@keyframes tku-rise { from { transform: scaleY(0) } }
 .tku-chart > div:hover i { opacity: 1; }
 
 .tku-table { overflow-x: auto; padding: 0 8px 8px; font-variant-numeric: tabular-nums; }
@@ -33,7 +34,7 @@ button.tku-row:focus-visible { outline: 2px solid var(--l-accent); outline-offse
 .tku-table[data-filtered] .tku-model[aria-pressed='false'] .tku-bar i { opacity: .3; }
 .tku-sum { margin-top: 6px; border-radius: 0 0 11px 11px; box-shadow: inset 0 1px 0 var(--l-line); font-weight: 600; }
 .tku-bar { display: block; height: 8px; overflow: hidden; border-radius: 4px; background: var(--l-track); }
-.tku-bar i { display: block; height: 100%; border-radius: 4px; background: var(--l-accent); }
+.tku-bar i { display: block; height: 100%; border-radius: 4px; background: var(--l-accent); transition: width .5s var(--l-out); }
 
 .tku-detail { display: grid; gap: 14px; }
 .tku-part { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 6px 0; }
