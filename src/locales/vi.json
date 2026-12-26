@@ -541,7 +541,7 @@
         "success": "Ủy quyền thành công",
         "waiting": "Đang chờ bạn đăng nhập…",
         "manualCallbackLabel": "Hoặc dán địa chỉ trang cuối",
-        "manualCallbackPlaceholder": "Dán đầy đủ URL callback, ví dụ: http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "http://localhost:1455/auth/callback?code=…"
       },
       "refreshAll": "Làm mới tất cả",
       "refreshSuccess": "Đã làm mới",
@@ -579,7 +579,7 @@
       "addModal": {
         "import": "Từ máy này",
         "oauth": "Đăng nhập",
-        "token": "Từ tệp"
+        "token": "Dán JSON"
       },
       "quota": {
         "noData": "Không có dữ liệu hạn mức",
@@ -1140,7 +1140,8 @@
       "closePreview": "Hộp hỏi khi đóng",
       "closePreviewDesc": "Hiện khi bấm nút đóng mà chọn Hỏi",
       "closePreviewShow": "Xem thử",
-      "arrangeCodex": "Mục của Codex"
+      "arrangeCodex": "Mục của Codex",
+      "rememberFilters": "Nhớ bộ lọc đã chọn"
     },
     "network": {
       "wsService": "Mở cổng WebSocket",
@@ -2278,7 +2279,7 @@
     "addModal": {
       "title": "Thêm tài khoản Codex",
       "oauth": "Đăng nhập",
-      "token": "Từ tệp",
+      "token": "Khóa API",
       "local": "Từ máy này",
       "accessToken": "Token truy cập"
     },
@@ -2791,10 +2792,10 @@
       "recovery": "Dữ liệu đăng nhập được giữ tại {{path}}. Thử nhập lại hoặc đăng nhập lại nếu thông tin chưa đầy đủ.",
       "closedWithoutLogin": "Ứng dụng chính thức đã đóng trước khi phát hiện đầy đủ thông tin đăng nhập.",
       "retryImport": "Thử nhập lại",
-      "tab": "Đăng nhập chính thức",
-      "desc": "Ứng dụng chính thức mở trình duyệt để đăng nhập và xử lý phản hồi ủy quyền. Workspace đọc và nhập thông tin xác thực cuối cùng sau khi ứng dụng tạm đóng.",
-      "note": "Sau khi nhập thành công, cấu hình tạm, dữ liệu chạy và các mục xác thực liên quan sẽ được xóa. Nếu lần nhập cuối thất bại, thông tin đăng nhập được giữ để thử lại. Các phiên bản khác không bị ảnh hưởng.",
-      "start": "Mở ứng dụng chính thức và đăng nhập",
+      "tab": "Qua app Codex",
+      "desc": "App Codex mở trình duyệt để bạn đăng nhập. Xong thì Workspace đóng app tạm đó và nhận tài khoản.",
+      "note": "Thêm xong, hồ sơ tạm được xóa. Nếu không thêm được, thông tin đăng nhập được giữ lại để thử lần nữa. Các bản Codex khác không bị ảnh hưởng.",
+      "start": "Mở app Codex để đăng nhập",
       "cancel": "Hủy đăng nhập",
       "cancelling": "Đang hủy đăng nhập chính thức…",
       "waitingHint": "Đăng nhập trong trình duyệt do ứng dụng chính thức mở. Khi phát hiện đầy đủ thông tin xác thực, ứng dụng tạm sẽ đóng và tài khoản được nhập (tối đa 10 phút).",
@@ -4599,7 +4600,7 @@
       "saved": "Đã lưu tài khoản chờ xác thực",
       "saveFailed": "Không thể lưu tài khoản chờ xác thực: {{error}}",
       "emailLabel": "Tài khoản chờ xác thực",
-      "emailPlaceholder": "Nhập email tài khoản OpenAI",
+      "emailPlaceholder": "Email của tài khoản",
       "saveDraft": "Lưu thẻ chờ xác thực",
       "authorizeAction": "Xác thực",
       "cardHint": "Đã lưu ghi chú. Hoàn tất OAuth để sử dụng tài khoản."
@@ -5032,7 +5033,7 @@
       "modeIndependent": "Proxy riêng",
       "modeUnified": "Proxy dùng chung",
       "modeDefault": "Mạng của máy",
-      "modeStale": "Không khả dụng",
+      "modeStale": "Không còn dùng được",
       "modeUnifiedHint": "Tài khoản này không có liên kết riêng nên kết nối mới dùng proxy dùng chung.",
       "modeDefaultHint": "Tài khoản này không dùng proxy và giữ lối ra mặc định trước đó.",
       "modeStaleHint": "Nguồn hoặc nút đã liên kết không còn khả dụng. Hãy chọn lại.",
@@ -6067,13 +6068,13 @@
     "desktopOAuth": {
       "cliUnsupported": "Tài khoản này không thể khởi chạy Claude Code CLI.",
       "title": "Đăng nhập Claude",
-      "desc": "Đăng nhập Claude trong công cụ này; hỗ trợ Google, Apple, email và free.",
-      "start": "Mở đăng nhập",
+      "desc": "App mở cửa sổ đăng nhập của Claude. Dùng được Google, Apple hoặc email, kể cả tài khoản miễn phí.",
+      "start": "Mở cửa sổ đăng nhập",
       "preparingRuntime": "Đang chuẩn bị...",
-      "hint": "Lưu cục bộ trước; ghi vào Claude khi chuyển tài khoản.",
-      "runtimeHint": "Ở lần dùng đầu tiên, thành phần đăng nhập Electron có thể được tải xuống và xác minh trong thư mục dữ liệu ứng dụng cục bộ; nó không đi kèm bộ cài và sẽ được dùng lại sau đó.",
-      "uninstall": "Gỡ cài đặt và giải phóng dung lượng",
-      "storageTitle": "Bộ nhớ đệm thành phần đăng nhập",
+      "hint": "Tài khoản chỉ lưu trên máy này. App Claude nhận nó khi bạn đổi sang dùng.",
+      "runtimeHint": "Lần đầu, app có thể tải thêm phần cửa sổ đăng nhập. Các lần sau dùng lại.",
+      "uninstall": "Xóa để lấy lại chỗ",
+      "storageTitle": "Phần cửa sổ đăng nhập",
       "storageUsage": "Đã dùng {{size}}",
       "storageCalculating": "Đang tính…",
       "uninstallTitle": "Gỡ cài đặt thành phần đăng nhập",
@@ -6081,7 +6082,7 @@
       "uninstalling": "Đang gỡ cài đặt...",
       "uninstallSuccess": "Đã gỡ thành phần đăng nhập Claude và xóa bộ nhớ đệm cục bộ.",
       "uninstallFailed": "Không thể gỡ thành phần đăng nhập Claude: {{error}}",
-      "uninstallDesc": "Xóa thành phần đăng nhập Electron cục bộ, bộ nhớ đệm tải xuống và các tệp đăng nhập chưa hoàn tất; không xóa tài khoản Claude đã lưu.",
+      "uninstallDesc": "Xóa phần đã tải và các lần đăng nhập dở dang. Tài khoản Claude đã lưu vẫn còn.",
       "nameLabel": "Tên tài khoản",
       "namePlaceholder": "Tùy chọn, ví dụ Claude Free",
       "waiting": "Đăng nhập trong cửa sổ Claude rồi hoàn tất nhập tại đây.",
@@ -6115,7 +6116,7 @@
       "switchHint": "Chuyển sang Claude Code cục bộ",
       "title": "Đăng nhập trên trang của Claude",
       "desc": "App mở trang đăng nhập thật. Mật khẩu chỉ gõ trên trang đó, app không nhìn thấy.",
-      "proRequiredHint": "OAuth chính thức của Claude thường dùng cho Claude Code. Nếu trang dừng ở nâng cấp hoặc không có quyền, hãy dùng đăng nhập Claude.",
+      "proRequiredHint": "Cách này dành cho Claude Code. Nếu trang báo cần nâng gói hoặc không có quyền, hãy thêm ở thẻ Claude Desktop.",
       "openInstruction": "Bấm nút bên dưới rồi đăng nhập trong trình duyệt.",
       "waiting": "Xong thì dán địa chỉ trang cuối, hoặc mã hiện trên trang đó, vào đây.",
       "authUrl": "Trang đăng nhập",

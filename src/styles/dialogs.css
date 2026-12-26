@@ -13,15 +13,16 @@
 :is(.modal, .modal-content):is(.modal, .modal-content) > .modal-footer { gap: 8px; padding: 12px 20px 18px; border: 0; background: none; box-shadow: inset 0 1px 0 var(--l-line) }
 
 /* The ways to add an account: one track, the open one lifted. */
-.modal-tabs.modal-tabs.modal-tabs { display: flex; gap: 0; margin: 0 20px 14px; padding: 3px; border: 0; border-radius: 12px; background: var(--l-raised); overflow-x: auto; scrollbar-width: none; flex: none }
-.modal-tabs.modal-tabs > .modal-tab.modal-tab {
+:is(.modal-tabs, .add-tabs):is(.modal-tabs, .add-tabs):is(.modal-tabs, .add-tabs) { display: flex; gap: 0; margin: 0 20px 14px; padding: 3px; border: 0; border-radius: 12px; background: var(--l-raised); overflow-x: auto; scrollbar-width: none; flex: none }
+:is(.modal-tabs, .add-tabs):is(.modal-tabs, .add-tabs) > :is(.modal-tab, .add-tab):is(.modal-tab, .add-tab) {
   flex: 1 0 auto; justify-content: center; height: 32px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 9px;
   background: none; box-shadow: none; color: var(--l-muted); font: 600 14px/20px var(--l-font);
 }
-.modal-tabs.modal-tabs > .modal-tab.modal-tab:hover { color: var(--l-text) }
-.modal-tabs.modal-tabs > .modal-tab.modal-tab.active { background: var(--l-tint); color: var(--l-on-tint) }
-.modal-tabs.modal-tabs > .modal-tab > svg { display: none }
-.modal-tabs + .modal-body.modal-body { padding: 0 20px 20px }
+:is(.modal-tabs, .add-tabs):is(.modal-tabs, .add-tabs) > :is(.modal-tab, .add-tab):is(.modal-tab, .add-tab):hover { color: var(--l-text) }
+:is(.modal-tabs, .add-tabs):is(.modal-tabs, .add-tabs) > :is(.modal-tab, .add-tab):is(.modal-tab, .add-tab).active { background: var(--l-tint); color: var(--l-on-tint) }
+:is(.modal-tabs, .add-tabs):is(.modal-tabs, .add-tabs) > :is(.modal-tab, .add-tab) > svg { display: none }
+.modal-tabs + .modal-body.modal-body, :is(.modal, .modal-content) > .modal-body:has(> .add-tabs) { padding: 0 20px 20px }
+.modal-body > .add-tabs.add-tabs.add-tabs.add-tabs { margin: 0 }
 
 /* What a way to sign in does, said once in the middle. */
 :is(.modal, .modal-content) .add-method-card.add-method-card { border: 1px solid var(--l-line); border-radius: 16px; background: var(--l-surface); box-shadow: none }

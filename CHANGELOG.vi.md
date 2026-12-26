@@ -46,6 +46,7 @@
 - Codex: hội thoại xếp theo dự án, Đường mạng còn bốn phần, mỗi nhà cung cấp có nút Mở Codex, Thử và Sửa ngay trên thẻ. Việc xếp thứ tự mục của Codex chuyển vào Cài đặt.
 - Nhật ký Dịch vụ API mỗi yêu cầu một dòng, bấm vào dòng là xem chi tiết. Muốn xem thêm thì bật cột trong nút Cột.
 - Công tắc “Mục Dịch vụ API” trong Cài đặt giờ ẩn hoặc hiện thẻ Dịch vụ API trên đầu màn Tài khoản.
+- Email trên thẻ tài khoản được che bớt từ đầu. Bấm Hiện email để xem đủ, app nhớ lựa chọn của bạn.
 - Danh sách phiên có dòng tóm tắt và giờ; phiên con nằm dưới phiên giao việc.
 - Nhật ký hệ thống là một mục trong Cài đặt.
 - Bảng tổng hợp token không còn lặp lại ở trang Codex, Claude Code và Antigravity.

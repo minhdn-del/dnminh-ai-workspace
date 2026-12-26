@@ -309,7 +309,7 @@ function QuotaHistoryChart({ points, period, interval }: {
         }}>
         {[0, 25, 50, 75, 100].map((value) => <g key={value}>
           <line x1={left} x2={width - right} y1={y(value)} y2={y(value)}
-            className={`codex-quota-history__grid${value === 0 ? " codex-quota-history__baseline" : ""}`} />
+            className="codex-quota-history__grid" />
           <text x={left - 7} y={y(value) + 4} textAnchor="end">{percent.format(value / 100)}</text>
         </g>)}
         {ticks.map(({ value, label }) => <text key={value} x={x(value)} y={height - bottom + 25} textAnchor="middle">{label}</text>)}

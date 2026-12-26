@@ -546,7 +546,7 @@
         "success": "Authorization successful",
         "waiting": "Waiting for you to sign in…",
         "manualCallbackLabel": "Or paste the last address",
-        "manualCallbackPlaceholder": "Paste the full callback URL, e.g. http://localhost:1455/auth/callback?code=...&state=..."
+        "manualCallbackPlaceholder": "http://localhost:1455/auth/callback?code=…"
       },
       "refreshAll": "Refresh All",
       "refreshSuccess": "Refresh successful",
@@ -584,7 +584,7 @@
       "addModal": {
         "import": "This PC",
         "oauth": "Sign in",
-        "token": "File"
+        "token": "Paste JSON"
       },
       "quota": {
         "noData": "No quota data",
@@ -1132,7 +1132,8 @@
       "closePreview": "Closing question",
       "closePreviewDesc": "Shown on closing while Ask is chosen",
       "closePreviewShow": "Preview",
-      "arrangeCodex": "Codex tabs"
+      "arrangeCodex": "Codex tabs",
+      "rememberFilters": "Remember the filters I choose"
     },
     "tabs": {
       "general": "General",
@@ -2347,7 +2348,7 @@
     "addModal": {
       "title": "Add Codex Account",
       "oauth": "Sign in",
-      "token": "File",
+      "token": "API key",
       "local": "This PC",
       "accessToken": "Access token"
     },
@@ -2478,7 +2479,7 @@
       "saved": "Pending account saved",
       "saveFailed": "Failed to save pending account: {{error}}",
       "emailLabel": "Pending account",
-      "emailPlaceholder": "Enter the OpenAI account email",
+      "emailPlaceholder": "Email of the account",
       "saveDraft": "Save pending card",
       "authorizeAction": "Authorize",
       "cardHint": "Notes saved. Finish OAuth to use this account."
@@ -3435,10 +3436,10 @@
       "recovery": "Login data is retained at {{path}}. Retry the import, or sign in again if credentials are incomplete.",
       "closedWithoutLogin": "The official client closed before complete login credentials were detected.",
       "retryImport": "Retry import",
-      "tab": "Official login",
-      "desc": "The official client opens your browser for sign-in and handles the authorization callback. Workspace reads and imports the final credentials after the temporary client closes.",
-      "note": "Temporary configuration, runtime data and associated auth entries are cleaned up after a successful import. Credentials are retained if the final import fails so you can retry. Default and other instances are unaffected.",
-      "start": "Open official client and sign in",
+      "tab": "Through the Codex app",
+      "desc": "The Codex app opens the browser so you can sign in. Workspace then closes that temporary app and adds the account.",
+      "note": "The temporary profile is deleted once the account is added. If adding fails, the sign-in is kept so you can try again. Other Codex instances are not affected.",
+      "start": "Open the Codex app to sign in",
       "cancel": "Cancel sign-in",
       "cancelling": "Cancelling the official sign-in…",
       "waitingHint": "Sign in using the browser opened by the official client. Once complete credentials are detected, the temporary client closes and the account is imported (up to 10 minutes).",
@@ -6075,13 +6076,13 @@
     "desktopOAuth": {
       "cliUnsupported": "This account cannot launch Claude Code CLI.",
       "title": "Claude sign-in",
-      "desc": "Open the Claude sign-in window inside this tool, with Google, Apple, email, and free account support.",
-      "start": "Open sign-in",
+      "desc": "The app opens the Claude sign-in window. Google, Apple and email all work, free accounts included.",
+      "start": "Open the sign-in window",
       "preparingRuntime": "Preparing sign-in...",
-      "hint": "The sign-in state is saved to this tool's local account vault first and is not written to official Claude until you switch accounts.",
-      "runtimeHint": "First use may download and verify the Electron sign-in component into the local app data folder; it is not bundled in the installer and is reused afterward.",
-      "uninstall": "Uninstall and free space",
-      "storageTitle": "Sign-in component cache",
+      "hint": "The account is stored on this PC only. The Claude app receives it when you switch to it.",
+      "runtimeHint": "The first time, the app may download the sign-in window. It is reused after that.",
+      "uninstall": "Remove to free space",
+      "storageTitle": "Sign-in window files",
       "storageUsage": "Using {{size}}",
       "storageCalculating": "Calculating…",
       "uninstallTitle": "Uninstall sign-in component",
@@ -6089,7 +6090,7 @@
       "uninstalling": "Uninstalling...",
       "uninstallSuccess": "Claude sign-in component uninstalled and local cache cleared.",
       "uninstallFailed": "Failed to uninstall the Claude sign-in component: {{error}}",
-      "uninstallDesc": "This removes the local Electron sign-in component, download cache, and unfinished sign-in files; saved Claude accounts are not deleted.",
+      "uninstallDesc": "Removes the download and unfinished sign-ins. Saved Claude accounts stay.",
       "nameLabel": "Account name",
       "namePlaceholder": "Optional, for example Claude Free",
       "waiting": "Finish signing in in the opened Claude authorization window. When the chat page appears, return here and complete the import.",
@@ -6123,7 +6124,7 @@
       "switchHint": "Switch to local Claude Code",
       "title": "Sign in on the Claude page",
       "desc": "The app opens the real sign-in page. You type the password only there, and the app never sees it.",
-      "proRequiredHint": "Claude official OAuth is usually for Claude Code authorization. If the page stops on an upgrade or permission page, use Claude sign-in instead.",
+      "proRequiredHint": "This way is for Claude Code. If the page asks you to upgrade or says you have no access, add the account under Claude Desktop.",
       "openInstruction": "Press the button below, then sign in in the browser.",
       "waiting": "When done, paste the address of the last page, or the code it shows, here.",
       "authUrl": "Sign-in page",

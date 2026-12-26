@@ -48,7 +48,7 @@ type SettingSpec = {
 
 const settings = {
   'agtools.privacy_mode_enabled': {
-    valid: bool, event: 'agtools:privacy-mode-changed', detail: (value: string | null) => value === '1',
+    valid: bool, event: 'agtools:privacy-mode-changed', detail: (value: string | null) => value !== '0',
   },
   'agtools.codex.top_layout.v1': {
     valid: topLayout, event: 'codex:top-layout-updated',

@@ -8,6 +8,10 @@ import { PlatformLayoutSetting } from './PlatformLayoutSetting';
 import { SettingsDropdown } from './SettingsPresetDropdowns';
 import { SettingsGroup, SettingsRow, SettingsSwitchRow } from './SettingsRow';
 import { StartupPageSetting } from './StartupPageSetting';
+import { readAccountsOverviewFilterPersistenceEnabled, setAccountsOverviewFilterPersistenceEnabled } from '../../utils/accountsOverviewFilterPersistence';
+
+/** One switch for every account screen. Each screen can still differ in its own quick settings. */
+const FILTER_SCOPES = ['claude', 'codex', 'antigravity'];
 
 export function SettingsCommonPanel(props: SettingsPageViewProps) {
   const {
@@ -19,6 +23,11 @@ export function SettingsCommonPanel(props: SettingsPageViewProps) {
   } = props;
   const { timeDisplayMode, setTimeDisplayMode } = useUiConfigStore();
   const [asking, setAsking] = useState(false);
+  const [rememberFilters, setRememberFilters] = useState(() => FILTER_SCOPES.every(readAccountsOverviewFilterPersistenceEnabled));
+  const changeRememberFilters = (on: boolean) => {
+    setRememberFilters(on);
+    for (const scope of FILTER_SCOPES) setAccountsOverviewFilterPersistenceEnabled(scope, on);
+  };
 
   const scanLocalAccounts = async (scanSeq: number) => {
     const current = () => autoImportScanSeqRef.current === scanSeq;
@@ -124,6 +133,7 @@ export function SettingsCommonPanel(props: SettingsPageViewProps) {
           checked={autoImportFromLocalEnabled}
           onChange={changeAutoImport}
         />
+        <SettingsSwitchRow title={t('settings.general.rememberFilters')} checked={rememberFilters} onChange={changeRememberFilters} />
         <SettingsRow title={t('settings.general.timeDisplayMode')} wide>
           <Segmented
             compact

@@ -48,6 +48,7 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Codex: conversations are grouped by project, Network has four parts, and each provider card has Open Codex, Test and Edit. Reordering the Codex tabs moved to Settings.
 - The API service log shows one line per request; select a row to see its details. More columns are under the Columns button.
 - The “API service” switch in Settings now hides or shows the API service tab at the top of the Accounts screen.
+- Emails on account cards start partly hidden. Choose Show emails to see them in full; the app remembers your choice.
 - The session list shows a summary and the time; delegated sessions sit under the one that started them.
 - The system log is a section of Settings.
 - The token summary is no longer repeated on the Codex, Claude Code and Antigravity pages.

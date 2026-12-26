@@ -38,6 +38,8 @@
 
 .codex-quota-history__figure {
   padding: 0 8px 4px;
+  border: 0;
+  background: none;
 }
 
 .codex-quota-history__details {
@@ -50,6 +52,8 @@
 }
 
 .codex-quota-history__metrics {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px 22px;
 }
 
@@ -114,21 +118,19 @@
 }
 
 .codex-quota-history__short {
-  --quota-series: var(--primary);
+  --quota-series: var(--l-on-tint);
 }
 
 .codex-quota-history__weekly {
-  --quota-series: var(--success);
+  --quota-series: var(--l-faint);
+}
+
+.codex-quota-history__weekly path {
+  stroke-dasharray: 5 5;
 }
 
 .codex-quota-history__grid {
-  stroke: var(--border-light);
-  stroke-dasharray: 3 4;
-}
-
-.codex-quota-history__baseline {
-  stroke: var(--border);
-  stroke-dasharray: none;
+  stroke: var(--l-line);
 }
 
 .codex-quota-history__cursor {

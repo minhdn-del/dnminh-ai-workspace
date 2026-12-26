@@ -39,9 +39,9 @@ function maskGeneric(value: string): string {
 
 export function isPrivacyModeEnabledByDefault(): boolean {
   try {
-    return readDurableUiSetting(PRIVACY_MODE_STORAGE_KEY) === '1'
+    return readDurableUiSetting(PRIVACY_MODE_STORAGE_KEY) !== '0'
   } catch {
-    return false
+    return true
   }
 }
 

@@ -60,7 +60,7 @@ exports.screens = [
   { name: '53-api-khoa', page: 'codex-api-service', steps: ['Khóa'] },
   { name: '54-api-mo-hinh', page: 'codex-api-service', steps: ['Mô hình'] },
   { name: '55-api-nhat-ky', page: 'codex-api-service', steps: ['Nhật ký'] },
-  { name: '56-api-cai-dat', page: 'codex-api-service', steps: ['Cài đặt|.api-status .l-button:last-of-type'] },
+  { name: '56-api-cai-dat', page: 'codex-api-service', steps: ['.api-status .l-button:nth-of-type(3)'] },
   { name: '57-codex-hoi-thoai', page: 'codex', steps: ['Hội thoại'] },
   { name: '58-codex-duong-mang', page: 'codex', steps: ['Đường mạng'] },
   { name: '59-codex-lich-su', page: 'codex', steps: ['Lịch sử hạn mức'] },
