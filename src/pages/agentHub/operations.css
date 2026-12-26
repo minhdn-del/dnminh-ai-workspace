@@ -14,7 +14,7 @@
 .dh .op-meta{padding:12px 4px 19px;color:var(--ws-text-2);font-size:13px}
 .ops .op-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
 .ops .op-col{--tone:var(--ws-text-2);border-radius:14px;background:var(--ws-surface);border:1px solid var(--ws-line);padding:12px;min-height:290px;min-width:0}
-.ops .c1{--tone:var(--ws-accent)}.ops .c2{--tone:var(--ws-warn)}.ops .c3{--tone:var(--ws-ok)}
+.ops .c1{--tone:var(--ws-accent)}
 .ops .op-col h3{display:flex;align-items:center;gap:9px;margin:0 0 14px;font-size:14px;letter-spacing:.1px}
 .op-col h3 i{display:block;background:var(--tone);width:8px;height:8px;border-radius:50%;box-shadow:0 0 12px color-mix(in srgb,var(--tone) 40%,transparent)}
 .op-col h3 b{margin-left:auto;padding:1px 7px;color:var(--tone);background:var(--ws-line);border-radius:6px}

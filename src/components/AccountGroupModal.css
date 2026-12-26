@@ -162,8 +162,7 @@
 }
 
 :root[data-theme='light'] .group-modal-item-meta,
-html.light .group-modal-item-meta,
-body.theme-light .group-modal-item-meta {
+html.light .group-modal-item-meta {
   background: var(--bg-tertiary);
 }
 

@@ -48,47 +48,6 @@
 }
 
 /* Tab Navigation - Left Aligned Pill */
-.settings-tabs-wrapper {
-  display: flex;
-  justify-content: center;
-  margin: 8px 0 28px;
-}
-
-.settings-tabs {
-  display: flex;
-  background: var(--bg-card);
-  padding: 6px;
-  border-radius: var(--radius-full);
-  gap: 4px;
-  width: fit-content;
-  border: 1px solid var(--border-light);
-  box-shadow: var(--shadow-sm);
-  backdrop-filter: blur(10px);
-}
-
-.settings-tab {
-  padding: 8px 28px;
-  border-radius: var(--radius-full);
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 13px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: all 0.2s;
-  min-width: 80px;
-}
-
-.settings-tab:hover {
-  color: var(--text-primary);
-}
-
-.settings-tab.active {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font-weight: 600;
-  box-shadow: var(--shadow-sm);
-}
 
 /* Settings Group (Card) */
 .settings-group {
@@ -210,32 +169,6 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-}
-
-.settings-claude-scan-roots {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-}
-
-.settings-claude-scan-roots label {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.settings-claude-scan-root-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-width: 0;
-}
-
-.settings-claude-scan-roots-input {
-  width: 100%;
-  min-height: 0;
 }
 
 .settings-claude-candidate-list {
@@ -612,28 +545,6 @@ input:checked + .slider:before {
   color: var(--text-muted);
   font-size: 12px;
   line-height: 1.4;
-}
-
-.settings-release-history-download-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid var(--border);
-  border-radius: 999px;
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.2s ease, border-color 0.2s ease;
-}
-
-.settings-release-history-download-btn:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-light);
 }
 
 .settings-release-history-sections {
@@ -1351,51 +1262,5 @@ input:checked + .slider:before {
 
   .settings-backup-migration-actions .btn {
     width: 100%;
-  }
-}
-.settings-codex-policy-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 100%;
-}
-
-.settings-codex-policy-item {
-  display: grid;
-  grid-template-columns: minmax(140px, 1fr) auto auto minmax(150px, 190px);
-  align-items: center;
-  gap: 10px;
-  padding: 8px 10px;
-  border: 1px solid var(--border-color, var(--border));
-  border-radius: 6px;
-}
-
-.settings-codex-policy-email {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.settings-codex-policy-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  white-space: nowrap;
-  font-size: 12px;
-}
-
-.settings-muted {
-  color: var(--text-secondary, var(--text-muted));
-  font-size: 12px;
-}
-
-@media (max-width: 760px) {
-  .settings-codex-policy-item {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .settings-codex-policy-email {
-    grid-column: 1 / -1;
   }
 }

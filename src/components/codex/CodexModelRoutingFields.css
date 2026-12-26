@@ -699,12 +699,6 @@
 }
 
 /* Row actions layout in launch preview */
-.codex-model-routing-row__actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-shrink: 0;
-}
 
 /* Modal header actions & switch */
 .codex-model-routing-modal__header-actions {

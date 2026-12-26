@@ -352,13 +352,6 @@
   margin: 0;
 }
 
-.codex-switch-skip-confirm-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 4px;
-}
-
 @media (max-width: 520px) {
   .codex-switch-progress-modal {
     max-height: calc(100vh - 20px);

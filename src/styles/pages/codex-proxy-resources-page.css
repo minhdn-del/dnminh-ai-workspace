@@ -117,12 +117,6 @@
   justify-content: flex-end;
 }
 /* Subscription usage stays a single muted line so a card never grows taller than its neighbours. */
-.codex-resource-source-usage {
-  display: block;
-  margin-top: 2px;
-  font-size: 11.5px;
-  color: var(--text-secondary);
-}
 @media (max-width: 900px) {
   .codex-proxy-tests-list > li {
     grid-template-columns: minmax(0, 1fr);

@@ -60,29 +60,11 @@
 .codex-proxy-batch .codex-proxy-preview-notice { margin: 14px 0 0; font-size: 11px; line-height: 1.6; color: var(--text-secondary); }
 
 /* Page-side batch selection: the account list keeps its shape, rows just become checkboxes. */
-.codex-proxy-batch-toggle { display: flex; }
-.codex-proxy-batch-toggle .btn { width: 100%; }
-.codex-tool-page .codex-proxy-batch-toggle .btn.active { background: color-mix(in srgb, var(--primary) 12%, var(--bg-card)); border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); color: var(--primary); }
-.codex-proxy-batch-selection { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-.codex-proxy-batch-select-all { appearance: none; padding: 2px 0; border: 0; background: transparent; color: var(--primary); font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; white-space: nowrap; }
-.codex-proxy-batch-select-all:hover:not(:disabled) { text-decoration: underline; }
-.codex-proxy-batch-select-all:disabled { color: var(--text-muted); cursor: not-allowed; }
-.codex-proxy-batch-select-all:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: 4px; }
-.codex-proxy-page-sidebar .codex-proxy-account-item.is-batch { gap: 8px; }
-.codex-proxy-page-sidebar .codex-proxy-account-item.is-selected { background: color-mix(in srgb, var(--primary) 10%, var(--bg-card)); border-color: color-mix(in srgb, var(--primary) 40%, var(--border)); box-shadow: inset 3px 0 var(--primary); }
 .codex-proxy-account-check { display: grid; place-items: center; flex: 0 0 auto; color: var(--text-muted); }
-.codex-proxy-page-sidebar .codex-proxy-account-item.is-selected .codex-proxy-account-check { color: var(--primary); }
 .codex-proxy-batch-bar { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
 .codex-proxy-batch-bar .btn { flex: 1 1 auto; }
-.codex-proxy-batch-bar .codex-proxy-remove:not(:disabled) { color: var(--danger); }
-.codex-proxy-batch-notice { flex-basis: 100%; margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); }
-.codex-proxy-batch-bar-errors { display: grid; gap: 4px; flex-basis: 100%; margin: 4px 0 0; padding: 0; list-style: none; font-size: 11px; }
-.codex-proxy-batch-bar-errors li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; }
-.codex-proxy-batch-bar-errors .is-failure { color: var(--danger); }
 
 /* The sidebar becomes a two-column grid on narrow windows; batch controls keep the full row. */
 @container (max-width: 760px) {
-  .codex-proxy-batch-toggle,
-  .codex-proxy-batch-selection,
   .codex-proxy-batch-bar { grid-column: 1 / -1; }
 }

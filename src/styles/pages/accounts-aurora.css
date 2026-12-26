@@ -35,48 +35,6 @@
   z-index: 1;
 } */
 
-.accounts-page .page-heading {
-  gap: 20px;
-}
-
-.accounts-page .page-heading h1 {
-  font-size: 26px;
-  letter-spacing: -0.03em;
-  position: relative;
-  padding-bottom: 6px;
-}
-
-.accounts-page .page-heading h1::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  bottom: 0;
-  width: 56px;
-  height: 3px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--accounts-primary), var(--accounts-accent));
-  opacity: 0.9;
-}
-
-.accounts-page .page-badges .pill {
-  background: var(--bg-secondary);
-  border-color: var(--border);
-  box-shadow: 0 8px 18px rgba(15, 23, 42, 0.12);
-  backdrop-filter: blur(12px);
-}
-
-.accounts-page .page-badges .pill-emphasis {
-  background: linear-gradient(135deg, var(--primary-light), var(--primary-light));
-  color: var(--text-primary);
-  border-color: var(--border-strong);
-}
-
-.accounts-page .page-badges .pill-soft {
-  background: linear-gradient(135deg, var(--primary-light), var(--primary-light));
-  color: var(--text-positive);
-  border-color: var(--border-strong);
-}
-
 .accounts-page .toolbar {
   background: var(--bg-card);
   border: 1px solid var(--border);
@@ -178,39 +136,6 @@
   letter-spacing: 0.02em;
   border-radius: 10px;
   flex-shrink: 0;
-}
-
-.accounts-page .filter-select {
-  position: relative;
-  width: clamp(110px, 12vw, 150px);
-  flex-shrink: 0;
-}
-
-.accounts-page .filter-select select {
-  width: 100%;
-  height: 32px;
-  padding: 0 26px 0 10px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  appearance: none;
-  cursor: pointer;
-}
-
-.accounts-page .filter-select::after {
-  content: '';
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  border-right: 2px solid var(--text-muted);
-  border-bottom: 2px solid var(--text-muted);
-  transform: translateY(-50%) rotate(45deg);
-  pointer-events: none;
 }
 
 .accounts-page .tag-filter {
@@ -426,48 +351,6 @@
 }
 
 /* Sort Select */
-.accounts-page .sort-select {
-  position: relative;
-  width: clamp(110px, 12vw, 150px);
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-}
-
-.accounts-page .sort-select .sort-icon {
-  position: absolute;
-  left: 10px;
-  color: var(--text-muted);
-  pointer-events: none;
-  z-index: 1;
-}
-
-.accounts-page .sort-select select {
-  width: 100%;
-  height: 32px;
-  padding: 0 26px 0 30px;
-  border-radius: 10px;
-  border: 1px solid var(--border);
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  appearance: none;
-  cursor: pointer;
-}
-
-.accounts-page .sort-select::after {
-  content: '';
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  border-right: 2px solid var(--text-muted);
-  border-bottom: 2px solid var(--text-muted);
-  transform: translateY(-50%) rotate(45deg);
-  pointer-events: none;
-}
 
 /* Sort Direction Toggle Button */
 .accounts-page .sort-direction-btn {
@@ -550,16 +433,6 @@
   width: 32px;
   padding: 0;
   justify-content: center;
-}
-
-.accounts-page .toolbar .btn .btn-count {
-  min-width: 28px;
-  display: inline-flex;
-  justify-content: center;
-}
-
-.accounts-page .toolbar .btn .btn-count.is-hidden {
-  visibility: hidden;
 }
 
 .accounts-page .accounts-grid {
@@ -828,16 +701,6 @@
   font-weight: 600;
   color: var(--text-secondary);
 }
-
-.accounts-page .model-pct {
-  font-size: 12px;
-  font-weight: 700;
-  font-family: var(--font-mono);
-}
-
-.accounts-page .model-pct.high { color: var(--success); }
-.accounts-page .model-pct.medium { color: var(--warning); }
-.accounts-page .model-pct.low { color: var(--danger); }
 
 .accounts-page .quota-compact-bar-track {
   height: 6px;
@@ -1138,27 +1001,6 @@
    ============================================ */
 
 /* ---------- folder section header ---------- */
-.folder-section {
-  margin: 0 0 20px;
-  padding: 0 4px;
-}
-
-.folder-section-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
-.folder-section-header h3 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--text-primary, var(--text-primary));
-  margin: 0;
-}
 
 /* ---------- folder card grid ---------- */
 .account-folder-grid {
@@ -1186,113 +1028,7 @@
   border-color: var(--primary, var(--border-strong));
 }
 
-.folder-card-icon {
-  color: var(--primary, var(--primary));
-  opacity: 0.8;
-}
-
-.folder-card-info {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.folder-card-name {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-primary, var(--text-primary));
-  max-width: 150px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.folder-card-count {
-  font-size: 0.72rem;
-  color: var(--text-secondary, var(--text-muted));
-}
-
-.folder-card-preview {
-  display: flex;
-  gap: 4px;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
-.folder-preview-email {
-  font-size: 12px;
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--surface-tertiary, var(--primary-light));
-  color: var(--text-secondary, var(--text-muted));
-  word-break: break-all;
-  white-space: normal;
-  overflow: visible;
-}
-
-.folder-preview-more {
-  font-size: 0.65rem;
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--surface-tertiary, var(--primary-light));
-  color: var(--primary, var(--primary));
-  font-weight: 600;
-}
-
 /* ---------- Breadcrumb ---------- */
-.folder-breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 8px 12px;
-  margin: 0 0 8px;
-  font-size: 0.82rem;
-  border-radius: 8px;
-  background: var(--surface-secondary, var(--bg-card));
-  border: 1px solid var(--border-secondary, var(--border));
-}
-
-.breadcrumb-back {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  background: none;
-  border: none;
-  color: var(--primary, var(--primary));
-  cursor: pointer;
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-size: 0.8rem;
-  transition: background 0.15s;
-}
-
-.breadcrumb-back:hover {
-  background: var(--surface-tertiary, var(--primary-light));
-}
-
-.breadcrumb-sep {
-  color: var(--text-tertiary, var(--text-muted));
-}
-
-.breadcrumb-current {
-  font-weight: 600;
-  color: var(--text-primary, var(--text-primary));
-}
-
-.breadcrumb-count {
-  font-weight: 400;
-  color: var(--text-secondary, var(--text-muted));
-  margin-left: 4px;
-}
-
-.breadcrumb-remove-btn {
-  margin-left: auto;
-  font-size: 0.75rem;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
 
 .accounts-add-target-group-hint {
   display: inline-flex;
@@ -1325,19 +1061,6 @@
 [data-theme="dark"] .account-folder-card:hover {
   border-color: var(--primary, var(--border-strong));
   box-shadow: 0 8px 24px rgba(8, 2, 34, 0.2);
-}
-
-[data-theme="dark"] .folder-card-name {
-  color: var(--text-primary);
-}
-
-[data-theme="dark"] .folder-breadcrumb {
-  background: var(--bg-card);
-  border-color: var(--border);
-}
-
-[data-theme="dark"] .breadcrumb-current {
-  color: var(--text-primary);
 }
 
 /* ============================================

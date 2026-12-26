@@ -4,7 +4,7 @@
   --iris: var(--ws-accent);
   --quiet: var(--ws-text-2);
 }
-.dn-workspace .ws-brand b,.dn-workspace .dh-brand h1 {font-family:var(--editor);font-weight:650;letter-spacing:-.4px}
+.dn-workspace .ws-brand b {font-family:var(--editor);font-weight:650;letter-spacing:-.4px}
 .dn-workspace .ws-brand b {letter-spacing:.3px}
 .dn-workspace .ws-brand small {display:block;font:400 10.5px var(--editor);margin-top:2px}
 .ws-phase.accepted, .ws-phase.reply {color:var(--ws-text-2)}
@@ -35,7 +35,6 @@
 .dh .tm-config small {width:100%;font-family:var(--editor);overflow-wrap:anywhere}
 .dh .tm-config button[aria-pressed=true],.dh .ws-result button[aria-pressed=true] {color:var(--mint);background:var(--ws-ok-deep)}
 .dh .ws-result .outlined {margin-right:5px}
-.tm-goal {margin-top:10px;overflow-wrap:anywhere}
 .dh .dh-dialog:has(.tm-form) {width:min(670px,92vw);padding:23px;border-color:var(--ws-line-strong);background:var(--ws-surface);scrollbar-width:thin}
 .dh .tm-form,.tm-form fieldset {display:flex;flex-direction:column;gap:12px;margin:0;padding:0;border:0}
 .dh .tm-form>strong {white-space:pre-wrap;overflow-wrap:anywhere;max-height:100px;overflow:auto}
@@ -69,7 +68,6 @@
 .dh .dh-grid.many .dh-pane>.dh-chat {min-height:68px}
 .dh .dh-grid.many .dh-pane>:not(.dh-chat) {flex-shrink:0}
 .dh .dh-chat:has(.tm-status:only-child) {justify-content:safe center}
-.dn-workspace .ws-scroll {scrollbar-color:var(--ws-line-strong) transparent}
 .dh .dh-note {overflow-wrap:anywhere;flex-shrink:0}
 @container (max-width:460px) {
   .dh .dh-pane .ws-usage>button {font-size:10.5px;padding:3px 2px;gap:6px}

@@ -20,8 +20,6 @@
 .codex-proxy-unified-probe { display: inline-flex; align-items: center; gap: 6px; color: var(--text-positive); font-size: 12px; overflow-wrap: anywhere; }
 [data-theme="dark"] .codex-proxy-unified-probe { color: var(--text-positive); }
 .codex-proxy-unified-notice { margin: 10px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 1.6; }
-.codex-proxy-unified-accounts-notice { border-color: color-mix(in srgb, var(--primary) 24%, var(--border)); background: var(--primary-light); }
-.codex-proxy-unified-badge { flex: 0 0 auto; padding: 1px 5px; border: 1px solid color-mix(in srgb, var(--primary) 26%, var(--border)); border-radius: 5px; background: var(--primary-light); color: var(--primary); font-size: 10px; font-weight: 600; line-height: 1.5; white-space: nowrap; }
 
 /* Dialog: one semantic sizing class, viewport-bounded, body scrolls internally (rules 35-36). */
 .codex-proxy-unified-overlay { padding: 24px; overflow-y: auto; align-items: safe center; }

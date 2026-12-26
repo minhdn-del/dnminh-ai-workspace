@@ -37,7 +37,7 @@
   font-weight: 400;
   line-height: 1.5;
 }
-.dh-bar,.dh-line,.dh-buttons,.dh-brand,.dh-tools,.dh-top,.dh-strip,.dh-tabs,.dh-account,.dh-account label {
+.dh-bar,.dh-line,.dh-buttons,.dh-strip,.dh-tabs,.dh-account,.dh-account label {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -47,18 +47,6 @@
 .dh-strip,
 .dh-account {
   justify-content: space-between;
-}
-.dh-brand {
-  gap: 10px;
-}
-.dh-brand > span {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  background: var(--primary);
-  color: var(--on-primary);
-  border-radius: 11px;
 }
 .dh button,
 .dh input,
@@ -114,23 +102,6 @@
   opacity: 0.5;
   cursor: default;
 }
-.dh-tools {
-  background: var(--bg-card);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  padding: 4px;
-  gap: 12px;
-}
-.dh-tools > button:first-child {
-  max-width: 48%;
-}
-.dh-tools > button:last-child {
-  margin-left: auto;
-  color: var(--primary);
-}
-.dh-tools small {
-  white-space: nowrap;
-}
 .dh-tabs {
   overflow: auto;
   flex-shrink: 0;
@@ -164,9 +135,6 @@
   .dh-bar {
     flex-wrap: wrap;
   }
-  .dh-tools small {
-    display: none;
-  }
 }
 .dh-pane {
   background: var(--bg-card);
@@ -183,23 +151,6 @@
 .dh-pane.ask {
   border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
-.dh-top {
-  padding: 10px 10px 6px;
-  gap: 2px;
-}
-.dh-top > button {
-  padding: 7px;
-  color: var(--text-secondary);
-  flex-shrink: 0;
-}
-.dh-top button.dh-title {
-  flex: 1;
-  justify-content: flex-start;
-  gap: 10px;
-  text-align: left;
-  padding: 3px 6px;
-  color: var(--text-primary);
-}
 .dh-title > svg,
 .dh-title > img {
   width: 24px !important;
@@ -209,7 +160,6 @@
 .dh-title small,
 .dh-title b,
 .dh-model span,
-.dh-tools span,
 .dh-strip span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -712,7 +662,7 @@
 
 /* ── Dialogs ── */
 .dh .dh-dialog {border-color:var(--ws-line-strong);border-radius:16px;background:var(--ws-surface);box-shadow:0 24px 80px #000000a6}
-.dh .dh-dialog[open], .ws-page, .ws-extra {animation:ws-appear .19s ease-out}
+.dh .dh-dialog[open], .ws-page {animation:ws-appear .19s ease-out}
 @keyframes ws-appear {from{opacity:.52;transform:translateY(4px)}}
 .dh .dh-dialog::backdrop {background:var(--l-scrim)}
 .dh .dh-dialog button.ws-delete {color:var(--ws-text-2);padding:8px;margin-left:7px}
@@ -723,7 +673,7 @@
 
 /* ── The other pages: activity, results, quota ── */
 .ws-page {flex:1;overflow:auto;scrollbar-width:thin;padding:22px 26px 32px}
-.ws-heading, .ws-row, .ws-stage {display:flex;align-items:center;gap:12px}
+.ws-heading, .ws-row {display:flex;align-items:center;gap:12px}
 /* Every page starts the same way: its name, one line on what it is for, and what you can do on the right. */
 .ws-heading {margin-bottom:18px;justify-content:space-between;flex-wrap:wrap;row-gap:10px}
 .dh :is(.ws-heading,.cr header,.ops header) h2 {font-size:20px;font-weight:650;letter-spacing:-.4px;line-height:1.3;margin:0}
@@ -767,12 +717,11 @@
 .ws-page pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:320px;overflow:auto;scrollbar-width:thin;color:var(--text-primary);padding:12px;font:13px/1.65 var(--font-sans,'Segoe UI');background:var(--ws-sunken);border-radius:8px;margin-block:12px}
 .ws-result details {padding:9px 0;overflow-wrap:anywhere;color:var(--ws-text-2);border-top:1px solid var(--ws-line)}
 .ws-result summary {cursor:pointer}
-.ws-stage {color:var(--ws-accent);padding:12px 0;overflow-wrap:anywhere;white-space:pre-wrap;max-height:130px;overflow:auto}
 .ws-blank {display:grid;justify-items:center;gap:12px;color:var(--ws-text-2);margin-top:12vh}
 
 /* ── The little face that shows how a session is doing ── */
 .ws-face {width:54px;height:46px;flex:none;color:var(--primary);animation:ws-float 5.6s ease-in-out infinite}
-.ws-mood .ws-face, .ws-stage .ws-face {width:24px;height:22px}
+.ws-mood .ws-face {width:24px;height:22px}
 .ws-face .ws-eyes {transform-origin:24px 21px;animation:ws-blink 5.1s ease-in-out infinite}
 .dh-pane:nth-child(even) .ws-face .ws-eyes {animation-delay:-1.8s}
 .ws-face.busy .ws-beacon {animation:ws-pulse 1.15s ease-in-out infinite;transform-origin:24px 4px}
@@ -790,11 +739,6 @@ html[data-reduced-motion="true"] .dh * {animation:none!important}
 /* ── Narrow panes and small windows ── */
 @container (max-width:1240px) {
   .dh .dh-bar .dh-buttons>button[aria-label="Chế độ xem"] {font-size:0;gap:0;width:32px;padding:0}
-}
-@container (max-width:1320px) {
-  /* With more on the right than the usual buttons, the tabs give way before anything overlaps. */
-}
-@container (max-width:1120px) {
 }
 @container (max-width:920px) {
   /* The account line and the labels step aside before the name of the session or its folder is cut. */

@@ -205,18 +205,6 @@
   min-width: 0;
 }
 
-.codex-oauth-binding-quota-edit {
-  width: 26px;
-  height: 26px;
-  min-height: 26px;
-  border-radius: 6px;
-}
-
-.codex-oauth-binding-quota-edit svg {
-  width: 12px;
-  height: 12px;
-}
-
 @media (max-width: 640px) {
   .codex-oauth-binding-quota-modal .modal-header,
   .codex-oauth-binding-quota-modal .modal-body {

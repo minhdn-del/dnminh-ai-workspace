@@ -210,48 +210,6 @@
   height: 13px;
 }
 
-.codex-api-service-page .single-select-dropdown.codex-api-service-title-mode-select {
-  position: relative;
-  flex: 0 0 auto;
-  width: auto;
-}
-
-.codex-api-service-page .codex-api-service-title-mode-select .single-select-dropdown-trigger {
-  min-height: 24px;
-  padding: 0 3px 0 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--text-primary);
-  box-shadow: none;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0;
-}
-
-.codex-api-service-page .codex-api-service-title-mode-select .single-select-dropdown-trigger:hover:not(:disabled),
-.codex-api-service-page .codex-api-service-title-mode-select .single-select-dropdown-trigger.open {
-  background: color-mix(in srgb, var(--primary) 8%, transparent);
-  color: var(--primary);
-  box-shadow: none;
-}
-
-.codex-api-service-page .codex-api-service-title-mode-select .single-select-dropdown-value {
-  max-width: 82px;
-}
-
-.codex-api-service-page .codex-api-service-title-mode-select .single-select-dropdown-arrow {
-  width: 13px;
-  height: 18px;
-  margin-left: 0;
-  background: transparent;
-}
-
-.codex-api-service-page .codex-api-service-title-mode-select .single-select-dropdown-arrow svg {
-  width: 12px;
-  height: 12px;
-}
-
 .codex-api-service-empty-with-action {
   display: flex;
   flex-direction: column;
@@ -779,8 +737,6 @@
 
 .codex-api-service-copy-row code,
 .codex-api-service-input-row input,
-.codex-api-service-table-row input,
-.codex-api-service-table-row code,
 .codex-api-service-key-main input,
 .codex-api-service-key-main code,
 .codex-api-service-policy-grid input,
@@ -796,7 +752,6 @@
 }
 
 .codex-api-service-copy-row code,
-.codex-api-service-table-row code,
 .codex-api-service-key-main code {
   display: flex;
   align-items: center;
@@ -812,7 +767,6 @@
 }
 
 .codex-api-service-input-row input,
-.codex-api-service-table-row input,
 .codex-api-service-key-main input,
 .codex-api-service-policy-grid input,
 .codex-api-service-mapping-row input {
@@ -835,7 +789,6 @@
 }
 
 .codex-api-service-input-row input:focus,
-.codex-api-service-table-row input:focus,
 .codex-api-service-key-main input:focus,
 .codex-api-service-policy-grid input:focus,
 .codex-api-service-policy-grid textarea:focus,
@@ -1664,27 +1617,6 @@
   white-space: nowrap;
 }
 
-.codex-api-service-table-row {
-  display: grid;
-  grid-template-columns: minmax(120px, 1.1fr) minmax(160px, 1.4fr) auto auto auto auto;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 9px;
-  border: 1px solid var(--codex-api-border-soft);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--bg-surface) 70%, transparent);
-}
-
-.codex-api-service-table-row > span {
-  min-width: 0;
-  color: var(--text-secondary);
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .codex-api-service-account-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
@@ -1922,49 +1854,6 @@
   color: var(--text-secondary);
   font-size: 12px;
   line-height: 1.55;
-}
-
-.codex-api-service-range-tabs {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px;
-  border: 1px solid var(--codex-api-border);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--bg-secondary) 82%, transparent);
-}
-
-.codex-api-service-range-tabs button {
-  display: grid;
-  grid-template-columns: auto auto;
-  align-items: baseline;
-  gap: 4px;
-  min-width: 54px;
-  height: 30px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.codex-api-service-range-tabs button small {
-  color: var(--text-muted);
-  font-size: 9px;
-  font-weight: 650;
-}
-
-.codex-api-service-range-tabs button.active small {
-  color: currentColor;
-  opacity: 0.72;
-}
-
-.codex-api-service-range-tabs button.active {
-  background: color-mix(in srgb, var(--primary) 11%, transparent);
-  color: var(--primary);
 }
 
 .codex-api-service-log-panel-head {
@@ -2546,10 +2435,6 @@
   padding: 5px 10px;
 }
 
-.codex-api-service-stats-breakdown {
-  align-items: start;
-}
-
 .codex-api-service-stat-row {
   grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.6fr);
 }
@@ -2653,17 +2538,6 @@
   min-width: 0;
 }
 
-.codex-api-service-log-model-upstream {
-  min-width: 0;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.35;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .codex-api-service-log-row > div:last-child {
   flex-wrap: wrap;
 }
@@ -2674,10 +2548,6 @@
   font-size: 11px;
   line-height: 1.4;
   overflow-wrap: anywhere;
-}
-
-.codex-api-service-log-row .codex-api-service-log-error-detail {
-  color: var(--danger);
 }
 
 .codex-api-service-log-row > div:last-child .codex-request-proxy-label {
@@ -2747,8 +2617,7 @@
     grid-template-columns: 1fr;
   }
 
-  .codex-api-service-key-main,
-  .codex-api-service-table-row {
+  .codex-api-service-key-main {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   }
 
@@ -2769,8 +2638,6 @@
     height: auto;
   }
 
-  .codex-api-service-table-row .codex-api-service-pill,
-  .codex-api-service-table-row > span,
   .codex-api-service-row-actions {
     grid-column: auto;
   }
@@ -2785,10 +2652,6 @@
   .codex-api-service-usage-toolbar {
     align-items: stretch;
     flex-direction: column;
-  }
-
-  .codex-api-service-usage-toolbar .codex-api-service-range-tabs {
-    align-self: flex-start;
   }
 
   .api-key-usage-grid {
@@ -2934,10 +2797,6 @@
     width: 100%;
   }
 
-  .codex-api-service-table-row {
-    grid-template-columns: 1fr;
-  }
-
   .codex-api-service-account-model-row {
     grid-template-columns: 1fr;
     min-width: 0;
@@ -2972,13 +2831,11 @@
     white-space: normal;
   }
 
-  .api-key-account-scope-mode,
-  .codex-api-service-range-tabs {
+  .api-key-account-scope-mode {
     width: 100%;
   }
 
-  .api-key-account-scope-mode button,
-  .codex-api-service-range-tabs button {
+  .api-key-account-scope-mode button {
     flex: 1 1 0;
   }
 

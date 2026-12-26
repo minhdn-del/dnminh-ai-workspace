@@ -1,5 +1,5 @@
 /* Hide the old header classes */
-.app-header, .main-header, .brand, .nav-pills, .header-actions {
+.brand {
   display: none !important;
 }
 
@@ -24,35 +24,6 @@
   display: flex;
   flex-direction: column;
   gap: 20px;
-}
-
-.page-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  flex-wrap: wrap;
-  animation: fadeUp 0.5s ease both;
-}
-
-.page-heading h1 {
-  font-family: var(--font-display);
-  font-weight: 400;
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-
-.page-heading p {
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin-top: 4px;
-}
-
-.page-badges {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
 }
 
 .pill {
@@ -81,42 +52,6 @@
   background: var(--bg-tertiary);
   color: var(--text-secondary);
   border-color: var(--border);
-}
-
-.pill-emphasis {
-  background: var(--primary-light);
-  color: var(--primary);
-  border-color: var(--border-strong);
-}
-
-.pill-soft {
-  background: var(--primary-light);
-  color: var(--text-positive);
-  border-color: var(--border-strong);
-}
-
-[data-theme="dark"] .pill-soft {
-  background: var(--success-tint);
-  color: var(--text-positive);
-  border-color: color-mix(in srgb, var(--success) 45%, transparent);
-}
-
-.pill-danger {
-  background: var(--danger-tint);
-  color: var(--danger);
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
-}
-
-.pill-warning {
-  background: var(--warning-tint);
-  color: var(--text-caution);
-  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
-}
-
-[data-theme="dark"] .pill-warning {
-  background: var(--warning-tint);
-  color: var(--text-caution);
-  border-color: color-mix(in srgb, var(--warning) 45%, transparent);
 }
 
 @keyframes floatIn {
@@ -711,20 +646,6 @@
   }
 }
 
-.page-tabs-actions {
-  position: absolute;
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.page-tabs-subtitle {
-  margin-top: 12px;
-  font-size: 14px;
-  color: var(--text-secondary);
-}
-
 .page-tabs.filter-tabs .filter-tab {
   height: 42px;
   padding: 0 16px;
@@ -1248,24 +1169,6 @@
   font-weight: 700;
   letter-spacing: 1px;
   text-transform: uppercase;
-}
-
-.tier-pro {
-  background: linear-gradient(135deg, var(--primary), var(--primary));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.tier-ultra {
-  background: linear-gradient(135deg, var(--warning), var(--warning));
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.tier-free {
-  color: var(--text-muted);
 }
 
 .status-text {
@@ -2569,12 +2472,6 @@
   resize: vertical;
 }
 
-.form-helper {
-  margin-top: 6px;
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
 /* Profile Card */
 .profile-card {
   background: var(--bg-tertiary);
@@ -2585,40 +2482,8 @@
   box-shadow: var(--shadow-sm);
 }
 
-.profile-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 12px;
-}
-
 .profile-card-title {
   font-weight: 600;
   font-size: 14px;
-}
-
-.profile-field {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--border-light);
-  font-size: 13px;
-}
-
-.profile-field:last-child {
-  border-bottom: none;
-}
-
-.profile-field-label {
-  color: var(--text-secondary);
-}
-
-.profile-field-value {
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  max-width: 280px;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 

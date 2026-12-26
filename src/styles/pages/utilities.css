@@ -16,42 +16,12 @@
   color: var(--danger);
 }
 
-.mt-4 {
-  margin-top: 16px;
-}
-
-.mb-4 {
-  margin-bottom: 16px;
-}
-
-.gap-2 {
-  gap: 8px;
-}
-
 .flex {
   display: flex;
 }
 
-.items-center {
-  align-items: center;
-}
-
-.justify-between {
-  justify-content: space-between;
-}
-
 .btn-outline:hover:not(:disabled) {
   background: var(--bg-hover);
-}
-
-.btn-danger-outline {
-  background: var(--danger-tint);
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
-  color: var(--text-negative);
-}
-
-.btn-danger-outline:hover {
-  background: var(--danger-tint);
 }
 
 .action-message {
@@ -110,54 +80,10 @@
   border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
 }
 
-.fp-grid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-}
-
-.fp-card {
-  background: var(--bg-primary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 16px;
-}
-
-.fp-card-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 4px;
-}
-
 .fp-card-title {
   font-size: 14px;
   font-weight: 600;
   color: var(--text-primary);
-}
-
-.fp-badge {
-  font-size: 11px;
-  padding: 3px 10px;
-  border-radius: var(--radius-full);
-}
-
-.fp-badge-active {
-  background: var(--primary-light);
-  color: var(--primary);
-  border: 1px solid var(--border-strong);
-}
-
-.fp-badge-pending {
-  background: var(--warning-tint);
-  color: var(--text-caution);
-  border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
-}
-
-.fp-card-desc {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin: 0 0 12px 0;
 }
 
 .fp-fields {
@@ -186,85 +112,7 @@
   word-break: break-all;
 }
 
-.fp-baseline {
-  margin-top: 16px;
-}
-
 /* Confirm Dialog */
-.confirm-overlay {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: var(--l-scrim);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 3000;
-}
-
-.confirm-dialog {
-  background: var(--bg-secondary);
-  border-radius: var(--radius-lg);
-  padding: 24px;
-  max-width: 420px;
-  width: 90%;
-  box-shadow: var(--shadow-lg);
-  text-align: center;
-}
-
-.confirm-dialog h3 {
-  font-size: 18px;
-  font-weight: 600;
-  margin-bottom: 8px;
-  color: var(--text-primary);
-}
-
-.confirm-dialog p {
-  font-size: 14px;
-  color: var(--text-secondary);
-  margin-bottom: 16px;
-}
-
-.confirm-profile {
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-md);
-  padding: 12px;
-  text-align: left;
-  margin-bottom: 20px;
-}
-
-.confirm-profile .profile-field {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
-.confirm-profile .profile-field-label {
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-}
-
-.confirm-profile .profile-field-value {
-  font-size: 12px;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  word-break: break-all;
-}
-
-.confirm-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-}
-
-.confirm-actions .btn {
-  min-width: 100px;
-}
 
 /* Form Styles */
 .form-group {
@@ -304,34 +152,6 @@
 }
 
 /* Bound Accounts List */
-.bound-accounts-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.bound-account-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 10px 14px;
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-sm);
-}
-
-.bound-account-email {
-  font-size: 13px;
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-}
-
-.bound-account-tier {
-  font-size: 11px;
-  padding: 2px 8px;
-  border-radius: var(--radius-full);
-  background: var(--bg-secondary);
-  color: var(--text-secondary);
-}
 
 .spin {
   animation: spin 1s linear infinite;
@@ -349,39 +169,8 @@
 }
 
 /* Bound accounts header */
-.bound-accounts-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 12px;
-  font-size: 13px;
-  color: var(--text-secondary);
-}
 
 /* Selectable bound account item */
-.bound-account-item.selectable {
-  cursor: pointer;
-}
-
-.bound-account-item.selectable:hover {
-  background: var(--bg-hover);
-}
-
-.bound-account-item.selectable.selected {
-  background: var(--primary-light);
-  border-color: var(--primary);
-}
-
-.bound-account-item.selectable input[type="checkbox"] {
-  margin-right: 8px;
-}
-
-.bound-account-from {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-left: auto;
-  padding-left: 12px;
-}
 
 /* Import Modal */
 .import-options {
@@ -432,60 +221,6 @@
 .import-option-desc {
   font-size: 12px;
   color: var(--text-muted);
-}
-
-.import-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--text-muted);
-  font-size: 12px;
-  margin: 8px 0;
-}
-
-.import-divider::before,
-.import-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: var(--border);
-}
-
-.import-json-input {
-  width: 100%;
-  min-height: 120px;
-  padding: 12px;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  resize: vertical;
-}
-
-.import-json-input:focus {
-  outline: none;
-  border-color: var(--primary);
-}
-
-.import-json-input::placeholder {
-  color: var(--text-muted);
-}
-
-.import-json-help {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-bottom: 8px;
-}
-
-.import-json-help code {
-  font-family: var(--font-mono);
-  background: var(--bg-tertiary);
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  word-break: break-all;
 }
 
 /* Add Account Modal */
@@ -1009,39 +744,8 @@
 }
 
 /* Sticky Actions Column */
-.account-table th.sticky-right,
-.account-table td.sticky-right {
-  position: sticky;
-  right: 0;
-  z-index: 10;
-  text-align: center;
-}
-
-.account-table th.sticky-right {
-  background: var(--bg-tertiary); /* Match header background */
-  box-shadow: -4px 0 10px rgba(15, 23, 42, 0.08);
-}
-
-.account-table td.sticky-right {
-  background: var(--bg-secondary); /* Match row background */
-  box-shadow: -4px 0 10px rgba(15, 23, 42, 0.08);
-}
-
-.account-table tr:hover td.sticky-right {
-  background: var(--bg-hover); /* Maintain hover effect */
-}
 
 /* Pagination Footer */
-.pagination-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 16px;
-  border-top: 1px solid var(--border-light);
-  background: var(--bg-secondary);
-  border-bottom-left-radius: var(--radius-lg);
-  border-bottom-right-radius: var(--radius-lg);
-}
 
 .pagination-info {
   font-size: 13px;
@@ -1162,21 +866,6 @@
   justify-content: flex-end;
   flex-wrap: wrap;
   gap: 10px 14px;
-}
-
-.pagination-select {
-  padding: 6px 10px;
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-  font-size: 13px;
-  cursor: pointer;
-}
-
-.pagination-select:focus {
-  outline: none;
-  border-color: var(--primary);
 }
 
 .pagination-buttons {
