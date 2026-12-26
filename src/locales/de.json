@@ -2271,12 +2271,6 @@
       "readFailed": "Der Kontingentverlauf konnte nicht geladen werden.",
       "noAccount": "Füge ein Konto mit Codex-Abo hinzu, um seinen Kontingentverlauf zu sehen."
     },
-    "quotaRecovery": {
-      "title": "Hinweis zur Kontingenterholung",
-      "description": "PushPlus meldet bei der Aktualisierung einen Anstieg des Restkontingents auf mindestens 90 %. Dazu muss der externe Netzwerkzugriff erlaubt sein.",
-      "token": "PushPlus-Token",
-      "settingsError": "Die Hinweiseinstellungen konnten nicht geladen oder gespeichert werden."
-    },
     "thresholds": {
       "shortCycle": "Kurzzeitkontingent",
       "weekly": "Wochenkontingent",

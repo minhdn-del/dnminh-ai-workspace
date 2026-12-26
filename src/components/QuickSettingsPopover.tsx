@@ -3,7 +3,6 @@ import { CodexAppEnhancementSettings } from './codex/CodexAppEnhancementSettings
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
 import { CodexRefreshPlanScopeControl } from './CodexRefreshPlanScopeControl';
 import { CodexRequestPayloadSetting } from './codex/CodexRequestPayloadSetting';
-import { CodexQuotaRecoverySettings } from './codex/CodexQuotaRecoverySettings';
 import { CodexQuotaHistorySettings } from './codex/CodexQuotaHistorySettings';
 import { CodexProxyDirectHosts } from './codex/CodexProxyDirectHosts';
 import { SingleSelectDropdown } from './SingleSelectDropdown';
@@ -2831,7 +2830,6 @@ export function QuickSettingsPopover({
                   <Settings size={15} />
                   <span>{t('codex.quotaHistory.title')}</span>
                 </div>
-                <CodexQuotaRecoverySettings variant="quick-settings" />
                 <CodexQuotaHistorySettings variant="quick-settings" />
               </div>
             )}

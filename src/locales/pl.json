@@ -2271,12 +2271,6 @@
       "readFailed": "Nie udało się wczytać historii limitu.",
       "noAccount": "Dodaj konto z subskrypcją Codex, aby wyświetlić historię limitu."
     },
-    "quotaRecovery": {
-      "title": "Powiadomienie o odnowieniu limitu",
-      "description": "PushPlus powiadamia, gdy odświeżenie wykaże wzrost pozostałego limitu do co najmniej 90%. Wymaga dostępu do sieci zewnętrznej.",
-      "token": "Token PushPlus",
-      "settingsError": "Nie udało się wczytać lub zapisać ustawień powiadomień."
-    },
     "thresholds": {
       "shortCycle": "Limit krótkookresowy",
       "weekly": "Limit tygodniowy",

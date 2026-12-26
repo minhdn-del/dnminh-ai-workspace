@@ -93,9 +93,6 @@ pub(crate) fn save_refreshed_quota(
     }
     let observed_at = chrono::Utc::now().timestamp_millis();
     let now = observed_at / 1000;
-    let recovery = current.quota.as_ref()
-        .filter(|_| !current.is_api_key_auth())
-        .and_then(|previous| crate::modules::codex_quota_recovery::Recovery::detect(previous, &quota));
     current.replace_quota_preserving_team_history(quota, now);
     current.quota_error = None;
     current.usage_updated_at = Some(now);
@@ -111,9 +108,6 @@ pub(crate) fn save_refreshed_quota(
     // different blocking workers. Emitting only queues a small local UI event.
     crate::modules::codex_quota_sync::publish(&current);
     crate::modules::codex_quota_history::record(&current, observed_at);
-    if let Some(recovery) = recovery {
-        recovery.enqueue();
-    }
     if current.plan_type != original.plan_type {
         if let Err(error) = update_account_plan_type_in_index(
             &current.id,

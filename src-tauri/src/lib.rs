@@ -1125,8 +1125,6 @@ pub fn run() {
             modules::codex_quota_history::management::codex_quota_history_stats,
             modules::codex_quota_history::management::codex_quota_history_cleanup_preview,
             modules::codex_quota_history::management::codex_quota_history_cleanup,
-            modules::codex_quota_recovery::codex_quota_recovery_enabled,
-            modules::codex_quota_recovery::codex_quota_recovery_set_token,
             modules::codex_device_restrictions::codex_list_device_restrictions,
             modules::codex_device_restrictions::codex_allow_device_restriction_retry,
             commands::codex::refresh_codex_quotas_batch,

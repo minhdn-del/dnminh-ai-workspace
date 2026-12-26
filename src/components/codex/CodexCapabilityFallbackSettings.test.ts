@@ -13,7 +13,6 @@ function loadSettingsPanel() {
     '../components/CodexRefreshPlanScopeControl': { CodexRefreshPlanScopeControl: 'Scope' },
     '../components/codex/CodexAppEnhancementSettings': { CodexAppEnhancementSettings: 'Enhancements' },
     '../components/codex/CodexRequestPayloadSetting': { CodexRequestPayloadSetting: 'PayloadPrivacy' },
-    '../components/codex/CodexQuotaRecoverySettings': { CodexQuotaRecoverySettings: 'QuotaRecovery' },
     '../components/codex/CodexQuotaHistorySettings': { CodexQuotaHistorySettings: 'QuotaHistoryStorage' },
     '../components/AutoSwitchAccountScopeSelector': { AutoSwitchAccountScopeSelector: 'AccountScope' },
     '../components/codex/CodexContextManagementControl': { CodexContextManagementControl: 'Context' },

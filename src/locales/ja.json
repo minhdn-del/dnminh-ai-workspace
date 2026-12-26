@@ -2271,12 +2271,6 @@
       "readFailed": "利用枠の履歴を読み込めませんでした。",
       "noAccount": "Codex のサブスクリプションアカウントを追加すると、利用枠の履歴を表示できます。"
     },
-    "quotaRecovery": {
-      "title": "利用枠の回復通知",
-      "description": "更新時に残りの利用枠が増えて90%以上になった場合、PushPlusで通知します。外部ネットワークへのアクセス許可が必要です。",
-      "token": "PushPlus トークン",
-      "settingsError": "通知設定を読み込めないか、保存できませんでした。"
-    },
     "thresholds": {
       "shortCycle": "短期枠",
       "weekly": "週次枠",

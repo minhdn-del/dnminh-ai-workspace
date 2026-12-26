@@ -2271,12 +2271,6 @@
       "readFailed": "Historii kvóty se nepodařilo načíst.",
       "noAccount": "Přidejte účet s předplatným Codex a zobrazte historii jeho kvóty."
     },
-    "quotaRecovery": {
-      "title": "Upozornění na obnovení kvóty",
-      "description": "PushPlus upozorní, pokud se při aktualizaci zbývající kvóta zvýší na 90 % nebo více. Vyžaduje povolené externí připojení.",
-      "token": "Token PushPlus",
-      "settingsError": "Nastavení upozornění se nepodařilo načíst nebo uložit."
-    },
     "thresholds": {
       "shortCycle": "Krátkodobá kvóta",
       "weekly": "Týdenní kvóta",

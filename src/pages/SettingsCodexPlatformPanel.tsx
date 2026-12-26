@@ -1,7 +1,6 @@
 import { CodexAppEnhancementSettings } from '../components/codex/CodexAppEnhancementSettings';
 import { CodexRefreshPlanScopeControl } from '../components/CodexRefreshPlanScopeControl';
 import { CodexRequestPayloadSetting } from '../components/codex/CodexRequestPayloadSetting';
-import { CodexQuotaRecoverySettings } from '../components/codex/CodexQuotaRecoverySettings';
 import { CodexQuotaHistorySettings } from '../components/codex/CodexQuotaHistorySettings';
 import { AutoSwitchAccountScopeSelector } from '../components/AutoSwitchAccountScopeSelector';
 import { CodexContextManagementControl } from '../components/codex/CodexContextManagementControl';
@@ -697,7 +696,6 @@ export function SettingsCodexPlatformPanel(props: SettingsPageViewProps) {
                 </>
               )}
 
-              <CodexQuotaRecoverySettings variant="settings-row" />
               <CodexQuotaHistorySettings variant="settings-row" />
 
               <div className="settings-row">

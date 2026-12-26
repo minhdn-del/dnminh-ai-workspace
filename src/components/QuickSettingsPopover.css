@@ -491,19 +491,6 @@
   border-color: var(--border-light);
 }
 
-.qs-btn--primary {
-  background: var(--primary);
-  color: white;
-  border-color: var(--primary);
-}
-
-.qs-btn--primary:hover {
-  background: var(--primary-hover, var(--primary));
-  border-color: var(--primary-hover, var(--primary));
-  color: white;
-  filter: brightness(1.1);
-}
-
 /* Switch */
 .qs-switch {
   position: relative;

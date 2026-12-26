@@ -2271,12 +2271,6 @@
       "readFailed": "No se pudo cargar el historial de cuota.",
       "noAccount": "Añade una cuenta de suscripción a Codex para ver su historial de cuota."
     },
-    "quotaRecovery": {
-      "title": "Aviso de recuperación de cuota",
-      "description": "PushPlus avisa si al actualizar la cuota restante sube al 90 % o más. Requiere permitir el acceso a la red externa.",
-      "token": "Token de PushPlus",
-      "settingsError": "No se pudo cargar o guardar la configuración del aviso."
-    },
     "thresholds": {
       "shortCycle": "Cuota corta",
       "weekly": "Cuota semanal",

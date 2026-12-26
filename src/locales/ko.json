@@ -2271,12 +2271,6 @@
       "readFailed": "할당량 기록을 불러오지 못했습니다.",
       "noAccount": "Codex 구독 계정을 추가하면 할당량 기록을 볼 수 있습니다."
     },
-    "quotaRecovery": {
-      "title": "할당량 회복 알림",
-      "description": "새로 고침 후 남은 할당량이 90% 이상으로 증가하면 PushPlus로 알립니다. 외부 네트워크 접근이 허용되어야 합니다.",
-      "token": "PushPlus 토큰",
-      "settingsError": "알림 설정을 불러오거나 저장할 수 없습니다."
-    },
     "thresholds": {
       "shortCycle": "단기 한도",
       "weekly": "주간 한도",

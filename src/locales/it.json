@@ -2271,12 +2271,6 @@
       "readFailed": "Impossibile caricare la cronologia della quota.",
       "noAccount": "Aggiungi un account con abbonamento Codex per vedere la cronologia della quota."
     },
-    "quotaRecovery": {
-      "title": "Avviso di ripristino della quota",
-      "description": "PushPlus invia un avviso se l’aggiornamento rileva che la quota residua è salita ad almeno il 90%. Serve l’accesso alla rete esterna.",
-      "token": "Token PushPlus",
-      "settingsError": "Impossibile caricare o salvare le impostazioni dell’avviso."
-    },
     "thresholds": {
       "shortCycle": "Quota breve",
       "weekly": "Quota settimanale",

@@ -2271,12 +2271,6 @@
       "readFailed": "無法讀取額度歷史。",
       "noAccount": "新增 Codex 訂閱帳號後即可查看額度歷史。"
     },
-    "quotaRecovery": {
-      "title": "額度恢復提醒",
-      "description": "重新整理發現剩餘額度回升至 90% 或以上時，透過推送加傳送提醒。需要允許外部網路存取。",
-      "token": "推送加權杖",
-      "settingsError": "無法讀取或儲存提醒設定。"
-    },
     "thresholds": {
       "shortCycle": "短週期額度",
       "weekly": "週額度",

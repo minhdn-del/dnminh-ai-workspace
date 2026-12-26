@@ -2305,12 +2305,6 @@
       "readFailed": "无法读取额度历史。",
       "noAccount": "添加 Codex 订阅账号后可查看额度历史。"
     },
-    "quotaRecovery": {
-      "title": "额度恢复提醒",
-      "description": "刷新发现剩余额度回升至 90% 或以上时，通过推送加发送提醒。需要允许外部网络访问。",
-      "token": "推送加令牌",
-      "settingsError": "无法读取或保存提醒设置。"
-    },
     "thresholds": {
       "shortCycle": "短周期额度",
       "weekly": "周额度",

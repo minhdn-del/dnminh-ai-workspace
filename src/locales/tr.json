@@ -2271,12 +2271,6 @@
       "readFailed": "Kota geçmişi yüklenemedi.",
       "noAccount": "Kota geçmişini görmek için bir Codex abonelik hesabı ekleyin."
     },
-    "quotaRecovery": {
-      "title": "Kota yenilenme bildirimi",
-      "description": "Yenilemede kalan kotanın en az %90’a çıktığı görülürse PushPlus bildirim gönderir. Harici ağ erişimi açık olmalıdır.",
-      "token": "PushPlus belirteci",
-      "settingsError": "Bildirim ayarları yüklenemedi veya kaydedilemedi."
-    },
     "thresholds": {
       "shortCycle": "Kısa dönem kotası",
       "weekly": "Haftalık kota",

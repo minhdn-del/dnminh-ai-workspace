@@ -2271,12 +2271,6 @@
       "readFailed": "Impossible de charger l’historique du quota.",
       "noAccount": "Ajoutez un compte avec un abonnement Codex pour voir son historique de quota."
     },
-    "quotaRecovery": {
-      "title": "Alerte de rétablissement du quota",
-      "description": "PushPlus envoie une alerte si l’actualisation indique que le quota restant a augmenté pour atteindre au moins 90 %. L’accès réseau externe doit être autorisé.",
-      "token": "Jeton PushPlus",
-      "settingsError": "Impossible de charger ou d’enregistrer les paramètres d’alerte."
-    },
     "thresholds": {
       "shortCycle": "Quota court",
       "weekly": "Quota hebdomadaire",

@@ -2271,12 +2271,6 @@
       "readFailed": "Riwayat kuota tidak dapat dimuat.",
       "noAccount": "Tambahkan akun langganan Codex untuk melihat riwayat kuotanya."
     },
-    "quotaRecovery": {
-      "title": "Pengingat kuota pulih",
-      "description": "PushPlus mengirim pengingat jika penyegaran menunjukkan sisa kuota naik menjadi minimal 90%. Akses jaringan eksternal harus diizinkan.",
-      "token": "Token PushPlus",
-      "settingsError": "Pengaturan pengingat tidak dapat dimuat atau disimpan."
-    },
     "thresholds": {
       "shortCycle": "Kuota jangka pendek",
       "weekly": "Kuota mingguan",

@@ -2482,12 +2482,6 @@
       "readFailed": "Could not load quota history.",
       "noAccount": "Add a Codex subscription account to see its quota history."
     },
-    "quotaRecovery": {
-      "title": "Quota recovery reminder",
-      "description": "PushPlus sends a reminder when a refresh finds that remaining quota rose to at least 90%. External network access must be enabled.",
-      "token": "PushPlus token",
-      "settingsError": "Could not load or save reminder settings."
-    },
     "thresholds": {
       "shortCycle": "Short-cycle quota",
       "weekly": "Weekly quota",

@@ -2271,12 +2271,6 @@
       "readFailed": "Não foi possível carregar o histórico de cota.",
       "noAccount": "Adicione uma conta com assinatura do Codex para ver o histórico de cota."
     },
-    "quotaRecovery": {
-      "title": "Aviso de recuperação da cota",
-      "description": "O PushPlus avisa se a atualização mostrar que a cota restante subiu para pelo menos 90%. O acesso à rede externa deve estar habilitado.",
-      "token": "Token do PushPlus",
-      "settingsError": "Não foi possível carregar ou salvar as configurações do aviso."
-    },
     "thresholds": {
       "shortCycle": "Cota curta",
       "weekly": "Cota semanal",

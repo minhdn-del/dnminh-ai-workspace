@@ -96,7 +96,6 @@ mod codex_model_prices;
 pub mod codex_quota;
 pub(crate) mod codex_reset_automation;
 pub(crate) mod codex_provider_pool_quota;
-pub(crate) mod codex_quota_recovery;
 pub(crate) mod codex_quota_sync;
 pub(crate) mod codex_quota_history;
 pub(crate) mod codex_subscription_refresh;

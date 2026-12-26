@@ -2449,12 +2449,6 @@
       "readFailed": "Không tải được lịch sử hạn mức.",
       "noAccount": "Thêm tài khoản có gói Codex để xem lịch sử hạn mức."
     },
-    "quotaRecovery": {
-      "title": "Nhắc khi hạn mức phục hồi",
-      "description": "PushPlus gửi thông báo khi lần làm mới cho thấy hạn mức còn lại tăng lên ít nhất 90%. Cần bật truy cập mạng bên ngoài.",
-      "token": "Mã PushPlus",
-      "settingsError": "Không thể tải hoặc lưu cài đặt thông báo."
-    },
     "thresholds": {
       "shortCycle": "Hạn mức ngắn hạn",
       "weekly": "Hạn mức tuần",
