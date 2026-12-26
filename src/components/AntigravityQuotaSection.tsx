@@ -1,3 +1,4 @@
+import { quotaWindowText } from '../utils/locale';
 import type { TFunction } from 'i18next';
 import type { AgQuotaDisplayItem } from '../presentation/platformAccountPresentation';
 import { formatResetTimeDisplay, getQuotaClass } from '../utils/account';
@@ -46,10 +47,11 @@ export function AntigravityQuotaSection({
 
   const renderCell = (
     key: string,
-    label: string,
+    rawLabel: string,
     item?: AgQuotaDisplayItem,
     fullWidth = false,
   ) => {
+    const label = quotaWindowText(rawLabel);
     const blockedReason = item?.blockedByWeekly ? t('common.shared.quota.weeklyLimitReached') : '';
     const percentage = item?.blockedByWeekly ? undefined : item?.percentage;
     const quotaClass = percentage == null ? 'neutral' : getQuotaClass(percentage);

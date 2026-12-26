@@ -1,3 +1,4 @@
+import { clockText, durationText } from "../utils/locale";
 import { isOpenAIOfficialUsageAccount } from "../utils/openaiOfficialUsage";
 
 export type CodexApiProviderMode = "openai_builtin" | "custom";
@@ -1661,17 +1662,7 @@ export function formatCodexResetTime(
 
   if (diff <= 0) return t("common.shared.quota.resetDone");
 
-  const totalMinutes = Math.floor(diff / 60);
-  const days = Math.floor(totalMinutes / (60 * 24));
-  const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-  const minutes = totalMinutes % 60;
-
-  let parts = [];
-  if (days > 0) parts.push(`${days}d`);
-  if (hours > 0) parts.push(`${hours}h`);
-  if (minutes > 0) parts.push(`${minutes}m`);
-
-  const relative = parts.length > 0 ? parts.join(" ") : "<1m";
+  const relative = durationText(Math.floor(diff / 60));
   const absolute = formatCodexResetTimeAbsolute(resetTime);
 
   return `${relative} (${absolute})`;
@@ -1682,13 +1673,5 @@ export function formatCodexResetTimeAbsolute(
 ): string {
   if (!resetTime) return "";
 
-  const resetDate = new Date(resetTime * 1000);
-
-  const pad = (value: number) => String(value).padStart(2, "0");
-  const month = pad(resetDate.getMonth() + 1);
-  const day = pad(resetDate.getDate());
-  const hours = pad(resetDate.getHours());
-  const minutes = pad(resetDate.getMinutes());
-
-  return `${month}/${day} ${hours}:${minutes}`;
+  return clockText(new Date(resetTime * 1000));
 }

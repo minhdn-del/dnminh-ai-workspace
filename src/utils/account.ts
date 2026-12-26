@@ -1,3 +1,4 @@
+import { clockText, durationText } from './locale';
 import { Account, QuotaData } from '../types/account';
 import {
   AUTH_RECOMMENDED_LABELS,
@@ -197,20 +198,7 @@ export function formatResetTime(resetTime: string, t: Translate): string {
     const diffMs = reset.getTime() - now.getTime();
     if (diffMs <= 0) return t('common.shared.quota.resetDone');
 
-    const totalMinutes = Math.floor(diffMs / (1000 * 60));
-    const days = Math.floor(totalMinutes / (60 * 24));
-    const hours = Math.floor((totalMinutes % (60 * 24)) / 60);
-    const minutes = totalMinutes % 60;
-
-    let parts = [];
-    if (days > 0) parts.push(`${days}d`);
-    if (hours > 0) parts.push(`${hours}h`);
-    if (minutes > 0) parts.push(`${minutes}m`);
-    
-    // If less than 1 minute but positive, show 1m or <1m. Let's use 1m for simplicity or <1m
-    if (parts.length === 0) return '<1m';
-    
-    return parts.join(' ');
+    return durationText(Math.floor(diffMs / 60000));
   } catch {
     return '';
   }
@@ -220,12 +208,7 @@ export function formatResetTimeAbsolute(resetTime: string): string {
   if (!resetTime) return '';
   const reset = new Date(resetTime);
   if (Number.isNaN(reset.getTime())) return '';
-  const pad = (value: number) => String(value).padStart(2, '0');
-  const month = pad(reset.getMonth() + 1);
-  const day = pad(reset.getDate());
-  const hours = pad(reset.getHours());
-  const minutes = pad(reset.getMinutes());
-  return `${month}/${day} ${hours}:${minutes}`;
+  return clockText(reset);
 }
 
 export function formatResetTimeDisplay(resetTime: string, t: Translate): string {

@@ -317,7 +317,7 @@ export function AntigravityTokenUsagePage({
     const confirmed = await confirmDialog(
       t(
         'antigravityTokenUsage.rebuildConfirm.message',
-        'Clear Cockpit Tools local scan cache and re-read all Antigravity session files in read-only mode. Continue?',
+        'Clear Workspace local scan cache and re-read all Antigravity session files in read-only mode. Continue?',
       ),
       {
         title: t(

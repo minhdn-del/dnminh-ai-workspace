@@ -106,7 +106,7 @@ export function useCodexTempLoginController(
       }
       return `${t(
         "common.windowsOperation.storeLaunchBlockedDescription",
-        "Không thể xác nhận phiên bản cô lập từ cửa hàng đã khởi động thành công. Cockpit không chuyển sang mở tài khoản mặc định. Hãy dò lại đường dẫn ứng dụng rồi thử lại. Nếu vẫn thất bại, hãy sao chép thông tin chẩn đoán hoặc chuyển phiên bản này sang chế độ CLI.",
+        "Không thể xác nhận phiên bản cô lập từ cửa hàng đã khởi động thành công. Workspace không chuyển sang mở tài khoản mặc định. Hãy dò lại đường dẫn ứng dụng rồi thử lại. Nếu vẫn thất bại, hãy sao chép thông tin chẩn đoán hoặc chuyển phiên bản này sang chế độ CLI.",
       )}\n${parsed.originalReason}`;
     },
     [t],

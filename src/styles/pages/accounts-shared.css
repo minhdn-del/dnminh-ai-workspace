@@ -22,10 +22,6 @@
   border-color: var(--border);
 }
 
-[data-theme="dark"] .accounts-page .card-date {
-  background: var(--bg-tertiary);
-}
-
 [data-theme="dark"] .accounts-page .card-action-btn.export-btn {
   color: var(--text-positive);
 }

@@ -51,7 +51,7 @@ function isLikelyChunkLoadFailure(value: string): boolean {
 }
 
 function createFallbackMessage(rawMessage: string): string {
-  const action = i18n.t('common.appName', 'Cockpit Tools');
+  const action = i18n.t('common.appName', 'DNMINH AI Workspace');
   return i18n.t('messages.actionFailed', {
     action,
     error: rawMessage || 'error',

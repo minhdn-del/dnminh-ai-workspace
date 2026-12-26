@@ -365,7 +365,7 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                         <p className="section-desc">
                           {t(
                             "codex.tempLogin.desc",
-                            "Ứng dụng chính thức mở trình duyệt để đăng nhập và xử lý phản hồi ủy quyền. Cockpit đọc và nhập thông tin xác thực cuối cùng sau khi ứng dụng tạm đóng.",
+                            "Ứng dụng chính thức mở trình duyệt để đăng nhập và xử lý phản hồi ủy quyền. Workspace đọc và nhập thông tin xác thực cuối cùng sau khi ứng dụng tạm đóng.",
                           )}
                         </p>
                         <ol className="codex-temp-login-steps">
@@ -1296,7 +1296,7 @@ export function CodexAddAccountDialog(props: CodexAccountsViewProps) {
                                   <small>
                                     {t(
                                       "codex.api.modelCatalog.syncDescription",
-                                      "Danh sách này được áp dụng khi bạn khởi chạy Codex từ Cockpit bằng tài khoản này. Danh mục mô hình tùy chỉnh hiện có được ưu tiên.",
+                                      "Danh sách này được áp dụng khi bạn khởi chạy Codex từ Workspace bằng tài khoản này. Danh mục mô hình tùy chỉnh hiện có được ưu tiên.",
                                     )}
                                   </small>
                                 </span>

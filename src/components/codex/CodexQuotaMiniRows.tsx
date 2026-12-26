@@ -6,6 +6,7 @@ import {
   formatCodexWindowRequestCount,
   formatCodexWindowTokenCount,
 } from "../../utils/codexWindowStats";
+import { quotaWindowText } from "../../utils/locale";
 
 type Translate = {
   (key: string, defaultValue?: string): string;
@@ -29,7 +30,7 @@ function CodexQuotaMiniRow({
   if (!showProgress) {
     return (
       <div className="codex-quota-mini" title={item.hintText}>
-        <div className="codex-quota-mini-label" title={item.hintText || item.label}>
+        <div className="codex-quota-mini-label" title={item.hintText || quotaWindowText(item.label)}>
           {item.valueText}
         </div>
         {item.resetText ? (
@@ -41,8 +42,8 @@ function CodexQuotaMiniRow({
   return (
     <div className="codex-quota-mini" title={item.hintText}>
       <div className="codex-quota-mini-head">
-        <span className="codex-quota-mini-label" title={item.hintText || item.label}>
-          {item.label}
+        <span className="codex-quota-mini-label" title={item.hintText || quotaWindowText(item.label)}>
+          {quotaWindowText(item.label)}
         </span>
         {stats ? (
           <div

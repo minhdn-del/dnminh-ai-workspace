@@ -2519,7 +2519,7 @@ export function useCodexAccountsAccessController(context: CodexAccountsAccessCon
           )}${
             Object.keys(parsedWindows.windows).length > 0 ||
             apiSyncModelCatalogToCodex
-              ? ` ${t("codex.api.modelCatalog.launchHint", "Khởi chạy Codex từ Cockpit bằng tài khoản này để áp dụng các thiết lập mô hình đã lưu.")}`
+              ? ` ${t("codex.api.modelCatalog.launchHint", "Khởi chạy Codex từ Workspace bằng tài khoản này để áp dụng các thiết lập mô hình đã lưu.")}`
               : ""
           }`,
         );

@@ -228,7 +228,7 @@
     "apiBudget": {
       "keyScope": "Khóa này",
       "upgradeRequired": "Cập nhật DNMINH AI Workspace trên máy tính cổng để xem thống kê và lịch sử yêu cầu.",
-      "gatewayName": "Cổng Cockpit",
+      "gatewayName": "Cổng Workspace",
       "accountingNote": "Khoản trừ đã ghi không đổi khi tính lại giá; ước tính có thể khác. Ngân sách đặt lại theo UTC.",
       "preparing": "Đang chuẩn bị thống kê lịch sử trong nền. Hãy thử lại sau.",
       "settled": "Khoản trừ đã ghi",
@@ -253,7 +253,7 @@
       "invalid": "Nhập số dương trong phạm vi cho phép.",
       "hint": "Tính theo giá đã cấu hình. Mô hình chưa có giá không dùng được. Đặt lại theo UTC, không cộng dồn. Yêu cầu đang chạy có thể vượt giới hạn.",
       "unmetered": "Yêu cầu thiếu dữ liệu sử dụng hoặc giá không được tính vào số tiền.",
-      "remote": "Cockpit từ xa",
+      "remote": "Workspace từ xa",
       "active": "Khả dụng",
       "disabled": "Đã tắt",
       "service_disabled": "Dịch vụ đã dừng",
@@ -446,7 +446,7 @@
     "windowsOperation": {
       "title": "Thao tác Windows chưa hoàn tất",
       "accessDeniedDescription": "Windows đã từ chối thao tác. Chương trình đích có thể chạy với quyền cao hơn hoặc nằm trong vị trí được bảo vệ.",
-      "storeLaunchBlockedDescription": "Không thể xác nhận phiên bản cô lập từ cửa hàng đã khởi động thành công. Cockpit không chuyển sang mở tài khoản mặc định. Hãy dò lại đường dẫn ứng dụng rồi thử lại. Nếu vẫn thất bại, hãy sao chép thông tin chẩn đoán hoặc chuyển phiên bản này sang chế độ CLI.",
+      "storeLaunchBlockedDescription": "Không thể xác nhận phiên bản cô lập từ cửa hàng đã khởi động thành công. Workspace không chuyển sang mở tài khoản mặc định. Hãy dò lại đường dẫn ứng dụng rồi thử lại. Nếu vẫn thất bại, hãy sao chép thông tin chẩn đoán hoặc chuyển phiên bản này sang chế độ CLI.",
       "repairPath": "Dò lại đường dẫn và thử lại",
       "fileInUseDescription": "Tệp đích đang được chương trình khác sử dụng. Hãy đóng chương trình rồi thử lại.",
       "programNotFoundDescription": "Windows không tìm thấy chương trình cần thiết. Hãy kiểm tra cài đặt hoặc đường dẫn đã cấu hình.",
@@ -856,7 +856,7 @@
         "unnamedAccount": "Chưa chọn tài khoản",
         "routesCount": "Số kênh: {{count}}",
         "statusBadge": "Định tuyến kết hợp",
-        "catalogUnavailable": "Cockpit không thể quản lý danh mục mô hình hiển thị của phiên bản này, nên không thể bật định tuyến.",
+        "catalogUnavailable": "Workspace không thể quản lý danh mục mô hình hiển thị của phiên bản này, nên không thể bật định tuyến.",
         "desktopOnly": "Chỉ phiên bản ứng dụng máy tính mới hỗ trợ định tuyến mô hình.",
         "oauthRequired": "Hãy liên kết một tài khoản đăng ký OAuth hỗ trợ đăng nhập trực tiếp.",
         "routeRequired": "Thêm ít nhất một tuyến API.",
@@ -884,7 +884,7 @@
         "runningSaveMessage": "Phiên bản Codex này đang chạy. Thay thế dịch vụ cục bộ ngay bây giờ sẽ làm gián đoạn cuộc trò chuyện hiện tại.\n\nChọn «Lưu và khởi động lại Codex» để áp dụng ngay, hoặc «Lưu để dùng sau» để giữ nguyên phiên hiện tại.",
         "saveAndRestart": "Lưu và khởi động lại Codex",
         "saveForLater": "Lưu để dùng sau",
-        "savedForNextLaunch": "Đã lưu. Thay đổi sẽ có hiệu lực vào lần tới khi bạn khởi động Codex qua Cockpit; phiên hiện tại vẫn giữ nguyên.",
+        "savedForNextLaunch": "Đã lưu. Thay đổi sẽ có hiệu lực vào lần tới khi bạn khởi động Codex qua Workspace; phiên hiện tại vẫn giữ nguyên.",
         "restartRollbackFailed": "Không thể khởi động tuyến mới và không thể khởi động lại cấu hình gốc: ",
         "restartRolledBack": "Không thể khởi động tuyến mới. Cấu hình gốc đã được khôi phục và Codex đã khởi động lại: {{error}}"
       },
@@ -1071,7 +1071,7 @@
       "codexLaunchOnSwitch": "Tự động khởi chạy Codex App khi chuyển Codex",
       "codexLaunchOnSwitchDesc": "Tự động khởi động hoặc khởi động lại Codex App sau khi chuyển tài khoản",
       "codexAutomaticSessionRepair": "Tự động khôi phục khả năng hiển thị phiên",
-      "codexAutomaticSessionRepairDesc": "Chọn có khôi phục chỉ mục phiên và dấu thời gian của tệp lịch sử khi khởi chạy Codex từ Cockpit hoặc đổi nhà cung cấp phiên hay không.",
+      "codexAutomaticSessionRepairDesc": "Chọn có khôi phục chỉ mục phiên và dấu thời gian của tệp lịch sử khi khởi chạy Codex từ Workspace hoặc đổi nhà cung cấp phiên hay không.",
       "codexAutomaticSessionRepairIndexOnly": "Chỉ chỉ mục",
       "codexAutomaticSessionRepairQuick": "Khôi phục nhanh",
       "antigravityDualSwitchNoRestart": "Chuyển đôi không cần khởi động lại",
@@ -1128,10 +1128,10 @@
       "codexHideRelayQuota": "Số dư",
       "codexHideRelayQuotaDesc": "Tắt để ẩn số dư dịch vụ trung gian trong Codex và dừng kiểm tra số dư tự động lẫn thủ công.",
       "codexAutoRestoreTakeoverOnLaunch": "Khôi phục Codex khi mở",
-      "codexAutoRestoreTakeoverOnLaunchDesc": "Khôi phục cấu hình mô hình đang bật và kết nối API còn do Cockpit quản lý khi mở. Giữ kết nối đã sửa thủ công.",
+      "codexAutoRestoreTakeoverOnLaunchDesc": "Khôi phục cấu hình mô hình đang bật và kết nối API còn do Workspace quản lý khi mở. Giữ kết nối đã sửa thủ công.",
       "codexEnhancements": {
         "quotaCompat": "Hạn mức chế độ kết hợp",
-        "quotaCompatDesc": "Vẫn có thể gửi văn bản trong dịch vụ API và các phiên bản dùng khóa API liên kết OAuth do Cockpit chuyển đổi. Hạn mức của nhà cung cấp và giới hạn hình ảnh vẫn áp dụng. Tùy chọn này áp dụng cho cấu hình OAuth kết hợp API bên ngoài được thiết lập thủ công.",
+        "quotaCompatDesc": "Vẫn có thể gửi văn bản trong dịch vụ API và các phiên bản dùng khóa API liên kết OAuth do Workspace chuyển đổi. Hạn mức của nhà cung cấp và giới hạn hình ảnh vẫn áp dụng. Tùy chọn này áp dụng cho cấu hình OAuth kết hợp API bên ngoài được thiết lập thủ công.",
         "configFailed": "Không thể đọc hoặc lưu cài đặt: {{error}}",
         "nativePredictions": "Dự đoán bước tiếp theo gốc (Tab)",
         "nativePredictionsDesc": "Mặc định bật. Gợi ý sử dụng nhà cung cấp API và mô hình của cuộc trò chuyện hiện tại, làm tăng mức sử dụng API. Sau khi thay đổi cài đặt, hãy khởi động lại các phiên bản Codex bị ảnh hưởng và giữ DNMINH AI Workspace chạy."
@@ -1154,7 +1154,7 @@
       "saveFailed": "Lưu thất bại: {{error}}",
       "proxyTitle": "Proxy toàn cục",
       "proxyEnabled": "Bật proxy toàn cục",
-      "proxyEnabledDesc": "Chèn biến môi trường proxy vào các tiến trình nền tảng được Cockpit quản lý khi khởi chạy.",
+      "proxyEnabledDesc": "Chèn biến môi trường proxy vào các tiến trình nền tảng được Workspace quản lý khi khởi chạy.",
       "proxyUrl": "URL proxy",
       "proxyUrlDesc": "Ví dụ: http://127.0.0.1:7890 hoặc socks5://127.0.0.1:7890",
       "proxyUrlPlaceholder": "ví dụ: http://127.0.0.1:7890",
@@ -1204,7 +1204,7 @@
         "retentionDesc": "Các bản sao lưu cũ hơn mốc này sẽ bị xóa ở lần kiểm tra tiếp theo.",
         "retentionUnit": "ngày",
         "directoryTitle": "Thư mục sao lưu",
-        "directoryDesc": "Bản sao lưu theo lịch và ảnh chụp hành vi Cockpit được lưu trong thư mục đã chọn. Bạn có thể chuyển các tệp này sang ổ đĩa khác.",
+        "directoryDesc": "Bản sao lưu theo lịch và ảnh chụp hành vi Workspace được lưu trong thư mục đã chọn. Bạn có thể chuyển các tệp này sang ổ đĩa khác.",
         "changeDirectory": "Đổi thư mục",
         "sourceUnavailable": "Không thể đọc hoặc đếm các bản sao lưu cũ nên không thể di chuyển. Bạn có thể chỉ đổi thư mục sao lưu; tệp cũ, tài khoản và thư mục dữ liệu ứng dụng vẫn được giữ nguyên. Lý do: {{error}}",
         "loadTimeout": "Đã hết thời gian tải bản sao lưu. Hãy thử lại hoặc chọn thư mục khác.",
@@ -1768,6 +1768,7 @@
     "remember": "Ghi nhớ lựa chọn của tôi và không hỏi lại"
   },
   "codex": {
+    "workspaceName": "Không gian: {{name}}",
     "modelRouting": {
       "catalogMissing": "chưa lấy danh sách"
     },
@@ -1979,7 +1980,7 @@
       "title": "Mô hình hiển thị",
       "description": "Quản lý tập trung mô hình hiển thị, mức suy luận, ngữ cảnh và ngưỡng nén.",
       "enabledHint": "Sử dụng danh sách mô hình hiển thị hiện tại. Khởi động lại Codex để áp dụng.",
-      "disabledHint": "Khi tắt, danh mục mô hình do Cockpit quản lý sẽ bị xóa và khả năng hiển thị mô hình chính thức được khôi phục; các mô hình khả dụng phụ thuộc vào quyền của tài khoản chính thức.",
+      "disabledHint": "Khi tắt, danh mục mô hình do Workspace quản lý sẽ bị xóa và khả năng hiển thị mô hình chính thức được khôi phục; các mô hình khả dụng phụ thuộc vào quyền của tài khoản chính thức.",
       "models": {
         "addCustomBlank": "Mô hình tùy chỉnh mới",
         "addAll": "Thêm tất cả ({{count}})",
@@ -1998,7 +1999,7 @@
         "operation": "Thao tác",
         "manage": "Quản lý",
         "resetDefaults": "Khôi phục mặc định",
-        "embeddedFallback": "Không có danh mục mô hình cập nhật. Cockpit đang dùng danh mục tích hợp.",
+        "embeddedFallback": "Không có danh mục mô hình cập nhật. Workspace đang dùng danh mục tích hợp.",
         "inheritHint": "Mô hình chính thức giữ nguyên khả năng; mô hình tùy chỉnh dùng mẫu khả năng chung. Bạn có thể thêm hoặc xóa mô hình hiển thị.",
         "validation": {
           "required": "Giữ lại ít nhất một mô hình.",
@@ -2128,7 +2129,7 @@
       "description": "Hãy cấu hình và kiểm tra trước; ứng dụng chỉ thay đổi sau khi bạn chọn Chuyển hoặc Khởi động.",
       "notApplied": "Chưa áp dụng",
       "safeHint": "Việc mở cửa sổ này không làm mới Token, đóng ứng dụng hay ghi thông tin đăng nhập.",
-      "modelConfigHint": "Cửa sổ ngữ cảnh và ngưỡng nén được ghi theo từng mô hình vào danh mục do Cockpit quản lý.",
+      "modelConfigHint": "Cửa sổ ngữ cảnh và ngưỡng nén được ghi theo từng mô hình vào danh mục do Workspace quản lý.",
       "enablePerModelHint": "Cấu hình theo mô hình yêu cầu Mô hình hiển thị. Ở đây chỉ thay đổi bản nháp cho đến khi lưu hoặc khởi động.",
       "enablePerModel": "Bật cấu hình theo mô hình",
       "unsavedConfig": "Cấu hình mô hình có thay đổi chưa lưu; chúng sẽ được lưu trước khi chuyển hoặc khởi động.",
@@ -2212,7 +2213,7 @@
       "timeout": "Xác thực đã hết thời gian. Vui lòng nhấn",
       "timeoutRetry": "Làm mới link xác thực",
       "reauthEmailLabel": "Tài khoản ủy quyền lại",
-      "reauthEmailChangeHint": "Nếu email đăng nhập đã thay đổi, hãy dùng địa chỉ mới trong trình duyệt. Cockpit cập nhật địa chỉ đã lưu sau khi xác minh đúng người dùng và không gian làm việc.",
+      "reauthEmailChangeHint": "Nếu email đăng nhập đã thay đổi, hãy dùng địa chỉ mới trong trình duyệt. Workspace cập nhật địa chỉ đã lưu sau khi xác minh đúng người dùng và không gian làm việc.",
       "browserMode": {
         "title": "Chọn chế độ đăng nhập trình duyệt",
         "warning": "Đăng nhập không dùng chế độ ẩn danh có thể khiến OpenAI đăng xuất các tài khoản đã đăng nhập trước đó. Khuyên dùng chế độ ẩn danh.",
@@ -2703,7 +2704,7 @@
       "closedWithoutLogin": "Ứng dụng chính thức đã đóng trước khi phát hiện đầy đủ thông tin đăng nhập.",
       "retryImport": "Thử nhập lại",
       "tab": "Đăng nhập chính thức",
-      "desc": "Ứng dụng chính thức mở trình duyệt để đăng nhập và xử lý phản hồi ủy quyền. Cockpit đọc và nhập thông tin xác thực cuối cùng sau khi ứng dụng tạm đóng.",
+      "desc": "Ứng dụng chính thức mở trình duyệt để đăng nhập và xử lý phản hồi ủy quyền. Workspace đọc và nhập thông tin xác thực cuối cùng sau khi ứng dụng tạm đóng.",
       "note": "Sau khi nhập thành công, cấu hình tạm, dữ liệu chạy và các mục xác thực liên quan sẽ được xóa. Nếu lần nhập cuối thất bại, thông tin đăng nhập được giữ để thử lại. Các phiên bản khác không bị ảnh hưởng.",
       "start": "Mở ứng dụng chính thức và đăng nhập",
       "cancel": "Hủy đăng nhập",
@@ -3039,7 +3040,7 @@
         "projectsSuccess": "Đã khôi phục: {{projects}} dự án, {{assignments}} liên kết; bỏ qua {{skipped}} dự án và {{ambiguous}} hội thoại không rõ liên kết.",
         "projectsPending": "Lần khôi phục trước bị gián đoạn. Thoát phiên bản đích và chạy sửa đầy đủ để khôi phục các thao tác ghi chưa hoàn tất.",
         "projectsDeferred": "Một số siêu dữ liệu đã được hoãn. Thoát phiên bản đích rồi thử sửa nhanh lại hoặc dùng sửa đầy đủ.",
-        "switchProjectsDeferred": "Thông tin xác thực đã được cập nhật nhưng không thể đồng bộ trạng thái dự án cục bộ hoặc cuộc trò chuyện. Hãy thoát phiên bản Codex liên quan rồi khởi chạy lại từ Cockpit."
+        "switchProjectsDeferred": "Thông tin xác thực đã được cập nhật nhưng không thể đồng bộ trạng thái dự án cục bộ hoặc cuộc trò chuyện. Hãy thoát phiên bản Codex liên quan rồi khởi chạy lại từ Workspace."
       },
       "importModal": {
         "title": "Nhập phiên",
@@ -3259,7 +3260,7 @@
       "hideApiKey": "Ẩn API Key",
       "apiKeyHiddenHint": "API Key đã bị ẩn. Nhấp để hiển thị.",
       "modelCatalog": {
-        "launchHint": "Khởi chạy Codex từ Cockpit bằng tài khoản này để áp dụng các thiết lập mô hình đã lưu.",
+        "launchHint": "Khởi chạy Codex từ Workspace bằng tài khoản này để áp dụng các thiết lập mô hình đã lưu.",
         "label": "Danh sách mô hình",
         "fetch": "Lấy từ nhà cung cấp",
         "fetching": "Đang lấy...",
@@ -3267,7 +3268,7 @@
         "placeholder": "Nhập một ID mô hình trên mỗi dòng hoặc phân tách các ID bằng dấu phẩy.",
         "editHint": "Các mô hình đã lấy chỉ được thêm vào bản nháp này. Hãy xem lại và chỉnh sửa trước khi lưu.",
         "syncToggle": "Đồng bộ mô hình nhà cung cấp với Codex",
-        "syncDescription": "Danh sách này được áp dụng khi bạn khởi chạy Codex từ Cockpit bằng tài khoản này. Danh mục mô hình tùy chỉnh hiện có được ưu tiên.",
+        "syncDescription": "Danh sách này được áp dụng khi bạn khởi chạy Codex từ Workspace bằng tài khoản này. Danh mục mô hình tùy chỉnh hiện có được ưu tiên.",
         "fetchCredentialsRequired": "Hãy nhập API Key và Base URL trước.",
         "fetchEmpty": "Nhà cung cấp không trả về mô hình nào. Danh sách hiện tại được giữ nguyên.",
         "fetchFailed": "Không thể lấy mô hình từ nhà cung cấp: {{error}}",
@@ -3515,7 +3516,7 @@
         "contextWindowHint": "Viết model_context_window. Chỉ có thể chỉnh sửa ở chế độ Tùy chỉnh.",
         "partialDetected": "Hiện chỉ có một trường được quản lý được đặt: model_context_window={{context}}, model_auto_compact_token_limit={{compact}}. Việc lưu sẽ ghi lại cả hai trường bằng cách sử dụng lược đồ hiện tại.",
         "notSet": "Chưa đặt",
-        "modelCatalogDesc": "Mô hình hiển thị và cấu hình ngữ cảnh theo mô hình được ghi vào danh mục mô hình do Cockpit quản lý của Codex hiện tại."
+        "modelCatalogDesc": "Mô hình hiển thị và cấu hình ngữ cảnh theo mô hình được ghi vào danh mục mô hình do Workspace quản lý của Codex hiện tại."
       },
       "testing": "Đang kiểm tra...",
       "testSuccess": "Kết nối nhà cung cấp ổn định: {{protocol}}, {{model}}, {{latency}}.",
@@ -3892,7 +3893,7 @@
       "loadFailed": "Không thể tải tốc độ: {{error}}",
       "apiHint": "Sau khi lưu, áp dụng cho các yêu cầu API tiếp theo mà không cần khởi động lại. Yêu cầu đang chạy giữ nguyên; mức do máy khách chỉ định rõ được ưu tiên. Chế độ nhanh có thể tăng mức sử dụng hoặc chi phí; khả năng tăng tốc phụ thuộc vào mô hình và nhà cung cấp.",
       "apiSyncFailed": "Đã lưu tùy chọn, nhưng dịch vụ API đang chạy chưa xác nhận cập nhật. Vui lòng thử lại.",
-      "launchHint": "Lưu khi đổi tài khoản và khởi chạy qua Cockpit. Khởi động lại máy khách đang chạy. Hội thoại mới dùng mặc định; chỉnh tốc độ riêng của hội thoại cũ trong máy khách."
+      "launchHint": "Lưu khi đổi tài khoản và khởi chạy qua Workspace. Khởi động lại máy khách đang chạy. Hội thoại mới dùng mặc định; chỉnh tốc độ riêng của hội thoại cũ trong máy khách."
     },
     "apiService": {
       "providerQuotaStale": "Dữ liệu hạn mức đã cũ",
@@ -4748,7 +4749,7 @@
       "disableAction": "Gỡ proxy",
       "setIndependent": "Proxy riêng",
       "disabledHint": "Bỏ qua proxy riêng và chung; thử kết nối trực tiếp cho kết nối mới.",
-      "disabledWarning": "Kết nối trực tiếp có thể không truy cập được dịch vụ. Khởi động lại Codex trên máy tính để kết nối trực tiếp mà không cần bộ chuyển tiếp cục bộ của Cockpit. Trước đó, các máy khách dùng bộ chuyển tiếp chỉ thử truy cập trực tiếp cho kết nối mới; kết nối hiện có có thể giữ tuyến cũ.",
+      "disabledWarning": "Kết nối trực tiếp có thể không truy cập được dịch vụ. Khởi động lại Codex trên máy tính để kết nối trực tiếp mà không cần bộ chuyển tiếp cục bộ của Workspace. Trước đó, các máy khách dùng bộ chuyển tiếp chỉ thử truy cập trực tiếp cho kết nối mới; kết nối hiện có có thể giữ tuyến cũ.",
       "exitIp": "IP đầu ra",
       "sessionHistory": "Nhật ký chạy",
       "sessionHistoryHint": "Kiểm tra trạng thái mỗi 5 giây. Chỉ lưu trạng thái ban đầu và thay đổi trong lần xem này, tối đa 20 bản ghi; xóa khi đóng, không phải toàn bộ lịch sử.",
@@ -4786,8 +4787,8 @@
       "restoreEntry": "Khôi phục chuyển tiếp",
       "restoringEntry": "Đang khôi phục…",
       "restoreEntryFailed": "Không thể khôi phục chuyển tiếp proxy cho máy tính. Vui lòng thử lại.",
-      "restoreEntryPortBusy": "Không thể liên kết cổng proxy ban đầu; cổng có thể đang được sử dụng hoặc được hệ thống dành riêng. Giải phóng cổng rồi thử lại, hoặc khởi động lại ứng dụng khách qua Cockpit để cấp điểm vào khả dụng.",
-      "restoreEntryNotRunning": "Không tìm thấy ứng dụng máy tính đang chạy sử dụng đầu vào proxy đã ghi thuộc phiên bản Cockpit này.",
+      "restoreEntryPortBusy": "Không thể liên kết cổng proxy ban đầu; cổng có thể đang được sử dụng hoặc được hệ thống dành riêng. Giải phóng cổng rồi thử lại, hoặc khởi động lại ứng dụng khách qua Workspace để cấp điểm vào khả dụng.",
+      "restoreEntryNotRunning": "Không tìm thấy ứng dụng máy tính đang chạy sử dụng đầu vào proxy đã ghi thuộc phiên bản Workspace này.",
       "restoreEntryBusy": "Proxy đang được khôi phục. Vui lòng thử lại sau ít phút.",
       "restoreEntryTimeout": "Khôi phục proxy đã hết thời gian chờ. Vui lòng thử lại.",
       "restartHint": "Khởi động lại Codex sau khi gán, đổi chế độ hoặc bỏ gán proxy để giao diện và phần xử lý nền dùng cùng thiết lập. Khi proxy lỗi, ứng dụng không chuyển sang kết nối trực tiếp.",
@@ -5184,7 +5185,7 @@
       "runtimeCapacity": "Có quá nhiều proxy đang chạy. Hãy dừng các proxy không dùng rồi thử lại.",
       "runtimeReadFailed": "Tạm thời không thể đọc trạng thái proxy cục bộ. Vui lòng thử lại.",
       "modeClient": "Dùng thiết lập của ứng dụng khách",
-      "clientHint": "Giữ thiết lập .env và proxy hệ thống ban đầu của tài khoản; không áp dụng proxy tài khoản hoặc proxy chung của Cockpit.",
+      "clientHint": "Giữ thiết lập .env và proxy hệ thống ban đầu của tài khoản; không áp dụng proxy tài khoản hoặc proxy chung của Workspace.",
       "launch": {
         "envChanged": "Cấu hình proxy đã thay đổi ngoài thao tác này. Tệp được giữ nguyên; hãy xem lại proxy trong .env trước khi thử lại.",
         "envStorage": "Không thể đọc hoặc lưu cấu hình proxy an toàn. Tệp ban đầu được giữ nguyên; hãy kiểm tra quyền thư mục.",
@@ -5193,7 +5194,7 @@
       },
       "country": {
         "title": "Kiểm tra quốc gia đầu ra trước khi khởi chạy",
-        "hint": "Tùy chọn cho mọi tài khoản, có hoặc không gán proxy. Kiểm tra đầu ra HTTP bằng ChatGPT Cloudflare trace khi khởi chạy trong Cockpit. Không thay đổi lối tắt màn hình nền.",
+        "hint": "Tùy chọn cho mọi tài khoản, có hoặc không gán proxy. Kiểm tra đầu ra HTTP bằng ChatGPT Cloudflare trace khi khởi chạy trong Workspace. Không thay đổi lối tắt màn hình nền.",
         "expected": "Quốc gia hoặc khu vực mong muốn",
         "choose": "Chọn quốc gia hoặc khu vực",
         "save": "Lưu kiểm tra quốc gia",
@@ -5211,7 +5212,7 @@
         "notDetected": "Chưa phát hiện",
         "notRequired": "Chưa bật",
         "resultTitle": "Kết quả kiểm tra quốc gia đầu ra",
-        "evidenceHint": "Chỉ kiểm tra tuyến HTTP khởi chạy đã lưu. Lịch sử ở đây thuộc phiên Cockpit này; nhật ký ứng dụng lưu lại kết quả. Kết quả cũ không xác nhận kết nối hiện tại.",
+        "evidenceHint": "Chỉ kiểm tra tuyến HTTP khởi chạy đã lưu. Lịch sử ở đây thuộc phiên Workspace này; nhật ký ứng dụng lưu lại kết quả. Kết quả cũ không xác nhận kết nối hiện tại.",
         "saveFirst": "Lưu chế độ proxy và quốc gia trước khi kiểm tra.",
         "noChecks": "Chưa có kiểm tra trong phiên này.",
         "checkNow": "Kiểm tra ngay",
@@ -5221,7 +5222,7 @@
         "result_passed": "Kiểm tra thành công",
         "result_blocked": "Kiểm tra thất bại",
         "result_stale": "Cấu hình đã đổi; hãy kiểm tra lại",
-        "route_account": "Proxy tài khoản Cockpit",
+        "route_account": "Proxy tài khoản Workspace",
         "route_direct": "Buộc kết nối trực tiếp",
         "route_env": "Tệp .env phía ứng dụng",
         "route_environment": "Môi trường kế thừa",
@@ -5240,7 +5241,7 @@
         "source_system": "Proxy hệ thống Windows",
         "source_none": "Không tìm thấy proxy tường minh",
         "source_unknown": "Không nhận diện được",
-        "hint": "Chỉ hỗ trợ HTTP_PROXY, HTTPS_PROXY, ALL_PROXY và NO_PROXY. Áp dụng lần khởi chạy tiếp theo từ Cockpit với cài đặt ứng dụng; giữ nguyên các mục .env khác.",
+        "hint": "Chỉ hỗ trợ HTTP_PROXY, HTTPS_PROXY, ALL_PROXY và NO_PROXY. Áp dụng lần khởi chạy tiếp theo từ Workspace với cài đặt ứng dụng; giữ nguyên các mục .env khác.",
         "variables": "Biến proxy",
         "recognize": "Đọc lại",
         "save": "Lưu cấu hình ENV",
@@ -6328,7 +6329,7 @@
       "followHint": "Sử dụng proxy toàn cục trong Cài đặt; nếu tắt sẽ dùng mạng mặc định.",
       "independentHint": "Chỉ áp dụng cho tài khoản này và được ưu tiên hơn proxy toàn cục.",
       "restartHint": "Khởi động lại Antigravity sau khi liên kết lần đầu, xóa liên kết hoặc đổi tài khoản. Lỗi proxy không bao giờ chuyển sang kết nối trực tiếp.",
-      "hostHint": "Giữ Cockpit đang chạy. Sau khi khởi động lại Cockpit, hãy mở lại ứng dụng khách qua Cockpit để khôi phục cổng proxy."
+      "hostHint": "Giữ Workspace đang chạy. Sau khi khởi động lại Workspace, hãy mở lại ứng dụng khách qua Workspace để khôi phục cổng proxy."
     }
   },
   "unifiedUsage": {

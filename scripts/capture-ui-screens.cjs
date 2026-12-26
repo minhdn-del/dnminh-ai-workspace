@@ -97,6 +97,7 @@ async function main() {
         if (exceptionDetails) throw new Error(exceptionDetails.exception?.description || exceptionDetails.text);
         return result.value;
       };
+      const working = async () => (await send('Performance.getMetrics')).metrics.find((metric) => metric.name === 'TaskDuration').value;
       // For a page that never comes to rest: the functions it is busy in, taken three times.
       stacks = async () => {
         const found = [];
@@ -111,7 +112,7 @@ async function main() {
         }
         return found;
       };
-      await send('Page.enable'); await send('Runtime.enable'); await send('Debugger.enable');
+      await send('Page.enable'); await send('Runtime.enable'); await send('Debugger.enable'); await send('Performance.enable');
       await send('Page.addScriptToEvaluateOnNewDocument', { source: mock });
       await send('Emulation.setDeviceMetricsOverride', { ...size, deviceScaleFactor: 1, mobile: false });
       await send('Page.navigate', { url: `http://127.0.0.1:${site}/?theme=dark&page=${page}` });
@@ -139,6 +140,12 @@ async function main() {
           ...(await run('({ unknown: uiScreens.unknown, errors: uiScreens.errors.slice(0, 8) })')), exceptions: exceptions.slice(0, 5),
         });
       }
+      // A page that is open and untouched should rest. One that keeps working drains the computer.
+      const before = await working();
+      await wait(1000);
+      const busy = Math.round((await working() - before) * 100);
+      for (const entry of entries) entry.busy = busy;
+      if (busy > 30) for (const stack of await stacks()) console.log(`${name} BUSY ${busy}% ${stack.join(' < ')}`);
     } catch (error) {
       for (const stack of await stacks().catch(() => [])) console.log(`${name} BUSY ${stack.join(' < ')}`);
       throw error;

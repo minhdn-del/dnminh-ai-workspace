@@ -276,7 +276,7 @@
 .quota {
   font-size: 12px;
   font-weight: 600;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   display: inline-flex;
   align-items: center;

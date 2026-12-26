@@ -1,3 +1,4 @@
+import { quotaWindowText } from "../utils/locale";
 import { getCodexServiceAccountDisplay, getCodexServiceSourceId } from "../utils/chatgptPlanOverview";
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
 import {
@@ -736,7 +737,7 @@ export function buildQuotaPreviewLines(
   quotaItems: UnifiedQuotaMetric[],
   limit = 3,
 ): QuotaPreviewLine[] {
-  return quotaItems.slice(0, Math.max(0, limit)).map((item) => ({
+  return quotaItems.slice(0, Math.max(0, limit)).map((metric) => ({ ...metric, label: quotaWindowText(metric.label) })).map((item) => ({
     key: item.key,
     label: item.label,
     percentage: item.percentage,

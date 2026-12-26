@@ -1,4 +1,4 @@
-import { uiLocale } from '../utils/locale';
+import { dateTimeText } from '../utils/locale';
 export type ClaudeAuthMode =
   | 'oauth'
   | 'o_auth'
@@ -388,5 +388,5 @@ export function getClaudeUsage(account: ClaudeAccount): {
 export function formatClaudeResetTime(value?: number | null): string {
   if (!value || !Number.isFinite(value)) return '';
   const seconds = value > 10_000_000_000 ? Math.floor(value / 1000) : Math.floor(value);
-  return new Date(seconds * 1000).toLocaleString(uiLocale());
+  return dateTimeText(new Date(seconds * 1000));
 }

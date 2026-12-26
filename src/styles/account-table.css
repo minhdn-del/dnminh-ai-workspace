@@ -1,0 +1,7 @@
+/* One table on every account page. A row paints --row and the pinned action column repeats it. */
+.main-wrapper .account-table-container { background: var(--bg-secondary) }
+.main-wrapper .account-table tr { --row: var(--bg-secondary); background: var(--row) }
+.main-wrapper .account-table th { background: var(--bg-card) }
+.main-wrapper .account-table tbody tr:hover { --row: color-mix(in srgb, var(--l-text) 4%, var(--bg-secondary)) }
+.main-wrapper .account-table tbody tr:is(.current, .selected) { --row: color-mix(in srgb, var(--l-text) 7%, var(--bg-secondary)) }
+.main-wrapper .account-table td:is(.sticky-action-cell, .table-action-cell) { background: var(--row) }

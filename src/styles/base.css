@@ -235,6 +235,9 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+button, input, select, textarea { font-family: inherit }
+:is(input, textarea)::placeholder { font-family: var(--font-sans) }
+
 @layer simplified-visuals {
   /* Reduced motion stops movement only. Shadows and glass are not motion and stay.
      The loading indicators keep turning, so a wait never looks like a freeze. */

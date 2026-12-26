@@ -198,7 +198,7 @@
   max-width: 100%;
   overflow: hidden;
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;

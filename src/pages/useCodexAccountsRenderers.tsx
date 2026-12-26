@@ -775,7 +775,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                     className="codex-login-subline"
                     title={meta.accountContextText}
                   >
-                    Team Name: {meta.accountContextText}
+                    {t("codex.workspaceName", "Không gian: {{name}}", { name: meta.accountContextText })}
                   </span>
                 )}
                 {isInLocalAccess && (
@@ -1948,7 +1948,7 @@ export function useCodexAccountsRenderers(context: Pick<ReturnType<typeof useCod
                         className="codex-login-subline"
                         title={meta.accountContextText}
                       >
-                        Team Name: {meta.accountContextText}
+                        {t("codex.workspaceName", "Không gian: {{name}}", { name: meta.accountContextText })}
                       </span>
                     )}
                     {isInLocalAccess && (

@@ -1,4 +1,4 @@
-import { uiLocale } from '../utils/locale';
+import { dateTimeText } from '../utils/locale';
 import { LaunchPathSettingsButton } from '../components/LaunchPathSettingsButton';
 import { useDurableUiBooleanSetting, useDurableUiSetting } from '../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../utils/durableUiSettings';
@@ -281,7 +281,7 @@ function normalizePathForCompare(value?: string | null): string {
 function formatDate(timestamp: number): string {
   if (!timestamp) return '-';
   const value = timestamp > 10_000_000_000 ? timestamp : timestamp * 1000;
-  return new Date(value).toLocaleString(uiLocale());
+  return dateTimeText(new Date(value));
 }
 
 function readClaudeApiKeyUsageCache(): Record<string, ClaudeApiKeyUsageState> {

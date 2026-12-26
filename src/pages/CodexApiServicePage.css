@@ -849,7 +849,7 @@
 }
 
 .codex-api-service-page .codex-api-service-client-host-select .single-select-dropdown-value {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
@@ -894,7 +894,7 @@
 }
 
 .codex-api-service-client-host-menu .single-select-dropdown-item-label {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   font-weight: 500;
   letter-spacing: 0;
@@ -1326,7 +1326,7 @@
   color: var(--text-primary);
   outline: none;
   font: inherit;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
 }
 
@@ -2368,7 +2368,7 @@
 .codex-api-service-pricing-row strong {
   min-width: 0;
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   overflow: hidden;
   text-align: center;
@@ -2513,7 +2513,7 @@
 .codex-api-service-log-row strong {
   min-width: 0;
   color: var(--text-primary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   overflow: hidden;
   text-overflow: ellipsis;

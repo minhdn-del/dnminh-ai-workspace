@@ -293,13 +293,13 @@
 }
 
 .btn-danger {
-  background: var(--danger);
-  color: var(--on-status);
-  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-tint);
+  color: var(--danger);
+  border-color: transparent;
 }
 
 .btn-danger:hover:not(:disabled) {
-  background: var(--danger);
+  background: color-mix(in srgb, var(--danger) 26%, transparent);
 }
 
 .btn-icon {
@@ -348,12 +348,10 @@
    ============================================ */
 
 .account-table-container {
-  background: var(--bg-secondary);
   border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   overflow-x: auto;
   overflow-y: hidden;
-  box-shadow: var(--shadow-sm);
 }
 
 .account-table {
@@ -364,7 +362,6 @@
 .account-table th {
   text-align: left;
   padding: 14px 16px;
-  background: var(--bg-tertiary);
   color: var(--text-secondary);
   font-size: 12px;
   font-weight: 600;
@@ -378,16 +375,8 @@
   vertical-align: middle;
 }
 
-.account-table tr:hover {
-  background: var(--bg-hover);
-}
-
 .account-table tr:last-child td {
   border-bottom: none;
-}
-
-.account-table tr.current {
-  background: var(--primary-light);
 }
 
 /* Account Row - Dashboard Style */
@@ -416,7 +405,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.3px;
 }
 
@@ -788,13 +777,13 @@
 
 .quota-name {
   color: var(--text-secondary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.5px;
 }
 
 .quota-value {
   font-weight: 600;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .quota-value.high { color: var(--success); text-shadow: 0 0 8px rgba(8, 2, 34, 0.35); }
@@ -829,7 +818,7 @@
 .quota-reset {
   color: var(--text-secondary);
   font-size: 12px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   opacity: 1;
   display: inline-block;
   max-width: 100%;

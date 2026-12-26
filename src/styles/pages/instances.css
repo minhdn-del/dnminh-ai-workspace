@@ -244,7 +244,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.3px;
 }
 
@@ -841,7 +841,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   letter-spacing: -0.3px;
   font-weight: 500;
   color: var(--text-primary);
@@ -1035,7 +1035,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .instances-page .account-select-email.muted {

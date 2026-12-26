@@ -519,7 +519,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: 12px;
   color: var(--text-secondary);
 }
@@ -1843,7 +1843,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   gap: 4px;
   font-size: 12px;
   font-weight: 600;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   color: var(--text-secondary);
 }
 
@@ -2365,35 +2365,18 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
   min-width: 0;
   max-width: 100%;
   overflow-x: auto;
-  background: var(--bg-card);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
   backdrop-filter: blur(10px);
 }
 
 [data-theme="dark"] .codex-accounts-page .account-table-container {
-  background: var(--bg-card);
   border-color: var(--border);
-  box-shadow: var(--shadow-sm);
   backdrop-filter: blur(4px);
 }
 
 [data-theme="dark"] .codex-accounts-page .account-table th {
-  background: var(--bg-tertiary);
   color: var(--text-primary);
   border-bottom-color: var(--border);
-}
-
-[data-theme="dark"] .codex-accounts-page .account-table tbody tr {
-  background: var(--bg-secondary);
-}
-
-[data-theme="dark"]
-  .codex-accounts-page
-  .account-table
-  tbody
-  tr:nth-child(even) {
-  background: var(--bg-card);
 }
 
 [data-theme="dark"] .codex-accounts-page .account-table td {
@@ -2402,32 +2385,13 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-accounts-page .account-table th {
-  background: var(--bg-tertiary);
   white-space: nowrap;
 }
 
 .codex-accounts-page
   .account-table
   th.sticky-action-header.table-action-header {
-  background: var(--bg-surface);
   z-index: 30;
-  border-left: 1px solid var(--border-light);
-}
-
-.codex-accounts-page .account-table .sticky-action-cell {
-  background: var(--bg-surface);
-}
-
-.codex-accounts-page .account-table tr:hover .sticky-action-cell {
-  background: color-mix(in srgb, var(--primary) 4%, var(--bg-surface));
-}
-
-.codex-accounts-page .account-table tr.current .sticky-action-cell {
-  background: color-mix(in srgb, var(--primary) 8%, var(--bg-surface));
-}
-
-.codex-accounts-page .account-table tr.current {
-  background: var(--primary-light);
 }
 
 .codex-accounts-page .account-table .quota-item {
@@ -2773,7 +2737,7 @@ html[data-reduced-motion="true"] .codex-accounts-grid .codex-account-card[data-c
 }
 
 .codex-custom-sort-quota strong {
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .codex-custom-sort-quota strong.good,

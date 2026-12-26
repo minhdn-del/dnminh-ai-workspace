@@ -111,6 +111,7 @@
     // A sign-in that waits for the browser: the address is there, the answer never comes.
     codex_oauth_login_start: () => ({ loginId: 'mau', authUrl: 'https://dang-nhap.example.test/codex' }), codex_oauth_login_completed: () => new Promise(() => {}),
     claude_oauth_login_start: () => ({ loginId: 'mau', authUrl: 'https://dang-nhap.example.test/claude' }), claude_oauth_login_complete: () => new Promise(() => {}),
+    claude_oauth_login_prepare: () => ({ loginId: 'mau', authUrl: 'https://dang-nhap.example.test/claude' }), list_ssh_servers: () => ({ servers: [] }),
     prepare_oauth_url: () => 'https://dang-nhap.example.test/antigravity', complete_oauth_login: () => new Promise(() => {}),
     ai_browser_list_profiles: () => [{ id: 'web-1', name: 'Hồ sơ chính', browser: 'edge', color: '#7a4df0', created_at: now, last_opened_at: now - hour, archived: false, bookmarks: [] }, { id: 'web-2', name: 'Công việc', browser: 'chrome', color: '#d65cc6', created_at: now, last_opened_at: null, archived: false, bookmarks: [] }],
     ai_browser_detect_browsers: () => [{ kind: 'edge', name: 'Microsoft Edge', path: 'C:/Mau/msedge.exe' }],
@@ -134,7 +135,6 @@
     async invoke(command, args = {}) {
       if (command === 'agent_hub') return structuredClone(await agentHub(args.req));
       if (command === 'plugin:event|listen') return next++;
-      if (command.startsWith('ai_browser_embedded_')) command = 'ai_browser_embedded_status';
       if (command in answers) return structuredClone(await answers[command](args));
       if (!command.startsWith('plugin:')) report.unknown[command] = (report.unknown[command] || 0) + 1;
       return /(^|_)list(_|$)/.test(command) ? [] : null;

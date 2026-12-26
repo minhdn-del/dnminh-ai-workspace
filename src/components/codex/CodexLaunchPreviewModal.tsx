@@ -913,7 +913,7 @@ export function CodexLaunchPreviewModal({
       applyLoadedConfig(saved);
       setRoutingRoutes(normalizedRoutingRoutes);
       setNotice(routingDirty
-        ? t("instances.form.modelRouting.savedForNextLaunch", "Đã lưu. Thay đổi sẽ có hiệu lực vào lần tới khi bạn khởi động Codex qua Cockpit; phiên hiện tại vẫn giữ nguyên.")
+        ? t("instances.form.modelRouting.savedForNextLaunch", "Đã lưu. Thay đổi sẽ có hiệu lực vào lần tới khi bạn khởi động Codex qua Workspace; phiên hiện tại vẫn giữ nguyên.")
         :
         t(
           "codex.modelProviders.quickConfig.saveSuccess",

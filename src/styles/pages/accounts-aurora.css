@@ -526,10 +526,6 @@
 }
 
 .accounts-page .card-quota-grid {
-  background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-tertiary));
-  border-radius: 12px;
-  padding: 12px;
-  border: none;
   box-shadow: none;
 }
 
@@ -607,7 +603,7 @@
   white-space: nowrap;
   font-size: 12px;
   color: var(--text-secondary);
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
 }
 
 .accounts-page .quota-reset {
@@ -655,12 +651,9 @@
 
 .accounts-page .card-date {
   font-size: 12px;
-  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   letter-spacing: normal;
   color: var(--text-secondary);
-  background: var(--bg-tertiary);
-  padding: 4px 8px;
-  border-radius: 999px;
 }
 
 .accounts-page .card-actions {
@@ -712,18 +705,8 @@
 }
 
 .accounts-page .account-table-container {
-  background: var(--bg-card);
   border: 1px solid var(--border);
-  box-shadow: var(--shadow-sm);
   backdrop-filter: blur(10px);
-}
-
-.accounts-page .account-table th {
-  background: var(--bg-tertiary);
-}
-
-.accounts-page .account-table tr.current {
-  background: var(--primary-light);
 }
 
 @keyframes cardIn {
@@ -748,26 +731,11 @@
 
 /* Dark mode - list/table view tuning */
 [data-theme="dark"] .accounts-page .account-table-container {
-  background: var(--bg-card);
   border-color: var(--border);
-  box-shadow: var(--shadow-sm);
   backdrop-filter: blur(4px);
 }
 
-[data-theme="dark"] .accounts-page .account-table {
-  background: transparent;
-}
-
-[data-theme="dark"] .accounts-page .account-table tbody tr {
-  background: var(--bg-secondary);
-}
-
-[data-theme="dark"] .accounts-page .account-table tbody tr:nth-child(even) {
-  background: var(--bg-card);
-}
-
 [data-theme="dark"] .accounts-page .account-table th {
-  background: var(--bg-tertiary);
   color: var(--text-primary);
   border-bottom-color: var(--border);
 }
@@ -775,14 +743,6 @@
 [data-theme="dark"] .accounts-page .account-table td {
   border-bottom-color: var(--border-light);
   color: var(--text-primary);
-}
-
-[data-theme="dark"] .accounts-page .account-table tr:hover {
-  background: var(--bg-hover);
-}
-
-[data-theme="dark"] .accounts-page .account-table tr.current {
-  background: var(--primary-light);
 }
 
 
@@ -853,10 +813,6 @@
 
 [data-theme="dark"] .accounts-page .account-card.disabled {
   background: var(--bg-secondary);
-}
-
-[data-theme="dark"] .accounts-page .card-date {
-  background: var(--bg-tertiary);
 }
 
 [data-theme="dark"] .accounts-page .card-actions {
