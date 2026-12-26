@@ -235,7 +235,7 @@ pub(crate) enum PlatformId {
 }
 
 impl PlatformId {
-    pub(crate) fn default_order() -> [Self; 19] {
+    pub(crate) fn default_order() -> [Self; 8] {
         [
             Self::Claude,
             Self::Codex,

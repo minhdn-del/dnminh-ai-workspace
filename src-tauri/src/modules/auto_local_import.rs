@@ -423,14 +423,6 @@ fn platform_watchers() -> Vec<PlatformWatcher> {
             import_account: import_codex,
         },
         PlatformWatcher {
-        },
-        PlatformWatcher {
-        },
-        PlatformWatcher {
-        },
-        PlatformWatcher {
-        },
-        PlatformWatcher {
             platform: "codebuddy",
             peek_identity: peek_codebuddy_identity,
             import_account: import_codebuddy,
@@ -444,20 +436,6 @@ fn platform_watchers() -> Vec<PlatformWatcher> {
             platform: "workbuddy",
             peek_identity: peek_workbuddy_identity,
             import_account: import_workbuddy,
-        },
-        PlatformWatcher {
-        },
-        PlatformWatcher {
-        },
-        PlatformWatcher {
-        },
-        PlatformWatcher {
-        },
-        PlatformWatcher {
-        },
-        PlatformWatcher {
-        },
-        PlatformWatcher {
         },
         PlatformWatcher {
             platform: "claude",

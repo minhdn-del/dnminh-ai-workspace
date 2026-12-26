@@ -1898,8 +1898,3 @@ fn update_app_path_in_config(app: &str, path: &Path, expected_current: &str) {
         Ok(())
     });
 }
-
-#[cfg(all(test, target_os = "windows"))]
-mod windows_launch_candidate_tests {
-    use super::*;
-}

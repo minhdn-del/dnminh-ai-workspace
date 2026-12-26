@@ -17,7 +17,7 @@ pub const PLATFORM_CODEBUDDY_CN: &str = "codebuddy_cn";
 pub const PLATFORM_ZCODE: &str = "zcode";
 pub const PLATFORM_WORKBUDDY: &str = "workbuddy";
 
-pub const SUPPORTED_PLATFORM_IDS: [&str; 19] = [
+pub const SUPPORTED_PLATFORM_IDS: [&str; 8] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_CODEX,
     PLATFORM_ANTIGRAVITY,
@@ -28,12 +28,12 @@ pub const SUPPORTED_PLATFORM_IDS: [&str; 19] = [
     PLATFORM_WORKBUDDY,
 ];
 
-const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 4] = [
+const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 2] = [
     PLATFORM_ANTIGRAVITY,
     PLATFORM_CODEX,
 ];
 
-const MIGRATED_TRAY_PLATFORM_IDS: [&str; 15] = [
+const MIGRATED_TRAY_PLATFORM_IDS: [&str; 6] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_GROK,
     PLATFORM_CODEBUDDY,

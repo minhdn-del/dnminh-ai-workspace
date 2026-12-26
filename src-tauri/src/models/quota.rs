@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+#[path = "antigravity_quota_summary.rs"]
 mod antigravity_quota_summary;
 pub use antigravity_quota_summary::{QuotaSummaryGroup, QuotaSummaryWindow};
 

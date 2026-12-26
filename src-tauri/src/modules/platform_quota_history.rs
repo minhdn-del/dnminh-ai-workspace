@@ -310,12 +310,52 @@ mod tests {
         for (observed_at, remaining, reset_at) in
             [(10, 90, 35), (20, 70, 35), (40, 100, 80), (50, 96, 80)]
         {
+            save(
+                &mut conn,
+                Platform::Antigravity,
+                "account",
+                1,
+                observed_at,
+                "total",
+                remaining,
+                Some(reset_at),
+            );
         }
         save(
             &mut conn,
             Platform::Antigravity,
             "account",
             1,
+            20,
+            "total",
+            5,
+            Some(35),
+        );
+        save(
+            &mut conn,
+            Platform::Antigravity,
+            "account",
+            1,
+            30,
+            "sand",
+            20,
+            None,
+        );
+        save(
+            &mut conn,
+            Platform::Antigravity,
+            "other",
+            1,
+            30,
+            "total",
+            8,
+            None,
+        );
+        save(
+            &mut conn,
+            Platform::Antigravity,
+            "account",
+            2,
             30,
             "total",
             8,
@@ -324,6 +364,7 @@ mod tests {
         drop(conn);
 
         let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
+        let result = read(&conn, Platform::Antigravity, "account", 1, 20, 50, None).unwrap();
         assert_eq!(result.selected.as_deref(), Some("total"));
         assert_eq!(result.series.len(), 2);
         assert_eq!(
@@ -339,7 +380,9 @@ mod tests {
                 .collect::<Vec<_>>(),
             [(20, 70, Some(35), Some(-20)), (40, 100, Some(80), None)]
         );
+        let sand = read(&conn, Platform::Antigravity, "account", 1, 20, 50, Some("sand")).unwrap();
         assert_eq!(sand.points[0].remaining, 20);
+        let empty = read(&conn, Platform::Antigravity, "account", 1, 60, 100, None).unwrap();
         assert!(empty.points.is_empty());
     }
 

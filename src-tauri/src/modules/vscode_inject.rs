@@ -1461,20 +1461,17 @@ fn inject_secret_batch_with_mode(
             )
         })?;
 
-    let mut conn = {
-        if let Some(parent) = db_path.parent() {
-            std::fs::create_dir_all(parent)
-                .map_err(|e| format!("Failed to create state.vscdb parent dir: {}", e))?;
-        }
-        rusqlite::Connection::open(db_path)
-    }.map_err(|e| format!("Failed to open state.vscdb: {}", e))?;
-    if !cn_ide {
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS ItemTable (key TEXT PRIMARY KEY, value TEXT)",
-            [],
-        )
-        .map_err(|e| format!("Failed to init ItemTable: {}", e))?;
+    if let Some(parent) = db_path.parent() {
+        std::fs::create_dir_all(parent)
+            .map_err(|e| format!("Failed to create state.vscdb parent dir: {}", e))?;
     }
+    let mut conn = rusqlite::Connection::open(db_path)
+        .map_err(|e| format!("Failed to open state.vscdb: {}", e))?;
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS ItemTable (key TEXT PRIMARY KEY, value TEXT)",
+        [],
+    )
+    .map_err(|e| format!("Failed to init ItemTable: {}", e))?;
 
     let mut prepared = Vec::with_capacity(entries.len());
     // Finish keychain/encryption work before taking the SQLite write transaction.
