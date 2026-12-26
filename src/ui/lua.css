@@ -663,16 +663,16 @@
 
 /* ---------- Toast ---------- */
 
-/* Below the header and away from the message box, which sits at the bottom. */
+/* Beside the rail at the bottom, clear of the main button at the top right and of the message box. */
 .l-toasts {
   position: fixed;
-  top: 64px;
-  right: 20px;
+  left: 104px;
+  bottom: 20px;
   z-index: var(--l-z-toast);
   display: grid;
-  justify-items: end;
+  justify-items: start;
   gap: 8px;
-  max-width: min(420px, calc(100vw - 40px));
+  max-width: min(420px, calc(100vw - 124px));
   pointer-events: none;
 }
 

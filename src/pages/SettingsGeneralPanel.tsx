@@ -11,6 +11,7 @@ import './settings/Settings.css';
 import { AlertCircle, RefreshCw } from 'lucide-react';
 import type { SettingsPageViewProps } from "./SettingsPageView";
 import { StartupPageSetting } from "./settings/StartupPageSetting";
+import { PlatformLayoutSetting } from "./settings/PlatformLayoutSetting";
 import { ThemeColorSetting } from './settings/ThemeColorSetting';
 import { AppBackgroundSettings } from './settings/AppBackgroundSettings';
 import { DataDirectorySetting } from './settings/DataDirectorySetting';
@@ -515,6 +516,7 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
               <DataDirectorySetting />
 
               <StartupPageSetting value={startupPage} onChange={setStartupPage} />
+              <PlatformLayoutSetting />
 
               <div className="settings-row">
                 <div className="row-label">

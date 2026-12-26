@@ -221,6 +221,24 @@
   --text-primary: #d3c6aa;
 }
 
+/* A chosen pack also colors the src/ui components, so old and new parts match. */
+html[data-theme-color]:not([data-theme-color="default"]) {
+  --l-accent: var(--primary);
+  --l-accent-hover: var(--primary-hover);
+  --l-on-accent: var(--on-primary);
+  --l-tint: var(--primary-light);
+  --l-text: var(--text-primary);
+  --l-muted: var(--text-secondary);
+  --l-faint: var(--text-muted);
+  --l-line: var(--border);
+}
+html[data-theme-color]:not([data-theme-color="default"])[data-theme="dark"] {
+  --bg-card: var(--bg-secondary);
+  --l-bg: var(--bg-primary);
+  --l-solid: var(--bg-secondary);
+  --l-on-tint: var(--text-primary);
+}
+
 * {
   box-sizing: border-box;
   margin: 0;
