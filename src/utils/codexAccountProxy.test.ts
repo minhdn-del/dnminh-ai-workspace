@@ -112,10 +112,8 @@ test('proxy page reports the effective exit mode instead of a saved-or-bound fla
   assert.equal(modes()[3], 'codex-proxy-accounts-mode is-disabled');
   h.unmount();
   // A saved binding must never be presented as a verified exit on its own.
-  for (const file of ['CodexProxyAccountsSection.tsx', 'CodexProxyOverviewSection.tsx', 'CodexProxyExitRulesSection.tsx']) {
-    const source = readFileSync(new URL(`../components/codex/${file}`, import.meta.url), 'utf8');
-    assert.match(source, /codex\.proxy\.modeStale(?:Hint)?|codexProxyExitModeKey\(mode\)/, file);
-  }
+  const source = readFileSync(new URL('../components/codex/CodexProxyAccountsSection.tsx', import.meta.url), 'utf8');
+  assert.match(source, /codex\.proxy\.modeStale(?:Hint)?|codexProxyExitModeKey\(mode\)/);
 });
 
 

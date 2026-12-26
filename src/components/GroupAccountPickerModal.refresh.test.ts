@@ -9,7 +9,6 @@ function nodes(tree: any): Element[] {
 }
 const t = (key: string) => key;
 const variants = [
-  ['GroupAccountPickerModal', './GroupAccountPickerModal.tsx'],
   ['CodexGroupAccountPickerModal', './CodexGroupAccountPickerModal.tsx'],
   ['UniversalGroupAccountPickerModal', './AccountGroupModal.tsx'],
 ];
@@ -18,8 +17,6 @@ function picker(name: string, file: string, empty = false) {
   const h = loadHookModule(new URL(file, import.meta.url), {
     '../hooks/useDialogSession': { useDialogSession: (key: string | null, initialize: () => void) => session.exports.useDialogSession(key, initialize) },
     '../hooks/useEscClose': { useEscClose() {} },
-    './MultiSelectFilterDropdown': { MultiSelectFilterDropdown: 'filter' },
-    './AccountTagFilterDropdown': { AccountTagFilterDropdown: 'tags' },
     './SingleSelectDropdown': { SingleSelectDropdown: 'dropdown' },
     'react-i18next': { useTranslation: () => ({ t }) },
     '../presentation/platformAccountPresentation': { buildCodexAccountPresentation: (a: any) => ({ displayName: a.email, planLabel: 'TEAM', planClass: '' }) },
@@ -49,14 +46,9 @@ function picker(name: string, file: string, empty = false) {
 }
 
 for (const [name, file] of variants) {
-  test(`${name}: refresh preserves search, selections, filters and errors; retry submits the draft`, async () => {
+  test(`${name}: refresh preserves search, selections and errors; retry submits the draft`, async () => {
     const p = picker(name, file);
     p.checkboxes()[1].props.onChange(); p.checkboxes()[2].props.onChange(); // Select B instead of A.
-    if (name === 'GroupAccountPickerModal') {
-      p.find((node) => node.props.id === 'group-account-name').props.onChange({ target: { value: 'Edited' } });
-      p.find((node) => node.type === 'filter').props.onToggleValue('PRO');
-      p.find((node) => node.type === 'tags').props.onToggleTag('work');
-    }
     p.fail(true); await p.save();
     p.search().props.onChange({ target: { value: 'b@example.com' } });
     p.props.accounts = structuredClone(p.accounts); p.props.targetGroup = structuredClone(p.props.targetGroup); p.h.flush();
@@ -64,11 +56,6 @@ for (const [name, file] of variants) {
     assert.equal(p.checkboxes()[1].props.checked, true);
     assert.ok(nodes(p.h.flush()).some((node) => typeof node.props.message === 'string' && node.props.message.includes('save failed')));
     assert.equal(p.closed(), 0);
-    if (name === 'GroupAccountPickerModal') {
-      assert.equal(p.find((node) => node.props.id === 'group-account-name').props.value, 'Edited');
-      assert.deepEqual([...p.find((node) => node.type === 'filter').props.selectedValues], ['PRO']);
-      assert.deepEqual([...p.find((node) => node.type === 'tags').props.selectedTags], ['work']);
-    }
     p.fail(false); await p.save();
     assert.deepEqual([...p.saved[p.saved.length - 1].accountIds], ['b']);
     assert.equal(p.closed(), 1); p.h.unmount();

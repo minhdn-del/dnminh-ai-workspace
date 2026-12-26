@@ -8,7 +8,6 @@ test('the shared API Service add menu preserves account sources without a standa
     'react-i18next': { useTranslation: () => ({ t: (key: string) => key }) },
     '../SingleSelectDropdown': { SingleSelectDropdown: 'Dropdown' },
     '../../utils/codexAddAccountRequest': { requestCodexOpenAddAccount(value: unknown) { requests.push(value); } },
-    '../../utils/chatgptPlanNavigation': { requestChatgptPlanAuthorization() { requests.push('plan'); } },
   });
   const tree = hook.render(() => hook.exports.CodexApiServiceAddAccount({ disabled: false }));
   assert.deepEqual(Array.from(tree.props.options, (option: any) => option.value), ['tempLogin', 'apikey', 'import']);
