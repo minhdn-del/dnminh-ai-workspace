@@ -18,12 +18,14 @@ const RANGES: UsageRange[] = ['today', '7d', '30d', 'month', 'all'];
 const number = new Intl.NumberFormat('vi-VN');
 const display = (value: number | null | undefined): string => value == null ? '—' : number.format(value);
 type NativeState = Partial<Record<LocalUsageChannel, UsageSourceResult | { error: true; stopped?: boolean; timedOut?: boolean }>>;
-interface Props { onOpenCodexDetail?: () => void }
+interface Props {
+  /** Open from the start, where the panel is the whole tab. */
+  startOpen?: boolean; onOpenCodexDetail?: () => void }
 
 /** Closed by default: entering a session page never starts another usage scan. */
-export function UnifiedUsagePanel({ onOpenCodexDetail }: Props = {}) {
+export function UnifiedUsagePanel({ onOpenCodexDetail, startOpen = false }: Props = {}) {
   const { t } = useTranslation();
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(startOpen);
   const [range, setRange] = useState<UsageRange>('30d');
   const [channel, setChannel] = useState<UsageChannel | 'all'>('all');
   const [refresh, setRefresh] = useState(0);

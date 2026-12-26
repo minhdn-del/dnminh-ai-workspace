@@ -1,5 +1,5 @@
 import { dateTimeText } from '../utils/locale';
-import { LaunchPathSettingsButton } from '../components/LaunchPathSettingsButton';
+import { CLI_PATH_LABELS } from '../utils/cliLaunchPath';
 import { useDurableUiSetting } from '../hooks/useDurableUiSetting';
 import { previewDurableUiSetting } from '../utils/durableUiSettings';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -27,7 +27,9 @@ import {
   Plus,
   RefreshCw,
   RotateCw,
-  Search,
+  BarChart3,
+  ListChecks,
+  Settings,
   Tag,
   Terminal,
   Trash2,
@@ -45,11 +47,12 @@ import { ModalErrorMessage, useModalErrorState } from '../components/ModalErrorM
 import { ExportJsonModal } from '../components/ExportJsonModal';
 import { UnifiedUsagePanel } from '../components/usage/UnifiedUsagePanel';
 import { AccountSelectionToolbar } from '../components/AccountSelectionToolbar';
-import { HeadingActions } from '../components/layout/HeadingActions';
-import { AccountCard, AccountFacts, AccountMeters, AccountRowActions, type AccountMainAction } from '../components/accounts/AccountCard';
-import { refillClock, type AccountMeter } from '../components/accounts/accountMeters';
-import { Button, Popover, Segmented, type MenuActions } from '../ui';
-import { QuickSettingsPopover } from '../components/QuickSettingsPopover';
+import { AccountCard, AccountFacts, type AccountMainAction } from '../components/accounts/AccountCard';
+import { AccountsBar, type AccountsView } from '../components/accounts/AccountsBar';
+import { AccountsList } from '../components/accounts/AccountsList';
+import { planName, quotaLeft, refillClock, type AccountMeter } from '../components/accounts/accountMeters';
+import { Button, Dialog, type MenuActions } from '../ui';
+import { openQuickSettings, QuickSettingsPopover } from '../components/QuickSettingsPopover';
 import { SingleSelectDropdown } from '../components/SingleSelectDropdown';
 import { TagEditModal } from '../components/TagEditModal';
 import { ClaudeIcon } from '../components/icons/ClaudeIcon';
@@ -57,6 +60,8 @@ import { ClaudeCliUserConfigAction } from '../components/claude/ClaudeCliUserCon
 import { ClaudeDesktopRuntimeManager } from '../components/claude/ClaudeDesktopRuntimeManager';
 import { ModelProviderUsagePanel } from '../components/model-provider/ModelProviderUsagePanel';
 import { PageTabs, type PageTab } from '../components/PageTabs';
+import { useAccountsOverviewFilterState } from '../hooks/useAccountsOverviewFilterState';
+import { readAccountsOverviewFilterField } from '../utils/accountsOverviewFilterPersistence';
 import { useEscClose } from '../hooks/useEscClose';
 import { useEnterConfirm } from '../hooks/useEnterConfirm';
 import { useExportJsonModal } from '../hooks/useExportJsonModal';
@@ -90,7 +95,6 @@ import {
   getClaudeApiProviderLabel,
   getClaudeAuthModeLabel,
   getClaudePlanBadge,
-  getClaudePlanBadgeClass,
   isClaudeDesktopGatewayAccount,
   isClaudeDesktopOAuthAccount,
   isClaudeDesktopRuntimeAccount,
@@ -223,10 +227,10 @@ function getClaudeDesktopLoginProgressDetail(
   return t('claude.desktopOAuth.progress.hint', 'Sau lần chuẩn bị đầu tiên, bộ nhớ đệm cục bộ sẽ được dùng lại trực tiếp.');
 }
 
-type ViewMode = 'grid' | 'list';
 type AddTab = 'desktop' | 'desktopGateway' | 'oauth' | 'apikey' | 'import';
 type ClaudeSubPlatform = 'desktop' | 'cli';
-type ClaudePageSection = ClaudeSubPlatform | 'instances';
+type ClaudePageSection = ClaudeSubPlatform | 'instances' | 'usage';
+type ClaudeSort = 'last_used' | 'created_at' | 'quota';
 const DEFAULT_CLAUDE_API_PROVIDER_ID = getDefaultClaudeApiProviderPresetId();
 const DEFAULT_CLAUDE_API_PROVIDER = findClaudeApiProviderPresetById(DEFAULT_CLAUDE_API_PROVIDER_ID);
 const DEFAULT_CLAUDE_DESKTOP_GATEWAY_PROVIDER_ID = getDefaultClaudeDesktopGatewayProviderPresetId();
@@ -446,6 +450,25 @@ function getClaudePlanBadgeLabel(account: ClaudeAccount, t: TFunction): string {
   }
   return t('accounts.plan.personal', 'Personal');
 }
+
+/** Signs in with a key of some provider, so it has no plan of its own. */
+const isClaudeProviderAccount = (account: ClaudeAccount) =>
+  isClaudeDesktopGatewayAccount(account) || normalizeClaudeAuthMode(account.auth_mode) === 'api_key';
+
+const claudePlan = (account: ClaudeAccount, t: TFunction) =>
+  isClaudeProviderAccount(account) ? 'API' : planName(getClaudePlanBadgeLabel(account, t));
+
+const claudeTags = (account: ClaudeAccount) => (account.tags || []).map((tag) => tag.trim()).filter(Boolean);
+
+const toggled = (picked: string[], value: string) =>
+  picked.includes(value) ? picked.filter((entry) => entry !== value) : [...picked, value];
+
+const loadGroupByTag = () => readAccountsOverviewFilterField('claude', 'group_by_tag', false) === true;
+const loadDescending = () => readAccountsOverviewFilterField('claude', 'sort_direction', true) !== false;
+const loadSort = (): ClaudeSort => {
+  const saved = readAccountsOverviewFilterField<string>('claude', 'sort_by', 'last_used');
+  return saved === 'created_at' || saved === 'quota' ? saved : 'last_used';
+};
 
 interface ClaudeQuotaSummaryItem {
   key: string;
@@ -678,13 +701,18 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
   const store = useClaudeAccountStore();
   const claudeInstanceStore = useClaudeInstanceStore();
   const storedViewMode = useDurableUiSetting(CLAUDE_ACCOUNTS_VIEW_MODE_KEY);
-  const viewMode: ViewMode = storedViewMode === 'list' || storedViewMode === 'compact' ? 'list' : 'grid';
-  const setViewMode = (mode: ViewMode) => previewDurableUiSetting(CLAUDE_ACCOUNTS_VIEW_MODE_KEY, mode);
+  const viewMode: AccountsView = storedViewMode === 'list' || storedViewMode === 'compact' ? storedViewMode : 'grid';
+  const setViewMode = (mode: AccountsView) => previewDurableUiSetting(CLAUDE_ACCOUNTS_VIEW_MODE_KEY, mode);
   const [searchQuery, setSearchQuery] = useState('');
   const [privacyModeEnabled, setPrivacyModeEnabled] = useState(isPrivacyModeEnabledByDefault);
   const [message, setMessage] = useState<{ text: string; tone?: 'error' | 'success' } | null>(null);
   const [showFlowNotice, setShowFlowNotice] = useState(false);
-  const flowNoticeRef = useRef<HTMLButtonElement>(null);
+  const [picking, setPicking] = useState(false);
+  const [planFilter, setPlanFilter] = useState<string[]>([]);
+  const [tagFilter, setTagFilter] = useState<string[]>([]);
+  const [groupByTag, setGroupByTag] = useAccountsOverviewFilterState('claude', 'group_by_tag', loadGroupByTag, true);
+  const [sortBy, setSortBy] = useAccountsOverviewFilterState<ClaudeSort>('claude', 'sort_by', loadSort, true);
+  const [sortDescending, setSortDescending] = useAccountsOverviewFilterState('claude', 'sort_direction', loadDescending, true);
   const [showAddModal, setShowAddModal] = useState(false);
   const [addTab, setAddTab] = useState<AddTab>('desktop');
   const [jsonInput, setJsonInput] = useState('');
@@ -1027,6 +1055,21 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     if (grouping.activeGroupId) {
       result = grouping.filterAccountsByGroup(result);
     }
+    if (planFilter.length > 0) {
+      result = result.filter((account) => planFilter.includes(claudePlan(account, t)));
+    }
+    if (tagFilter.length > 0) {
+      result = result.filter((account) => claudeTags(account).some((tag) => tagFilter.includes(tag)));
+    }
+
+    // The tightest window decides how much an account has left; no quota at all counts as nothing.
+    const counts = isClaudeQuotaDisplayRemainingEnabled() ? 'left' : 'used';
+    const rank = (account: ClaudeAccount) => {
+      if (sortBy === 'created_at') return account.created_at;
+      if (sortBy === 'last_used') return account.last_used || account.created_at;
+      const left = buildClaudeQuotaSummaryItems(account, t).map(({ percentage }) => quotaLeft({ percent: percentage, counts }));
+      return left.length > 0 ? Math.min(...left) : -1;
+    };
 
     return result.sort((a, b) => {
       const currentFirstDiff = compareCurrentAccountFirst(
@@ -1035,9 +1078,23 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
         currentAccountId,
       );
       if (currentFirstDiff !== 0) return currentFirstDiff;
-      return (b.last_used || b.created_at) - (a.last_used || a.created_at);
+      return (sortDescending ? 1 : -1) * (rank(b) - rank(a));
     });
-  }, [searchQuery, currentSubPlatformAccounts, grouping, currentAccountId]);
+  }, [searchQuery, currentSubPlatformAccounts, grouping, currentAccountId, planFilter, tagFilter, sortBy, sortDescending, t]);
+
+  const availablePlans = useMemo(
+    () => [...new Set(currentSubPlatformAccounts.map((account) => claudePlan(account, t)))].sort(),
+    [currentSubPlatformAccounts, t],
+  );
+
+  const tagGroups = useMemo(() => {
+    if (!groupByTag) return null;
+    const untagged = filteredAccounts.filter((account) => claudeTags(account).length === 0);
+    return [
+      ...availableTags.map((tag) => ({ key: tag, title: tag, items: filteredAccounts.filter((account) => claudeTags(account).includes(tag)) })),
+      { key: '', title: t('accounts.untagged', 'Chưa gắn thẻ'), items: untagged },
+    ].filter(({ items }) => items.length > 0);
+  }, [groupByTag, availableTags, filteredAccounts, t]);
 
   const filteredIds = useMemo(
     () => filteredAccounts.map((account) => account.id),
@@ -2400,13 +2457,6 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     ];
   };
 
-  const renderPlanControl = (account: ClaudeAccount) => {
-    if (isClaudeDesktopGatewayAccount(account)) return null;
-    const planBadge = getClaudePlanBadgeLabel(account, t);
-    const planClass = getClaudePlanBadgeClass(account);
-    return <span className={`tier-badge ${planClass}`}>{planBadge}</span>;
-  };
-
   const getDesktopGatewayProviderTitle = (account: ClaudeAccount) => (
     account.api_provider_name?.trim()
     || account.organization_name?.trim()
@@ -2456,7 +2506,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
       };
     });
 
-  const renderQuotaNotes = (account: ClaudeAccount, variant: 'card' | 'table', hasQuota: boolean) => {
+  const renderQuotaNotes = (account: ClaudeAccount, hasQuota: boolean) => {
     const errorMessage = account.quota_error?.message?.trim();
     const isDesktopAccount = isClaudeDesktopOAuthAccount(account);
     const canOpenVerificationWindow = isDesktopAccount && isClaudeCloudflareError(errorMessage);
@@ -2466,8 +2516,8 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
       );
     }
     return (
-      <div className={`quota-error-inline ${variant === 'table' ? 'table' : ''}`} title={errorMessage}>
-        <CircleAlert size={variant === 'table' ? 12 : 14} />
+      <div className="quota-error-inline" title={errorMessage}>
+        <CircleAlert size={14} />
         <span>{errorMessage}</span>
         {canOpenVerificationWindow && (
           <button
@@ -2494,7 +2544,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
   /** Name, provider and tags of an account, the same on a card and in a row. */
   const describeAccount = (account: ClaudeAccount) => {
     const isGateway = isClaudeDesktopGatewayAccount(account);
-    const isProvider = isGateway || normalizeClaudeAuthMode(account.auth_mode) === 'api_key';
+    const isProvider = isClaudeProviderAccount(account);
     const provider = getClaudeApiProviderLabel(account);
     const displayEmail = getClaudeAccountDisplayEmail(account);
     const title = isGateway
@@ -2506,7 +2556,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
       isProvider,
       provider,
       name: maskAccountText(title),
-      tags: (account.tags || []).map((tag) => tag.trim()).filter(Boolean),
+      tags: claudeTags(account),
       signedInWith: t('claude.account.signedInWith', 'Đăng nhập bằng {{provider}}', { provider: getClaudeAuthModeLabel(account) }),
     };
   };
@@ -2603,9 +2653,11 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
   const desktopGatewayMappingPreview = desktopGatewayModelMappings.slice(0, 3);
   const subPlatformAccountsCount = currentSubPlatformAccounts.length;
   const pageTabs: PageTab<ClaudePageSection>[] = [
-    { id: routeInitialSection, label: t('overview.title'), icon: <ClaudeIcon /> },
-    { id: 'instances', label: t('instances.title', 'Nhiều phiên bản'), icon: <Layers /> },
+    { id: routeInitialSection, label: t('accounts.tabs.accounts'), icon: <ClaudeIcon /> },
+    { id: 'instances', label: t('accounts.tabs.instances'), icon: <Layers /> },
+    { id: 'usage', label: t('claude.usageTab', 'Mức dùng token'), icon: <BarChart3 /> },
   ];
+  const platformName = isDesktopSubPlatform ? 'Claude Desktop' : 'Claude Code';
 
   const addModalBusy =
     importing ||
@@ -2619,11 +2671,11 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
   return (
     <div className="codex-accounts-page claude-accounts-page">
       <PageTabs tabs={pageTabs} active={activeSection} onSelect={setActiveSection}
-        label={isDesktopSubPlatform ? 'Claude Desktop' : 'Claude Code'} />
+        label={platformName} />
 
-      <UnifiedUsagePanel />
-
-      {isInstancesSection ? (
+      {activeSection === 'usage' ? (
+        <UnifiedUsagePanel startOpen />
+      ) : isInstancesSection ? (
         <ClaudeInstancesContent accountsForSelect={accountsForInstances} />
       ) : (
         <>
@@ -2636,148 +2688,138 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
             </div>
           )}
 
-          <div className="toolbar">
-            <div className="toolbar-left">
-              <div className="search-box">
-                <Search size={16} className="search-icon" />
-                <input
-                  type="text"
-                  placeholder={t(
-                    isDesktopSubPlatform ? 'claude.searchDesktop' : 'claude.searchCli',
-                    isDesktopSubPlatform ? 'Tìm tài khoản Claude...' : 'Tìm tài khoản Claude CLI...',
-                  )}
-                  value={searchQuery}
-                  onChange={(event) => setSearchQuery(event.target.value)}
-                />
-              </div>
-              <Segmented
-                compact
-                label={t('accounts.card.views', 'Cách xem')}
-                value={viewMode}
-                onValueChange={setViewMode}
-                options={[
-                  { value: 'grid', label: t('accounts.card.viewCard', 'Thẻ') },
-                  { value: 'list', label: t('accounts.card.viewRow', 'Hàng') },
-                ]}
-              />
-            </div>
-            <div className="toolbar-right">
-              <HeadingActions>
-                <Button variant="primary" onClick={openAddModal}><Plus size={17} />{t('common.shared.addAccount', 'Thêm tài khoản')}</Button>
-              </HeadingActions>
-              <button
-                className="btn btn-secondary icon-only"
-                onClick={() => void handleRefreshAll()}
-                disabled={refreshingAll || subPlatformAccountsCount === 0}
-                title={t('common.shared.refreshAll', 'Làm mới tất cả')}
-              >
-                <RefreshCw size={14} className={refreshingAll ? 'loading-spinner' : ''} />
-              </button>
-              <button
-                className="btn btn-secondary icon-only"
-                onClick={togglePrivacyMode}
-                title={privacyModeEnabled ? t('privacy.showSensitive', 'Hiện email') : t('privacy.hideSensitive', 'Ẩn email')}
-              >
-                {privacyModeEnabled ? <EyeOff size={14} /> : <Eye size={14} />}
-              </button>
-              {(selectedVisibleIds.length > 0 ? selectedExportableIds.length > 0 : filteredExportableIds.length > 0) && (
-                <button
-                  className="btn btn-secondary export-btn icon-only"
-                  onClick={() => void handleExport(selectedVisibleIds.length > 0 ? selectedExportableIds : filteredExportableIds)}
-                  disabled={exportModal.preparing}
-                  title={
-                    selectedVisibleIds.length > 0
-                      ? `${t('common.shared.export.title', 'Xuất')} (${selectedExportableIds.length})`
-                      : t('common.shared.export.title', 'Xuất')
-                  }
-                >
-                  <Upload size={14} />
-                </button>
+          <AccountsBar
+            search={searchQuery}
+            onSearch={setSearchQuery}
+            searchLabel={t(
+              isDesktopSubPlatform ? 'claude.searchDesktop' : 'claude.searchCli',
+              isDesktopSubPlatform ? 'Tìm tài khoản Claude...' : 'Tìm tài khoản Claude CLI...',
+            )}
+            views={['grid', 'list', 'compact']}
+            view={viewMode}
+            onView={setViewMode}
+            filter={{
+              plans: {
+                options: availablePlans.map((plan) => ({ value: plan, label: plan })),
+                selected: planFilter,
+                onToggle: (plan) => setPlanFilter((picked) => toggled(picked, plan)),
+              },
+              tags: availableTags,
+              selectedTags: tagFilter,
+              onToggleTag: (tag) => setTagFilter((picked) => toggled(picked, tag)),
+              groupByTag,
+              onGroupByTag: setGroupByTag,
+              onClear: () => {
+                setPlanFilter([]);
+                setTagFilter([]);
+              },
+            }}
+            sort={{
+              value: sortBy,
+              onChange: (value) => setSortBy(value as ClaudeSort),
+              options: [
+                { value: 'last_used', label: t('accounts.sort.lastUsed', 'Theo lần dùng gần nhất') },
+                { value: 'quota', label: t('accounts.sort.overall', 'Theo tổng hạn mức') },
+                { value: 'created_at', label: t('accounts.sort.createdAt', 'Theo thời gian tạo') },
+              ],
+              descending: { on: sortDescending, onChange: setSortDescending },
+            }}
+            onRefresh={() => void handleRefreshAll()}
+            refreshing={refreshingAll}
+            refreshDisabled={subPlatformAccountsCount === 0}
+            menu={[
+              {
+                key: 'privacy',
+                label: privacyModeEnabled ? t('privacy.showSensitive', 'Hiện email') : t('privacy.hideSensitive', 'Ẩn email'),
+                icon: privacyModeEnabled ? <Eye size={16} /> : <EyeOff size={16} />,
+                onSelect: togglePrivacyMode,
+              },
+              {
+                key: 'pick', label: t('accounts.bar.pick', 'Chọn nhiều'), icon: <ListChecks size={16} />, divided: true,
+                disabled: subPlatformAccountsCount === 0, onSelect: () => setPicking(true),
+              },
+              {
+                key: 'groups', label: t('accounts.bar.groups', 'Nhóm tài khoản'), icon: <FolderOpen size={16} />,
+                onSelect: () => grouping.setShowManageModal(true),
+              },
+              {
+                key: 'export', label: t('accounts.bar.export', 'Xuất ra tệp'), icon: <Upload size={16} />,
+                disabled: exportModal.preparing || filteredExportableIds.length === 0,
+                onSelect: () => void handleExport(selectedExportableIds.length > 0 ? selectedExportableIds : filteredExportableIds),
+              },
+              {
+                key: 'about', label: t('claude.flowNotice.title', 'Tài khoản Claude'), icon: <Info size={16} />, divided: true,
+                onSelect: () => setShowFlowNotice(true),
+              },
+              {
+                key: 'settings', icon: <Settings size={16} />,
+                label: isDesktopSubPlatform
+                  ? t('accounts.bar.settings', { name: 'Claude', defaultValue: 'Cài đặt {{name}}' })
+                  : t('appPath.missing.pathLabel', { app: CLI_PATH_LABELS.claude_cli }),
+                onSelect: () => isDesktopSubPlatform
+                  ? openQuickSettings('claude')
+                  : window.dispatchEvent(new CustomEvent('app-path-missing', {
+                      detail: { app: 'claude_cli', retry: { kind: 'configure' } },
+                    })),
+              },
+            ]}
+            onAdd={openAddModal}
+          />
+          {isDesktopSubPlatform && <QuickSettingsPopover type="claude" />}
+          <Dialog
+            open={showFlowNotice}
+            onClose={() => setShowFlowNotice(false)}
+            title={t('claude.flowNotice.title', 'Tài khoản Claude')}
+            closeLabel={t('common.close', 'Đóng')}
+            className="l-acct-note"
+          >
+            <p>
+              {t(
+                isDesktopSubPlatform ? 'claude.flowNotice.desktopDesc' : 'claude.flowNotice.cliDesc',
+                isDesktopSubPlatform
+                  ? 'Công cụ này quản lý trạng thái đăng nhập Claude. Trạng thái được lưu cục bộ trước và chỉ ghi vào Claude chính thức khi chuyển tài khoản.'
+                  : 'Công cụ này quản lý Claude Code OAuth và API Key của nhiều nhà cung cấp. Chuyển OAuth sẽ ghi vào cấu hình Claude Code cục bộ; API Key sẽ ghi các giá trị env của nhà cung cấp vào Claude Code settings.json.',
               )}
-              {isDesktopSubPlatform && <QuickSettingsPopover type="claude" />}
-              {!isDesktopSubPlatform && <LaunchPathSettingsButton app="claude_cli" iconOnly />}
-              <Button
-                ref={flowNoticeRef}
-                variant="quiet"
-                iconOnly
-                title={t('claude.flowNotice.title', 'Tài khoản Claude')}
-                aria-label={t('claude.flowNotice.title', 'Tài khoản Claude')}
-                aria-haspopup="dialog"
-                aria-expanded={showFlowNotice}
-                onClick={() => setShowFlowNotice((shown) => !shown)}
-              >
-                <Info size={16} />
-              </Button>
-              <Popover
-                open={showFlowNotice}
-                onClose={() => setShowFlowNotice(false)}
-                anchorRef={flowNoticeRef}
-                label={t('claude.flowNotice.title', 'Tài khoản Claude')}
-                placement="bottom-end"
-                className="l-acct-note"
-              >
-                <p>
-                  {t(
-                    isDesktopSubPlatform ? 'claude.flowNotice.desktopDesc' : 'claude.flowNotice.cliDesc',
-                    isDesktopSubPlatform
-                      ? 'Công cụ này quản lý trạng thái đăng nhập Claude. Trạng thái được lưu cục bộ trước và chỉ ghi vào Claude chính thức khi chuyển tài khoản.'
-                      : 'Công cụ này quản lý Claude Code OAuth và API Key của nhiều nhà cung cấp. Chuyển OAuth sẽ ghi vào cấu hình Claude Code cục bộ; API Key sẽ ghi các giá trị env của nhà cung cấp vào Claude Code settings.json.',
-                  )}
-                </p>
-                <p>
-                  {t(
-                    isDesktopSubPlatform ? 'claude.flowNotice.desktopPermission' : 'claude.flowNotice.cliPermission',
-                    isDesktopSubPlatform
-                      ? 'Phạm vi quyền: đọc/ghi thư mục dữ liệu ứng dụng Claude chính thức. Snapshot Claude được lưu trong dữ liệu tài khoản cục bộ của công cụ này.'
-                      : 'Phạm vi quyền: đọc/ghi thư mục cấu hình Claude Code trên máy; đăng nhập Claude Code được lưu trong tệp .credentials.json của thư mục đó. Tài khoản API Key được lưu cục bộ trong công cụ này và được ghi dạng env văn bản rõ vào settings.json khi chuyển hoặc chạy CLI.',
-                  )}
-                </p>
-                <p>
-                  {t(
-                    isDesktopSubPlatform ? 'claude.flowNotice.desktopNetwork' : 'claude.flowNotice.cliNetwork',
-                    isDesktopSubPlatform
-                      ? 'Phạm vi mạng: cửa sổ đăng nhập Claude mở claude.ai; làm mới tài khoản có thể gọi endpoint Claude Web.'
-                      : 'Phạm vi mạng: OAuth truy cập trang ủy quyền Claude chính thức và endpoint token/profile/usage; nhập API Key không dùng mạng, sau khi mở Claude CLI sẽ truy cập nhà cung cấp đã chọn.',
-                  )}
-                </p>
-              </Popover>
-            </div>
-          </div>
+            </p>
+            <p>
+              {t(
+                isDesktopSubPlatform ? 'claude.flowNotice.desktopPermission' : 'claude.flowNotice.cliPermission',
+                isDesktopSubPlatform
+                  ? 'Phạm vi quyền: đọc/ghi thư mục dữ liệu ứng dụng Claude chính thức. Snapshot Claude được lưu trong dữ liệu tài khoản cục bộ của công cụ này.'
+                  : 'Phạm vi quyền: đọc/ghi thư mục cấu hình Claude Code trên máy; đăng nhập Claude Code được lưu trong tệp .credentials.json của thư mục đó. Tài khoản API Key được lưu cục bộ trong công cụ này và được ghi dạng env văn bản rõ vào settings.json khi chuyển hoặc chạy CLI.',
+              )}
+            </p>
+            <p>
+              {t(
+                isDesktopSubPlatform ? 'claude.flowNotice.desktopNetwork' : 'claude.flowNotice.cliNetwork',
+                isDesktopSubPlatform
+                  ? 'Phạm vi mạng: cửa sổ đăng nhập Claude mở claude.ai; làm mới tài khoản có thể gọi endpoint Claude Web.'
+                  : 'Phạm vi mạng: OAuth truy cập trang ủy quyền Claude chính thức và endpoint token/profile/usage; nhập API Key không dùng mạng, sau khi mở Claude CLI sẽ truy cập nhà cung cấp đã chọn.',
+              )}
+            </p>
+          </Dialog>
 
-          {(subPlatformAccountsCount > 0 || grouping.groups.length > 0) && (
-            <AccountSelectionToolbar
-              selectedCount={selectedVisibleIds.length}
-              allSelected={isAllFilteredSelected}
-              disabled={filteredIds.length === 0}
-              onToggleSelectAll={toggleSelectAllFiltered}
-              onClearSelection={clearSelection}
-              grouping={grouping}
-              accounts={currentSubPlatformAccounts}
-              selectedIds={selectedVisibleIds}
-              actions={(
-                <>
-                  {selectedExportableIds.length > 0 && (
-                    <button
-                      className="btn btn-secondary icon-only"
-                      onClick={() => void handleExport(selectedExportableIds)}
-                      disabled={exportModal.preparing}
-                      title={`${t('common.shared.export.title', 'Xuất')} (${selectedExportableIds.length})`}
-                    >
-                      <Upload size={14} />
-                    </button>
-                  )}
-                  <button
-                    className="btn btn-danger icon-only"
-                    onClick={openBatchDeleteConfirm}
-                    disabled={selectedDeletableIds.length === 0}
-                    title={`${t('common.delete', 'Xóa')} (${selectedDeletableIds.length})`}
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </>
-              )}
-            />
-          )}
+          <AccountSelectionToolbar
+            picking={picking}
+            allSelected={isAllFilteredSelected}
+            disabled={filteredIds.length === 0}
+            onToggleSelectAll={toggleSelectAllFiltered}
+            onDone={() => {
+              setPicking(false);
+              clearSelection();
+            }}
+            grouping={grouping}
+            accounts={currentSubPlatformAccounts}
+            selectedIds={selectedVisibleIds}
+            actions={<>
+              <Button variant="quiet" disabled={selectedExportableIds.length === 0 || exportModal.preparing} onClick={() => void handleExport(selectedExportableIds)}>
+                {t('accounts.bar.exportPicked', 'Xuất')}
+              </Button>
+              <Button variant="quiet" disabled={selectedDeletableIds.length === 0} onClick={openBatchDeleteConfirm}>
+                {t('common.delete', 'Xóa')}
+              </Button>
+            </>}
+          />
 
           {store.loading && store.accounts.length === 0 ? (
             <div className="loading-container">
@@ -2805,143 +2847,39 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
               <p>{t('common.shared.noMatch.desc', 'Thử điều chỉnh tìm kiếm hoặc bộ lọc')}</p>
             </div>
           ) : (
-            <>
-              {viewMode === 'grid' ? (
-                <div className="codex-accounts-grid l-acct-grid">
-                  {filteredAccounts.map((account) => {
-                    const { isProvider, provider, name, tags, signedInWith } = describeAccount(account);
-                    const meters = isProvider ? [] : quotaMeters(account);
-                    return (
-                      <AccountCard
-                        key={account.id}
-                        name={name}
-                        icon={<ClaudeIcon size={20} />}
-                        subtitle={isProvider
-                          ? `${t('claude.apiKey.providerLabel', 'Nhà cung cấp')}: ${provider || '-'}`
-                          : account.organization_name || signedInWith}
-                        current={currentAccountId === account.id}
-                        selected={selectedIds.has(account.id)}
-                        selecting={selectedIds.size > 0}
-                        onToggleSelected={() => toggleAccountSelection(account.id)}
-                        meters={meters}
-                        plan={isProvider ? undefined : getClaudePlanBadgeLabel(account, t)}
-                        tags={tags}
-                        action={accountMainAction(account)}
-                        menu={accountMenu(account)}
-                        busy={isAccountRefreshing(account)}
-                        details={(close) => renderAccountDetails(account, close)}
-                      >
-                        {isProvider
-                          ? renderApiKeyStatsPanel(account)
-                          : renderQuotaNotes(account, 'card', meters.length > 0)}
-                      </AccountCard>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="account-table-container claude-account-table-container">
-                  <table className="account-table claude-account-table">
-                    <thead>
-                      <tr>
-                        <th style={{ width: 40 }}>
-                          <input
-                            type="checkbox"
-                            checked={isAllFilteredSelected}
-                            onChange={toggleSelectAllFiltered}
-                          />
-                        </th>
-                        <th style={{ width: 260 }}>{t('common.shared.columns.account', 'Tài khoản')}</th>
-                        <th style={{ width: 140 }}>{t('common.shared.columns.plan', 'Gói')}</th>
-                        <th>{t('claude.quota.title', 'Hạn mức')}</th>
-                        <th style={{ width: 180 }}>{t('common.shared.columns.createdAt', 'Thời gian tạo')}</th>
-                        <th className="sticky-action-header table-action-header">{t('common.shared.columns.actions', 'Hành động')}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {filteredAccounts.map((account) => {
-                        const { isProvider, provider, name, tags, signedInWith } = describeAccount(account);
-                        const isCurrent = currentAccountId === account.id;
-                        const isSelected = selectedIds.has(account.id);
-                        const note = account.account_note?.trim();
-                        const meters = isProvider ? [] : quotaMeters(account);
-                        return (
-                          <tr key={account.id} className={`${isCurrent ? 'current' : ''} ${isSelected ? 'selected' : ''}`}>
-                            <td>
-                              <input
-                                type="checkbox"
-                                checked={isSelected}
-                                onChange={() => toggleAccountSelection(account.id)}
-                              />
-                            </td>
-                            <td>
-                              <div className="account-cell">
-                                <div className="account-main-line">
-                                  <span className="account-email-text" title={name}>{name}</span>
-                                  {isCurrent && !isDesktopSubPlatform && (
-                                    <span className="mini-tag current">{t('accounts.card.using', 'Đang dùng')}</span>
-                                  )}
-                                </div>
-                                {account.organization_name && !isProvider && (
-                                  <div className="account-sub-line">
-                                    <span className="codex-login-subline" title={account.organization_name}>
-                                      {t('claude.account.nickname', 'Biệt danh')}: {account.organization_name}
-                                    </span>
-                                  </div>
-                                )}
-                                {account.account_uuid && !isProvider && (
-                                  <div className="account-sub-line">
-                                    <span className="codex-login-subline">
-                                      {signedInWith}
-                                      {' | '}
-                                      {t('claude.account.userId', 'ID người dùng')}: {maskAccountText(account.account_uuid)}
-                                    </span>
-                                  </div>
-                                )}
-                                {isProvider && (
-                                  <div className="account-sub-line">
-                                    <span className="codex-login-subline" title={account.api_base_url || provider}>
-                                      {t('claude.apiKey.providerLabel', 'Nhà cung cấp')}: {provider || '-'}
-                                      {account.api_base_url ? ` | ${account.api_base_url}` : ''}
-                                    </span>
-                                  </div>
-                                )}
-                                {(note || tags.length > 0) && (
-                                  <div className="account-sub-line codex-account-meta-inline">
-                                    {tags.slice(0, 2).map((tag, index) => (
-                                      <span key={`${account.id}-table-${tag}-${index}`} className="tag-pill">{tag}</span>
-                                    ))}
-                                    {note && <span className="codex-login-subline" title={note}>{note}</span>}
-                                  </div>
-                                )}
-                              </div>
-                            </td>
-                            <td>{isProvider ? null : renderPlanControl(account)}</td>
-                            <td>
-                              {isProvider ? renderApiKeyStatsPanel(account) : (
-                                <>
-                                  <AccountMeters dense meters={meters} />
-                                  {renderQuotaNotes(account, 'table', meters.length > 0)}
-                                </>
-                              )}
-                            </td>
-                            <td><AccountLastUsed accountId={account.id} lastSwitchedAt={account.last_switched_at} createdAt={account.created_at} formatDate={formatDate} /></td>
-                            <td className="sticky-action-cell table-action-cell">
-                              <AccountRowActions
-                                name={name}
-                                current={isCurrent}
-                                action={accountMainAction(account)}
-                                menu={accountMenu(account)}
-                                busy={isAccountRefreshing(account)}
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </>
+            <AccountsList
+              view={viewMode}
+              items={filteredAccounts}
+              groups={tagGroups}
+              render={(account, layout, groupKey) => {
+                const { isProvider, provider, name, tags, signedInWith } = describeAccount(account);
+                const meters = isProvider ? [] : quotaMeters(account);
+                return (
+                  <AccountCard
+                    key={groupKey ? `${groupKey}-${account.id}` : account.id}
+                    layout={layout}
+                    name={name}
+                    icon={<ClaudeIcon size={20} />}
+                    subtitle={isProvider
+                      ? `${t('claude.apiKey.providerLabel', 'Nhà cung cấp')}: ${provider || '-'}`
+                      : account.organization_name || signedInWith}
+                    current={currentAccountId === account.id}
+                    selected={selectedIds.has(account.id)}
+                    selecting={picking || selectedIds.size > 0}
+                    onToggleSelected={() => toggleAccountSelection(account.id)}
+                    meters={meters}
+                    plan={claudePlan(account, t)}
+                    tags={tags}
+                    action={accountMainAction(account)}
+                    menu={accountMenu(account)}
+                    busy={isAccountRefreshing(account)}
+                    details={(close) => renderAccountDetails(account, close)}
+                  >
+                    {isProvider ? renderApiKeyStatsPanel(account) : renderQuotaNotes(account, meters.length > 0)}
+                  </AccountCard>
+                );
+              }}
+            />
           )}
         </>
       )}

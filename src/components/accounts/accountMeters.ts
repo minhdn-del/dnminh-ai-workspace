@@ -100,3 +100,7 @@ export function antigravityMeters(
     title: item.blockedByWeekly ? texts.weeklyLimit : texts.resetTitle(item.resetTime) || undefined,
   }));
 }
+
+/** "PRO" and "pro" read as "Pro"; other words stay as the service sent them. */
+export const planName = (plan: string) =>
+  plan.replace(/\b(free|go|plus|pro|ultra|max|team|business|enterprise|edu)\b/gi, (word) => word[0].toUpperCase() + word.slice(1).toLowerCase());

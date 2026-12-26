@@ -1,73 +1,28 @@
 import { useTranslation } from 'react-i18next';
-import { Plus } from 'lucide-react';
 import type { AccountGroup } from '../services/platformGroupService';
+import { Button } from '../ui';
 
-export interface PlatformGroupTabsProps {
+interface PlatformGroupTabsProps {
   groups: AccountGroup[];
   activeGroupId: string | null;
   onSelectGroup: (groupId: string | null) => void;
-  onOpenManage: () => void;
   /** Accounts, for the number of matches per group */
-  accounts?: Array<{ id: string }>;
-  totalCount?: number;
+  accounts: Array<{ id: string }>;
 }
 
-export function PlatformGroupTabs({
-  groups,
-  activeGroupId,
-  onSelectGroup,
-  onOpenManage,
-  accounts,
-  totalCount,
-}: PlatformGroupTabsProps) {
+/** One button per account group; nothing at all until the person has made a group. */
+export function PlatformGroupTabs({ groups, activeGroupId, onSelectGroup, accounts }: PlatformGroupTabsProps) {
   const { t } = useTranslation();
-  const allCount = totalCount !== undefined ? totalCount : (accounts ? accounts.length : 0);
-
+  if (groups.length === 0) return null;
+  const tab = (id: string | null, name: string, count: number) => (
+    <Button key={id ?? 'all'} variant="quiet" aria-pressed={activeGroupId === id} onClick={() => onSelectGroup(id)}>
+      {name} <small>{count}</small>
+    </Button>
+  );
   return (
-    <div className="account-group-tabs-container">
-      <div className="account-group-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeGroupId === null}
-          className={`account-group-tab ${activeGroupId === null ? 'active' : ''}`}
-          onClick={() => onSelectGroup(null)}
-        >
-          <span className="account-group-tab-name">{t('accounts.filters.all', 'Tất cả')}</span>
-          <span className="account-group-tab-badge">{allCount}</span>
-        </button>
-
-        {groups.map((group) => {
-          const count = accounts
-            ? accounts.filter((acc) => group.accountIds.includes(acc.id)).length
-            : group.accountIds.length;
-          const isActive = activeGroupId === group.id;
-          return (
-            <button
-              key={group.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              className={`account-group-tab ${isActive ? 'active' : ''}`}
-              onClick={() => onSelectGroup(group.id)}
-              title={group.name}
-            >
-              <span className="account-group-tab-name">{group.name}</span>
-              <span className="account-group-tab-badge">{count}</span>
-            </button>
-          );
-        })}
-
-        <button
-          type="button"
-          className="account-group-tab-manage-btn"
-          onClick={onOpenManage}
-          title={t('accounts.groups.manageTitle', 'Quản lý nhóm')}
-          aria-label={t('accounts.groups.manageTitle', 'Quản lý nhóm')}
-        >
-          <Plus size={14} />
-        </button>
-      </div>
+    <div className="l-acct-groups" role="group" aria-label={t('accounts.bar.groups', 'Nhóm tài khoản')}>
+      {tab(null, t('accounts.filters.all', 'Tất cả'), accounts.length)}
+      {groups.map((group) => tab(group.id, group.name, accounts.filter((account) => group.accountIds.includes(account.id)).length))}
     </div>
   );
 }

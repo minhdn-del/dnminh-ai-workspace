@@ -207,7 +207,7 @@ export function useCodexCardReorder(options: CardReorderOptions) {
         const gridRect = session.grid.getBoundingClientRect();
         session.gridOrigin = { left: gridRect.left, top: gridRect.top };
         const elements = new Map(Array.from(session.grid.querySelectorAll<HTMLElement>(CARD_SELECTOR))
-          .filter((card) => card.closest('.codex-accounts-grid') === session.grid)
+          .filter((card) => card.closest('.l-acct-grid') === session.grid)
           .map((card) => [card.dataset.codexSortId, card]));
         session.slots = session.visibleIds.flatMap((id) => {
           const element = elements.get(id);
@@ -293,7 +293,7 @@ export function useCodexCardReorder(options: CardReorderOptions) {
       if (!(target instanceof Element) || target.closest(INTERACTIVE_SELECTOR)
         || isTextAtPoint(target, event.clientX, event.clientY)
         || document.getSelection()?.isCollapsed === false) return;
-      const grid = event.currentTarget.closest<HTMLElement>('.codex-accounts-grid');
+      const grid = event.currentTarget.closest<HTMLElement>('.l-acct-grid');
       const allIds = [...latest.current.orderedIds];
       const scope = allIds.filter((id) => visibleIds.includes(id));
       if (!grid || scope.length < 2 || !scope.includes(accountId)) return;

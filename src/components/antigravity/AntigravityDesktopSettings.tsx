@@ -1,5 +1,3 @@
-import { useEffect, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
 import { useTranslation } from 'react-i18next';
 import { SingleSelectDropdown } from '../SingleSelectDropdown';
 import './AntigravityDesktopSettings.css';
@@ -27,7 +25,7 @@ export function readAntigravityDesktopSettings(config?: Partial<AntigravityDeskt
 interface FieldsProps {
   settings: AntigravityDesktopSettings;
   onChange: (updates: Partial<AntigravityDesktopSettings>) => void;
-  variant: 'overview' | 'general' | 'quick';
+  variant: 'general' | 'quick';
   disabled?: boolean;
 }
 
@@ -68,7 +66,6 @@ export function AntigravityDesktopSettingsFields({ settings, onChange, variant, 
     },
   ];
   const classes = {
-    overview: ['antigravity-common-setting', 'antigravity-common-setting-label', '', 'settings-dropdown antigravity-common-select'],
     general: ['settings-row', 'row-label row-title', 'row-control', 'settings-dropdown'],
     quick: ['qs-row', 'qs-row-label', 'qs-row-control', 'qs-dropdown'],
   }[variant];
@@ -80,7 +77,7 @@ export function AntigravityDesktopSettingsFields({ settings, onChange, variant, 
       {fields.map(field => (
         <div className={rowClass} key={field.key}>
           <span className={labelClass} title={field.label}>{field.label}</span>
-          <div className={controlClass || undefined}>
+          <div className={controlClass}>
             <SingleSelectDropdown
               className={dropdownClass}
               ariaLabel={field.label}
@@ -92,7 +89,7 @@ export function AntigravityDesktopSettingsFields({ settings, onChange, variant, 
           </div>
         </div>
       ))}
-      <div className={variant === 'overview' ? 'antigravity-common-settings-action' : rowClass}>
+      <div className={rowClass}>
         <button
           type="button"
           className="btn btn-secondary btn-sm antigravity-desktop-restore"
@@ -104,66 +101,5 @@ export function AntigravityDesktopSettingsFields({ settings, onChange, variant, 
         </button>
       </div>
     </>
-  );
-}
-
-export function AntigravityCommonSettings() {
-  const { t } = useTranslation();
-  const [settings, setSettings] = useState<AntigravityDesktopSettings | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    let disposed = false;
-    let request = 0;
-    const load = async () => {
-      const version = ++request;
-      try {
-        const config = await invoke<AntigravityDesktopSettings>('get_general_config');
-        if (!disposed && version === request) {
-          setSettings(readAntigravityDesktopSettings(config));
-          setError('');
-        }
-      } catch (cause) {
-        if (!disposed && version === request) {
-          setError(t('quickSettings.error.loadFailed', { error: String(cause) }));
-        }
-      }
-    };
-    void load();
-    window.addEventListener('config-updated', load);
-    return () => {
-      disposed = true;
-      window.removeEventListener('config-updated', load);
-    };
-  }, [t]);
-
-  async function save(updates: Partial<AntigravityDesktopSettings>) {
-    setSaving(true);
-    setError('');
-    try {
-      await invoke('patch_general_config', { updates });
-      setSettings(previous => previous && { ...previous, ...updates });
-      window.dispatchEvent(new Event('config-updated'));
-    } catch (cause) {
-      setError(t('quickSettings.error.saveFailed', { error: String(cause) }));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  return (
-    <section className="antigravity-common-settings" aria-label={t('common.commonSettings')}>
-      <div className="antigravity-common-settings-controls">
-        <AntigravityDesktopSettingsFields
-          settings={settings ?? readAntigravityDesktopSettings()}
-          variant="overview"
-          disabled={!settings || saving}
-          onChange={updates => void save(updates)}
-        />
-      </div>
-      {error && <div className="antigravity-common-settings-error" role="alert">{error}</div>}
-      {!settings && !error && <span className="antigravity-common-settings-hint" role="status">{t('common.loading')}</span>}
-    </section>
   );
 }

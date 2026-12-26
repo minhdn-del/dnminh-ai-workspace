@@ -1433,7 +1433,9 @@
       "views": "Cách xem",
       "viewCard": "Thẻ",
       "viewRow": "Hàng",
-      "viewCompact": "Gọn"
+      "viewCompact": "Gọn",
+      "lineLeft": "{{label}} còn {{value}}",
+      "lineUsed": "{{label}} đã dùng {{value}}"
     },
     "recycleBinDescription": "Các tài khoản đã xóa được lưu cục bộ và có thể khôi phục hoặc xuất. Khi khôi phục, ứng dụng không tự chuyển tài khoản đang dùng hoặc khởi chạy trình khách.",
     "autoSwitch": {
@@ -1498,7 +1500,8 @@
       "descTooltip": "Giảm dần, nhấn để chuyển Tăng dần",
       "ascTooltip": "Tăng dần, nhấn để chuyển Giảm dần",
       "toggleDirection": "Đổi hướng sắp xếp",
-      "plan": "Theo gói"
+      "plan": "Theo gói",
+      "lastUsed": "Theo lần dùng gần nhất"
     },
     "filterTags": "Lọc nhãn",
     "filterTagsCount": "Nhãn",
@@ -1588,7 +1591,12 @@
     },
     "tabs": {
       "oauth": "Ủy quyền OAuth",
-      "import": "Nhập"
+      "import": "Nhập",
+      "accounts": "Tài khoản",
+      "instances": "Nhiều bản chạy",
+      "sessions": "Hội thoại",
+      "providers": "Nhà cung cấp",
+      "network": "Đường mạng"
     },
     "oauth": {
       "authorizing": "Đang xác thực OAuth...",
@@ -1644,7 +1652,7 @@
       "quotaRefreshPolicyHint": "Chính sách làm mới hạn mức của nhóm có ưu tiên cao nhất: kế thừa nền tảng, khoảng tùy chỉnh hoặc tắt"
     },
     "switchHistory": {
-      "title": "Lịch sử chuyển đổi",
+      "title": "Lịch sử chuyển tài khoản",
       "empty": "Chưa có lịch sử chuyển đổi",
       "success": "Thành công",
       "failed": "Thất bại",
@@ -1681,7 +1689,13 @@
     },
     "compact": {
       "hide": "Ẩn",
-      "show": "Hiển thị"
+      "show": "Hiển thị",
+      "title": "Nhóm mô hình ở dáng Gọn",
+      "color": "Đổi màu {{name}}",
+      "pickColor": "Màu {{number}}",
+      "up": "Đưa {{name}} lên",
+      "down": "Đưa {{name}} xuống",
+      "showGroup": "Hiện {{name}}"
     },
     "switched": "Đã chuyển sang {{email}}",
     "plan": {
@@ -1691,7 +1705,33 @@
     "refreshTime": "Lần làm mới",
     "lastSwitchTimeFull": "Lần chuyển: {{time}}",
     "refreshTimeFull": "Lần làm mới: {{time}}",
-    "toggleTimeMode": "Hiển thị thời gian chuyển hoặc làm mới"
+    "toggleTimeMode": "Hiển thị thời gian chuyển hoặc làm mới",
+    "bar": {
+      "filter": "Lọc",
+      "filtering": "Đang lọc ({{count}})",
+      "filterTitle": "Lọc tài khoản",
+      "noTags": "Chưa có nhãn nào.",
+      "deleteTag": "Xóa nhãn {{tag}}",
+      "byTag": "Xếp theo nhãn",
+      "clear": "Bỏ lọc",
+      "sort": "Sắp xếp",
+      "sortTitle": "Sắp xếp theo",
+      "descending": "Nhiều, mới lên trước",
+      "arrange": "Xếp lại thứ tự",
+      "more": "Việc khác",
+      "add": "Thêm",
+      "pick": "Chọn nhiều",
+      "picked": "Đã chọn {{count}}",
+      "pickAll": "Chọn hết",
+      "done": "Xong",
+      "groups": "Nhóm tài khoản",
+      "toGroup": "Vào nhóm",
+      "outOfGroup": "Ra khỏi nhóm",
+      "export": "Xuất ra tệp",
+      "exportPicked": "Xuất",
+      "toBin": "Bỏ vào thùng rác",
+      "settings": "Cài đặt {{name}}"
+    }
   },
   "overview": {
     "title": "Tổng quan tài khoản",
@@ -1743,7 +1783,7 @@
   "messages": {
     "deleteConfirm": "Bạn có chắc chắn muốn xóa tài khoản này không?",
     "batchDeleteConfirm": "Bạn có chắc chắn muốn xóa {{count}} tài khoản đã chọn không?",
-    "cleanErrorAccountsAction": "Dọn tài khoản ERROR",
+    "cleanErrorAccountsAction": "Dọn tài khoản lỗi",
     "cleanErrorAccountsConfirm": "Xóa {{count}} tài khoản ERROR trong phạm vi hiện tại?",
     "selectAllFilteredAccounts": "Chọn mọi kết quả {{count}}",
     "selectedAllFilteredAccounts": "Đã chọn mọi kết quả {{count}}",
@@ -5644,7 +5684,8 @@
       "loading": "Đang phát hiện phiên bản đã cài",
       "missing": "Không phát hiện phiên bản đã cài",
       "detecting": "Đang phát hiện",
-      "notFound": "Không phát hiện phiên bản"
+      "notFound": "Không phát hiện phiên bản",
+      "none": "{{name}}: chưa thấy cài trên máy"
     }
   },
   "dashboard": {
@@ -5990,7 +6031,8 @@
     "errors": {
       "profileMissing": "Không tìm thấy thư mục hồ sơ Claude. Hãy mở Claude một lần rồi thử lại.",
       "cookieSnapshotTooLarge": "Cơ sở dữ liệu cookie quá lớn để đọc an toàn."
-    }
+    },
+    "usageTab": "Mức dùng token"
   },
   "chatgptPlan": {
     "callbackReceived": "Đã nhận phản hồi ủy quyền. Quay lại DNMINH AI Workspace để xem kết quả.",

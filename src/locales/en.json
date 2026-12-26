@@ -1433,7 +1433,9 @@
       "views": "View",
       "viewCard": "Cards",
       "viewRow": "Rows",
-      "viewCompact": "Compact"
+      "viewCompact": "Compact",
+      "lineLeft": "{{label}} {{value}} left",
+      "lineUsed": "{{label}} {{value}} used"
     },
     "recycleBinDescription": "Deleted accounts are kept locally and can be restored or exported. Restoring an account does not automatically switch accounts or launch the client.",
     "autoSwitch": {
@@ -1503,7 +1505,8 @@
       "descTooltip": "Desc, click to switch to Asc",
       "ascTooltip": "Asc, click to switch to Desc",
       "toggleDirection": "Toggle sort direction",
-      "plan": "By plan"
+      "plan": "By plan",
+      "lastUsed": "By last use"
     },
     "filterTags": "Filter Tags",
     "filterTagsCount": "Tags",
@@ -1629,7 +1632,12 @@
     },
     "tabs": {
       "oauth": "OAuth Authorization",
-      "import": "Import"
+      "import": "Import",
+      "accounts": "Accounts",
+      "instances": "Copies",
+      "sessions": "Conversations",
+      "providers": "Providers",
+      "network": "Network"
     },
     "oauth": {
       "authorizing": "Authorizing OAuth...",
@@ -1686,11 +1694,43 @@
     },
     "compact": {
       "hide": "Hide",
-      "show": "Show"
+      "show": "Show",
+      "title": "Model groups in the compact view",
+      "color": "Change the color of {{name}}",
+      "pickColor": "Color {{number}}",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down",
+      "showGroup": "Show {{name}}"
     },
     "switched": "Switched to {{email}}",
     "plan": {
       "personal": "Personal"
+    },
+    "bar": {
+      "filter": "Filter",
+      "filtering": "Filtering ({{count}})",
+      "filterTitle": "Filter accounts",
+      "noTags": "No tags yet.",
+      "deleteTag": "Delete tag {{tag}}",
+      "byTag": "Group by tag",
+      "clear": "Clear filter",
+      "sort": "Sort",
+      "sortTitle": "Sort by",
+      "descending": "Highest and newest first",
+      "arrange": "Rearrange",
+      "more": "More",
+      "add": "Add",
+      "pick": "Pick several",
+      "picked": "{{count}} picked",
+      "pickAll": "Pick all",
+      "done": "Done",
+      "groups": "Account groups",
+      "toGroup": "Add to group",
+      "outOfGroup": "Remove from group",
+      "export": "Export to file",
+      "exportPicked": "Export",
+      "toBin": "Move to trash",
+      "settings": "{{name}} settings"
     }
   },
   "overview": {
@@ -1743,7 +1783,7 @@
   "messages": {
     "deleteConfirm": "Are you sure you want to delete this account?",
     "batchDeleteConfirm": "Are you sure you want to delete {{count}} selected accounts?",
-    "cleanErrorAccountsAction": "Clean ERROR Accounts",
+    "cleanErrorAccountsAction": "Clean up broken accounts",
     "cleanErrorAccountsConfirm": "Delete {{count}} ERROR account(s) in the current scope?",
     "selectAllFilteredAccounts": "Select all matching {{count}}",
     "selectedAllFilteredAccounts": "All matching {{count}} selected",
@@ -5644,7 +5684,8 @@
       "loading": "Detecting installed version",
       "missing": "No installed version detected",
       "detecting": "Detecting",
-      "notFound": "No version detected"
+      "notFound": "No version detected",
+      "none": "{{name}}: not found on this computer"
     }
   },
   "dashboard": {
@@ -5990,7 +6031,8 @@
     "errors": {
       "profileMissing": "Claude profile folder not found. Open Claude once and try again.",
       "cookieSnapshotTooLarge": "The cookie database is too large to read safely."
-    }
+    },
+    "usageTab": "Token usage"
   },
   "chatgptPlan": {
     "callbackReceived": "Authorization callback received. Return to Workspace to view the result.",

@@ -30,9 +30,9 @@ test('API key and API service cards use the ordinary proxy eligibility', () => {
   for (const id of ['provider-key', '__api_service__']) assert.equal(canUseCodexAccountProxy({ ...account, id, auth_mode: 'apikey', api_provider_mode: 'custom' }), true);
 });
 
-test('card and table proxy controls follow reset controls, outside footer actions', () => {
+test('the proxy control follows the reset controls in the one renderer every view uses, outside footer actions', () => {
   const source = readFileSync(new URL('../pages/useCodexAccountsRenderers.tsx', import.meta.url), 'utf8');
-  assert.equal((source.match(/\{resetCreditControls\}\s*<CodexAccountProxyButton account=\{account\}(?: onlyBound)? \/>/g) || []).length, 2);
+  assert.equal((source.match(/\{resetCreditControls\}\s*<CodexAccountProxyButton account=\{account\} onlyBound \/>/g) || []).length, 1);
   // Accounts without a proxy keep the way in through the "..." menu.
   assert.match(source, /canUseCodexAccountProxy\(account\) && \{\s*key: "proxy"/);
   const button = readFileSync(new URL('../components/codex/CodexAccountProxyButton.tsx', import.meta.url), 'utf8');

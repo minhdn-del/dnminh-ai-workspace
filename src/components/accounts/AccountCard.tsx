@@ -68,23 +68,6 @@ function AccountMainButton({ current, action }: AccountActionProps) {
   );
 }
 
-interface AccountRowActionsProps extends AccountActionProps {
-  name: string;
-  menu: MenuActions;
-  busy?: boolean;
-}
-
-/** Main button and "..." side by side, for table rows. */
-export function AccountRowActions({ current, action, name, menu, busy }: AccountRowActionsProps) {
-  const { t } = useTranslation();
-  return (
-    <div className="l-acct-actions">
-      <AccountMainButton current={current} action={action} />
-      <ActionMenu label={t('accounts.card.more', { name, defaultValue: 'Việc khác với {{name}}' })} items={menu} busy={busy} />
-    </div>
-  );
-}
-
 function MeterCell({ meter }: { meter: AccountMeter }) {
   const { t } = useTranslation();
   if (meter.percent === null) {
@@ -115,15 +98,44 @@ function MeterCell({ meter }: { meter: AccountMeter }) {
   );
 }
 
-/** Big numbers for one or two windows, smaller ones for more or for a table cell. */
-export function AccountMeters({ meters, dense = meters.length > 2 }: {
-  meters: readonly AccountMeter[];
-  dense?: boolean;
-}) {
+/** "5 giờ còn 81%": one window in a line of text. */
+function useMeterLine() {
+  const { t } = useTranslation();
+  return (meter: AccountMeter) => {
+    if (meter.percent === null) return `${meter.label} ${meter.text || '—'}`;
+    const values = { label: meter.label, value: meter.text || `${meter.percent}%` };
+    return meter.counts === 'used'
+      ? t('accounts.card.lineUsed', { ...values, defaultValue: '{{label}} đã dùng {{value}}' })
+      : t('accounts.card.lineLeft', { ...values, defaultValue: '{{label}} còn {{value}}' });
+  };
+}
+
+function CardMeters({ meters }: { meters: readonly AccountMeter[] }) {
   if (meters.length === 0) return null;
   return (
-    <div className="l-acct__meters" data-dense={dense || undefined}>
+    <div className="l-acct__meters" data-dense={meters.length > 2 || undefined}>
       {meters.map((meter) => <MeterCell key={meter.key} meter={meter} />)}
+    </div>
+  );
+}
+
+function RowMeters({ meters }: { meters: readonly AccountMeter[] }) {
+  const { t } = useTranslation();
+  const line = useMeterLine();
+  if (meters.length === 0) return null;
+  return (
+    <div className="l-acct-row__meters">
+      {meters.map((meter) => {
+        const refill = meter.refill
+          ? t('accounts.card.refill', { time: meter.refill, defaultValue: 'đầy lại {{time}}' })
+          : meter.note;
+        return (
+          <div key={meter.key} title={[meter.title || refill, meter.extra].filter(Boolean).join('\n') || undefined}>
+            {meter.percent !== null && <Meter value={meter.percent} label={line(meter)} />}
+            <span className="l-acct__window">{line(meter)}</span>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -147,7 +159,11 @@ export function AccountFacts({ facts }: { facts: readonly (AccountFact | false |
   );
 }
 
+export type AccountCardLayout = 'card' | 'row' | 'compact';
+
 export interface AccountCardProps extends Omit<ComponentProps<'div'>, 'title' | 'role'>, AccountActionProps {
+  /** The same account as a card, as a row, or as one short line. */
+  layout?: AccountCardLayout;
   /** Name as shown, already masked when emails are hidden. */
   name: string;
   /** Takes the place of the name, such as a field to rename it. */
@@ -162,6 +178,8 @@ export interface AccountCardProps extends Omit<ComponentProps<'div'>, 'title' | 
   /** Warnings and marks that need to be seen without opening anything. */
   badges?: ReactNode;
   meters?: readonly AccountMeter[];
+  /** Takes the place of the meters in the short line. */
+  summary?: ReactNode;
   plan?: ReactNode;
   tags?: readonly string[];
   menu: MenuActions;
@@ -171,6 +189,7 @@ export interface AccountCardProps extends Omit<ComponentProps<'div'>, 'title' | 
 }
 
 export function AccountCard({
+  layout = 'card',
   name,
   heading,
   onRename,
@@ -182,6 +201,7 @@ export function AccountCard({
   onToggleSelected,
   badges,
   meters = [],
+  summary,
   plan,
   tags = [],
   action,
@@ -202,78 +222,114 @@ export function AccountCard({
   const lowest = left.length > 0 ? Math.min(...left) : null;
   const shownTags = tags.slice(0, 2);
   const planLine = [plan, ...shownTags, tags.length > 2 && `+${tags.length - 2}`].filter(Boolean);
+  const line = useMeterLine();
+
+  const lead = (
+    <label className="l-acct__lead">
+      <span aria-hidden="true" className="l-row__leading">{icon}</span>
+      <input
+        type="checkbox"
+        className="l-acct__check"
+        checked={selected}
+        aria-label={t('accounts.card.select', { name, defaultValue: 'Chọn {{name}}' })}
+        onChange={onToggleSelected}
+      />
+    </label>
+  );
+  const title = heading ?? (
+    <span className="l-acct__name" title={name} data-no-card-drag="" onDoubleClick={onRename}>{name}</span>
+  );
+  const more = (
+    <ActionMenu
+      label={t('accounts.card.more', { name, defaultValue: 'Việc khác với {{name}}' })}
+      busy={busy}
+      items={[
+        details && {
+          key: 'details',
+          label: t('accounts.card.details', 'Xem chi tiết'),
+          icon: <PanelRightOpen size={16} />,
+          onSelect: () => {
+            setDetailsUsed(true);
+            setShowDetails(true);
+          },
+        },
+        ...menu,
+      ]}
+    />
+  );
+  const marks = (badges || (current && action)) && (
+    <div className="l-acct__badges">
+      {current && action && <InUse />}
+      {badges}
+    </div>
+  );
+  const facts = (
+    <span className="l-acct__plan" title={tags.length > 0 ? tags.join(', ') : undefined}>
+      {planLine.map((part, index) => <span key={index}>{index > 0 && ', '}{part}</span>)}
+      {lowest !== null && lowest < 15 && (
+        <span className="l-acct__low">
+          {' '}{lowest <= 0 ? t('accounts.card.empty', 'Hết hạn mức') : t('accounts.card.low', 'Sắp hết')}
+        </span>
+      )}
+    </span>
+  );
+  const main = <AccountMainButton current={current} action={action} />;
+  const frame = {
+    ...rest,
+    role: 'group',
+    'aria-label': name,
+    'data-current': current || undefined,
+    'data-selected': selected || undefined,
+    'data-selecting': selecting || undefined,
+  };
 
   return (
-    <div
-      {...rest}
-      role="group"
-      aria-label={name}
-      data-current={current || undefined}
-      data-selected={selected || undefined}
-      data-selecting={selecting || undefined}
-      className={cx('l-card', 'l-acct', className)}
-      onPointerDown={(event) => {
-        // The menu and the details panel are portals: a press in them is not a press on the card.
-        if (event.currentTarget.contains(event.target as Node)) onPointerDown?.(event);
-      }}
-    >
-      <div className="l-acct__head">
-        <label className="l-acct__lead">
-          <span aria-hidden="true" className="l-row__leading">{icon}</span>
-          <input
-            type="checkbox"
-            className="l-acct__check"
-            checked={selected}
-            aria-label={t('accounts.card.select', { name, defaultValue: 'Chọn {{name}}' })}
-            onChange={onToggleSelected}
-          />
-        </label>
-        <div className="l-acct__who">
-          {heading ?? (
-            <span className="l-acct__name" title={name} data-no-card-drag="" onDoubleClick={onRename}>
-              {name}
-            </span>
-          )}
-          {subtitle && <span className="l-acct__sub">{subtitle}</span>}
+    <>
+      {layout === 'card' ? (
+        <div {...frame} className={cx('l-card', 'l-acct', className)}
+          onPointerDown={(event) => {
+            // The menu is a portal: a press in it is not a press on the card.
+            if (event.currentTarget.contains(event.target as Node)) onPointerDown?.(event);
+          }}
+        >
+          <div className="l-acct__head">
+            {lead}
+            <div className="l-acct__who">
+              {title}
+              {subtitle && <span className="l-acct__sub">{subtitle}</span>}
+            </div>
+            {more}
+          </div>
+          {marks}
+          <CardMeters meters={meters} />
+          {children}
+          <div className="l-acct__foot">
+            {facts}
+            {main}
+          </div>
         </div>
-        <ActionMenu
-          label={t('accounts.card.more', { name, defaultValue: 'Việc khác với {{name}}' })}
-          busy={busy}
-          items={[
-            details && {
-              key: 'details',
-              label: t('accounts.card.details', 'Xem chi tiết'),
-              icon: <PanelRightOpen size={16} />,
-              onSelect: () => {
-                setDetailsUsed(true);
-                setShowDetails(true);
-              },
-            },
-            ...menu,
-          ]}
-        />
-      </div>
-
-      {(badges || (current && action)) && (
-        <div className="l-acct__badges">
-          {current && action && <InUse />}
-          {badges}
+      ) : (
+        <div {...frame} data-layout={layout} className={cx('l-row', 'l-row--plain', 'l-acct-row', className)}>
+          {lead}
+          <div className="l-row__main">
+            <div className="l-acct-row__title">{title}{marks}</div>
+            {layout === 'row' && (
+              <div className="l-acct-row__facts">
+                {subtitle && <span className="l-acct__sub">{subtitle}</span>}
+                {facts}
+              </div>
+            )}
+          </div>
+          {layout === 'row'
+            ? <RowMeters meters={meters} />
+            : <span className="l-acct-row__line">{summary ?? (meters.length > 0 ? meters.slice(0, 2).map(line).join(', ') : plan)}</span>}
+          <div className="l-acct-row__end">
+            {main}
+            {more}
+          </div>
+          {layout === 'row' && children && <div className="l-acct-row__more">{children}</div>}
         </div>
       )}
-      <AccountMeters meters={meters} />
-      {children}
-
-      <div className="l-acct__foot">
-        <span className="l-acct__plan" title={tags.length > 0 ? tags.join(', ') : undefined}>
-          {planLine.map((part, index) => <span key={index}>{index > 0 && ', '}{part}</span>)}
-          {lowest !== null && lowest < 15 && (
-            <span className="l-acct__low">
-              {' '}{lowest <= 0 ? t('accounts.card.empty', 'Hết hạn mức') : t('accounts.card.low', 'Sắp hết')}
-            </span>
-          )}
-        </span>
-        <AccountMainButton current={current} action={action} />
-      </div>
 
       {details && detailsUsed && (
         <Drawer
@@ -286,6 +342,6 @@ export function AccountCard({
           {details(closeDetails)}
         </Drawer>
       )}
-    </div>
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core';
-import { ChevronLeft, ChevronRight, History as HistoryIcon, RefreshCw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, RefreshCw, X } from 'lucide-react';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +58,7 @@ function QuotaTrend({ points, period, label, lang }: {
   );
 }
 
-function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { onClose: () => void }) {
+export function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { onClose: () => void }) {
   const { t, i18n } = useTranslation();
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -167,15 +167,4 @@ function PlatformQuotaHistoryDialog({ platform, accounts, onClose }: Props & { o
       </div>
     </div>, document.body,
   );
-}
-
-export function PlatformQuotaHistoryButton(props: Props) {
-  const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const label = t('codex.quotaHistory.title');
-  return <>
-    <button type="button" className="btn btn-secondary icon-only" title={label} aria-label={label}
-      onClick={() => setOpen(true)} disabled={props.accounts.length === 0}><HistoryIcon size={15} /></button>
-    {open && <PlatformQuotaHistoryDialog {...props} onClose={() => setOpen(false)} />}
-  </>;
 }

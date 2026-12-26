@@ -33,9 +33,8 @@ export function PaginationControls({
 }: PaginationControlsProps) {
   const { t } = useTranslation();
 
-  if (totalItems === 0) {
-    return null;
-  }
+  // Nothing to turn and nothing to choose while everything fits the smallest page.
+  if (totalItems <= Math.min(...pageSizeOptions)) return null;
 
   return (
     <div className="pagination-container">

@@ -32,7 +32,7 @@ class FakeElement {
   closest(selector: string): FakeElement | null {
     for (let node: FakeElement | null = this; node; node = node.parent) {
       if (selector === '[data-codex-sort-id]' && node.dataset.codexSortId) return node;
-      if (selector === '.codex-accounts-grid' && node.classes.has('codex-accounts-grid')) return node;
+      if (selector === '.l-acct-grid' && node.classes.has('l-acct-grid')) return node;
       if (selector.includes('button, a, input')) {
         if (['button', 'a', 'input', 'textarea', 'select', 'label', 'summary'].includes(node.tagName)
           || ['button', 'checkbox', 'switch', 'menuitem'].includes(node.attributes.role)
@@ -109,7 +109,7 @@ function harness() {
   let reducedMotion = false;
   let osReducedMotion = false;
   const grid = new FakeElement();
-  grid.classes.add('codex-accounts-grid');
+  grid.classes.add('l-acct-grid');
   const cards = Object.fromEntries(['a', 'b', 'c'].map((id, index) => {
     const card = new FakeElement('div', grid);
     card.dataset.codexSortId = id;
@@ -274,7 +274,7 @@ test('backward dragging fills the original vacancy and dropping uses the actual 
 
 test('the fixed API service card, empty space and another grid cannot receive an account drop', () => {
   const h = harness();
-  const otherGrid = new FakeElement(); otherGrid.classes.add('codex-accounts-grid');
+  const otherGrid = new FakeElement(); otherGrid.classes.add('l-acct-grid');
   const otherCard = new FakeElement('div', otherGrid); otherCard.dataset.codexSortId = 'c';
   for (const target of [h.apiCard, null, otherCard, h.cards.a]) {
     h.start(); h.move(target); h.drop(target); h.assertClean();

@@ -8,11 +8,11 @@ export interface CodexRegisteredPage { id: CodexTab; label: string; icon: ReactN
 /** Header, More, layout and render guard consume this one live page registry. */
 export function codexPageRegistry(t: TFunction): CodexRegisteredPage[] {
   return [
-    { id: 'overview', label: t('overview.title'), icon: <CodexIcon className="tab-icon" /> },
-    { id: 'providers', label: t('codex.modelProviders.tab'), icon: <Server className="tab-icon" /> },
-    { id: 'instances', label: t('instances.title'), icon: <Layers className="tab-icon" /> },
-    { id: 'sessions', label: t('codex.sessionManager.title'), icon: <FolderOpen className="tab-icon" /> },
-    { id: 'proxy', label: t('codex.proxy.management'), icon: <Globe2 className="tab-icon" /> },
+    { id: 'overview', label: t('accounts.tabs.accounts'), icon: <CodexIcon className="tab-icon" /> },
+    { id: 'providers', label: t('accounts.tabs.providers'), icon: <Server className="tab-icon" /> },
+    { id: 'instances', label: t('accounts.tabs.instances'), icon: <Layers className="tab-icon" /> },
+    { id: 'sessions', label: t('accounts.tabs.sessions'), icon: <FolderOpen className="tab-icon" /> },
+    { id: 'proxy', label: t('accounts.tabs.network'), icon: <Globe2 className="tab-icon" /> },
     { id: 'top-layout', label: t('codex.more.topLayoutTitle'), icon: <PanelTop className="tab-icon" /> },
     { id: 'quota-history', label: t('codex.quotaHistory.title'), icon: <ChartNoAxesCombined className="tab-icon" /> },
   ];

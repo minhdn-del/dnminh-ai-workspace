@@ -205,22 +205,20 @@ test('Antigravity restore and permanent deletion target only Antigravity recycle
   clear.h.unmount();
 });
 
-test('the recycle bin entry stays visible before any accounts are selected', () => {
+test('actions for picked accounts appear only while picking', () => {
   const h = loadHookModule(new URL('./AccountSelectionToolbar.tsx', import.meta.url), {
     'react-i18next': { useTranslation: () => ({ t }) },
+    '../ui': { Button: 'button' },
+    './accounts/AccountsBar': { AccountsPickBar: 'pick-bar' },
     './PlatformGroupTabs': { PlatformGroupTabs: 'group-tabs' },
     './AccountGroupModal': { AccountGroupModal: 'group-modal', AddToGroupModal: 'add-to-group-modal' },
   });
-  const recycleEntry = { type: 'button', props: { children: 'common.recycleBin.title' } };
   const deleteSelection = { type: 'button', props: { children: 'common.recycleBin.move' } };
-  const toolbar = h.render(() => h.exports.AccountSelectionToolbar({
-    selectedCount: 0,
-    allSelected: false,
-    onToggleSelectAll() {},
-    onClearSelection() {},
-    alwaysActions: recycleEntry,
-    actions: deleteSelection,
-  }));
-  assert.ok(nodes(toolbar).includes(recycleEntry));
-  assert.ok(!nodes(toolbar).includes(deleteSelection));
+  const toolbar = (picking: boolean, selectedIds: string[]) => nodes(h.render(() => h.exports.AccountSelectionToolbar({
+    picking, selectedIds, allSelected: false, onToggleSelectAll() {}, onDone() {}, actions: deleteSelection, accounts: [],
+    grouping: { groups: [], activeGroupId: null, activeGroup: null, platform: 'antigravity' },
+  })));
+  assert.ok(!toolbar(false, []).includes(deleteSelection));
+  assert.ok(toolbar(true, []).includes(deleteSelection));
+  assert.ok(toolbar(false, ['picked']).includes(deleteSelection));
 });
