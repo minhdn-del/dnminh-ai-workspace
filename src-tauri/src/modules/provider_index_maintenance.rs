@@ -3,7 +3,7 @@ use super::{
     provider_account_index::{self, provider_index},
 };
 use crate::models::{
-    claude, codebuddy, github_copilot, grok, minimax_code, qoder, t3code, workbuddy, zcode, zed,
+    claude, codebuddy, github_copilot, grok, minimax_code, qoder, t3code, workbuddy, zcode,
 };
 use std::{collections::VecDeque, path::Path};
 
@@ -80,7 +80,6 @@ fn schedule_root(root: &Path) {
         batch::<qoder::QoderAccountIndex>(root, "qoder_accounts.json"),
         batch::<qoder::QoderCnAccountIndex>(root, "qoder_cn_accounts.json"),
         batch::<workbuddy::WorkbuddyAccountIndex>(root, "workbuddy_accounts.json"),
-        batch::<zed::ZedAccountIndex>(root, "zed_accounts.json"),
         batch::<minimax_code::MinimaxCodeAccountIndex>(root, "minimax_code_accounts.json"),
         batch::<grok::GrokAccountIndex>(root, "grok_accounts.json"),
         batch::<zcode::ZcodeAccountIndex>(root, "zcode_accounts.json"),

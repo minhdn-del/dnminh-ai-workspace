@@ -172,7 +172,6 @@ final class NativeMenuStatusTitleTests: XCTestCase {
             ("t3code", "t3code", "png"),
             ("codex", "codex", "svg"),
             ("claude_manager", "claude", "png"),
-            ("zed", "zed", "png"),
             ("github-copilot", "github-copilot", "svg"),
             ("windsurf", "windsurf", "svg"),
             ("kiro", "kiro-menu", "png"),

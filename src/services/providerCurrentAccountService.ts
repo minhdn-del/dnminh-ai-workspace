@@ -18,7 +18,7 @@ export type ProviderCurrentPlatform =
   | 'workbuddy_ai'
   | 'github_copilot'
   | 'minimaxcode'
-  | 'zed';
+  ;
 
 export async function getProviderCurrentAccountId(
   platform: ProviderCurrentPlatform,

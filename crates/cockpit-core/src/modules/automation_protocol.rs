@@ -25,7 +25,6 @@ platforms! {
     AntigravityIde => "antigravity_ide",
     Codex => "codex",
     Claude => "claude_manager",
-    Zed => "zed",
     Copilot => "github-copilot",
     Windsurf => "windsurf",
     Kiro => "kiro",

@@ -81,7 +81,6 @@ const IMPORT_TARGET_PAGES: ReadonlySet<Page> = new Set<Page>([
   'trae-solo-cn',
   'workbuddy',
   'minimaxcode',
-  'zed',
 ]);
 
 const PROVIDER_ALIAS_MAP: Record<string, PlatformId> = {
@@ -90,7 +89,6 @@ const PROVIDER_ALIAS_MAP: Record<string, PlatformId> = {
   accounts: 'antigravity',
   codex: 'codex',
   claude: 'claude_manager',
-  zed: 'zed',
   github_copilot: 'github-copilot',
   githubcopilot: 'github-copilot',
   ghcp: 'github-copilot',

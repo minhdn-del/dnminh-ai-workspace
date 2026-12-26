@@ -18,7 +18,6 @@ export const APP_PATH_LABELS = {
   minimaxcode: 'MiniMax Code',
   zcode: 'ZCode',
   t3code: 'T3 Code',
-  zed: 'Zed',
   opencode: 'OpenCode',
   antigravity: 'Antigravity',
 } as const;
@@ -61,6 +60,5 @@ export const LAUNCH_ONLY_COMMANDS: Partial<Record<LaunchPathApp, string>> = {
   cursor: 'cursor_launch_current',
   codebuddy: 'codebuddy_launch_current',
   codebuddy_cn: 'codebuddy_cn_launch_current',
-  zed: 'zed_start_default_session',
   opencode: 'launch_opencode_current',
 };

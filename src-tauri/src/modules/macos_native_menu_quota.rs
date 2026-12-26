@@ -556,7 +556,6 @@
             PlatformId::T3Code => "#0ea5e9",
             PlatformId::Codex => "#1976ff",
             PlatformId::Claude => "#d97745",
-            PlatformId::Zed => "#8b92a1",
             PlatformId::GitHubCopilot => "#8b92a1",
             PlatformId::Windsurf => "#21c7b7",
             PlatformId::Kiro => "#8b92a1",
@@ -821,25 +820,6 @@
 
     fn format_micros_usd(value: f64) -> String {
         format!("${:.2}", value.max(0.0) / 1_000_000.0)
-    }
-
-    fn format_zed_plan_label(plan_raw: &str) -> String {
-        let trimmed = plan_raw.trim();
-        if trimmed.is_empty() {
-            return "UNKNOWN".to_string();
-        }
-
-        let normalized = if trimmed.len() >= 4 && trimmed[..4].eq_ignore_ascii_case("zed_") {
-            trimmed[4..].trim()
-        } else {
-            trimmed
-        };
-
-        if normalized.is_empty() {
-            "UNKNOWN".to_string()
-        } else {
-            normalized.to_uppercase()
-        }
     }
 
     fn antigravity_remaining_tone(remaining_percent: i32) -> ProgressTone {

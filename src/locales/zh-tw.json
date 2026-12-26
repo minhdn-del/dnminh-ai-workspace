@@ -576,7 +576,6 @@
         "label": "匯入",
         "importing": "正在匯入本地帳號...",
         "pickFile": "選擇要匯入的 JSON 檔案",
-        "orJson": "或從 JSON 檔案匯入",
         "progress": {
           "overallLine": "總體進度 {{percent}}%（{{completedPlatforms}}/{{totalPlatforms}} 平台，{{processedAccounts}}/{{totalAccounts}} 帳號已處理）",
           "currentPlatformLine": "正在匯入：{{platform}}（{{count}} 個帳號）",
@@ -656,10 +655,6 @@
         "normalWindow": "一般視窗",
         "incognitoWindow": "無痕視窗",
         "success": "授權成功",
-        "meta": "有效期限：{{expires}}s；輪詢間隔：{{interval}}s",
-        "preparing": "正在準備授權連結...",
-        "retry": "重新產生授權資訊",
-        "timeoutRetry": "更新授權連結",
         "waiting": "等待授權中...",
         "manualCallbackLabel": "手動輸入回呼網址",
         "manualCallbackPlaceholder": "貼上完整回呼網址，例如：http://localhost:1455/auth/callback?code=...&state=..."
@@ -684,7 +679,6 @@
         "descTooltip": "目前：降序，點擊切換為升序",
         "toggleDirection": "切換排序方向",
         "credits": "按剩餘學分",
-        "planEnd": "按週期結束時間",
         "recommended": "依推薦",
         "recommendedAscTooltip": "依推薦度升冪（較不值得切換的在前）",
         "recommendedDescTooltip": "依推薦度降冪（最值得切換的在前）"
@@ -695,8 +689,7 @@
         "import": "匯入",
         "importFailedMsg": "匯入失敗: {{error}}",
         "importing": "匯入中...",
-        "importSuccessMsg": "成功匯入 {{count}} 個帳號",
-        "placeholder": "範例：ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "成功匯入 {{count}} 個帳號"
       },
       "view": {
         "grid": "卡片檢視",
@@ -738,13 +731,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})"
       },
       "credits": {
-        "leftInline": "剩餘 {{left}}",
         "availableAiCredits": "可用 AI 點數",
-        "periodEndOnly": "週期結束：{{end}}",
-        "periodRange": "週期：{{start}} - {{end}}",
         "planEndsIn": "配額週期剩餘 {{days}} 天",
         "planEndsUnknown": "配額週期時間未知",
-        "usedLine": "已使用 {{used}} / {{total}}",
         "planEndsInHours": "在 {{hours}}h 中重置"
       },
       "flowNotice": {
@@ -866,7 +855,6 @@
     "traeSoloCn": "TraeWork CN",
     "codebuddyCn": "CodeBuddy CN",
     "minimaxcode": "MiniMax Code",
-    "zed": "Zed 平台",
     "expandSidebar": "展開側邊欄",
     "collapseSidebar": "收起側邊欄",
     "logs": "日誌",
@@ -1514,13 +1502,6 @@
       "grokOpencodeRestartDesc": "覆蓋 OpenCode 登入資訊後重新啟動，讓授權立即生效",
       "grokOpencodeRestartRequiresOverwrite": "請先開啟「切換 Grok 時覆蓋 OpenCode 登入」",
       "ghcpLaunchOnSwitch": "切換 GitHub Copilot 時自動啟動 GitHub Copilot App",
-      "zedAutoRefresh": "Zed 自動重新整理配額",
-      "zedAutoRefreshDesc": "背景自動更新頻率",
-      "zedAppPath": "Zed 啟動路徑",
-      "zedAppPathDesc": "留空則使用預設路徑",
-      "zedAppPathPlaceholder": "預設路徑",
-      "zedPathSelect": "選擇",
-      "zedPathReset": "重設預設值",
       "updateReminder": "更新提醒",
       "updateReminderDesc": "偵測到新版本時，提示更新並在側邊欄顯示快速入口。",
       "updateReminderOff": "關閉（不提醒）",
@@ -7168,10 +7149,6 @@
       "title": "ZCode 設定",
       "appPath": "ZCode 路徑"
     },
-    "zed": {
-      "title": "Zed 設定",
-      "appPath": "Zed 路徑"
-    },
     "filterPersistence": {
       "title": "篩選記憶",
       "enable": "記住帳號總覽篩選（不含搜尋）",
@@ -8591,78 +8568,6 @@
       "projectKey": "請透過 BigModel API Key 帳號接入專案金鑰。",
       "signIn": "請重新登入 ZCode 後再試。",
       "title": "僅透過 Native Rust 閘道接入，不會複製 ZCode API Key 或 OAuth Token 到 Codex 設定"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "新增 Zed 帳號"
-    },
-    "empty": {
-      "description": "點擊「新增帳號」開始管理你的 Zed 帳號，也可以透過 JSON 或本機目前登入狀態匯入。"
-    },
-    "import": {
-      "jsonDesc": "匯入由本工具匯出的 Zed JSON 檔案。",
-      "localDesc": "支援從本機目前的 Zed 登入狀態或匯出的 JSON 檔案匯入帳號資料。"
-    },
-    "flowNotice": {
-      "title": "Zed 帳號接入說明（點擊展開/收起）",
-      "desc": "支援官方 OAuth 登入、JSON 匯入、本機目前登入狀態匯入，以及依照 Zed 用戶端真實落盤規則套用帳號並重新啟動官方用戶端。頁面僅顯示桌面端可直接讀取的狀態欄位。",
-      "reason": "權限範圍：在瀏覽器開啟 Zed 官方同源登入；讀取本機目前的 Zed 登入憑據用於匯入；套用帳號時依官方用戶端相同憑據位點回寫系統憑據，並可依需求啟動或重新啟動 Zed。",
-      "storage": "資料範圍：本機僅保存匯入或授權取得的帳號記錄、標籤與匯出內容；不會上傳本機 Keychain/憑據原文，不會掃描瀏覽器網頁登入工作階段，也不會修改無關的系統憑據。"
-    },
-    "page": {
-      "subtitle": "支援官方同源登入、訂閱與用量查詢、真實覆寫登入資訊並重新啟動 Zed。",
-      "current": "目前",
-      "tokenSpend": "Token 消耗",
-      "editPredictions": "編輯預測",
-      "spendLimit": "消費上限",
-      "billingPeriodEnd": "帳期結束",
-      "searchPlaceholder": "搜尋 GitHub 登入名、方案或標籤",
-      "empty": "目前沒有 Zed 帳號",
-      "unknownStatus": "未知狀態",
-      "overdueField": "是否欠費",
-      "overdueYes": "是",
-      "overdueNo": "否",
-      "usageUpdatedAt": "更新：{{time}}"
-    },
-    "runtime": {
-      "title": "目前的 Zed 工作階段",
-      "currentAccount": "目前生效帳號：{{account}}",
-      "noCurrentAccount": "目前沒有生效的 Zed 帳號",
-      "running": "執行中",
-      "stopped": "未執行",
-      "pathMissing": "尚未設定啟動路徑",
-      "lastPid": "最近 PID",
-      "lastStartedAt": "最近啟動時間",
-      "loadFailed": "載入 Zed 執行狀態失敗"
-    },
-    "oauth": {
-      "pendingTitle": "待完成的 Zed 登入",
-      "pendingDesc": "請先在瀏覽器完成授權，再回到這裡完成帳號匯入。",
-      "openBrowser": "開啟瀏覽器",
-      "complete": "完成登入",
-      "startFailed": "啟動 Zed 登入失敗",
-      "completeSuccess": "Zed 登入完成：{{account}}",
-      "importOnlySuccess": "授權成功，帳號已匯入；如需讓官方 Zed 使用此帳號，請點擊「套用並重新啟動」。",
-      "desc": "點擊下方按鈕，在瀏覽器中完成 Zed 官方登入驗證。"
-    },
-    "actions": {
-      "addAccount": "登入 Zed",
-      "importSuccess": "成功匯入 Zed 帳號",
-      "switchSuccess": "Zed 帳號已切換並重新啟動",
-      "deleteConfirm": "確認刪除 {{count}} 個 Zed 帳號嗎？",
-      "startApp": "啟動 Zed",
-      "stopApp": "停止 Zed",
-      "restartApp": "重新啟動 Zed",
-      "focusApp": "聚焦 Zed",
-      "logout": "登出目前帳號",
-      "managePlan": "管理方案",
-      "applyAndRestart": "套用並重新啟動",
-      "reapply": "重新套用",
-      "exportTitle": "匯出 Zed 帳號 JSON"
-    },
-    "sort": {
-      "tokenSpend": "依 Token 消耗排序"
     }
   },
   "floatingCard": {

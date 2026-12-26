@@ -126,7 +126,7 @@ let socket;
  const expandedAfter=await state();check(expandedAfter.order[groupIndex-1]==='group:fixture-sort-group','Expanded group did not move as one block');result.expandedGroup=true;
  check(await ev(`document.querySelectorAll('.sortable-layout-preview').length===0`),'Preview not cleaned up');
  await ev(`window.fixture.prepareSidebar(); window.fixture.setMode('original');
-   window.fixture.setSidebarEntry('platform:zed', true);
+   window.fixture.setSidebarEntry('platform:antigravity', true);
    window.fixture.setSidebarEntry('platform:cursor', true)`);
  await ev(`document.querySelector('[data-sortable-id="group:codex-suite"] .platform-layout-expand-trigger').click()`);
  const childPin = `[data-sortable-id="codex_api_service"] .platform-layout-toggle:nth-child(2) input`;

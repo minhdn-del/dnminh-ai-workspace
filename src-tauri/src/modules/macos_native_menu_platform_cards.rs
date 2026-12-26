@@ -691,7 +691,6 @@
             PlatformId::CodebuddyCn => build_codebuddy_cn_cards(lang),
             PlatformId::Workbuddy => build_workbuddy_cards(lang),
             PlatformId::MinimaxCode => build_minimax_code_cards(lang),
-            PlatformId::Zed => build_zed_cards(lang),
         }
     }
 
@@ -2316,101 +2315,6 @@
             })
             .collect();
         (cards, current_id, None)
-    }
-
-    fn build_zed_cards(lang: &str) -> (Vec<AccountCard>, Option<String>, Option<String>) {
-        let mut accounts = modules::zed_account::list_accounts();
-        let current_id = modules::zed_account::resolve_current_account_id();
-        accounts
-            .sort_by_key(|account| std::cmp::Reverse(account.last_used.max(account.created_at)));
-        let recommended = current_id.as_deref().and_then(|id| {
-            accounts
-                .iter()
-                .filter(|account| account.id != id)
-                .filter_map(|account| {
-                    let metrics = modules::zed_account::extract_quota_metrics(account);
-                    if metrics.is_empty() {
-                        return None;
-                    }
-                    let avg = metrics.iter().map(|(_, pct)| *pct).sum::<i32>() as f64
-                        / metrics.len() as f64;
-                    Some((account.id.clone(), avg, account.last_used))
-                })
-                .max_by(|left, right| {
-                    left.1
-                        .partial_cmp(&right.1)
-                        .unwrap_or(Ordering::Equal)
-                        .then_with(|| left.2.cmp(&right.2))
-                })
-                .map(|item| item.0)
-        });
-        let cards = accounts
-            .into_iter()
-            .map(|account| {
-                let mut rows = Vec::new();
-                if account.edit_predictions_used.is_some()
-                    || account
-                        .edit_predictions_limit_raw
-                        .as_deref()
-                        .map(str::trim)
-                        .filter(|value| !value.is_empty())
-                        .is_some()
-                {
-                    let used = account.edit_predictions_used.unwrap_or(0).max(0);
-                    let total = account
-                        .edit_predictions_limit_raw
-                        .as_deref()
-                        .and_then(|value| value.trim().parse::<f64>().ok())
-                        .filter(|value| value.is_finite() && *value >= 0.0)
-                        .unwrap_or(0.0);
-                    let progress = if total > 0.0 {
-                        clamp_percent((used as f64 / total) * 100.0)
-                    } else {
-                        0
-                    };
-                    rows.push(make_progress_row(
-                        translate_or(lang, "zed.page.editPredictions", "Edit Predictions", &[]),
-                        format!("{used} / {}", format_quota_number(total)),
-                        progress,
-                        None,
-                        remaining_balance_tone((100 - progress).clamp(0, 100)),
-                    ));
-                }
-                if let Some(overdue) = account.has_overdue_invoices {
-                    rows.push(make_text_row(
-                        translate_or(lang, "zed.page.overdueField", "Overdue", &[]),
-                        if overdue {
-                            translate_or(lang, "zed.page.overdueYes", "Yes", &[])
-                        } else {
-                            translate_or(lang, "zed.page.overdueNo", "No", &[])
-                        },
-                        None,
-                    ));
-                }
-                let remaining_percent = min_quota_progress(&rows, false);
-                AccountCard {
-                    id: account.id.clone(),
-                    title: account
-                        .display_name
-                        .clone()
-                        .filter(|text| !text.trim().is_empty())
-                        .unwrap_or(account.github_login),
-                    plan: account
-                        .plan_raw
-                        .as_deref()
-                        .map(format_zed_plan_label)
-                        .filter(|value| !value.is_empty()),
-                    updated_at: display_updated_at(
-                        account.usage_updated_at,
-                        account.last_used,
-                        account.created_at,
-                    ),
-                    quota_rows: rows,
-                    remaining_percent,
-                }
-            })
-            .collect();
-        (cards, current_id, recommended)
     }
 
     fn build_t3code_cards(lang: &str) -> (Vec<AccountCard>, Option<String>, Option<String>) {

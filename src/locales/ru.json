@@ -576,7 +576,6 @@
         "label": "Импорт",
         "importing": "Импорт локального аккаунта...",
         "pickFile": "Выберите JSON-файл для импорта",
-        "orJson": "Или импортируйте из файла JSON.",
         "progress": {
           "overallLine": "Общий прогресс {{percent}}% ({{completedPlatforms}}/{{totalPlatforms}} платформ, {{processedAccounts}}/{{totalAccounts}} аккаунтов обработано)",
           "currentPlatformLine": "Импортируется: {{platform}} ({{count}} аккаунтов)",
@@ -656,10 +655,6 @@
         "normalWindow": "Обычное окно",
         "incognitoWindow": "Приватное окно",
         "success": "Авторизация успешна",
-        "meta": "Истекает через: {{expires}}с; интервал опроса: {{interval}}с",
-        "preparing": "Подготовка ссылки авторизации...",
-        "retry": "Сгенерировать данные авторизации заново",
-        "timeoutRetry": "Обновить ссылку авторизации",
         "waiting": "Ожидание авторизации...",
         "manualCallbackLabel": "Ввести URL callback вручную",
         "manualCallbackPlaceholder": "Вставьте полный URL callback, например: http://localhost:1455/auth/callback?code=...&state=..."
@@ -684,7 +679,6 @@
         "descTooltip": "По убыванию (нажмите для возрастания)",
         "toggleDirection": "Изменить порядок",
         "credits": "По оставшимся кредитам",
-        "planEnd": "По времени окончания цикла",
         "recommended": "Рекомендуемое",
         "recommendedAscTooltip": "Рекомендуемое (сначала наименее выгодные)",
         "recommendedDescTooltip": "Рекомендуемое (сначала наиболее выгодные)"
@@ -695,8 +689,7 @@
         "import": "Импортировать",
         "importFailedMsg": "Импорт не удался: {{error}}",
         "importing": "Импорт...",
-        "importSuccessMsg": "Импортировано аккаунтов: {{count}}",
-        "placeholder": "Пример: ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "Импортировано аккаунтов: {{count}}"
       },
       "view": {
         "grid": "Карточки",
@@ -738,13 +731,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
       },
       "credits": {
-        "leftInline": "осталось {{left}}",
         "availableAiCredits": "Доступные кредиты ИИ",
-        "periodEndOnly": "Конец цикла: {{end}}",
-        "periodRange": "Цикл: {{start}} - {{end}}",
         "planEndsIn": "Цикл сбросится через {{days}} дн.",
         "planEndsUnknown": "Время цикла недоступно",
-        "usedLine": "Использовано {{used}} / {{total}}",
         "planEndsInHours": "Сбрасывается через {{hours}}h"
       },
       "flowNotice": {
@@ -866,7 +855,6 @@
     "traeSoloCn": "TraeWork CN",
     "codebuddyCn": "CodeBuddy CN​",
     "minimaxcode": "MiniMax Code",
-    "zed": "Платформа Zed",
     "expandSidebar": "Развернуть боковую панель",
     "collapseSidebar": "Свернуть боковую панель",
     "logs": "Журналы",
@@ -1518,13 +1506,6 @@
       "grokOpencodeRestartDesc": "После перезаписи входа OpenCode перезапустите его, чтобы применить сразу",
       "grokOpencodeRestartRequiresOverwrite": "Сначала включите «Перезаписать логин OpenCode при переключении Grok»",
       "ghcpLaunchOnSwitch": "Автоматически запускать GitHub Copilot App при переключении GitHub Copilot",
-      "zedAutoRefresh": "Автообновление квоты Zed",
-      "zedAutoRefreshDesc": "Частота обновления в фоне",
-      "zedAppPath": "Путь запуска Zed",
-      "zedAppPathDesc": "Оставьте пустым, чтобы использовать путь по умолчанию",
-      "zedAppPathPlaceholder": "Путь по умолчанию",
-      "zedPathSelect": "Выбрать",
-      "zedPathReset": "Сбросить по умолчанию",
       "updateReminder": "Напоминания об обновлениях",
       "updateReminderDesc": "При обнаружении новой версии показывать подсказки обновления и быстрый вход в боковой панели.",
       "updateReminderOff": "Выключено (без напоминаний)",
@@ -7168,10 +7149,6 @@
       "title": "Настройки ZCode",
       "appPath": "Путь ZCode"
     },
-    "zed": {
-      "title": "Настройки Zed",
-      "appPath": "Путь Zed"
-    },
     "filterPersistence": {
       "title": "Память фильтров",
       "enable": "Запоминать фильтры обзора аккаунтов (кроме поиска)",
@@ -8591,78 +8568,6 @@
       "projectKey": "Подключите аккаунт BigModel API Key с помощью ключа проекта.",
       "signIn": "Снова войдите в ZCode и повторите попытку.",
       "title": "Подключается через шлюз Native Rust без копирования ключа API ZCode или токена OAuth в конфигурацию Codex"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "Добавить аккаунт Zed"
-    },
-    "empty": {
-      "description": "Нажмите «Добавить аккаунт», чтобы начать управлять аккаунтами Zed, или импортируйте их из JSON либо из текущего локального состояния входа."
-    },
-    "import": {
-      "jsonDesc": "Импортируйте JSON-файл Zed, экспортированный этим инструментом.",
-      "localDesc": "Импортируйте данные аккаунта из текущего локального состояния входа Zed или из экспортированного JSON-файла."
-    },
-    "flowNotice": {
-      "title": "Пояснение по интеграции аккаунта Zed (нажмите, чтобы развернуть/свернуть)",
-      "desc": "Поддерживает официальный вход через OAuth, импорт JSON, импорт текущего локального состояния входа и применение сохранённого аккаунта к официальному клиенту Zed по его реальным правилам хранения. Эта страница показывает только те поля состояния, которые настольный клиент может читать напрямую.",
-      "reason": "Права доступа: открывает официальный same-origin вход Zed в браузере; читает текущие локальные учётные данные Zed для импорта; при применении аккаунта записывает их обратно в тот же системный слот учётных данных; и при необходимости может запускать или перезапускать Zed.",
-      "storage": "Объём данных: локально сохраняются только импортированные или авторизованные записи аккаунтов, теги и экспортированное содержимое. Содержимое локального Keychain или учётных данных не загружается, веб-сессии браузера не сканируются, а несвязанные системные учётные данные не изменяются."
-    },
-    "page": {
-      "subtitle": "Поддерживает официальный same-origin вход, запрос подписки и использования, реальную замену данных входа и перезапуск Zed.",
-      "current": "Текущий",
-      "tokenSpend": "Расход токенов",
-      "editPredictions": "Предсказания редактирования",
-      "spendLimit": "Лимит расходов",
-      "billingPeriodEnd": "Окончание расчетного периода",
-      "searchPlaceholder": "Поиск по GitHub login, тарифу или тегам",
-      "empty": "Нет аккаунтов Zed",
-      "unknownStatus": "Неизвестный статус",
-      "overdueField": "Просроченные счета",
-      "overdueYes": "Да",
-      "overdueNo": "Нет",
-      "usageUpdatedAt": "Обновлено: {{time}}"
-    },
-    "runtime": {
-      "title": "Текущая сессия Zed",
-      "currentAccount": "Текущий активный аккаунт: {{account}}",
-      "noCurrentAccount": "Нет активного аккаунта Zed",
-      "running": "Запущено",
-      "stopped": "Остановлено",
-      "pathMissing": "Путь запуска не настроен",
-      "lastPid": "Последний PID",
-      "lastStartedAt": "Последний запуск",
-      "loadFailed": "Не удалось загрузить состояние Zed"
-    },
-    "oauth": {
-      "pendingTitle": "Ожидающий вход в Zed",
-      "pendingDesc": "Завершите авторизацию в браузере, затем вернитесь сюда, чтобы завершить импорт аккаунта.",
-      "openBrowser": "Открыть браузер",
-      "complete": "Завершить вход",
-      "startFailed": "Не удалось запустить вход в Zed",
-      "completeSuccess": "Вход в Zed завершен: {{account}}",
-      "importOnlySuccess": "Авторизация прошла успешно. Аккаунт импортирован. Чтобы официальный Zed использовал этот аккаунт, нажмите «Применить и перезапустить».",
-      "desc": "Нажмите кнопку ниже, чтобы завершить официальную аутентификацию входа Zed в браузере."
-    },
-    "actions": {
-      "addAccount": "Войти в Zed",
-      "importSuccess": "Аккаунты Zed успешно импортированы",
-      "switchSuccess": "Аккаунт Zed переключен и приложение перезапущено",
-      "deleteConfirm": "Удалить {{count}} аккаунт(ов) Zed?",
-      "startApp": "Запустить Zed",
-      "stopApp": "Остановить Zed",
-      "restartApp": "Перезапустить Zed",
-      "focusApp": "Перевести Zed в фокус",
-      "logout": "Выйти из текущего аккаунта",
-      "managePlan": "Управлять тарифом",
-      "applyAndRestart": "Применить и перезапустить",
-      "reapply": "Применить снова",
-      "exportTitle": "Экспортировать аккаунты Zed в JSON"
-    },
-    "sort": {
-      "tokenSpend": "Сортировать по расходу токенов"
     }
   },
   "floatingCard": {

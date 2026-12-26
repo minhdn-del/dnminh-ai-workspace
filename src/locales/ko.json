@@ -576,7 +576,6 @@
         "label": "가져오기",
         "importing": "로컬 계정 가져오는 중...",
         "pickFile": "가져올 JSON 파일 선택",
-        "orJson": "또는 JSON 파일에서 가져오기",
         "progress": {
           "overallLine": "전체 진행률 {{percent}}% ({{completedPlatforms}}/{{totalPlatforms}}개 플랫폼, {{processedAccounts}}/{{totalAccounts}}개 계정 처리됨)",
           "currentPlatformLine": "가져오는 중: {{platform}} ({{count}}개 계정)",
@@ -656,10 +655,6 @@
         "normalWindow": "일반 창",
         "incognitoWindow": "시크릿 창",
         "success": "인증 성공",
-        "meta": "만료까지: {{expires}}s; 폴링 간격: {{interval}}s",
-        "preparing": "인증 링크 준비 중...",
-        "retry": "인증 정보 다시 생성",
-        "timeoutRetry": "인증 링크 새로고침",
         "waiting": "인증 대기 중...",
         "manualCallbackLabel": "수동으로 콜백 URL 입력",
         "manualCallbackPlaceholder": "전체 콜백 URL을 붙여넣으세요. 예: http://localhost:1455/auth/callback?code=...&state=..."
@@ -684,7 +679,6 @@
         "descTooltip": "내림차순 (클릭하여 오름차순으로 전환)",
         "toggleDirection": "정렬 방향 전환",
         "credits": "남은 크레딧으로",
-        "planEnd": "사이클 종료 시간별",
         "recommended": "추천순",
         "recommendedAscTooltip": "추천순(전환 우선도 낮은 항목 먼저)",
         "recommendedDescTooltip": "추천순(전환 우선도 높은 항목 먼저)"
@@ -695,8 +689,7 @@
         "import": "가져오기",
         "importFailedMsg": "가져오기 실패: {{error}}",
         "importing": "가져오는 중...",
-        "importSuccessMsg": "{{count}}개 계정을 가져왔습니다",
-        "placeholder": "예시: ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "{{count}}개 계정을 가져왔습니다"
       },
       "view": {
         "grid": "카드 보기",
@@ -738,13 +731,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
       },
       "credits": {
-        "leftInline": "{{left}} 남음",
         "availableAiCredits": "사용 가능한 AI 크레딧",
-        "periodEndOnly": "주기 종료: {{end}}",
-        "periodRange": "주기: {{start}} - {{end}}",
         "planEndsIn": "{{days}}일 후 주기가 재설정됩니다",
         "planEndsUnknown": "주기 정보를 사용할 수 없습니다",
-        "usedLine": "{{used}} / {{total}} 사용됨",
         "planEndsInHours": "{{hours}}h 후에 재설정됩니다."
       },
       "flowNotice": {
@@ -866,7 +855,6 @@
     "traeSoloCn": "TraeWork CN",
     "codebuddyCn": "CodeBuddy CN​",
     "minimaxcode": "MiniMax Code",
-    "zed": "Zed 플랫폼",
     "expandSidebar": "사이드바 확장",
     "collapseSidebar": "사이드바 축소",
     "logs": "로그",
@@ -1518,13 +1506,6 @@
       "grokOpencodeRestartDesc": "OpenCode 로그인 정보를 덮어쓴 뒤 즉시 적용하려면 재시작합니다",
       "grokOpencodeRestartRequiresOverwrite": "먼저 \"Grok 전환 시 OpenCode 로그인 덮어쓰기\"를 켜세요",
       "ghcpLaunchOnSwitch": "GitHub Copilot 전환 시 GitHub Copilot App 자동 실행",
-      "zedAutoRefresh": "Zed 할당량 자동 새로고침",
-      "zedAutoRefreshDesc": "백그라운드 업데이트 주기",
-      "zedAppPath": "Zed 실행 경로",
-      "zedAppPathDesc": "기본 경로를 사용하려면 비워 두세요",
-      "zedAppPathPlaceholder": "기본 경로",
-      "zedPathSelect": "선택",
-      "zedPathReset": "기본값으로 재설정",
       "updateReminder": "업데이트 알림",
       "updateReminderDesc": "새 버전이 감지되면 업데이트 안내와 사이드바 빠른 진입 버튼을 표시합니다.",
       "updateReminderOff": "끔(알림 없음)",
@@ -7168,10 +7149,6 @@
       "title": "ZCode 설정",
       "appPath": "ZCode 경로"
     },
-    "zed": {
-      "title": "Zed 설정",
-      "appPath": "Zed 경로"
-    },
     "filterPersistence": {
       "title": "필터 기억",
       "enable": "계정 개요 필터 기억(검색 제외)",
@@ -8591,78 +8568,6 @@
       "projectKey": "프로젝트 키로 BigModel API Key 계정을 연결하세요.",
       "signIn": "ZCode에 다시 로그인한 후 재시도하세요.",
       "title": "ZCode API 키 또는 OAuth 토큰을 Codex 구성에 복사하지 않고 Native Rust 게이트웨이를 통해 연결합니다"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "Zed 계정 추가"
-    },
-    "empty": {
-      "description": "\"계정 추가\"를 클릭해 Zed 계정 관리를 시작하거나 JSON 또는 현재 로컬 로그인 상태에서 가져올 수 있습니다."
-    },
-    "import": {
-      "jsonDesc": "이 도구에서 내보낸 Zed JSON 파일을 가져옵니다.",
-      "localDesc": "현재 로컬 Zed 로그인 상태 또는 내보낸 JSON 파일에서 계정 데이터를 가져옵니다."
-    },
-    "flowNotice": {
-      "title": "Zed 계정 연동 안내 (클릭하여 펼치기/접기)",
-      "desc": "공식 OAuth 로그인, JSON 가져오기, 현재 로컬 로그인 상태 가져오기, 그리고 Zed 클라이언트의 실제 저장 규칙에 따라 저장된 계정을 공식 Zed 클라이언트에 적용하는 기능을 지원합니다. 이 페이지는 데스크톱 클라이언트가 직접 읽을 수 있는 상태 필드만 표시합니다.",
-      "reason": "권한 범위: 브라우저에서 Zed 공식 same-origin 로그인을 엽니다. 가져오기를 위해 현재 로컬 Zed 자격 증명을 읽고, 계정을 적용할 때는 동일한 시스템 자격 증명 슬롯에 다시 씁니다. 필요하면 Zed를 시작하거나 재시작할 수도 있습니다.",
-      "storage": "데이터 범위: 로컬에는 가져오거나 인증으로 얻은 계정 기록, 태그, 내보낸 내용만 저장합니다. 로컬 Keychain 또는 자격 증명 원문은 업로드하지 않고, 브라우저 웹 세션도 스캔하지 않으며, 관련 없는 시스템 자격 증명도 수정하지 않습니다."
-    },
-    "page": {
-      "subtitle": "공식 same-origin 로그인, 구독 및 사용량 조회, 실제 로그인 정보 덮어쓰기, Zed 재시작을 지원합니다.",
-      "current": "현재",
-      "tokenSpend": "Token 사용량",
-      "editPredictions": "편집 예측",
-      "spendLimit": "지출 한도",
-      "billingPeriodEnd": "청구 기간 종료",
-      "searchPlaceholder": "GitHub 로그인, 요금제 또는 태그 검색",
-      "empty": "Zed 계정이 없습니다",
-      "unknownStatus": "알 수 없는 상태",
-      "overdueField": "연체 여부",
-      "overdueYes": "예",
-      "overdueNo": "아니요",
-      "usageUpdatedAt": "업데이트: {{time}}"
-    },
-    "runtime": {
-      "title": "현재 Zed 세션",
-      "currentAccount": "현재 적용된 계정: {{account}}",
-      "noCurrentAccount": "활성 Zed 계정이 없습니다",
-      "running": "실행 중",
-      "stopped": "중지됨",
-      "pathMissing": "실행 경로가 설정되지 않았습니다",
-      "lastPid": "마지막 PID",
-      "lastStartedAt": "마지막 시작 시각",
-      "loadFailed": "Zed 런타임 상태를 불러오지 못했습니다"
-    },
-    "oauth": {
-      "pendingTitle": "대기 중인 Zed 로그인",
-      "pendingDesc": "브라우저 인증을 완료한 뒤 여기로 돌아와 계정 가져오기를 마무리하세요.",
-      "openBrowser": "브라우저 열기",
-      "complete": "로그인 완료",
-      "startFailed": "Zed 로그인 시작에 실패했습니다",
-      "completeSuccess": "Zed 로그인 완료: {{account}}",
-      "importOnlySuccess": "인증이 완료되었습니다. 계정은 가져오기까지 완료되었습니다. 공식 Zed에서 이 계정을 사용하려면 \"적용 후 재시작\"을 클릭하세요.",
-      "desc": "아래 버튼을 클릭하여 브라우저에서 Zed 공식 로그인 인증을 완료하세요."
-    },
-    "actions": {
-      "addAccount": "Zed 로그인",
-      "importSuccess": "Zed 계정을 성공적으로 가져왔습니다",
-      "switchSuccess": "Zed 계정을 전환하고 재시작했습니다",
-      "deleteConfirm": "Zed 계정 {{count}}개를 삭제할까요?",
-      "startApp": "Zed 시작",
-      "stopApp": "Zed 중지",
-      "restartApp": "Zed 재시작",
-      "focusApp": "Zed 포커스",
-      "logout": "현재 계정 로그아웃",
-      "managePlan": "플랜 관리",
-      "applyAndRestart": "적용 후 재시작",
-      "reapply": "다시 적용",
-      "exportTitle": "Zed 계정 JSON 내보내기"
-    },
-    "sort": {
-      "tokenSpend": "Token 소비 기준 정렬"
     }
   },
   "floatingCard": {

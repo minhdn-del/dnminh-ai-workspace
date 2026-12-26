@@ -31,7 +31,6 @@ import {
   buildTraeAccountPresentation,
   buildWindsurfAccountPresentation,
   buildWorkbuddyAccountPresentation,
-  buildZedAccountPresentation,
   UnifiedAccountPresentation,
 } from '../presentation/platformAccountPresentation';
 import { DisplayGroup, getDisplayGroups } from '../services/groupService';
@@ -71,7 +70,6 @@ import { useWindsurfAccountStore } from '../stores/useWindsurfAccountStore';
 import { useWorkbuddyAiAccountStore } from '../stores/useWorkbuddyAiAccountStore';
 import { useWorkbuddyAccountStore } from '../stores/useWorkbuddyAccountStore';
 import { useMinimaxCodeAccountStore } from '../stores/useMinimaxCodeAccountStore';
-import { useZedAccountStore } from '../stores/useZedAccountStore';
 import { useCodebuddyCnInstanceStore } from '../stores/useCodebuddyCnInstanceStore';
 import { useAntigravityLegacyInstanceStore } from '../stores/useAntigravityLegacyInstanceStore';
 import { useClaudeInstanceStore } from '../stores/useClaudeInstanceStore';
@@ -116,7 +114,6 @@ import {
   getRecommendedTraeAccount,
   getRecommendedWindsurfAccount,
   getRecommendedWorkbuddyAccount,
-  getRecommendedZedAccount,
   resolveCurrentOrMostRecentAccount,
 } from '../utils/floatingCardSelectors';
 import { changeLanguage, normalizeLanguage } from '../i18n';
@@ -168,7 +165,7 @@ type FloatingCardAccount =
   | ReturnType<typeof useTraeAccountStore.getState>['accounts'][number]
   | ReturnType<typeof useWorkbuddyAccountStore.getState>['accounts'][number]
   | ReturnType<typeof useMinimaxCodeAccountStore.getState>['accounts'][number]
-  | ReturnType<typeof useZedAccountStore.getState>['accounts'][number];
+  ;
 
 type FloatingCardInstanceStoreApi = Pick<
   InstanceStoreState,
@@ -247,8 +244,6 @@ function resolveInstanceStoreApi(platformId: PlatformId): FloatingCardInstanceSt
       return useZcodeInstanceStore.getState();
     case 't3code':
       return useT3codeInstanceStore.getState();
-    case 'zed':
-      return null;
   }
 }
 
@@ -333,10 +328,6 @@ export function FloatingCardWindow() {
     accounts: minimaxCodeAccounts,
     currentAccountId: minimaxCodeCurrentId,
   } = useMinimaxCodeAccountStore();
-  const {
-    accounts: zedAccounts,
-    currentAccountId: zedCurrentId,
-  } = useZedAccountStore();
   const shellRef = useRef<HTMLDivElement | null>(null);
   const appearance = useFloatingCardAppearance();
   const previousInstanceContextRef = useRef<FloatingCardInstanceContext | null>(null);
@@ -563,9 +554,6 @@ export function FloatingCardWindow() {
           break;
         case 'minimaxcode':
           await useMinimaxCodeAccountStore.getState().fetchAccounts();
-          break;
-        case 'zed':
-          await useZedAccountStore.getState().fetchAccounts();
           break;
       }
     } finally {
@@ -868,10 +856,6 @@ export function FloatingCardWindow() {
     () => resolveCurrentAccountById(minimaxCodeAccounts, minimaxCodeCurrentId),
     [minimaxCodeAccounts, minimaxCodeCurrentId],
   );
-  const zedCurrent = useMemo(
-    () => resolveCurrentAccountById(zedAccounts, zedCurrentId),
-    [zedAccounts, zedCurrentId],
-  );
 
   const selectedState = useMemo(() => {
     switch (selectedPlatform) {
@@ -964,11 +948,6 @@ export function FloatingCardWindow() {
           accounts: minimaxCodeAccounts,
           actualCurrentAccount: minimaxCodeCurrent,
         };
-      case 'zed':
-        return {
-          accounts: zedAccounts,
-          actualCurrentAccount: zedCurrent,
-        };
       case 'zcode':
         return {
           accounts: zcodeAccounts,
@@ -1018,8 +997,6 @@ export function FloatingCardWindow() {
     workbuddyCurrent,
     minimaxCodeAccounts,
     minimaxCodeCurrent,
-    zedAccounts,
-    zedCurrent,
     zcodeAccounts,
     zcodeCurrent,
     t3codeAccounts,
@@ -1081,8 +1058,6 @@ export function FloatingCardWindow() {
         return getRecommendedWorkbuddyAccount(workbuddyAccounts, effectiveCurrentId);
       case 'minimaxcode':
         return getRecommendedMiniMaxCodeAccount(minimaxCodeAccounts, effectiveCurrentId);
-      case 'zed':
-        return getRecommendedZedAccount(zedAccounts, effectiveCurrentId);
       default:
         return null;
     }
@@ -1105,7 +1080,6 @@ export function FloatingCardWindow() {
     windsurfAccounts,
     workbuddyAiAccounts,
     workbuddyAccounts,
-    zedAccounts,
     zcodeAccounts,
     t3codeAccounts,
   ]) as FloatingCardAccount | null;
@@ -1186,8 +1160,6 @@ export function FloatingCardWindow() {
         return buildWorkbuddyAccountPresentation(viewedAccount as typeof workbuddyAccounts[number], t, true, selectedPlatform === 'workbuddy_ai');
       case 'minimaxcode':
         return buildMiniMaxCodeAccountPresentation(viewedAccount as typeof minimaxCodeAccounts[number], t);
-      case 'zed':
-        return buildZedAccountPresentation(viewedAccount as typeof zedAccounts[number], t);
       case 'zcode':
         return buildZcodeAccountPresentation(viewedAccount as typeof zcodeAccounts[number], t);
       case 't3code':
@@ -1217,7 +1189,6 @@ export function FloatingCardWindow() {
     workbuddyAiAccounts,
     workbuddyAiCurrentId,
     workbuddyAccounts,
-    zedAccounts,
     zcodeAccounts,
     t3codeAccounts,
   ]);
@@ -1322,9 +1293,6 @@ export function FloatingCardWindow() {
             break;
           case 'minimaxcode':
             await useMinimaxCodeAccountStore.getState().refreshToken(viewedAccount.id);
-            break;
-          case 'zed':
-            await useZedAccountStore.getState().refreshToken(viewedAccount.id);
             break;
         }
       } catch (error) {
@@ -1467,9 +1435,6 @@ export function FloatingCardWindow() {
             break;
           case 'minimaxcode':
             await useMinimaxCodeAccountStore.getState().switchAccount(viewedAccount.id);
-            break;
-          case 'zed':
-            await useZedAccountStore.getState().switchAccount(viewedAccount.id);
             break;
         }
       }

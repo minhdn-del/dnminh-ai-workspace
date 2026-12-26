@@ -740,7 +740,6 @@
         "label": "Nhập",
         "importing": "Đang nhập tài khoản cục bộ...",
         "pickFile": "Chọn tệp JSON để nhập",
-        "orJson": "Hoặc nhập từ tệp JSON",
         "progress": {
           "overallLine": "Tiến độ tổng thể {{percent}}% ({{completedPlatforms}}/{{totalPlatforms}} nền tảng, đã xử lý {{processedAccounts}}/{{totalAccounts}} tài khoản)",
           "currentPlatformLine": "Đang nhập: {{platform}} ({{count}} tài khoản)",
@@ -820,10 +819,6 @@
         "normalWindow": "Cửa sổ thường",
         "incognitoWindow": "Cửa sổ riêng tư",
         "success": "Ủy quyền thành công",
-        "meta": "Hết hạn sau: {{expires}}s; chu kỳ thăm dò: {{interval}}s",
-        "preparing": "Đang chuẩn bị liên kết ủy quyền...",
-        "retry": "Tạo lại thông tin ủy quyền",
-        "timeoutRetry": "Làm mới liên kết ủy quyền",
         "waiting": "Đang chờ ủy quyền...",
         "manualCallbackLabel": "Nhập URL callback thủ công",
         "manualCallbackPlaceholder": "Dán đầy đủ URL callback, ví dụ: http://localhost:1455/auth/callback?code=...&state=..."
@@ -848,7 +843,6 @@
         "descTooltip": "Giảm dần (nhấn để chuyển Tăng dần)",
         "toggleDirection": "Đổi hướng sắp xếp",
         "credits": "Bằng số tín chỉ còn lại",
-        "planEnd": "Theo thời gian kết thúc chu kỳ",
         "recommended": "Đề xuất",
         "recommendedAscTooltip": "Đề xuất (ít đáng chuyển trước)",
         "recommendedDescTooltip": "Đề xuất (đáng chuyển nhất trước)"
@@ -859,8 +853,7 @@
         "import": "Nhập",
         "importFailedMsg": "Nhập thất bại: {{error}}",
         "importing": "Đang nhập...",
-        "importSuccessMsg": "Đã nhập {{count}} tài khoản",
-        "placeholder": "Ví dụ: ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "Đã nhập {{count}} tài khoản"
       },
       "view": {
         "grid": "Dạng thẻ",
@@ -902,13 +895,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
       },
       "credits": {
-        "leftInline": "còn {{left}}",
         "availableAiCredits": "Tín dụng AI khả dụng",
-        "periodEndOnly": "Kết thúc chu kỳ: {{end}}",
-        "periodRange": "Chu kỳ: {{start}} - {{end}}",
         "planEndsIn": "Chu kỳ đặt lại sau {{days}} ngày",
         "planEndsUnknown": "Không có thông tin chu kỳ",
-        "usedLine": "Đã dùng {{used}} / {{total}}",
         "planEndsInHours": "Đặt lại sau {{hours}}h"
       },
       "flowNotice": {
@@ -1041,7 +1030,6 @@
     "traeSoloCn": "TraeWork CN",
     "codebuddyCn": "CodeBuddy CN​",
     "minimaxcode": "MiniMax Code",
-    "zed": "Nền tảng Zed",
     "expandSidebar": "Mở rộng thanh bên",
     "collapseSidebar": "Thu gọn thanh bên",
     "logs": "Nhật ký",
@@ -1694,13 +1682,6 @@
       "grokOpencodeRestartDesc": "Sau khi ghi đè thông tin đăng nhập OpenCode, khởi động lại để áp dụng ngay",
       "grokOpencodeRestartRequiresOverwrite": "Hãy bật \"Ghi đè đăng nhập OpenCode khi chuyển đổi Grok\" trước",
       "ghcpLaunchOnSwitch": "Tự động khởi chạy GitHub Copilot App khi chuyển GitHub Copilot",
-      "zedAutoRefresh": "Tự động làm mới hạn mức Zed",
-      "zedAutoRefreshDesc": "Tần suất cập nhật nền",
-      "zedAppPath": "Đường dẫn khởi chạy Zed",
-      "zedAppPathDesc": "Để trống để dùng đường dẫn mặc định",
-      "zedAppPathPlaceholder": "Đường dẫn mặc định",
-      "zedPathSelect": "Chọn",
-      "zedPathReset": "Đặt lại mặc định",
       "updateReminder": "Nhắc cập nhật",
       "updateReminderDesc": "Khi phát hiện phiên bản mới, hiển thị nhắc cập nhật và lối tắt nhanh ở thanh bên.",
       "updateReminderOff": "Tắt (không nhắc)",
@@ -7362,10 +7343,6 @@
       "title": "Cài đặt ZCode",
       "appPath": "Đường dẫn ZCode"
     },
-    "zed": {
-      "title": "Cài đặt Zed",
-      "appPath": "Đường dẫn Zed"
-    },
     "filterPersistence": {
       "title": "Ghi nhớ bộ lọc",
       "enable": "Ghi nhớ bộ lọc tổng quan tài khoản (không gồm tìm kiếm)",
@@ -8785,78 +8762,6 @@
       "projectKey": "Kết nối tài khoản BigModel API Key bằng khóa dự án.",
       "signIn": "Đăng nhập lại vào ZCode rồi thử lại.",
       "title": "Kết nối qua cổng Native Rust mà không sao chép khóa API hoặc token OAuth của ZCode vào cấu hình Codex"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "Thêm tài khoản Zed"
-    },
-    "empty": {
-      "description": "Nhấp vào “Thêm tài khoản” để bắt đầu quản lý các tài khoản Zed của bạn, hoặc nhập chúng từ JSON hay từ trạng thái đăng nhập cục bộ hiện tại."
-    },
-    "import": {
-      "jsonDesc": "Nhập tệp JSON Zed được xuất bởi công cụ này.",
-      "localDesc": "Nhập dữ liệu tài khoản từ trạng thái đăng nhập Zed cục bộ hiện tại hoặc từ tệp JSON đã xuất."
-    },
-    "flowNotice": {
-      "title": "Ghi chú tích hợp tài khoản Zed (nhấp để mở rộng/thu gọn)",
-      "desc": "Hỗ trợ đăng nhập OAuth chính thức, nhập JSON, nhập trạng thái đăng nhập cục bộ hiện tại và áp dụng một tài khoản đã lưu trở lại ứng dụng Zed chính thức theo đúng quy tắc lưu trữ thực tế của ứng dụng. Trang này chỉ hiển thị các trường trạng thái mà ứng dụng desktop có thể đọc trực tiếp.",
-      "reason": "Phạm vi quyền: mở đăng nhập same-origin chính thức của Zed trong trình duyệt; đọc thông tin xác thực Zed cục bộ hiện tại để nhập; ghi lại vào đúng vị trí thông tin xác thực hệ thống khi áp dụng tài khoản; và có thể khởi động hoặc khởi động lại Zed khi cần.",
-      "storage": "Phạm vi dữ liệu: chỉ lưu cục bộ các bản ghi tài khoản được nhập hoặc cấp quyền, thẻ và nội dung xuất ra. Nội dung Keychain hoặc thông tin xác thực cục bộ không bị tải lên, các phiên web của trình duyệt không bị quét và các thông tin xác thực hệ thống không liên quan không bị sửa đổi."
-    },
-    "page": {
-      "subtitle": "Hỗ trợ đăng nhập same-origin chính thức, truy vấn gói và mức sử dụng, ghi đè thông tin đăng nhập thật và khởi động lại Zed.",
-      "current": "Hiện tại",
-      "tokenSpend": "Mức tiêu thụ token",
-      "editPredictions": "Dự đoán chỉnh sửa",
-      "spendLimit": "Giới hạn chi tiêu",
-      "billingPeriodEnd": "Kết thúc kỳ thanh toán",
-      "searchPlaceholder": "Tìm login GitHub, gói hoặc thẻ",
-      "empty": "Chưa có tài khoản Zed",
-      "unknownStatus": "Trạng thái không xác định",
-      "overdueField": "Hóa đơn quá hạn",
-      "overdueYes": "Có",
-      "overdueNo": "Không",
-      "usageUpdatedAt": "Cập nhật: {{time}}"
-    },
-    "runtime": {
-      "title": "Phiên Zed hiện tại",
-      "currentAccount": "Tài khoản đang có hiệu lực: {{account}}",
-      "noCurrentAccount": "Không có tài khoản Zed đang hoạt động",
-      "running": "Đang chạy",
-      "stopped": "Đã dừng",
-      "pathMissing": "Chưa cấu hình đường dẫn khởi chạy",
-      "lastPid": "PID gần nhất",
-      "lastStartedAt": "Lần khởi chạy gần nhất",
-      "loadFailed": "Không thể tải trạng thái chạy của Zed"
-    },
-    "oauth": {
-      "pendingTitle": "Đăng nhập Zed đang chờ",
-      "pendingDesc": "Hoàn tất xác thực trên trình duyệt rồi quay lại đây để hoàn tất nhập tài khoản.",
-      "openBrowser": "Mở trình duyệt",
-      "complete": "Hoàn tất đăng nhập",
-      "startFailed": "Không thể bắt đầu đăng nhập Zed",
-      "completeSuccess": "Đã hoàn tất đăng nhập Zed: {{account}}",
-      "importOnlySuccess": "Ủy quyền đã hoàn tất thành công. Tài khoản đã được nhập. Để Zed chính thức sử dụng tài khoản này, hãy nhấn \"Áp dụng và khởi động lại\".",
-      "desc": "Nhấp vào nút bên dưới để hoàn tất xác thực đăng nhập Zed chính thức trong trình duyệt."
-    },
-    "actions": {
-      "addAccount": "Đăng nhập vào Zed",
-      "importSuccess": "Đã nhập tài khoản Zed thành công",
-      "switchSuccess": "Đã chuyển tài khoản Zed và khởi động lại",
-      "deleteConfirm": "Xóa {{count}} tài khoản Zed?",
-      "startApp": "Khởi động Zed",
-      "stopApp": "Dừng Zed",
-      "restartApp": "Khởi động lại Zed",
-      "focusApp": "Tập trung Zed",
-      "logout": "Đăng xuất tài khoản hiện tại",
-      "managePlan": "Quản lý gói",
-      "applyAndRestart": "Áp dụng và khởi động lại",
-      "reapply": "Áp dụng lại",
-      "exportTitle": "Xuất JSON tài khoản Zed"
-    },
-    "sort": {
-      "tokenSpend": "Sắp xếp theo Token Spend"
     }
   },
   "floatingCard": {

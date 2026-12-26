@@ -571,7 +571,6 @@
         "label": "Import​",
         "importing": "Importowanie lokalnego konta...",
         "pickFile": "Wybierz plik JSON do importu",
-        "orJson": "Lub zaimportuj z pliku JSON",
         "progress": {
           "overallLine": "Postęp ogólny {{percent}}% ({{completedPlatforms}}/{{totalPlatforms}} platform, {{processedAccounts}}/{{totalAccounts}} kont przetworzono)",
           "currentPlatformLine": "Importowanie: {{platform}} ({{count}} kont)",
@@ -651,10 +650,6 @@
         "normalWindow": "Zwykłe okno",
         "incognitoWindow": "Okno prywatne",
         "success": "Autoryzacja udana",
-        "meta": "Wygasa za: {{expires}}s; interwał odpytywania: {{interval}}s",
-        "preparing": "Przygotowywanie linku autoryzacji...",
-        "retry": "Wygeneruj ponownie dane autoryzacji",
-        "timeoutRetry": "Odśwież link autoryzacji",
         "waiting": "Oczekiwanie na autoryzację...",
         "manualCallbackLabel": "Wprowadź ręcznie URL callback",
         "manualCallbackPlaceholder": "Wklej pełny URL callback, np. http://localhost:1455/auth/callback?code=...&state=..."
@@ -679,7 +674,6 @@
         "descTooltip": "Malejąco (kliknij, aby zmienić na rosnąco)",
         "toggleDirection": "Zmień kierunek sortowania",
         "credits": "Przez pozostałe kredyty",
-        "planEnd": "Według czasu zakończenia cyklu",
         "recommended": "Polecane",
         "recommendedAscTooltip": "Polecane (najmniej opłacalne najpierw)",
         "recommendedDescTooltip": "Polecane (najbardziej opłacalne najpierw)"
@@ -690,8 +684,7 @@
         "import": "Importuj",
         "importFailedMsg": "Import nieudany: {{error}}",
         "importing": "Importowanie...",
-        "importSuccessMsg": "Zaimportowano {{count}} kont",
-        "placeholder": "Przykład: ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "Zaimportowano {{count}} kont"
       },
       "view": {
         "grid": "Widok kart",
@@ -733,13 +726,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
       },
       "credits": {
-        "leftInline": "pozostało {{left}}",
         "availableAiCredits": "Dostępne kredyty AI",
-        "periodEndOnly": "Koniec cyklu: {{end}}",
-        "periodRange": "Cykl: {{start}} - {{end}}",
         "planEndsIn": "Cykl resetuje się za {{days}} dni",
         "planEndsUnknown": "Brak informacji o cyklu",
-        "usedLine": "Użyto {{used}} / {{total}}",
         "planEndsInHours": "Resetuje się za {{hours}}h"
       },
       "flowNotice": {
@@ -866,7 +855,6 @@
     "traeSoloCn": "TraeWork CN",
     "codebuddyCn": "CodeBuddy CN​",
     "minimaxcode": "MiniMax Code",
-    "zed": "Platforma Zed",
     "expandSidebar": "Rozwiń pasek boczny",
     "collapseSidebar": "Zwiń pasek boczny",
     "logs": "Dzienniki",
@@ -1518,13 +1506,6 @@
       "grokOpencodeRestartDesc": "Po nadpisaniu logowania OpenCode uruchom go ponownie, aby od razu zastosować zmianę",
       "grokOpencodeRestartRequiresOverwrite": "Najpierw włącz „Nadpisuj logowanie OpenCode podczas przełączania Grok”",
       "ghcpLaunchOnSwitch": "Automatycznie uruchamiaj GitHub Copilot App podczas przełączania GitHub Copilot",
-      "zedAutoRefresh": "Automatyczne odświeżanie limitu Zed",
-      "zedAutoRefreshDesc": "Częstotliwość aktualizacji w tle",
-      "zedAppPath": "Ścieżka uruchamiania Zed",
-      "zedAppPathDesc": "Pozostaw puste, aby użyć ścieżki domyślnej",
-      "zedAppPathPlaceholder": "Domyślna ścieżka",
-      "zedPathSelect": "Wybierz",
-      "zedPathReset": "Przywróć domyślne",
       "updateReminder": "Przypomnienia o aktualizacjach",
       "updateReminderDesc": "Gdy zostanie wykryta nowa wersja, pokazuj monity aktualizacji i szybkie wejście na pasku bocznym.",
       "updateReminderOff": "Wyłączone (bez przypomnień)",
@@ -7168,10 +7149,6 @@
       "title": "Ustawienia ZCode",
       "appPath": "Ścieżka ZCode"
     },
-    "zed": {
-      "title": "Ustawienia Zed",
-      "appPath": "Ścieżka Zed"
-    },
     "filterPersistence": {
       "title": "Pamięć filtrów",
       "enable": "Zapamiętaj filtry przeglądu kont (bez wyszukiwania)",
@@ -8591,78 +8568,6 @@
       "projectKey": "Połącz konto BigModel API Key za pomocą klucza projektu.",
       "signIn": "Zaloguj się ponownie do ZCode i spróbuj jeszcze raz.",
       "title": "Łączy przez bramę Native Rust bez kopiowania klucza API ZCode ani tokenu OAuth do konfiguracji Codex"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "Dodaj konto Zed"
-    },
-    "empty": {
-      "description": "Kliknij „Dodaj konto”, aby zacząć zarządzać kontami Zed, albo zaimportuj je z pliku JSON lub z bieżącego lokalnego stanu logowania."
-    },
-    "import": {
-      "jsonDesc": "Zaimportuj plik JSON Zed wyeksportowany przez to narzędzie.",
-      "localDesc": "Zaimportuj dane konta z bieżącego lokalnego stanu logowania Zed lub z wyeksportowanego pliku JSON."
-    },
-    "flowNotice": {
-      "title": "Informacje o integracji konta Zed (kliknij, aby rozwinąć/zwinąć)",
-      "desc": "Obsługuje oficjalne logowanie OAuth, import JSON, import bieżącego lokalnego stanu logowania oraz zastosowanie zapisanego konta do oficjalnego klienta Zed zgodnie z jego rzeczywistymi regułami zapisu. Ta strona pokazuje tylko pola stanu, które klient desktopowy może odczytać bezpośrednio.",
-      "reason": "Zakres uprawnień: otwiera oficjalne logowanie same-origin Zed w przeglądarce; odczytuje bieżące lokalne dane logowania Zed do importu; podczas stosowania konta zapisuje je z powrotem do tego samego systemowego slotu poświadczeń; i w razie potrzeby może uruchomić lub ponownie uruchomić Zed.",
-      "storage": "Zakres danych: lokalnie zapisywane są tylko zaimportowane lub autoryzowane rekordy kont, tagi i wyeksportowana zawartość. Zawartość lokalnego Keychainu ani poświadczeń nie jest wysyłana, sesje webowe przeglądarki nie są skanowane, a niezwiązane poświadczenia systemowe nie są modyfikowane."
-    },
-    "page": {
-      "subtitle": "Obsługuje oficjalne logowanie same-origin, pobieranie subskrypcji i użycia, rzeczywiste nadpisywanie danych logowania oraz restart Zed.",
-      "current": "Bieżące",
-      "tokenSpend": "Zużycie tokenów",
-      "editPredictions": "Przewidywania edycji",
-      "spendLimit": "Limit wydatków",
-      "billingPeriodEnd": "Koniec okresu rozliczeniowego",
-      "searchPlaceholder": "Szukaj loginu GitHub, planu lub tagów",
-      "empty": "Brak kont Zed",
-      "unknownStatus": "Nieznany stan",
-      "overdueField": "Zaległe faktury",
-      "overdueYes": "Tak",
-      "overdueNo": "Nie",
-      "usageUpdatedAt": "Zaktualizowano: {{time}}"
-    },
-    "runtime": {
-      "title": "Bieżąca sesja Zed",
-      "currentAccount": "Aktualnie aktywne konto: {{account}}",
-      "noCurrentAccount": "Brak aktywnego konta Zed",
-      "running": "Uruchomione",
-      "stopped": "Zatrzymane",
-      "pathMissing": "Ścieżka uruchamiania nie jest skonfigurowana",
-      "lastPid": "Ostatni PID",
-      "lastStartedAt": "Ostatnio uruchomiono",
-      "loadFailed": "Nie udało się załadować stanu uruchomienia Zed"
-    },
-    "oauth": {
-      "pendingTitle": "Oczekujące logowanie do Zed",
-      "pendingDesc": "Dokończ autoryzację w przeglądarce, a potem wróć tutaj, aby zakończyć import konta.",
-      "openBrowser": "Otwórz przeglądarkę",
-      "complete": "Zakończ logowanie",
-      "startFailed": "Nie udało się rozpocząć logowania do Zed",
-      "completeSuccess": "Logowanie do Zed zakończone: {{account}}",
-      "importOnlySuccess": "Autoryzacja zakończyła się powodzeniem. Konto zostało zaimportowane. Aby oficjalny Zed używał tego konta, kliknij „Zastosuj i uruchom ponownie”.",
-      "desc": "Kliknij przycisk poniżej, aby ukończyć oficjalne uwierzytelnianie logowania Zed w przeglądarce."
-    },
-    "actions": {
-      "addAccount": "Zaloguj do Zed",
-      "importSuccess": "Pomyślnie zaimportowano konta Zed",
-      "switchSuccess": "Przełączono konto Zed i uruchomiono ponownie",
-      "deleteConfirm": "Usunąć {{count}} kont Zed?",
-      "startApp": "Uruchom Zed",
-      "stopApp": "Zatrzymaj Zed",
-      "restartApp": "Uruchom ponownie Zed",
-      "focusApp": "Ustaw fokus na Zed",
-      "logout": "Wyloguj bieżące konto",
-      "managePlan": "Zarządzaj planem",
-      "applyAndRestart": "Zastosuj i uruchom ponownie",
-      "reapply": "Zastosuj ponownie",
-      "exportTitle": "Eksportuj konta Zed do JSON"
-    },
-    "sort": {
-      "tokenSpend": "Sortuj według wydanych tokenów"
     }
   },
   "floatingCard": {

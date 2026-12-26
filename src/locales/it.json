@@ -576,7 +576,6 @@
         "label": "Importa",
         "importing": "Importazione dell'account locale...",
         "pickFile": "Seleziona un file JSON da importare",
-        "orJson": "Oppure importa da file JSON",
         "progress": {
           "overallLine": "Avanzamento complessivo {{percent}}% ({{completedPlatforms}}/{{totalPlatforms}} piattaforme, {{processedAccounts}}/{{totalAccounts}} account elaborati)",
           "currentPlatformLine": "Importazione in corso: {{platform}} ({{count}} account)",
@@ -656,10 +655,6 @@
         "normalWindow": "Finestra normale",
         "incognitoWindow": "Finestra privata",
         "success": "Autorizzazione riuscita",
-        "meta": "Scade tra: {{expires}}s; intervallo di polling: {{interval}}s",
-        "preparing": "Preparazione del link di autorizzazione...",
-        "retry": "Rigenera le informazioni di autorizzazione",
-        "timeoutRetry": "Aggiorna il link di autorizzazione",
         "waiting": "In attesa di autorizzazione...",
         "manualCallbackLabel": "Inserisci manualmente l'URL di callback",
         "manualCallbackPlaceholder": "Incolla l'URL di callback completo, ad es. http://localhost:1455/auth/callback?code=...&state=..."
@@ -684,7 +679,6 @@
         "descTooltip": "Decrescente (clicca per Ascendente)",
         "toggleDirection": "Inverti direzione",
         "credits": "Con i crediti rimanenti",
-        "planEnd": "Per ora di fine ciclo",
         "recommended": "Consigliato",
         "recommendedAscTooltip": "Consigliato (meno conveniente prima)",
         "recommendedDescTooltip": "Consigliato (più conveniente prima)"
@@ -695,8 +689,7 @@
         "import": "Importa",
         "importFailedMsg": "Importazione fallita: {{error}}",
         "importing": "Importazione...",
-        "importSuccessMsg": "Importati {{count}} account",
-        "placeholder": "Esempio: ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "Importati {{count}} account"
       },
       "view": {
         "grid": "Vista schede",
@@ -738,13 +731,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
       },
       "credits": {
-        "leftInline": "{{left}} rimanenti",
         "availableAiCredits": "Crediti AI disponibili",
-        "periodEndOnly": "Fine ciclo: {{end}}",
-        "periodRange": "Ciclo: {{start}} - {{end}}",
         "planEndsIn": "Il ciclo si resetta tra {{days}} giorni",
         "planEndsUnknown": "Tempistiche del ciclo non disponibili",
-        "usedLine": "{{used}} / {{total}} utilizzati",
         "planEndsInHours": "Si ripristina tra {{hours}}h"
       },
       "flowNotice": {
@@ -866,7 +855,6 @@
     "traeSoloCn": "TraeWork CN",
     "codebuddyCn": "CodeBuddy CN​",
     "minimaxcode": "MiniMax Code",
-    "zed": "Piattaforma Zed",
     "expandSidebar": "Espandi la barra laterale",
     "collapseSidebar": "Comprimi la barra laterale",
     "logs": "Registri",
@@ -1514,13 +1502,6 @@
       "grokOpencodeRestartDesc": "Dopo aver sovrascritto il login OpenCode, riavvialo per applicarlo subito",
       "grokOpencodeRestartRequiresOverwrite": "Attiva prima «Sovrascrivi il login OpenCode quando cambi Grok»",
       "ghcpLaunchOnSwitch": "Avvia GitHub Copilot App quando cambi GitHub Copilot",
-      "zedAutoRefresh": "Aggiornamento automatico quota Zed",
-      "zedAutoRefreshDesc": "Frequenza di aggiornamento in background",
-      "zedAppPath": "Percorso di avvio di Zed",
-      "zedAppPathDesc": "Lascia vuoto per usare il percorso predefinito",
-      "zedAppPathPlaceholder": "Percorso predefinito",
-      "zedPathSelect": "Seleziona",
-      "zedPathReset": "Ripristina predefinito",
       "updateReminder": "Promemoria aggiornamenti",
       "updateReminderDesc": "Quando viene rilevata una nuova versione, mostra avvisi di aggiornamento e accesso rapido nella barra laterale.",
       "updateReminderOff": "Disattivato (nessun promemoria)",
@@ -7168,10 +7149,6 @@
       "title": "Impostazioni ZCode",
       "appPath": "Percorso ZCode"
     },
-    "zed": {
-      "title": "Impostazioni Zed",
-      "appPath": "Percorso Zed"
-    },
     "filterPersistence": {
       "title": "Memoria filtri",
       "enable": "Ricorda i filtri della panoramica account (esclusa la ricerca)",
@@ -8591,78 +8568,6 @@
       "projectKey": "Collega un account BigModel API Key con la chiave del progetto.",
       "signIn": "Accedi di nuovo a ZCode e riprova.",
       "title": "Si collega tramite il gateway Native Rust senza copiare la chiave API ZCode o il token OAuth nella configurazione di Codex"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "Aggiungi account Zed"
-    },
-    "empty": {
-      "description": "Fai clic su «Aggiungi account» per iniziare a gestire i tuoi account Zed, oppure importali da JSON o dallo stato di accesso locale corrente."
-    },
-    "import": {
-      "jsonDesc": "Importa un file JSON di Zed esportato da questo strumento.",
-      "localDesc": "Importa i dati dell'account dallo stato di accesso locale corrente di Zed o da un file JSON esportato."
-    },
-    "flowNotice": {
-      "title": "Note di integrazione dell’account Zed (clic per espandere/comprimere)",
-      "desc": "Supporta il login ufficiale OAuth, l’importazione JSON, l’importazione dello stato di accesso locale corrente e l’applicazione di un account salvato al client ufficiale Zed seguendo le sue reali regole di persistenza. Questa pagina mostra solo i campi di stato che il client desktop può leggere direttamente.",
-      "reason": "Autorizzazioni: apre il login ufficiale same-origin di Zed nel browser; legge le credenziali locali correnti di Zed per l’importazione; riscrive nello stesso slot delle credenziali di sistema quando applica un account; e può avviare o riavviare Zed quando necessario.",
-      "storage": "Ambito dati: vengono salvati solo localmente i record degli account importati o autorizzati, i tag e i contenuti esportati. Il contenuto del Keychain o delle credenziali locali non viene caricato, le sessioni web del browser non vengono analizzate e le credenziali di sistema non correlate non vengono modificate."
-    },
-    "page": {
-      "subtitle": "Supporta login ufficiale same-origin, query di abbonamento e utilizzo, sovrascrittura reale delle credenziali e riavvio di Zed.",
-      "current": "Corrente",
-      "tokenSpend": "Consumo token",
-      "editPredictions": "Previsioni di modifica",
-      "spendLimit": "Limite di spesa",
-      "billingPeriodEnd": "Fine periodo di fatturazione",
-      "searchPlaceholder": "Cerca login GitHub, piano o tag",
-      "empty": "Nessun account Zed",
-      "unknownStatus": "Stato sconosciuto",
-      "overdueField": "Fatture scadute",
-      "overdueYes": "Sì",
-      "overdueNo": "Nessuna",
-      "usageUpdatedAt": "Aggiornato: {{time}}"
-    },
-    "runtime": {
-      "title": "Sessione Zed corrente",
-      "currentAccount": "Account attivo corrente: {{account}}",
-      "noCurrentAccount": "Nessun account Zed attivo",
-      "running": "In esecuzione",
-      "stopped": "Arrestato",
-      "pathMissing": "Percorso di avvio non configurato",
-      "lastPid": "Ultimo PID",
-      "lastStartedAt": "Ultimo avvio",
-      "loadFailed": "Impossibile caricare lo stato di esecuzione di Zed"
-    },
-    "oauth": {
-      "pendingTitle": "Accesso Zed in sospeso",
-      "pendingDesc": "Completa l’autorizzazione nel browser e torna qui per terminare l’importazione dell’account.",
-      "openBrowser": "Apri browser",
-      "complete": "Completa accesso",
-      "startFailed": "Impossibile avviare l’accesso a Zed",
-      "completeSuccess": "Accesso a Zed completato: {{account}}",
-      "importOnlySuccess": "Autorizzazione completata con successo. L'account è stato importato. Per fare in modo che Zed ufficiale utilizzi questo account, fai clic su \"Applica e riavvia\".",
-      "desc": "Fai clic sul pulsante in basso per completare l'autenticazione di login ufficiale di Zed nel browser."
-    },
-    "actions": {
-      "addAccount": "Accedi a Zed",
-      "importSuccess": "Account Zed importati con successo",
-      "switchSuccess": "Account Zed cambiato e riavviato",
-      "deleteConfirm": "Eliminare {{count}} account Zed?",
-      "startApp": "Avvia Zed",
-      "stopApp": "Ferma Zed",
-      "restartApp": "Riavvia Zed",
-      "focusApp": "Metti a fuoco Zed",
-      "logout": "Esci dall’account corrente",
-      "managePlan": "Gestisci piano",
-      "applyAndRestart": "Applica e riavvia",
-      "reapply": "Applica di nuovo",
-      "exportTitle": "Esporta account Zed in JSON"
-    },
-    "sort": {
-      "tokenSpend": "Ordina per token spesi"
     }
   },
   "floatingCard": {

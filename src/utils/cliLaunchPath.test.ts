@@ -74,7 +74,7 @@ test('canceling path recovery leaves the launch untouched and unrelated errors d
 test('desktop recovery recognizes real missing paths and has distinct launch-only targets', () => {
   assert.equal(readMissingLaunchPathApp(new Error('APP_PATH_MISSING_AFTER_SWITCH:workbuddy_ai')), 'workbuddy_ai');
   assert.equal(readMissingLaunchPathApp('APP_PATH_NOT_FOUND:minimaxcode'), 'minimaxcode');
-  assert.equal(readMissingLaunchPathApp('APP_PATH_NOT_FOUND:zed unrelated failure'), undefined);
+  assert.equal(readMissingLaunchPathApp('APP_PATH_NOT_FOUND:codex unrelated failure'), undefined);
   assert.equal(INSTANCE_START_COMMANDS.zcode, 'zcode_start_instance');
   assert.equal(LAUNCH_ONLY_COMMANDS.zcode, 'zcode_launch_current');
   assert.equal(INSTANCE_START_COMMANDS.t3code, 't3code_start_instance');

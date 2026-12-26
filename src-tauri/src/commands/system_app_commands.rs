@@ -136,7 +136,6 @@ pub async fn set_app_path(app: String, path: String, validate: Option<bool>) -> 
                 "antigravity_legacy" => current.antigravity_legacy_app_path = normalized_path,
                 "codex" => current.codex_app_path = normalized_path,
                 "claude" => current.claude_app_path = normalized_path,
-                "zed" => current.zed_app_path = normalized_path,
                 "vscode" => current.vscode_app_path = normalized_path,
                 "windsurf" => current.windsurf_app_path = normalized_path,
                 "kiro" => current.kiro_app_path = normalized_path,
@@ -230,7 +229,7 @@ pub fn detect_app_path(app: String, force: Option<bool>) -> Result<Option<String
         "cursor" => Ok(modules::cursor_instance::detect_and_save_cursor_launch_path(force)),
         "claude" => Ok(modules::claude_instance::detect_and_save_claude_launch_path(force)),
         "t3code" => Ok(modules::t3code_instance::detect_and_save_t3code_launch_path(force)),
-        "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "zed" | "vscode"
+        "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "vscode"
         | "codebuddy" | "codebuddy_cn" | "qoder" | "qoder_cn" | "zcode" | "trae" | "trae_solo"
         | "trae_cn" | "trae_solo_cn" | "opencode" | "workbuddy" | "minimaxcode" | "minimax_code" => {
             Ok(modules::process::detect_and_save_app_path(app.as_str(), force))
@@ -297,7 +296,7 @@ pub async fn scan_app_launch_targets(
         "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "claude"
         | "vscode" | "windsurf" | "kiro" | "cursor" | "codebuddy" | "codebuddy_cn" | "qoder"
         | "qoder_cn" | "zcode" | "trae" | "trae_solo"
-        | "trae_cn" | "trae_solo_cn" | "workbuddy" | "zed"
+        | "trae_cn" | "trae_solo_cn" | "workbuddy"
         | "opencode" | "minimaxcode" | "minimax_code" | "workbuddy_ai" | "t3code" => {}
         _ => return Err("未知应用类型".to_string()),
     }

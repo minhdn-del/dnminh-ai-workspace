@@ -571,7 +571,6 @@
         "label": "استيراد",
         "importing": "جارٍ الاستيراد...",
         "pickFile": "اختر ملف JSON للاستيراد",
-        "orJson": "أو الاستيراد من ملف JSON",
         "progress": {
           "overallLine": "التقدم الإجمالي {{percent}}% ({{completedPlatforms}}/{{totalPlatforms}} منصات، تمت معالجة {{processedAccounts}}/{{totalAccounts}} حسابات)",
           "currentPlatformLine": "جارٍ الاستيراد: {{platform}} ({{count}} حسابات)",
@@ -651,10 +650,6 @@
         "normalWindow": "نافذة عادية",
         "incognitoWindow": "نافذة خاصة",
         "success": "تم التفويض بنجاح",
-        "meta": "تنتهي الصلاحية خلال: {{expires}}s؛ فاصل الاستطلاع: {{interval}}s",
-        "preparing": "جارٍ تجهيز معلومات التفويض...",
-        "retry": "إعادة إنشاء معلومات التفويض",
-        "timeoutRetry": "تحديث رابط التفويض",
         "waiting": "بانتظار التفويض...",
         "manualCallbackLabel": "إدخال رابط رد النداء يدويًا",
         "manualCallbackPlaceholder": "الصق رابط رد النداء الكامل، مثل: http://localhost:1455/auth/callback?code=...&state=..."
@@ -679,7 +674,6 @@
         "descTooltip": "تنازلي (انقر للتبديل إلى تصاعدي)",
         "toggleDirection": "تبديل اتجاه الترتيب",
         "credits": "حسب الأرصدة المتبقية",
-        "planEnd": "حسب نهاية الدورة",
         "recommended": "موصى به",
         "recommendedAscTooltip": "موصى به (الأقل جدوى أولا)",
         "recommendedDescTooltip": "موصى به (الأكثر جدوى أولا)"
@@ -690,8 +684,7 @@
         "import": "استيراد",
         "importFailedMsg": "فشل الاستيراد: {{error}}",
         "importing": "جارٍ الاستيراد...",
-        "importSuccessMsg": "تم استيراد {{count}} حسابًا",
-        "placeholder": "مثال: ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "تم استيراد {{count}} حسابًا"
       },
       "view": {
         "grid": "عرض البطاقات",
@@ -733,13 +726,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
       },
       "credits": {
-        "leftInline": "{{left}} متبقي",
         "availableAiCredits": "أرصدة الذكاء الاصطناعي المتاحة",
-        "periodEndOnly": "نهاية الدورة: {{end}}",
-        "periodRange": "الدورة: {{start}} - {{end}}",
         "planEndsIn": "تتم إعادة ضبط الدورة خلال {{days}} يومًا",
         "planEndsUnknown": "توقيت الدورة غير متاح",
-        "usedLine": "تم استخدام {{used}} / {{total}}",
         "planEndsInHours": "تتم إعادة الضبط خلال {{hours}} ساعة"
       },
       "flowNotice": {
@@ -913,7 +902,6 @@
     "traeSoloCn": "TraeWork CN",
     "codebuddyCn": "CodeBuddy CN​",
     "minimaxcode": "MiniMax Code",
-    "zed": "منصة Zed",
     "expandSidebar": "توسيع الشريط الجانبي",
     "collapseSidebar": "طي الشريط الجانبي",
     "logs": "السجلات",
@@ -1561,13 +1549,6 @@
       "grokOpencodeRestartDesc": "بعد استبدال معلومات تسجيل دخول OpenCode، أعد تشغيل OpenCode لتطبيقها فورًا",
       "grokOpencodeRestartRequiresOverwrite": "فعّل أولاً «استبدال تسجيل دخول OpenCode عند تبديل Grok»",
       "ghcpLaunchOnSwitch": "تشغيل تطبيق GitHub Copilot App تلقائيًا عند تبديل GitHub Copilot",
-      "zedAutoRefresh": "تحديث حصة Zed تلقائيًا",
-      "zedAutoRefreshDesc": "تكرار التحديث في الخلفية",
-      "zedAppPath": "مسار تشغيل Zed",
-      "zedAppPathDesc": "اتركه فارغًا لاستخدام المسار الافتراضي",
-      "zedAppPathPlaceholder": "المسار الافتراضي",
-      "zedPathSelect": "اختر",
-      "zedPathReset": "إعادة التعيين إلى الافتراضي",
       "updateReminder": "تذكيرات التحديث",
       "updateReminderDesc": "عند اكتشاف إصدار جديد، اعرض تنبيه التحديث والمدخل السريع في الشريط الجانبي.",
       "updateReminderOff": "إيقاف (بدون تذكيرات)",
@@ -7215,10 +7196,6 @@
       "title": "إعدادات ZCode",
       "appPath": "مسار ZCode"
     },
-    "zed": {
-      "title": "إعدادات Zed",
-      "appPath": "مسار Zed"
-    },
     "filterPersistence": {
       "title": "تذكّر الفلاتر",
       "enable": "تذكّر فلاتر نظرة الحسابات (بدون البحث)",
@@ -8638,78 +8615,6 @@
       "projectKey": "اربط حساب BigModel API Key باستخدام مفتاح المشروع.",
       "signIn": "سجّل الدخول إلى ZCode مجددًا ثم أعد المحاولة.",
       "title": "يتصل عبر بوابة Native Rust دون نسخ مفتاح API أو رمز OAuth الخاص بـ ZCode إلى إعدادات Codex"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "إضافة حساب Zed"
-    },
-    "empty": {
-      "description": "انقر على \"إضافة حساب\" لبدء إدارة حسابات Zed الخاصة بك، أو استيرادها من JSON أو من حالة تسجيل الدخول المحلية الحالية."
-    },
-    "import": {
-      "jsonDesc": "استورد ملف Zed JSON الذي صدّره هذا التطبيق.",
-      "localDesc": "استورد بيانات الحساب من حالة تسجيل دخول Zed المحلية الحالية أو من ملف JSON مُصدَّر."
-    },
-    "flowNotice": {
-      "title": "إرشادات ربط حساب Zed (انقر للتوسيع/الطي)",
-      "desc": "يدعم تسجيل الدخول الرسمي عبر OAuth، واستيراد JSON، واستيراد حالة تسجيل الدخول المحلية الحالية، وتطبيق الحساب المحفوظ مرة أخرى على عميل Zed الرسمي وفق قواعد التخزين الفعلية للعميل. تعرض هذه الصفحة فقط حقول الحالة التي يستطيع عميل سطح المكتب قراءتها مباشرة.",
-      "reason": "نطاق الصلاحيات: فتح تسجيل الدخول الرسمي المتطابق المصدر لـ Zed في المتصفح؛ قراءة بيانات اعتماد Zed المحلية الحالية للاستيراد؛ إعادة الكتابة إلى نفس موضع بيانات اعتماد النظام عند تطبيق الحساب؛ ويمكنها تشغيل Zed أو إعادة تشغيله عند الحاجة.",
-      "storage": "نطاق البيانات: يُحفَظ محليًا فقط ما تم استيراده أو تفويضه من سجلات الحسابات والعلامات ومحتوى التصدير. لا يتم رفع محتوى Keychain أو بيانات الاعتماد المحلية، ولا يتم فحص جلسات الويب في المتصفح، ولا تُعدَّل بيانات اعتماد نظام غير مرتبطة."
-    },
-    "page": {
-      "subtitle": "يدعم تسجيل الدخول الرسمي من نفس المصدر، والاستعلام عن الاشتراك والاستخدام، واستبدال بيانات تسجيل الدخول فعليًا ثم إعادة تشغيل Zed.",
-      "current": "الحالي",
-      "tokenSpend": "استهلاك Token",
-      "editPredictions": "توقعات التحرير",
-      "spendLimit": "حد الإنفاق",
-      "billingPeriodEnd": "نهاية دورة الفوترة",
-      "searchPlaceholder": "ابحث باسم GitHub أو الخطة أو العلامات",
-      "empty": "لا توجد حسابات Zed",
-      "unknownStatus": "حالة غير معروفة",
-      "overdueField": "هل توجد متأخرات",
-      "overdueYes": "نعم",
-      "overdueNo": "لا",
-      "usageUpdatedAt": "تحديث: {{time}}"
-    },
-    "runtime": {
-      "title": "جلسة Zed الحالية",
-      "currentAccount": "الحساب النشط حاليًا: {{account}}",
-      "noCurrentAccount": "لا يوجد حساب Zed نشط حاليًا",
-      "running": "قيد التشغيل",
-      "stopped": "متوقف",
-      "pathMissing": "مسار التشغيل غير مضبوط",
-      "lastPid": "آخر PID",
-      "lastStartedAt": "آخر وقت تشغيل",
-      "loadFailed": "فشل تحميل حالة تشغيل Zed"
-    },
-    "oauth": {
-      "pendingTitle": "تسجيل دخول Zed قيد الإكمال",
-      "pendingDesc": "أكمل التفويض في المتصفح ثم عد إلى هنا لإتمام استيراد الحساب.",
-      "openBrowser": "فتح المتصفح",
-      "complete": "إكمال تسجيل الدخول",
-      "startFailed": "فشل بدء تسجيل دخول Zed",
-      "completeSuccess": "اكتمل تسجيل دخول Zed: {{account}}",
-      "importOnlySuccess": "تمت المصادقة بنجاح. تم استيراد الحساب. لجعل Zed الرسمي يستخدم هذا الحساب، انقر على \"تطبيق وإعادة التشغيل\".",
-      "desc": "انقر على الزر أدناه لإكمال مصادقة تسجيل الدخول الرسمي لـ Zed في المتصفح."
-    },
-    "actions": {
-      "addAccount": "تسجيل الدخول إلى Zed",
-      "importSuccess": "تم استيراد حسابات Zed بنجاح",
-      "switchSuccess": "تم تبديل حساب Zed وإعادة تشغيله",
-      "deleteConfirm": "هل تريد حذف {{count}} من حسابات Zed؟",
-      "startApp": "تشغيل Zed",
-      "stopApp": "إيقاف Zed",
-      "restartApp": "إعادة تشغيل Zed",
-      "focusApp": "إبراز Zed",
-      "logout": "تسجيل خروج الحساب الحالي",
-      "managePlan": "إدارة الخطة",
-      "applyAndRestart": "تطبيق وإعادة التشغيل",
-      "reapply": "إعادة التطبيق",
-      "exportTitle": "تصدير JSON لحسابات Zed"
-    },
-    "sort": {
-      "tokenSpend": "ترتيب حسب إنفاق Token"
     }
   },
   "twoFactorAuth": {

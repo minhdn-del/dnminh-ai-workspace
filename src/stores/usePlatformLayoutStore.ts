@@ -7,7 +7,6 @@ const LEGACY_TRAY_CORE_IDS: PlatformId[] = ['antigravity', 'codex', 'github-copi
 const TRAY_MIGRATED_PLATFORM_IDS: PlatformId[] = [
   'antigravity_ide',
   'claude_manager',
-  'zed',
   'kiro',
   'cursor',
   'grok',
@@ -545,7 +544,7 @@ function defaultSidebarEntryIds(
 }
 
 function defaultSidebarPlatformIds(): PlatformId[] {
-  return ['claude_manager', 'codex', 'antigravity', 'zed', 'github-copilot'];
+  return ['claude_manager', 'codex', 'antigravity', 'github-copilot'];
 }
 
 function normalizeHidden(hidden: PlatformId[]): PlatformId[] {
@@ -623,9 +622,6 @@ function normalizeGroupName(raw: unknown, fallbackPlatform: PlatformId): string 
   }
   if (fallbackPlatform === 'github-copilot') {
     return 'GitHub Copilot';
-  }
-  if (fallbackPlatform === 'zed') {
-    return 'Zed';
   }
   if (fallbackPlatform === 'claude_manager') {
     return 'Claude';

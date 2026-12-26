@@ -19,7 +19,7 @@ import {
   buildAccountTransferBundle,
   importAllAccountsFromTransferJson,
 } from './accountTransferService';
-import { ALL_PLATFORM_IDS, PlatformId } from '../types/platform';
+import { ALL_PLATFORM_IDS, isRemovedPlatform, PlatformId } from '../types/platform';
 import * as claudeService from './claudeService';
 import { getGroupSettings, GroupSettings, saveGroupSettings } from './groupService';
 import {
@@ -61,7 +61,6 @@ import {
 } from '../utils/currentAccountRefresh';
 import * as accountService from './accountService';
 import * as codexService from './codexService';
-import * as zedService from './zedService';
 import * as githubCopilotService from './githubCopilotService';
 import * as windsurfService from './windsurfService';
 import * as kiroService from './kiroService';
@@ -312,7 +311,6 @@ const ACCOUNT_LOADERS: Record<PlatformId, AccountLoader> = {
   codex: async () => (await codexService.listCodexAccounts()) as unknown as TransferAccountRecord[],
   codex_api_service: async () => [],
   claude_manager: listClaudeManagerTransferAccounts,
-  zed: async () => (await zedService.listZedAccounts()) as unknown as TransferAccountRecord[],
   'github-copilot': async () =>
     (await githubCopilotService.listGitHubCopilotAccounts()) as unknown as TransferAccountRecord[],
   windsurf: async () => (await windsurfService.listWindsurfAccounts()) as unknown as TransferAccountRecord[],
@@ -342,7 +340,6 @@ const LEGACY_IMPORTERS: Record<PlatformId, ((jsonContent: string) => Promise<unk
   codex: codexService.importCodexFromJson,
   codex_api_service: undefined,
   claude_manager: claudeService.importClaudeFromJson,
-  zed: zedService.importZedFromJson,
   'github-copilot': githubCopilotService.importGitHubCopilotFromJson,
   windsurf: windsurfService.importWindsurfFromJson,
   kiro: kiroService.importKiroFromJson,
@@ -485,11 +482,6 @@ function buildAccountRef(platform: PlatformId, account: TransferAccountRecord): 
       ref.apiProviderId = normalizeString(account.api_provider_id) ?? undefined;
       ref.apiProviderName = normalizeString(account.api_provider_name) ?? undefined;
       break;
-    case 'zed':
-      ref.email = normalizeString(account.email) ?? undefined;
-      ref.userId = normalizeString(account.user_id) ?? undefined;
-      ref.githubLogin = normalizeString(account.github_login) ?? undefined;
-      break;
     case 'github-copilot':
     case 'windsurf':
       ref.email = normalizeString(account.github_email) ?? normalizeString(account.email) ?? undefined;
@@ -569,11 +561,6 @@ function scoreAccountRef(ref: DataTransferAccountRef, account: TransferAccountRe
       addStringScore(ref.email, account.email, 10);
       addStringScore(ref.apiProviderId, account.api_provider_id, 8);
       addStringScore(ref.apiBaseUrl, account.api_base_url, 6);
-      break;
-    case 'zed':
-      addStringScore(ref.userId, account.user_id, 24);
-      addStringScore(ref.githubLogin, account.github_login, 14);
-      addStringScore(ref.email, account.email, 8);
       break;
     case 'github-copilot':
     case 'windsurf':
@@ -1249,7 +1236,7 @@ async function importConfigBundle(bundle: DataTransferConfigBundle): Promise<Dat
 
   if (bundle.platform_account_groups) {
     for (const [platform, exportedGroups] of Object.entries(bundle.platform_account_groups)) {
-      if (!Array.isArray(exportedGroups)) continue;
+      if (!Array.isArray(exportedGroups) || isRemovedPlatform(platform)) continue;
       const restored = exportedGroups.map((group) => {
         const resolved = resolveAccountRefsToIds(group.accountRefs, registry);
         unresolvedAccountRefs += resolved.unresolved;
@@ -1405,11 +1392,9 @@ function detectLegacyPlatform(value: unknown): PlatformId | null {
   if ('copilot_token' in sample) {
     return 'github-copilot';
   }
-  if ('zed' in sample) {
-    return 'zed';
-  }
+  // Account files of removed platforms must not be taken for a remaining one.
   if ('user_raw' in sample || 'subscription_raw' in sample || 'plan_raw' in sample) {
-    return 'zed';
+    return null;
   }
   if ('kiro_auth_token_raw' in sample || 'kiro_usage_raw' in sample || 'login_provider' in sample) {
     return 'kiro';
@@ -1441,8 +1426,8 @@ function detectLegacyPlatform(value: unknown): PlatformId | null {
         ? 'codebuddy_cn'
         : 'codebuddy';
   }
-  if ('github_login' in sample && 'user_id' in sample && ('plan_raw' in sample || 'usage_raw' in sample)) {
-    return 'zed';
+  if ('github_login' in sample && 'user_id' in sample && 'usage_raw' in sample) {
+    return null;
   }
   if ('github_login' in sample || 'github_id' in sample) {
     return 'github-copilot';

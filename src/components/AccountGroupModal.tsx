@@ -33,7 +33,6 @@ import {
 } from '../presentation/platformAccountPresentation';
 import { getQoderPlanBadge, resolveQoderPlanBadgeClass, type QoderAccount } from '../types/qoder';
 import { getGrokPlanBadge, getGrokPlanBadgeClass, type GrokAccount } from '../types/grok';
-import { getZedPlanBadge, getZedPlanTone, type ZedAccount } from '../types/zed';
 import { getMinimaxCodePlanBadge, type MinimaxCodeAccount } from '../types/minimaxCode';
 import { SingleSelectDropdown } from './SingleSelectDropdown';
 import {
@@ -830,9 +829,6 @@ export function UniversalGroupAccountPickerModal({
                 } else if (platform === 'minimaxcode') {
                   badge.label = getMinimaxCodePlanBadge(account as MinimaxCodeAccount) || t('common.unknown');
                   badge.className = 'free';
-                } else if (platform === 'zed') {
-                  badge.label = getZedPlanBadge(account as ZedAccount);
-                  badge.className = getZedPlanTone((account as ZedAccount).plan_raw);
                 }
 
                 return (

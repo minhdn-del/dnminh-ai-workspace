@@ -59,7 +59,6 @@ import { useQoderCnAccountStore } from './stores/useQoderCnAccountStore';
 import { useTraeAccountStore } from './stores/useTraeAccountStore';
 import { useWorkbuddyAccountStore } from './stores/useWorkbuddyAccountStore';
 import { useMinimaxCodeAccountStore } from './stores/useMinimaxCodeAccountStore';
-import { useZedAccountStore } from './stores/useZedAccountStore';
 import { useSideNavLayoutStore } from './stores/useSideNavLayoutStore';
 import { usePlatformLayoutStore } from './stores/usePlatformLayoutStore';
 import { initializeClassicSidebar } from './utils/classicSidebarStartup';
@@ -155,9 +154,6 @@ const ClaudeAccountsPage = lazy(() =>
 const T3codeAccountsPage = lazy(() =>
   import('./pages/T3codeAccountsPage').then((module) => ({ default: module.T3codeAccountsPage })),
 );
-const ZedAccountsPage = lazy(() =>
-  import('./pages/ZedAccountsPage').then((module) => ({ default: module.ZedAccountsPage })),
-);
 const WakeupTasksPage = lazy(() =>
   import('./pages/WakeupTasksPage').then((module) => ({ default: module.WakeupTasksPage })),
 );
@@ -229,7 +225,6 @@ const RENDERABLE_PAGE_VALUES: readonly Page[] = [
   'workbuddy',
   'workbuddy_ai',
   'minimaxcode',
-  'zed',
   'instances',
   'wakeup',
   'verification',
@@ -301,7 +296,6 @@ interface GeneralConfig extends GeneralConfigTheme, GeneralConfigLanguage {
   minimax_code_region: string;
   minimax_code_quota_alert_enabled: boolean;
   minimax_code_quota_alert_threshold: number;
-  zed_app_path: string;
 }
 
 type AppPathMissingDetail = {
@@ -404,7 +398,7 @@ type QuotaAlertPlatform =
   | 'trae'
   | 'workbuddy'
   | 'minimaxcode'
-  | 'zed';
+  ;
 function buildExternalImportDedupeKey(payload: {
   providerId: string;
   page: string;
@@ -487,8 +481,6 @@ function normalizeQuotaAlertPlatform(platform: string | undefined): QuotaAlertPl
       return 'trae';
     case 'minimaxcode':
       return 'minimaxcode';
-    case 'zed':
-      return 'zed';
     default:
       return 'antigravity';
   }
@@ -525,8 +517,6 @@ function getQuotaAlertPlatformLabel(
       return t('nav.trae', 'Trae');
     case 'minimaxcode':
       return t('nav.minimaxcode', 'MiniMax Code');
-    case 'zed':
-      return t('nav.zed', 'Zed');
     default:
       return t('nav.overview', 'Antigravity IDE');
   }
@@ -562,8 +552,6 @@ function getQuotaAlertTargetPage(platform: QuotaAlertPlatform): Page {
       return 'workbuddy';
     case 'minimaxcode':
       return 'minimaxcode';
-    case 'zed':
-      return 'zed';
     default:
       return 'overview';
   }
@@ -601,8 +589,6 @@ function getQuotaAlertQuickSettingsType(
       return 'workbuddy';
     case 'minimaxcode':
       return 'minimaxcode';
-    case 'zed':
-      return 'zed';
     default:
       return 'antigravity';
   }
@@ -2502,9 +2488,6 @@ function MainApp() {
                     } else if (platform === 'minimaxcode') {
                       await useMinimaxCodeAccountStore.getState().switchAccount(targetAccountId);
                       setPage('minimaxcode');
-                    } else if (platform === 'zed') {
-                      await useZedAccountStore.getState().switchAccount(targetAccountId);
-                      setPage('zed');
                     } else {
                       await useAccountStore.getState().switchAccount(targetAccountId);
                       setPage('overview');
@@ -2671,10 +2654,6 @@ function MainApp() {
       {
         command: 'refresh_all_t3code_accounts',
         errorMessage: 'Failed to refresh T3 Code:',
-      },
-      {
-        command: 'refresh_all_zed_tokens',
-        errorMessage: 'Failed to refresh Zed:',
       },
     ] as const;
 
@@ -2861,7 +2840,7 @@ function MainApp() {
           : app === 't3code' ? useT3codeAccountStore
           : app === 'qoder' ? useQoderAccountStore
           : app === 'claude' ? useClaudeAccountStore
-          : app === 'zed' ? useZedAccountStore : undefined;
+          : undefined;
         if (store) {
           await store.getState().switchAccount(retry.accountId);
         } else if (app === 'antigravity') {
@@ -3443,9 +3422,6 @@ function MainApp() {
           </VisibleBootPage>
           <VisibleBootPage when={page === 't3code'}>
             <T3codeAccountsPage onNavigate={setPage} />
-          </VisibleBootPage>
-          <VisibleBootPage when={page === 'zed'}>
-            <ZedAccountsPage />
           </VisibleBootPage>
           <VisibleBootPage when={page === 'instances'}>
             <InstancesPage onNavigate={setPage} />

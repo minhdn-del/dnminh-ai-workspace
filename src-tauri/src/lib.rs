@@ -173,7 +173,6 @@ mod tests {
     fn disable_all_periodic_refresh(config: &mut UserConfig) {
         config.auto_refresh_minutes = -1;
         config.codex_auto_refresh_minutes = -1;
-        config.zed_auto_refresh_minutes = -1;
         config.ghcp_auto_refresh_minutes = -1;
         config.windsurf_auto_refresh_minutes = -1;
         config.kiro_auto_refresh_minutes = -1;
@@ -296,7 +295,6 @@ fn should_preserve_main_window_for_menu_bar_refresh(
 fn has_enabled_periodic_account_refresh(config: &modules::config::UserConfig) -> bool {
     [
         config.codex_auto_refresh_minutes,
-        config.zed_auto_refresh_minutes,
         config.ghcp_auto_refresh_minutes,
         config.windsurf_auto_refresh_minutes,
         config.kiro_auto_refresh_minutes,
@@ -680,7 +678,6 @@ pub fn run() {
                     modules::windsurf_oauth::restore_pending_oauth_listener();
                     modules::kiro_oauth::restore_pending_oauth_listener();
                     modules::trae_oauth::restore_pending_oauth_listener();
-                    modules::zed_oauth::restore_pending_oauth_listener();
                 });
             }
 
@@ -1745,28 +1742,6 @@ pub fn run() {
             commands::qoder_cn::qoder_cn_oauth_login_cancel,
             commands::qoder_cn::refresh_qoder_cn_token,
             commands::qoder_cn::refresh_all_qoder_cn_tokens,
-            // Zed Commands
-            commands::zed::list_zed_accounts,
-            commands::zed::delete_zed_account,
-            commands::zed::delete_zed_accounts,
-            commands::zed::import_zed_from_json,
-            commands::zed::import_zed_from_local,
-            commands::zed::export_zed_accounts,
-            commands::zed::refresh_zed_token,
-            commands::zed::refresh_all_zed_tokens,
-            commands::zed::update_zed_account_tags,
-            commands::zed::zed_oauth_login_start,
-            commands::zed::zed_oauth_login_peek,
-            commands::zed::zed_oauth_login_complete,
-            commands::zed::zed_oauth_login_cancel,
-            commands::zed::zed_oauth_submit_callback_url,
-            commands::zed::inject_zed_account,
-            commands::zed::zed_logout_current_account,
-            commands::zed::zed_get_runtime_status,
-            commands::zed::zed_start_default_session,
-            commands::zed::zed_stop_default_session,
-            commands::zed::zed_restart_default_session,
-            commands::zed::zed_focus_default_session,
             // ZCode Commands
             commands::zcode::list_zcode_accounts,
             commands::zcode::delete_zcode_account,

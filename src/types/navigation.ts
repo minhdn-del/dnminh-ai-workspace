@@ -10,7 +10,6 @@ export type Page =
   | 'claude'
   | 'claude-cli'
   | 'codex-api-service'
-  | 'zed'
   | 'github-copilot'
   | 'windsurf'
   | 'kiro'
@@ -50,7 +49,6 @@ export const MAIN_WINDOW_NAVIGABLE_PAGES: readonly Page[] = [
   'claude',
   'claude-cli',
   'codex-api-service',
-  'zed',
   'github-copilot',
   'windsurf',
   'kiro',

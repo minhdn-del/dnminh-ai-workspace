@@ -14,7 +14,6 @@ use url::Url;
 
 use super::config::PORT_RANGE;
 use crate::models::workbuddy::WorkbuddyAccount;
-use crate::models::zed::ZedAccount;
 
 const MAX_HTTP_REQUEST_BYTES: usize = 32 * 1024;
 const REQUEST_READ_TIMEOUT: Duration = Duration::from_secs(5);
@@ -154,10 +153,6 @@ fn build_service_refresh_policies(cfg: &super::config::UserConfig) -> Vec<Servic
             key: "trae_solo_cn",
             interval_minutes: cfg.trae_solo_cn_auto_refresh_minutes,
         },
-        ServiceRefreshPolicy {
-            key: "zed",
-            interval_minutes: cfg.zed_auto_refresh_minutes,
-        },
     ]
 }
 
@@ -229,7 +224,6 @@ async fn run_refresh_for_service(policy: ServiceRefreshPolicy) -> Result<(), Str
         )
         .await
         .map(|_| ()),
-        "zed" => super::zed_account::refresh_all_accounts().await.map(|_| ()),
         _ => Err(format!("未知服务: {}", policy.key)),
     }
 }
@@ -708,7 +702,6 @@ fn build_report_rows() -> Vec<ReportRow> {
     append_qoder_rows(&mut rows, "Qoder CN", super::qoder_native::list_accounts());
     append_trae_rows(&mut rows);
     append_workbuddy_rows(&mut rows);
-    append_zed_rows(&mut rows);
 
     if rows.is_empty() {
         rows.push(make_row(
@@ -1733,121 +1726,6 @@ fn append_workbuddy_rows(rows: &mut Vec<ReportRow>) {
     }
 }
 
-fn append_zed_rows(rows: &mut Vec<ReportRow>) {
-    let accounts = super::zed_account::list_accounts();
-    for account in accounts {
-        let account_name = zed_display_name(&account);
-        let reset = format_unix_timestamp(account.billing_period_end_at);
-        let mut pushed = false;
-
-        if let (Some(used_cents), Some(limit_cents)) = (
-            account.token_spend_used_cents,
-            account.token_spend_limit_cents,
-        ) {
-            if limit_cents > 0 {
-                let used = used_cents.max(0) as f64 / 100.0;
-                let total = limit_cents as f64 / 100.0;
-                let remaining = account
-                    .token_spend_remaining_cents
-                    .unwrap_or(limit_cents.saturating_sub(used_cents))
-                    .max(0) as f64
-                    / 100.0;
-                let used_percent = clamp_percent((used / total) * 100.0);
-
-                rows.push(make_row(
-                    "Zed",
-                    &account_name,
-                    "Token spend",
-                    &format!(
-                        "${:.2}/${:.2} ({})",
-                        used,
-                        total,
-                        percent_text(used_percent)
-                    ),
-                    &format!("${:.2}", remaining),
-                    &reset,
-                    "normal",
-                    "",
-                ));
-                pushed = true;
-            }
-        }
-
-        let edit_used = account.edit_predictions_used.map(|value| value as f64);
-        let edit_limit = parse_numeric_text(account.edit_predictions_limit_raw.as_deref());
-        let edit_remaining = parse_numeric_text(account.edit_predictions_remaining_raw.as_deref());
-        if let Some(total) = edit_limit {
-            if total > 0.0 {
-                let used = edit_used.unwrap_or(0.0).max(0.0);
-                let remaining = edit_remaining.unwrap_or((total - used).max(0.0)).max(0.0);
-                let used_percent = clamp_percent((used / total) * 100.0);
-                rows.push(make_row(
-                    "Zed",
-                    &account_name,
-                    "Edit Predictions",
-                    &format!("{:.0}/{:.0} ({})", used, total, percent_text(used_percent)),
-                    &format!("{:.0}", remaining),
-                    &reset,
-                    "normal",
-                    "",
-                ));
-                pushed = true;
-            }
-        } else if account
-            .edit_predictions_limit_raw
-            .as_deref()
-            .map(|value| value.trim().eq_ignore_ascii_case("unlimited"))
-            == Some(true)
-        {
-            rows.push(make_row(
-                "Zed",
-                &account_name,
-                "Edit Predictions",
-                "-",
-                "Unlimited",
-                &reset,
-                "normal",
-                "",
-            ));
-            pushed = true;
-        }
-
-        if account.has_overdue_invoices.is_some() {
-            rows.push(make_row(
-                "Zed",
-                &account_name,
-                "Overdue invoices",
-                "-",
-                if account.has_overdue_invoices == Some(true) {
-                    "Yes"
-                } else {
-                    "No"
-                },
-                &reset,
-                "normal",
-                account.subscription_status.as_deref().unwrap_or(""),
-            ));
-            pushed = true;
-        }
-
-        if !pushed {
-            rows.push(make_row(
-                "Zed",
-                &account_name,
-                "Usage",
-                "-",
-                "-",
-                &reset,
-                "normal",
-                account
-                    .subscription_status
-                    .as_deref()
-                    .unwrap_or("Usage data unavailable"),
-            ));
-        }
-    }
-}
-
 fn append_trae_rows(rows: &mut Vec<ReportRow>) {
     let accounts = super::trae_account::list_accounts();
     for account in accounts {
@@ -2150,24 +2028,6 @@ pub(super) fn extract_workbuddy_resources(account: &WorkbuddyAccount) -> Vec<&se
     }
 
     out
-}
-
-fn zed_display_name(account: &ZedAccount) -> String {
-    if let Some(name) = account
-        .display_name
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-    {
-        return name.to_string();
-    }
-    if !account.github_login.trim().is_empty() {
-        return account.github_login.clone();
-    }
-    if !account.user_id.trim().is_empty() {
-        return account.user_id.clone();
-    }
-    account.id.clone()
 }
 
 fn parse_numeric_text(value: Option<&str>) -> Option<f64> {

@@ -1348,7 +1348,6 @@ fn build_quota_alert_notification_text(payload: &QuotaAlertPayload) -> (String, 
         "kiro" => "Kiro",
         "cursor" => "Cursor",
         "codebuddy" => "CodeBuddy",
-        "zed" => "Zed",
         _ => "Antigravity IDE",
     };
     let title = format!(

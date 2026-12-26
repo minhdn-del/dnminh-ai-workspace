@@ -97,11 +97,6 @@ pub(super) fn snapshot(account: StoredAccount) -> QuotaSnapshot {
                 "extraUsage": { "usedPercent": q.extra_usage_percentage, "resetAt": q.extra_usage_reset_time,
                     "usedCents": q.extra_usage_used_cents, "limitCents": q.extra_usage_limit_cents }
             })).unwrap_or(Value::Null)),
-        StoredAccount::Zed(a) => status!(a, json!({
-            "tokenSpend": { "usedCents": a.token_spend_used_cents, "limitCents": a.token_spend_limit_cents, "remainingCents": a.token_spend_remaining_cents },
-            "editPredictions": { "used": a.edit_predictions_used, "limit": a.edit_predictions_limit_raw, "remaining": a.edit_predictions_remaining_raw },
-            "billingPeriodEndAt": a.billing_period_end_at,
-        })),
         StoredAccount::Copilot(a) => status!(a, json!({
             "windows": copilot_windows(a.copilot_quota_snapshots.as_ref()),
             "limited": copilot_limited(a.copilot_limited_user_quotas.as_ref()),
@@ -337,7 +332,6 @@ pub(super) async fn refresh(app: AppHandle, platform: Platform, id: String) -> R
         Claude => Box::pin(commands::claude::refresh_claude_quota(app, id))
             .await
             .map(|_| ()),
-        Zed => commands::zed::refresh_zed_token(app, id).await.map(|_| ()),
         Copilot => commands::github_copilot::refresh_github_copilot_token(app, id)
             .await
             .map(|_| ()),

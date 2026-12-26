@@ -1,6 +1,5 @@
 import { useAccountStore } from '../stores/useAccountStore';
 import { useCodexAccountStore } from '../stores/useCodexAccountStore';
-import { useZedAccountStore } from '../stores/useZedAccountStore';
 import { useGitHubCopilotAccountStore } from '../stores/useGitHubCopilotAccountStore';
 import { useWindsurfAccountStore } from '../stores/useWindsurfAccountStore';
 import { useKiroAccountStore } from '../stores/useKiroAccountStore';
@@ -17,7 +16,6 @@ import { useMinimaxCodeAccountStore } from '../stores/useMinimaxCodeAccountStore
 const ALL_STORES = [
   useAccountStore,
   useCodexAccountStore,
-  useZedAccountStore,
   useGitHubCopilotAccountStore,
   useWindsurfAccountStore,
   useKiroAccountStore,

@@ -980,15 +980,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
             common_paths: &["MiniMax Code\\MiniMax Code.exe"],
             supports_multi_instance: true,
         }),
-        "zed" => Some(WindowsAppLaunchSignature {
-            label: "Zed",
-            exe_names: &["Zed.exe", "zed.exe"],
-            command_names: &["zed"],
-            protocol_names: &["zed"],
-            display_keywords: &["zed"],
-            common_paths: &["Zed\\Zed.exe", "Zed\\bin\\zed.exe"],
-            supports_multi_instance: true,
-        }),
         "opencode" => Some(WindowsAppLaunchSignature {
             label: "OpenCode",
             exe_names: &["OpenCode.exe", "opencode.exe"],
@@ -2371,7 +2362,6 @@ fn update_app_path_in_config(app: &str, path: &Path, expected_current: &str) {
             "antigravity" => &mut current.antigravity_app_path,
             "antigravity_legacy" => &mut current.antigravity_legacy_app_path,
             "codex" => &mut current.codex_app_path,
-            "zed" => &mut current.zed_app_path,
             "vscode" => &mut current.vscode_app_path,
             "opencode" => &mut current.opencode_app_path,
             "codebuddy" => &mut current.codebuddy_app_path,

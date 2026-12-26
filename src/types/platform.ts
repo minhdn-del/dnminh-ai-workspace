@@ -6,7 +6,6 @@ export type PlatformId =
   | 'codex'
   | 'codex_api_service'
   | 'claude_manager'
-  | 'zed'
   | 'github-copilot'
   | 'windsurf'
   | 'kiro'
@@ -33,7 +32,6 @@ export const ALL_PLATFORM_IDS: PlatformId[] = [
   'antigravity',
   'antigravity_ide',
   't3code',
-  'zed',
   'github-copilot',
   'windsurf',
   'kiro',
@@ -58,6 +56,13 @@ export const ACCOUNTLESS_PLATFORM_IDS: readonly PlatformId[] = ['codex_api_servi
 
 export function isAccountPlatform(platformId: PlatformId): boolean {
   return !ACCOUNTLESS_PLATFORM_IDS.includes(platformId);
+}
+
+/** Platforms deleted from the app. Older layouts, tray files and backups may still name them. */
+export const REMOVED_PLATFORM_IDS: readonly string[] = ['zed'];
+
+export function isRemovedPlatform(id: string): boolean {
+  return REMOVED_PLATFORM_IDS.includes(id.trim().toLowerCase());
 }
 
 // Preserve legacy IDs for reading saved data, without offering new sessions or polling.
@@ -100,7 +105,6 @@ export const PLATFORM_PAGE_MAP: Record<PlatformId, Page> = {
   codex: 'codex',
   codex_api_service: 'codex-api-service',
   claude_manager: 'claude',
-  zed: 'zed',
   'github-copilot': 'github-copilot',
   windsurf: 'windsurf',
   kiro: 'kiro',

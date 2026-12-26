@@ -20,8 +20,6 @@ import type { WindsurfAccount } from '../types/windsurf';
 import { getWindsurfCreditsSummary } from '../types/windsurf';
 import type { WorkbuddyAccount } from '../types/workbuddy';
 import { getWorkbuddyOfficialQuotaModel } from '../types/workbuddy';
-import type { ZedAccount } from '../types/zed';
-import { getZedUsage } from '../types/zed';
 import type { ZcodeAccount } from '../types/zcode';
 import type { T3CodeAccount } from '../types/t3code';
 
@@ -577,52 +575,3 @@ export function getRecommendedMiniMaxCodeAccount(
   });
 }
 
-export function getZedRecommendationScore(account: ZedAccount): {
-  remainingPercent: number;
-  freshness: number;
-} {
-  const usage = getZedUsage(account);
-  const remainingValues: number[] = [];
-
-  if (
-    usage.remainingCompletions != null &&
-    usage.totalCompletions != null &&
-    usage.totalCompletions > 0
-  ) {
-    remainingValues.push((usage.remainingCompletions / usage.totalCompletions) * 100);
-  }
-
-  if (
-    usage.remainingChat != null &&
-    usage.totalChat != null &&
-    usage.totalChat > 0
-  ) {
-    remainingValues.push((usage.remainingChat / usage.totalChat) * 100);
-  }
-
-  return {
-    remainingPercent:
-      remainingValues.length > 0
-        ? remainingValues.reduce((sum, value) => sum + value, 0) / remainingValues.length
-        : -1,
-    freshness: account.last_used || account.created_at || 0,
-  };
-}
-
-export function getRecommendedZedAccount(
-  accounts: ZedAccount[],
-  currentId: string | null | undefined,
-): ZedAccount | null {
-  if (accounts.length <= 1) return null;
-  const others = accounts.filter((account) => account.id !== currentId);
-  if (others.length === 0) return null;
-
-  return others.reduce((best, candidate) => {
-    const bestScore = getZedRecommendationScore(best);
-    const candidateScore = getZedRecommendationScore(candidate);
-    if (candidateScore.remainingPercent !== bestScore.remainingPercent) {
-      return candidateScore.remainingPercent > bestScore.remainingPercent ? candidate : best;
-    }
-    return candidateScore.freshness > bestScore.freshness ? candidate : best;
-  });
-}

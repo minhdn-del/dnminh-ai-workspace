@@ -125,7 +125,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   trae_solo_cn_auto_refresh_minutes: number;
   workbuddy_auto_refresh_minutes: number;
   minimax_code_auto_refresh_minutes: number;
-  zed_auto_refresh_minutes: number;
   close_behavior: string;
   minimize_behavior?: 'dock_and_tray' | 'tray_only';
   hide_dock_icon?: boolean;
@@ -168,7 +167,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   workbuddy_share_sessions_on_switch: boolean;
   workbuddy_ai_share_sessions_on_switch: boolean;
   minimax_code_app_path: string;
-  zed_app_path: string;
   opencode_sync_on_switch: boolean;
   opencode_auth_overwrite_on_switch: boolean;
   ghcp_opencode_sync_on_switch: boolean;
@@ -239,8 +237,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   workbuddy_quota_alert_threshold: number;
   minimax_code_quota_alert_enabled: boolean;
   minimax_code_quota_alert_threshold: number;
-  zed_quota_alert_enabled: boolean;
-  zed_quota_alert_threshold: number;
 }
 
 export type QuickSettingsType =
@@ -265,7 +261,7 @@ export type QuickSettingsType =
   | 'workbuddy'
   | 'workbuddy_ai'
   | 'minimaxcode'
-  | 'zed';
+  ;
 
 type AppPathTarget =
   | 'antigravity'
@@ -288,7 +284,7 @@ type AppPathTarget =
   | 'trae_solo_cn'
   | 'workbuddy'
   | 'minimaxcode'
-  | 'zed';
+  ;
 
 type QuotaAlertEnabledKey =
   | 'quota_alert_enabled'
@@ -309,7 +305,7 @@ type QuotaAlertEnabledKey =
   | 'trae_solo_cn_quota_alert_enabled'
   | 'workbuddy_quota_alert_enabled'
   | 'minimax_code_quota_alert_enabled'
-  | 'zed_quota_alert_enabled';
+  ;
 type QuotaAlertThresholdKey =
   | 'quota_alert_threshold'
   | 'codex_quota_alert_threshold'
@@ -329,7 +325,7 @@ type QuotaAlertThresholdKey =
   | 'trae_solo_cn_quota_alert_threshold'
   | 'workbuddy_quota_alert_threshold'
   | 'minimax_code_quota_alert_threshold'
-  | 'zed_quota_alert_threshold';
+  ;
 type CodexWindowThresholdKey =
   | 'codex_auto_switch_primary_threshold'
   | 'codex_auto_switch_secondary_threshold'
@@ -388,8 +384,6 @@ const getAppPathKeyForTarget = (target: AppPathTarget): keyof GeneralConfig => {
       return 'workbuddy_app_path';
     case 'minimaxcode':
       return 'minimax_code_app_path';
-    case 'zed':
-      return 'zed_app_path';
   }
 };
 
@@ -447,8 +441,6 @@ const getCurrentAccountRefreshPlatformForType = (
       return null;
     case 'minimaxcode':
       return 'minimaxcode';
-    case 'zed':
-      return 'zed';
   }
 };
 
@@ -896,7 +888,6 @@ export function QuickSettingsPopover({
       case 'trae_solo_cn': return 'trae_solo_cn_auto_refresh_minutes';
       case 'workbuddy': return 'workbuddy_auto_refresh_minutes';
       case 'minimaxcode': return 'minimax_code_auto_refresh_minutes';
-      case 'zed': return 'zed_auto_refresh_minutes';
       default: return 'auto_refresh_minutes';
     }
   };
@@ -1077,8 +1068,6 @@ export function QuickSettingsPopover({
           return 'WorkBuddy';
         case 'minimaxcode':
           return 'MiniMax Code';
-        case 'zed':
-          return 'Zed';
       }
     })();
     return `${platformLabel} ${t('nav.settings', '设置')}`;
@@ -1156,8 +1145,6 @@ export function QuickSettingsPopover({
         return 'workbuddy_quota_alert_enabled';
       case 'minimaxcode':
         return 'minimax_code_quota_alert_enabled';
-      case 'zed':
-        return 'zed_quota_alert_enabled';
       default:
         return 'quota_alert_enabled';
     }
@@ -1199,8 +1186,6 @@ export function QuickSettingsPopover({
         return 'workbuddy_quota_alert_threshold';
       case 'minimaxcode':
         return 'minimax_code_quota_alert_threshold';
-      case 'zed':
-        return 'zed_quota_alert_threshold';
       default:
         return 'quota_alert_threshold';
     }
@@ -1242,8 +1227,6 @@ export function QuickSettingsPopover({
       case 'workbuddy':
         return t('quickSettings.refreshInterval', '配额自动刷新');
       case 'minimaxcode':
-        return t('quickSettings.refreshInterval', '配额自动刷新');
-      case 'zed':
         return t('quickSettings.refreshInterval', '配额自动刷新');
     }
   };
@@ -1295,8 +1278,6 @@ export function QuickSettingsPopover({
         return config.workbuddy_app_path;
       case 'minimaxcode':
         return config.minimax_code_app_path;
-      case 'zed':
-        return config.zed_app_path;
       default:
         return '';
     }
@@ -1344,8 +1325,6 @@ export function QuickSettingsPopover({
         return t('settings.general.workbuddyAppPath');
       case 'minimaxcode':
         return t('quickSettings.minimaxCode.appPath', 'MiniMax Code 路径');
-      case 'zed':
-        return t('quickSettings.zed.appPath', 'Zed 路径');
     }
   };
 
@@ -1392,8 +1371,6 @@ export function QuickSettingsPopover({
         return 'workbuddy';
       case 'minimaxcode':
         return 'minimaxcode';
-      case 'zed':
-        return 'zed';
     }
   };
 

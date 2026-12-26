@@ -15,7 +15,6 @@ import { CopilotIcon } from '../components/icons/CopilotIcon';
 import { TraeCnIcon, TraeIcon, TraeSoloCnIcon, TraeSoloIcon } from '../components/icons/TraeIcon';
 import { WorkbuddyIcon } from '../components/icons/WorkbuddyIcon';
 import { MinimaxCodeIcon } from '../components/icons/MinimaxCodeIcon';
-import { ZedIcon } from '../components/icons/ZedIcon';
 import { ZcodeIcon } from '../components/icons/ZcodeIcon';
 import { T3CodeIcon } from '../components/icons/T3CodeIcon';
 export function getPlatformLabel(platformId: PlatformId, _t: TFunction): string {
@@ -30,8 +29,6 @@ export function getPlatformLabel(platformId: PlatformId, _t: TFunction): string 
       return _t('codex.apiService.navTitle', 'Codex API Service');
     case 'claude_manager':
       return 'Claude';
-    case 'zed':
-      return 'Zed';
     case 'github-copilot':
       return 'GitHub Copilot';
     case 'windsurf':
@@ -85,8 +82,6 @@ export function renderPlatformIcon(platformId: PlatformId, size = 20): ReactNode
       return <CodexIcon size={size} />;
     case 'claude_manager':
       return <ClaudeIcon size={size} />;
-    case 'zed':
-      return <ZedIcon size={size} />;
     case 'github-copilot':
       return <CopilotIcon size={size} />;
     case 'windsurf':

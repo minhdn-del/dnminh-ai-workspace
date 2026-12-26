@@ -231,7 +231,6 @@ pub(crate) enum PlatformId {
     T3Code,
     Codex,
     Claude,
-    Zed,
     GitHubCopilot,
     Windsurf,
     Kiro,
@@ -252,13 +251,12 @@ pub(crate) enum PlatformId {
 }
 
 impl PlatformId {
-    pub(crate) fn default_order() -> [Self; 21] {
+    pub(crate) fn default_order() -> [Self; 20] {
         [
             Self::Claude,
             Self::Codex,
             Self::Antigravity,
             Self::T3Code,
-            Self::Zed,
             Self::GitHubCopilot,
             Self::Windsurf,
             Self::Kiro,
@@ -284,7 +282,6 @@ impl PlatformId {
             crate::modules::tray_layout::PLATFORM_T3CODE => Some(Self::T3Code),
             crate::modules::tray_layout::PLATFORM_CODEX => Some(Self::Codex),
             crate::modules::tray_layout::PLATFORM_CLAUDE_MANAGER => Some(Self::Claude),
-            crate::modules::tray_layout::PLATFORM_ZED => Some(Self::Zed),
             crate::modules::tray_layout::PLATFORM_GITHUB_COPILOT => Some(Self::GitHubCopilot),
             crate::modules::tray_layout::PLATFORM_WINDSURF => Some(Self::Windsurf),
             crate::modules::tray_layout::PLATFORM_KIRO => Some(Self::Kiro),
@@ -311,7 +308,6 @@ impl PlatformId {
             Self::T3Code => crate::modules::tray_layout::PLATFORM_T3CODE,
             Self::Codex => crate::modules::tray_layout::PLATFORM_CODEX,
             Self::Claude => crate::modules::tray_layout::PLATFORM_CLAUDE_MANAGER,
-            Self::Zed => crate::modules::tray_layout::PLATFORM_ZED,
             Self::GitHubCopilot => crate::modules::tray_layout::PLATFORM_GITHUB_COPILOT,
             Self::Windsurf => crate::modules::tray_layout::PLATFORM_WINDSURF,
             Self::Kiro => crate::modules::tray_layout::PLATFORM_KIRO,
@@ -337,7 +333,6 @@ impl PlatformId {
             Self::T3Code => "T3 Code",
             Self::Codex => "Codex",
             Self::Claude => "Claude",
-            Self::Zed => "Zed",
             Self::GitHubCopilot => "GitHub Copilot",
             Self::Windsurf => "Windsurf",
             Self::Kiro => "Kiro",
@@ -363,7 +358,6 @@ impl PlatformId {
             Self::T3Code => "t3code",
             Self::Codex => "codex",
             Self::Claude => "claude",
-            Self::Zed => "zed",
             Self::GitHubCopilot => "github-copilot",
             Self::Windsurf => "windsurf",
             Self::Kiro => "kiro",
@@ -981,7 +975,6 @@ fn get_account_display_info(platform: PlatformId, lang: &str) -> AccountDisplayI
         PlatformId::T3Code => tray_t3code::build_t3code_display_info(lang),
         PlatformId::Codex => build_codex_display_info(lang),
         PlatformId::Claude => build_claude_display_info(lang, true),
-        PlatformId::Zed => build_zed_display_info(lang),
         PlatformId::GitHubCopilot => build_github_copilot_display_info(lang),
         PlatformId::Windsurf => build_windsurf_display_info(lang),
         PlatformId::Kiro => build_kiro_display_info(lang),
@@ -1636,106 +1629,6 @@ fn build_codebuddy_cn_display_info(lang: &str) -> AccountDisplayInfo {
 fn build_workbuddy_display_info(lang: &str) -> AccountDisplayInfo {
     let accounts = crate::modules::workbuddy_account::list_accounts();
     build_workbuddy_family_display_info(lang, resolve_workbuddy_current_account(&accounts))
-}
-
-#[cfg(not(target_os = "macos"))]
-fn build_zed_display_info(lang: &str) -> AccountDisplayInfo {
-    let accounts = crate::modules::zed_account::list_accounts();
-    let current_id = crate::modules::zed_account::resolve_current_account_id();
-    let account = current_id
-        .as_deref()
-        .and_then(|id| accounts.iter().find(|item| item.id == id))
-        .cloned()
-        .or_else(|| {
-            accounts
-                .iter()
-                .max_by_key(|item| item.last_used.max(item.created_at))
-                .cloned()
-        });
-
-    let Some(account) = account else {
-        return AccountDisplayInfo {
-            account: format!("📧 {}", get_text("not_logged_in", lang)),
-            quota_lines: vec!["—".to_string()],
-        };
-    };
-
-    let display_value = first_non_empty(&[
-        account.display_name.as_deref(),
-        Some(account.github_login.as_str()),
-        Some(account.user_id.as_str()),
-        Some(account.id.as_str()),
-    ])
-    .unwrap_or("—");
-
-    let mut quota_lines = Vec::new();
-    if let Some(plan) = account
-        .plan_raw
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-    {
-        quota_lines.push(format!(
-            "{}: {}",
-            get_text("plan", lang),
-            format_zed_plan_label(plan)
-        ));
-    }
-
-    quota_lines.push(format!(
-        "{}: {} / {}",
-        get_text("edit_predictions", lang),
-        format_zed_edit_predictions_used(account.edit_predictions_used),
-        format_zed_edit_predictions_total(account.edit_predictions_limit_raw.as_deref()),
-    ));
-
-    quota_lines.push(format!(
-        "{}: {}",
-        get_text("overdue_field", lang),
-        if account.has_overdue_invoices.unwrap_or(false) {
-            get_text("overdue_yes", lang)
-        } else {
-            get_text("overdue_no", lang)
-        },
-    ));
-
-    AccountDisplayInfo {
-        account: format!("📧 {}", display_value),
-        quota_lines,
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn format_zed_edit_predictions_used(value: Option<i64>) -> String {
-    value
-        .map(|used| format_quota_number((used.max(0)) as f64))
-        .unwrap_or_else(|| "0".to_string())
-}
-
-#[cfg(not(target_os = "macos"))]
-fn format_zed_plan_label(plan_raw: &str) -> String {
-    let normalized = plan_raw.trim().trim_start_matches("zed_").trim();
-    if normalized.is_empty() {
-        "UNKNOWN".to_string()
-    } else {
-        normalized.to_uppercase()
-    }
-}
-
-#[cfg(not(target_os = "macos"))]
-fn format_zed_edit_predictions_total(limit_raw: Option<&str>) -> String {
-    let Some(limit_raw) = limit_raw.map(str::trim).filter(|value| !value.is_empty()) else {
-        return "0".to_string();
-    };
-
-    if limit_raw.eq_ignore_ascii_case("unlimited") {
-        return "0".to_string();
-    }
-
-    match limit_raw.parse::<f64>() {
-        Ok(value) if value.is_finite() => format_quota_number(value.max(0.0)),
-        _ => "0".to_string(),
-    }
 }
 
 #[cfg(not(target_os = "macos"))]

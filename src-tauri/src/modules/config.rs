@@ -161,9 +161,6 @@ pub struct UserConfig {
     /// Codex WSL 配置目录 (Windows Only)
     #[serde(default = "default_codex_wsl_config_dir")]
     pub codex_wsl_config_dir: String,
-    /// Zed 自动刷新间隔（分钟），-1 表示禁用
-    #[serde(default = "default_zed_auto_refresh")]
-    pub zed_auto_refresh_minutes: i32,
     /// GitHub Copilot 自动刷新间隔（分钟），-1 表示禁用
     #[serde(default = "default_ghcp_auto_refresh")]
     pub ghcp_auto_refresh_minutes: i32,
@@ -397,9 +394,6 @@ pub struct UserConfig {
     /// 切换 Codex 后需联动重启的指定应用路径
     #[serde(default = "default_codex_specified_app_path")]
     pub codex_specified_app_path: String,
-    /// Zed 启动路径（为空则使用默认路径）
-    #[serde(default = "default_zed_app_path")]
-    pub zed_app_path: String,
     /// VS Code 启动路径（为空则使用默认路径）
     #[serde(default = "default_vscode_app_path")]
     pub vscode_app_path: String,
@@ -604,12 +598,6 @@ pub struct UserConfig {
     /// Codex 配额预警阈值（百分比）
     #[serde(default = "default_codex_quota_alert_threshold")]
     pub codex_quota_alert_threshold: i32,
-    /// 是否启用 Zed 配额预警通知
-    #[serde(default = "default_zed_quota_alert_enabled")]
-    pub zed_quota_alert_enabled: bool,
-    /// Zed 配额预警阈值（百分比）
-    #[serde(default = "default_zed_quota_alert_threshold")]
-    pub zed_quota_alert_threshold: i32,
     /// Codex 短周期预警阈值；缺少时长时用于 primary_window（百分比）
     #[serde(default = "default_codex_quota_alert_primary_threshold")]
     pub codex_quota_alert_primary_threshold: i32,
@@ -882,9 +870,6 @@ fn default_codex_app_native_predictions_enabled() -> bool {
 fn default_codex_wsl_config_dir() -> String {
     String::new()
 }
-fn default_zed_auto_refresh() -> i32 {
-    10
-}
 fn default_ghcp_auto_refresh() -> i32 {
     10
 } // 默认 10 分钟
@@ -1019,7 +1004,6 @@ pub fn normalize_startup_page(value: &str) -> String {
         "trae-solo-cn",
         "workbuddy",
         "minimaxcode",
-        "zed",
         "instances",
         "wakeup",
         "verification",
@@ -1133,9 +1117,6 @@ fn default_claude_app_scan_roots() -> String {
     String::new()
 }
 fn default_codex_specified_app_path() -> String {
-    String::new()
-}
-fn default_zed_app_path() -> String {
     String::new()
 }
 fn default_vscode_app_path() -> String {
@@ -1307,12 +1288,6 @@ fn default_codex_quota_alert_enabled() -> bool {
 fn default_codex_quota_alert_threshold() -> i32 {
     20
 }
-fn default_zed_quota_alert_enabled() -> bool {
-    false
-}
-fn default_zed_quota_alert_threshold() -> i32 {
-    20
-}
 fn default_codex_quota_alert_primary_threshold() -> i32 {
     20
 }
@@ -1432,7 +1407,6 @@ impl Default for UserConfig {
             codex_app_native_predictions_enabled: default_codex_app_native_predictions_enabled(),
             codex_app_native_predictions_default_on_migrated: true,
             codex_wsl_config_dir: default_codex_wsl_config_dir(),
-            zed_auto_refresh_minutes: default_zed_auto_refresh(),
             ghcp_auto_refresh_minutes: default_ghcp_auto_refresh(),
             windsurf_auto_refresh_minutes: default_windsurf_auto_refresh(),
             kiro_auto_refresh_minutes: default_kiro_auto_refresh(),
@@ -1517,7 +1491,6 @@ impl Default for UserConfig {
             claude_app_scan_roots: default_claude_app_scan_roots(),
             claude_share_code_sessions_on_switch: false,
             codex_specified_app_path: default_codex_specified_app_path(),
-            zed_app_path: default_zed_app_path(),
             vscode_app_path: default_vscode_app_path(),
             windsurf_app_path: default_windsurf_app_path(),
             kiro_app_path: default_kiro_app_path(),
@@ -1598,8 +1571,6 @@ impl Default for UserConfig {
             quota_alert_threshold: default_quota_alert_threshold(),
             codex_quota_alert_enabled: default_codex_quota_alert_enabled(),
             codex_quota_alert_threshold: default_codex_quota_alert_threshold(),
-            zed_quota_alert_enabled: default_zed_quota_alert_enabled(),
-            zed_quota_alert_threshold: default_zed_quota_alert_threshold(),
             codex_quota_alert_primary_threshold: default_codex_quota_alert_primary_threshold(),
             codex_quota_alert_secondary_threshold: default_codex_quota_alert_secondary_threshold(),
             ghcp_quota_alert_enabled: default_ghcp_quota_alert_enabled(),
@@ -2320,15 +2291,6 @@ pub fn load_user_config() -> Result<UserConfig, String> {
         if !obj.contains_key("codex_quota_alert_threshold") {
             obj.insert(
                 "codex_quota_alert_threshold".to_string(),
-                json!(legacy_threshold),
-            );
-        }
-        if !obj.contains_key("zed_quota_alert_enabled") {
-            obj.insert("zed_quota_alert_enabled".to_string(), json!(legacy_enabled));
-        }
-        if !obj.contains_key("zed_quota_alert_threshold") {
-            obj.insert(
-                "zed_quota_alert_threshold".to_string(),
                 json!(legacy_threshold),
             );
         }
@@ -3307,6 +3269,35 @@ mod tests {
         let reloaded = load_test_config(&path);
         assert_eq!(reloaded.language, "ja");
         assert!(reloaded.codex_app_api_quota_compat_enabled);
+        fs::remove_dir_all(dir).expect("remove temporary configuration");
+    }
+
+    #[test]
+    fn removed_features_in_an_old_config_are_ignored_and_not_saved() {
+        let removed = serde_json::json!({
+            "zed_auto_refresh_minutes": 10,
+            "zed_app_path": "C:\\Apps\\Zed\\Zed.exe",
+            "zed_quota_alert_enabled": true,
+            "zed_quota_alert_threshold": 20,
+        });
+        let mut old = removed.clone();
+        old["language"] = "vi".into();
+        old["codex_auto_refresh_minutes"] = 7.into();
+
+        let dir = make_temp_dir("removed_features_config");
+        let path = dir.join("config.json");
+        fs::write(&path, old.to_string()).expect("write old configuration");
+        let config = load_test_config(&path);
+        assert_eq!(config.language, "vi");
+        assert_eq!(config.codex_auto_refresh_minutes, 7);
+
+        let saved = serde_json::to_value(&config).unwrap();
+        for field in removed.as_object().unwrap().keys() {
+            assert!(saved.get(field).is_none(), "{field}");
+        }
+        for page in ["zed"] {
+            assert_eq!(super::normalize_startup_page(page), "last", "{page}");
+        }
         fs::remove_dir_all(dir).expect("remove temporary configuration");
     }
 

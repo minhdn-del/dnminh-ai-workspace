@@ -125,7 +125,6 @@ fn supported_elevation_process_name(name: &str) -> bool {
             | "windsurf.exe"
             | "devin.exe"
             | "kiro.exe"
-            | "zed.exe"
             | "zcode.exe"
             | "codebuddy.exe"
             | "codebuddy cn.exe"

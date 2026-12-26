@@ -26,7 +26,6 @@ const SETTINGS_PLATFORM_IDS: PlatformId[] = [
   "trae_cn",
   "trae_solo_cn",
   "workbuddy",
-  "zed",
   "cursor",
   "grok",
   "codex",
@@ -69,11 +68,11 @@ test("toggling disabled twice restores the enabled state", () => {
   resetState();
 
   const store = usePlatformLayoutStore.getState();
-  store.toggleDisabledPlatform("zed");
-  assert.equal(isPlatformDisabled("zed"), true);
+  store.toggleDisabledPlatform("antigravity");
+  assert.equal(isPlatformDisabled("antigravity"), true);
 
-  usePlatformLayoutStore.getState().toggleDisabledPlatform("zed");
-  assert.equal(isPlatformDisabled("zed"), false);
+  usePlatformLayoutStore.getState().toggleDisabledPlatform("antigravity");
+  assert.equal(isPlatformDisabled("antigravity"), false);
 });
 
 test("retired platforms cannot be reactivated by a stored switch or a route alias", () => {

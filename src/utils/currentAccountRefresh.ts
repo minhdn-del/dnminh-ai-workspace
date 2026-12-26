@@ -27,7 +27,7 @@ export type CurrentAccountRefreshPlatform =
   | 'trae_solo'
   | 'trae_cn'
   | 'trae_solo_cn'
-  | 'zed';
+  ;
 
 export const CURRENT_ACCOUNT_REFRESH_PLATFORMS: CurrentAccountRefreshPlatform[] = [
   'antigravity',
@@ -50,7 +50,6 @@ export const CURRENT_ACCOUNT_REFRESH_PLATFORMS: CurrentAccountRefreshPlatform[] 
   'trae_solo',
   'trae_cn',
   'trae_solo_cn',
-  'zed',
 ];
 
 export type CurrentAccountRefreshMinutesMap = Record<CurrentAccountRefreshPlatform, number>;
@@ -92,7 +91,6 @@ export function buildDefaultCurrentAccountRefreshMinutesMap(): CurrentAccountRef
     trae_solo: DEFAULT_CURRENT_ACCOUNT_REFRESH_MINUTES,
     trae_cn: DEFAULT_CURRENT_ACCOUNT_REFRESH_MINUTES,
     trae_solo_cn: DEFAULT_CURRENT_ACCOUNT_REFRESH_MINUTES,
-    zed: DEFAULT_CURRENT_ACCOUNT_REFRESH_MINUTES,
   };
 }
 

@@ -313,12 +313,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     setZcodeAppPath,
     setZcodeAutoRefresh,
     setZcodeAutoRefreshCustomMode,
-    setZedAppPath,
-    setZedAutoRefresh,
-    setZedAutoRefreshCustomMode,
-    setZedQuotaAlertEnabled,
-    setZedQuotaAlertThreshold,
-    setZedQuotaAlertThresholdCustomMode,
     startupMinimized,
     startupPage,
     t,
@@ -400,14 +394,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
     zcodeAutoRefresh,
     zcodeAutoRefreshCustomMode,
     zcodeAutoRefreshIsPreset,
-    zedAppPath,
-    zedAutoRefresh,
-    zedAutoRefreshCustomMode,
-    zedAutoRefreshIsPreset,
-    zedQuotaAlertEnabled,
-    zedQuotaAlertThreshold,
-    zedQuotaAlertThresholdCustomMode,
-    zedQuotaAlertThresholdIsPreset,
   } = props;
 
   const { timeDisplayMode, setTimeDisplayMode } = useUiConfigStore();
@@ -3082,155 +3068,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                             isPreset={minimaxCodeQuotaAlertThresholdIsPreset}
                             setValue={setMinimaxCodeQuotaAlertThreshold}
                             setCustomMode={setMinimaxCodeQuotaAlertThresholdCustomMode}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              </PlatformSettingsSection>
-
-              <PlatformSettingsSection platformId={'zed'} order={platformSettingsOrder.zed}>
-                <div className="group-title">{t('quickSettings.zed.title', 'Zed 设置')}</div>
-                <div className="settings-group">
-                  <div className="settings-row">
-                    <div className="row-label">
-                      <div className="row-title">{t('settings.general.zedAutoRefresh', 'Zed 自动刷新配额')}</div>
-                      <div className="row-desc">{t('settings.general.zedAutoRefreshDesc', '后台自动更新频率')}</div>
-                    </div>
-                    <div className="row-control">
-                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                        {zedAutoRefreshCustomMode ? (
-                          <div className="settings-inline-input" style={{ minWidth: '120px', width: 'auto' }}>
-                            <input
-                              type="number"
-                              min={1}
-                              max={999}
-                              className="settings-select settings-select--input-mode settings-select--with-unit"
-                              value={zedAutoRefresh}
-                              placeholder={t('quickSettings.inputMinutes', '输入分钟数')}
-                              onChange={(e) => setZedAutoRefresh(sanitizeNumberInput(e.target.value))}
-                              onBlur={() => {
-                                const normalized = normalizeNumberInput(zedAutoRefresh, 1, 999);
-                                setZedAutoRefresh(normalized);
-                                setZedAutoRefreshCustomMode(false);
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  const normalized = normalizeNumberInput(zedAutoRefresh, 1, 999);
-                                  setZedAutoRefresh(normalized);
-                                  setZedAutoRefreshCustomMode(false);
-                                }
-                              }}
-                            />
-                            <span className="settings-input-unit">{t('settings.general.minutes')}</span>
-                          </div>
-                        ) : (
-                          <SettingsRefreshPresetDropdown
-                            value={zedAutoRefresh}
-                            isPreset={zedAutoRefreshIsPreset}
-                            setValue={setZedAutoRefresh}
-                            setCustomMode={setZedAutoRefreshCustomMode}
-                          />
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {renderCurrentAccountRefreshRow('zed')}
-                  {renderAccountLevelRefreshConfig('zed')}
-
-                  <div className="settings-row">
-                    <div className="row-label">
-                      <div className="row-title">{t('settings.general.zedAppPath', 'Zed 启动路径')}</div>
-                      <div className="row-desc">{t('settings.general.zedAppPathDesc', '留空则使用默认路径')}</div>
-                    </div>
-                    <div className="row-control row-control--grow">
-                      <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flex: 1 }}>
-                        <input
-                          type="text"
-                          className="settings-input settings-input--path"
-                          value={zedAppPath}
-                          placeholder={t('settings.general.zedAppPathPlaceholder', '默认路径')}
-                          onChange={(e) => setZedAppPath(e.target.value)}
-                        />
-                        <button
-                          className="btn btn-secondary"
-                          onClick={() => handlePickAppPath('zed')}
-                          disabled={isAppPathResetDetecting('zed')}
-                        >
-                          {t('settings.general.zedPathSelect', '选择')}
-                        </button>
-                        <button
-                          className="btn btn-secondary"
-                          onClick={() => handleResetAppPath('zed')}
-                          disabled={isAppPathResetDetecting('zed')}
-                        >
-                          <RefreshCw size={16} className={isAppPathResetDetecting('zed') ? 'spin' : undefined} />
-                          {isAppPathResetDetecting('zed')
-                            ? t('common.loading', '加载中...')
-                            : getResetLabelByTarget('zed')}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="settings-row">
-                    <div className="row-label">
-                      <div className="row-title">{t('quickSettings.quotaAlert.enable', '超额预警')}</div>
-                      <div className="row-desc">{t('quickSettings.quotaAlert.hint', '当当前账号任意模型配额低于阈值时，发送原生通知并在页面提示快捷切号。')}</div>
-                    </div>
-                    <div className="row-control">
-                      <label className="switch">
-                        <input
-                          type="checkbox"
-                          checked={zedQuotaAlertEnabled}
-                          onChange={(e) => setZedQuotaAlertEnabled(e.target.checked)}
-                        />
-                        <span className="slider"></span>
-                      </label>
-                    </div>
-                  </div>
-                  {zedQuotaAlertEnabled && (
-                    <div className="settings-row" style={{ animation: 'fadeUp 0.3s ease both' }}>
-                      <div className="row-label">
-                        <div className="row-title">{t('quickSettings.quotaAlert.threshold', '预警阈值')}</div>
-                        <div className="row-desc">{t('quickSettings.quotaAlert.thresholdDesc', '任意模型配额低于此百分比时触发预警')}</div>
-                      </div>
-                      <div className="row-control">
-                        {zedQuotaAlertThresholdCustomMode ? (
-                          <div className="settings-inline-input">
-                            <input
-                              type="number"
-                              min={0}
-                              max={100}
-                              className="settings-select settings-select--input-mode settings-select--with-unit"
-                              value={zedQuotaAlertThreshold}
-                              placeholder={t('quickSettings.inputPercent', '输入百分比')}
-                              onChange={(e) => setZedQuotaAlertThreshold(sanitizeNumberInput(e.target.value))}
-                              onBlur={() => {
-                                const normalized = normalizeNumberInput(zedQuotaAlertThreshold, 0, 100);
-                                setZedQuotaAlertThreshold(normalized);
-                                setZedQuotaAlertThresholdCustomMode(false);
-                              }}
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  const normalized = normalizeNumberInput(zedQuotaAlertThreshold, 0, 100);
-                                  setZedQuotaAlertThreshold(normalized);
-                                  setZedQuotaAlertThresholdCustomMode(false);
-                                }
-                              }}
-                            />
-                            <span className="settings-input-unit">%</span>
-                          </div>
-                        ) : (
-                          <SettingsThresholdPresetDropdown
-                            value={zedQuotaAlertThreshold}
-                            isPreset={zedQuotaAlertThresholdIsPreset}
-                            setValue={setZedQuotaAlertThreshold}
-                            setCustomMode={setZedQuotaAlertThresholdCustomMode}
                           />
                         )}
                       </div>

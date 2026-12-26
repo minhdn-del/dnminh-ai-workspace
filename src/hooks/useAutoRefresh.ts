@@ -27,7 +27,6 @@ import { useQoderCnAccountStore } from '../stores/useQoderCnAccountStore';
 import { useZcodeAccountStore } from '../stores/useZcodeAccountStore';
 import { useT3codeAccountStore } from '../stores/useT3codeAccountStore';
 import { useTraeAccountStore } from '../stores/useTraeAccountStore';
-import { useZedAccountStore } from '../stores/useZedAccountStore';
 import { getGitHubCopilotAccountDisplayEmail } from '../types/githubCopilot';
 import { getWindsurfAccountDisplayEmail } from '../types/windsurf';
 import { getKiroAccountDisplayEmail } from '../types/kiro';
@@ -40,7 +39,6 @@ import { getMinimaxCodeAccountDisplayEmail } from '../types/minimaxCode';
 import { getQoderAccountDisplayEmail } from '../types/qoder';
 import { getZcodeAccountDisplayEmail } from '../types/zcode';
 import { getT3codeAccountDisplayEmail } from '../types/t3code';
-import { getZedAccountDisplayEmail } from '../types/zed';
 import * as traeService from '../services/traeService';
 import {
   CURRENT_ACCOUNT_REFRESH_PREFERENCES_CHANGED_EVENT,
@@ -94,7 +92,6 @@ interface GeneralConfig {
   trae_solo_auto_refresh_minutes: number;
   trae_cn_auto_refresh_minutes: number;
   trae_solo_cn_auto_refresh_minutes: number;
-  zed_auto_refresh_minutes: number;
   auto_switch_enabled: boolean;
   codex_auto_switch_enabled?: boolean;
   codex_quota_alert_enabled?: boolean;
@@ -111,7 +108,6 @@ interface GeneralConfig {
   qoder_app_path?: string;
   zcode_app_path?: string;
   trae_app_path?: string;
-  zed_app_path?: string;
   opencode_sync_on_switch?: boolean;
   opencode_auth_overwrite_on_switch?: boolean;
   codex_launch_on_switch?: boolean;
@@ -195,7 +191,6 @@ function getCurrentAccountEmails(): Record<OtherRefreshPlatform, string | null> 
     qoder_cn: getProviderEmail(useQoderCnAccountStore, getQoderAccountDisplayEmail),
     zcode: getProviderEmail(useZcodeAccountStore, getZcodeAccountDisplayEmail),
     t3code: getProviderEmail(useT3codeAccountStore, getT3codeAccountDisplayEmail),
-    zed: getProviderEmail(useZedAccountStore, getZedAccountDisplayEmail),
   };
 }
 
@@ -247,9 +242,6 @@ export function useAutoRefresh() {
   const refreshT3codeToken = useT3codeAccountStore((state) => state.refreshToken);
   const fetchTraeAccounts = useTraeAccountStore((state) => state.fetchAccounts);
   const refreshTraeToken = useTraeAccountStore((state) => state.refreshToken);
-  const refreshAllZedTokens = useZedAccountStore((state) => state.refreshAllTokens);
-  const fetchCurrentZedAccountId = useZedAccountStore((state) => state.fetchCurrentAccountId);
-  const refreshZedToken = useZedAccountStore((state) => state.refreshToken);
 
   const codexRefreshingRef = useRef(false);
   const codexCurrentRefreshingRef = useRef(false);
@@ -289,8 +281,6 @@ export function useAutoRefresh() {
   const traeCnCurrentRefreshingRef = useRef(false);
   const traeSoloCnRefreshingRef = useRef(false);
   const traeSoloCnCurrentRefreshingRef = useRef(false);
-  const zedRefreshingRef = useRef(false);
-  const zedCurrentRefreshingRef = useRef(false);
 
   const schedulerRef = useRef<AutoRefreshSchedulerHandle | null>(null);
   const setupRunningRef = useRef(false);
@@ -759,20 +749,6 @@ export function useAutoRefresh() {
               },
               runCurrentRefresh: () => runTraeCurrentRefresh('trae_solo_cn'),
             },
-            {
-              key: 'zed',
-              label: 'Zed',
-              intervalMinutes: config.zed_auto_refresh_minutes,
-              currentMinutes: resolveCurrentMinutes('zed', currentAccountEmails.zed, currentRefreshMinutesMap),
-              fullRefreshingRef: zedRefreshingRef,
-              currentRefreshingRef: zedCurrentRefreshingRef,
-              runFullRefresh: async () => {
-                await refreshAllZedTokens();
-              },
-              runCurrentRefresh: async () => {
-                await runProviderCurrentRefresh(fetchCurrentZedAccountId, refreshZedToken);
-              },
-            },
           ];
 
           const tasks: AutoRefreshSchedulerTask[] = [];
@@ -913,7 +889,6 @@ export function useAutoRefresh() {
     fetchCurrentWindsurfAccountId,
     fetchCurrentWorkbuddyAccountId,
     fetchCurrentMinimaxCodeAccountId,
-    fetchCurrentZedAccountId,
     refreshAllCodebuddyCnTokens,
     refreshAllCodebuddyTokens,
     refreshAllClaudeQuotas,
@@ -928,7 +903,6 @@ export function useAutoRefresh() {
     refreshAllWindsurfTokens,
     refreshAllWorkbuddyTokens,
     refreshAllMinimaxCodeTokens,
-    refreshAllZedTokens,
     refreshCodebuddyCnToken,
     refreshCodebuddyToken,
     refreshClaudeQuota,
@@ -944,7 +918,6 @@ export function useAutoRefresh() {
     refreshWindsurfToken,
     refreshWorkbuddyToken,
     refreshMinimaxCodeToken,
-    refreshZedToken,
   ]);
 
   useEffect(() => {

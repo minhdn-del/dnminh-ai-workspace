@@ -12,7 +12,6 @@ pub const PLATFORM_ANTIGRAVITY: &str = "antigravity";
 pub const PLATFORM_T3CODE: &str = "t3code";
 pub const PLATFORM_CODEX: &str = "codex";
 pub const PLATFORM_CLAUDE_MANAGER: &str = "claude_manager";
-pub const PLATFORM_ZED: &str = "zed";
 pub const PLATFORM_GITHUB_COPILOT: &str = "github-copilot";
 pub const PLATFORM_WINDSURF: &str = "windsurf";
 pub const PLATFORM_KIRO: &str = "kiro";
@@ -30,12 +29,11 @@ pub const PLATFORM_TRAE_SOLO_CN: &str = "trae_solo_cn";
 pub const PLATFORM_WORKBUDDY: &str = "workbuddy";
 pub const PLATFORM_MINIMAX_CODE: &str = "minimaxcode";
 
-pub const SUPPORTED_PLATFORM_IDS: [&str; 21] = [
+pub const SUPPORTED_PLATFORM_IDS: [&str; 20] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_CODEX,
     PLATFORM_ANTIGRAVITY,
     PLATFORM_T3CODE,
-    PLATFORM_ZED,
     PLATFORM_GITHUB_COPILOT,
     PLATFORM_WINDSURF,
     PLATFORM_KIRO,
@@ -61,10 +59,9 @@ const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 4] = [
     PLATFORM_WINDSURF,
 ];
 
-const MIGRATED_TRAY_PLATFORM_IDS: [&str; 17] = [
+const MIGRATED_TRAY_PLATFORM_IDS: [&str; 16] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_T3CODE,
-    PLATFORM_ZED,
     PLATFORM_KIRO,
     PLATFORM_CURSOR,
     PLATFORM_GROK,
@@ -80,6 +77,9 @@ const MIGRATED_TRAY_PLATFORM_IDS: [&str; 17] = [
     PLATFORM_WORKBUDDY,
     PLATFORM_MINIMAX_CODE,
 ];
+
+/// Deleted platforms that older layouts may still name.
+const REMOVED_PLATFORM_IDS: [&str; 1] = ["zed"];
 
 pub const SORT_MODE_AUTO: &str = "auto";
 pub const SORT_MODE_MANUAL: &str = "manual";
@@ -161,7 +161,6 @@ fn normalize_platform_id(id: &str) -> Option<&'static str> {
         PLATFORM_ANTIGRAVITY => Some(PLATFORM_ANTIGRAVITY),
         PLATFORM_T3CODE => Some(PLATFORM_T3CODE),
         PLATFORM_CODEX => Some(PLATFORM_CODEX),
-        PLATFORM_ZED => Some(PLATFORM_ZED),
         PLATFORM_GITHUB_COPILOT => Some(PLATFORM_GITHUB_COPILOT),
         PLATFORM_WINDSURF => Some(PLATFORM_WINDSURF),
         PLATFORM_KIRO => Some(PLATFORM_KIRO),
@@ -194,6 +193,13 @@ fn sanitize_platform_ids(ids: &[String]) -> Vec<String> {
         result.push(normalized.to_string());
     }
     result
+}
+
+fn without_removed_platforms(ids: &[String]) -> Vec<String> {
+    ids.iter()
+        .filter(|id| !REMOVED_PLATFORM_IDS.contains(&id.trim()))
+        .cloned()
+        .collect()
 }
 
 fn normalize_order(ids: &[String]) -> Vec<String> {
@@ -451,8 +457,8 @@ fn normalize_config(
         ),
         ordered_entry_ids,
         platform_groups,
-        hidden_platform_ids: config.hidden_platform_ids.clone(),
-        disabled_platform_ids: config.disabled_platform_ids.clone(),
+        hidden_platform_ids: without_removed_platforms(&config.hidden_platform_ids),
+        disabled_platform_ids: without_removed_platforms(&config.disabled_platform_ids),
     }
 }
 
@@ -643,6 +649,35 @@ mod tests {
                 .ordered_entry_ids
                 .contains(&format!("platform:{}", platform)));
         }
+    }
+
+    #[test]
+    fn removed_platforms_in_a_saved_layout_are_dropped() {
+        let config: TrayLayoutConfig = serde_json::from_str(
+            r#"{
+                "orderedPlatformIds": ["zed", "codex"],
+                "trayPlatformIds": ["zed", "codex"],
+                "orderedEntryIds": ["platform:zed", "group:mixed"],
+                "hiddenPlatformIds": ["zed", "antigravity_ide"],
+                "disabledPlatformIds": ["zed"],
+                "platformGroups": [{
+                    "id": "mixed",
+                    "name": "Mixed",
+                    "platformIds": ["zed", "codex"],
+                    "defaultPlatformId": "zed"
+                }]
+            }"#,
+        )
+        .unwrap();
+        let normalized = normalize_config(config, false);
+
+        assert_eq!(normalized.tray_platform_ids, [PLATFORM_CODEX]);
+        assert_eq!(normalized.hidden_platform_ids, ["antigravity_ide"]);
+        assert!(normalized.disabled_platform_ids.is_empty());
+        assert_eq!(normalized.platform_groups[0].platform_ids, [PLATFORM_CODEX]);
+        assert_eq!(normalized.platform_groups[0].default_platform_id, PLATFORM_CODEX);
+        let saved = serde_json::to_string(&normalized).unwrap();
+        assert!(!saved.contains("zed"), "{saved}");
     }
 
     #[test]

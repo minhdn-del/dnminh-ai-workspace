@@ -2026,7 +2026,6 @@ fn quota_alert_platform_label(platform: &str) -> &'static str {
         "qoder" => "Qoder",
         "qoder_cn" => "Qoder CN",
         "zcode" => "ZCode",
-        "zed" => "Zed",
         _ => "Antigravity IDE",
     }
 }

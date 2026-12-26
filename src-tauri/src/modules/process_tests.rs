@@ -1181,7 +1181,6 @@ mod tests {
         for app in [
             "antigravity_ide",
             "cursor",
-            "zed",
             "codebuddy",
             "codebuddy_cn",
             "qoder",

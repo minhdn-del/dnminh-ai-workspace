@@ -275,9 +275,6 @@ pub mod workbuddy_webview;
 pub mod zcode_account;
 pub mod zcode_instance;
 pub mod zcode_oauth;
-pub mod zed_account;
-pub mod zed_instance;
-pub mod zed_oauth;
 
 // 重新导出常用函数
 pub use account::*;

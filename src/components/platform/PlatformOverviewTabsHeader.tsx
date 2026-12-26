@@ -13,7 +13,6 @@ import { QoderIcon } from '../icons/QoderIcon';
 import { TraeCnIcon, TraeIcon, TraeSoloCnIcon, TraeSoloIcon } from '../icons/TraeIcon';
 import { WorkbuddyIcon } from '../icons/WorkbuddyIcon';
 import { MinimaxCodeIcon } from '../icons/MinimaxCodeIcon';
-import { ZedIcon } from '../icons/ZedIcon';
 import { ZcodeIcon } from '../icons/ZcodeIcon';
 import { T3CodeIcon } from '../icons/T3CodeIcon';
 import { ManualHelpIconButton } from '../ManualHelpIconButton';
@@ -39,7 +38,6 @@ export type PlatformOverviewTab =
 export type PlatformOverviewHeaderId =
   | 'codex'
   | 'claude'
-  | 'zed'
   | 'github-copilot'
   | 'windsurf'
   | 'kiro'
@@ -87,10 +85,6 @@ const CONFIGS: Record<PlatformOverviewHeaderId, PlatformOverviewConfig> = {
   claude: {
     platformLabel: 'Claude',
     overviewIcon: <ClaudeIcon className="tab-icon" />,
-  },
-  zed: {
-    platformLabel: 'Zed',
-    overviewIcon: <ZedIcon className="tab-icon" />,
   },
   'github-copilot': {
     platformLabel: 'GitHub Copilot',

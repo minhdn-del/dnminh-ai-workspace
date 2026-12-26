@@ -70,9 +70,7 @@ test('only Codex and its API service are grouped by default and explicit layouts
     };
     const independent = await hydrate(null);
     assertDefaultGrouping(independent);
-    assert.deepEqual(independent.orderedEntryIds.slice(2, 5), [
-      'platform:antigravity', 'platform:t3code', 'platform:zed',
-    ]);
+    assert.equal(independent.orderedEntryIds[2], 'platform:antigravity');
     assert.deepEqual(independent.orderedEntryIds, MENU_VISIBLE_PLATFORM_IDS.filter((id) => id !== 'codex_api_service')
       .map((id) => id === 'codex' ? 'group:codex-suite' : `platform:${id}`));
     assert.equal(independent.independentPlatformsMigrated, true);
@@ -118,7 +116,9 @@ test('only Codex and its API service are grouped by default and explicit layouts
     };
     const migrated = await hydrate(old);
     assertDefaultGrouping(migrated);
-    assert.deepEqual(migrated.orderedEntryIds.slice(0, 2), ['group:codex-suite', 'platform:zed']);
+    // Entries of removed platforms in an older layout disappear without an error.
+    assert.deepEqual(migrated.orderedEntryIds.slice(0, 2), ['group:codex-suite', 'platform:antigravity']);
+    assert.equal(JSON.stringify(migrated).includes('zed'), false);
     assert.deepEqual(migrated.hiddenEntryIds, ['group:codex-suite']);
     assert.deepEqual(migrated.sidebarEntryIds, [], 'retired Trae shortcuts must not return when importing old layouts');
     assert.deepEqual(JSON.parse(prefs.readPlatformLayout()!).sidebarEntryIds, old.sidebarEntryIds);
@@ -163,7 +163,7 @@ test('only Codex and its API service are grouped by default and explicit layouts
       disabledPlatformIds: ['antigravity_ide'],
       apiRelayEntryOrder: 3,
     });
-    assert.deepEqual(merged.orderedEntryIds.slice(0, 2), ['platform:antigravity', 'platform:zed']);
+    assert.equal(merged.orderedEntryIds[0], 'platform:antigravity');
     assert.deepEqual(merged.sidebarEntryIds, ['platform:antigravity']);
     assert.deepEqual(merged.disabledPlatformIds, ['antigravity_ide']);
     assert.equal(merged.apiRelayEntryOrder, 2);
@@ -172,7 +172,7 @@ test('only Codex and its API service are grouped by default and explicit layouts
       sidebarPlatformIds: ['antigravity_ide'],
     });
     assert.deepEqual(legacyPlacement.sidebarEntryIds, ['platform:antigravity']);
-    assert.deepEqual(legacyPlacement.orderedEntryIds.slice(0, 2), ['platform:antigravity', 'platform:zed']);
+    assert.equal(legacyPlacement.orderedEntryIds[0], 'platform:antigravity');
     await hydrate(null);
     usePlatformLayoutStore.getState().upsertPlatformGroup(suites[1] as Parameters<typeof independent.upsertPlatformGroup>[0]);
     const manuallySaved = JSON.parse(prefs.readPlatformLayout()!);

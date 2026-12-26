@@ -289,7 +289,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         codex_app_native_predictions_enabled: user_config.codex_app_native_predictions_enabled,
         codex_oauth_app_version: user_config.codex_oauth_app_version,
         codex_wsl_config_dir: user_config.codex_wsl_config_dir,
-        zed_auto_refresh_minutes: user_config.zed_auto_refresh_minutes,
         ghcp_auto_refresh_minutes: user_config.ghcp_auto_refresh_minutes,
         windsurf_auto_refresh_minutes: user_config.windsurf_auto_refresh_minutes,
         kiro_auto_refresh_minutes: user_config.kiro_auto_refresh_minutes,
@@ -361,9 +360,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         claude_share_code_sessions_on_switch: user_config.claude_share_code_sessions_on_switch,
         codex_specified_app_path: modules::process::normalize_windows_user_facing_path(
             &user_config.codex_specified_app_path,
-        ),
-        zed_app_path: modules::process::normalize_windows_user_facing_path(
-            &user_config.zed_app_path,
         ),
         vscode_app_path: modules::process::normalize_windows_user_facing_path(
             &user_config.vscode_app_path,
@@ -471,8 +467,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         quota_alert_threshold: user_config.quota_alert_threshold,
         codex_quota_alert_enabled: user_config.codex_quota_alert_enabled,
         codex_quota_alert_threshold: user_config.codex_quota_alert_threshold,
-        zed_quota_alert_enabled: user_config.zed_quota_alert_enabled,
-        zed_quota_alert_threshold: user_config.zed_quota_alert_threshold,
         codex_quota_alert_primary_threshold: user_config.codex_quota_alert_primary_threshold,
         codex_quota_alert_secondary_threshold: user_config.codex_quota_alert_secondary_threshold,
         ghcp_quota_alert_enabled: user_config.ghcp_quota_alert_enabled,
@@ -511,11 +505,10 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
     };
 
     modules::logger::log_info(&format!(
-        "[StartupPerf][SystemCommand] get_general_config completed in {}ms: auto_refresh={}, codex={}, zed={}, ghcp={}, windsurf={}, kiro={}, cursor={}, codebuddy={}, codebuddy_cn={}, workbuddy={}, minimax_code={}, qoder={}, qoder_cn={}, zcode={}, trae={}, auto_switch={}",
+        "[StartupPerf][SystemCommand] get_general_config completed in {}ms: auto_refresh={}, codex={}, ghcp={}, windsurf={}, kiro={}, cursor={}, codebuddy={}, codebuddy_cn={}, workbuddy={}, minimax_code={}, qoder={}, qoder_cn={}, zcode={}, trae={}, auto_switch={}",
         started.elapsed().as_millis(),
         result.auto_refresh_minutes,
         result.codex_auto_refresh_minutes,
-        result.zed_auto_refresh_minutes,
         result.ghcp_auto_refresh_minutes,
         result.windsurf_auto_refresh_minutes,
         result.kiro_auto_refresh_minutes,

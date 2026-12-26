@@ -67,7 +67,6 @@ pub mod minimax_code;
 pub mod minimax_code_instance;
 pub mod zcode;
 pub mod zcode_instance;
-pub mod zed;
 
 pub mod codex_proxy_catalog;
 

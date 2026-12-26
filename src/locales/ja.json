@@ -576,7 +576,6 @@
         "label": "インポート",
         "importing": "ローカルアカウントをインポート中...",
         "pickFile": "インポートする JSON ファイルを選択",
-        "orJson": "またはJSONファイルからインポート",
         "progress": {
           "overallLine": "全体進捗 {{percent}}%（{{completedPlatforms}}/{{totalPlatforms}} プラットフォーム、{{processedAccounts}}/{{totalAccounts}} アカウント処理済み）",
           "currentPlatformLine": "インポート中：{{platform}}（{{count}} アカウント）",
@@ -656,10 +655,6 @@
         "normalWindow": "通常ウィンドウ",
         "incognitoWindow": "シークレット",
         "success": "認可成功",
-        "meta": "有効期限: {{expires}}s; ポーリング間隔: {{interval}}s",
-        "preparing": "認可リンクを準備中...",
-        "retry": "認可情報を再生成",
-        "timeoutRetry": "認可リンクを更新",
         "waiting": "認可待ち...",
         "manualCallbackLabel": "手動でコールバックURLを入力",
         "manualCallbackPlaceholder": "完全なコールバックURLを貼り付けてください。例: http://localhost:1455/auth/callback?code=...&state=..."
@@ -684,7 +679,6 @@
         "descTooltip": "降順（クリックで昇順へ）",
         "toggleDirection": "順序を切り替え",
         "credits": "残りのクレジットにより",
-        "planEnd": "サイクル終了時間まで",
         "recommended": "おすすめ順",
         "recommendedAscTooltip": "おすすめ順（切り替え優先度が低い順）",
         "recommendedDescTooltip": "おすすめ順（切り替え優先度が高い順）"
@@ -695,8 +689,7 @@
         "import": "インポート",
         "importFailedMsg": "インポート失敗: {{error}}",
         "importing": "インポート中...",
-        "importSuccessMsg": "{{count}} 件のアカウントをインポートしました",
-        "placeholder": "例: ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "{{count}} 件のアカウントをインポートしました"
       },
       "view": {
         "grid": "カード表示",
@@ -738,13 +731,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
       },
       "credits": {
-        "leftInline": "残り {{left}}",
         "availableAiCredits": "利用可能な AI クレジット",
-        "periodEndOnly": "サイクル終了: {{end}}",
-        "periodRange": "サイクル: {{start}} - {{end}}",
         "planEndsIn": "{{days}} 日後にサイクルがリセットされます",
         "planEndsUnknown": "サイクル時刻は利用できません",
-        "usedLine": "{{used}} / {{total}} 使用済み",
         "planEndsInHours": "{{hours}}h でリセット"
       },
       "flowNotice": {
@@ -866,7 +855,6 @@
     "traeSoloCn": "TraeWork CN",
     "codebuddyCn": "CodeBuddy CN​",
     "minimaxcode": "MiniMax Code",
-    "zed": "Zed プラットフォーム",
     "expandSidebar": "サイドバーを展開",
     "collapseSidebar": "サイドバーを折りたたむ",
     "logs": "ログ",
@@ -1518,13 +1506,6 @@
       "grokOpencodeRestartDesc": "OpenCode のログイン情報を上書きしたあと、すぐに反映するよう再起動します",
       "grokOpencodeRestartRequiresOverwrite": "先に「Grok 切り替え時に OpenCode のログインを上書きする」を有効にしてください",
       "ghcpLaunchOnSwitch": "GitHub Copilot 切替時に GitHub Copilot App を自動起動",
-      "zedAutoRefresh": "Zed クォータの自動更新",
-      "zedAutoRefreshDesc": "バックグラウンド更新頻度",
-      "zedAppPath": "Zed 起動パス",
-      "zedAppPathDesc": "空欄の場合は既定のパスを使用",
-      "zedAppPathPlaceholder": "既定のパス",
-      "zedPathSelect": "選択",
-      "zedPathReset": "既定に戻す",
       "updateReminder": "アップデート通知",
       "updateReminderDesc": "新しいバージョンが検出されたとき、更新通知とサイドバーのクイック入口を表示します。",
       "updateReminderOff": "オフ（通知しない）",
@@ -7168,10 +7149,6 @@
       "title": "ZCode 設定",
       "appPath": "ZCode パス"
     },
-    "zed": {
-      "title": "Zed 設定",
-      "appPath": "Zed パス"
-    },
     "filterPersistence": {
       "title": "フィルター記憶",
       "enable": "アカウント概要のフィルターを記憶（検索を除く）",
@@ -8591,78 +8568,6 @@
       "projectKey": "プロジェクトキーを使って BigModel API Key アカウントを接続してください。",
       "signIn": "ZCode に再ログインしてから再試行してください。",
       "title": "ZCode の API キーや OAuth トークンを Codex の設定にコピーせずに、Native Rust ゲートウェイ経由で接続します"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "Zed アカウントを追加"
-    },
-    "empty": {
-      "description": "「アカウントを追加」をクリックして Zed アカウントの管理を開始するか、JSON または現在のローカルログイン状態からインポートできます。"
-    },
-    "import": {
-      "jsonDesc": "このツールでエクスポートした Zed の JSON ファイルをインポートします。",
-      "localDesc": "現在のローカル Zed のログイン状態、またはエクスポート済み JSON ファイルからアカウントデータをインポートします。"
-    },
-    "flowNotice": {
-      "title": "Zed アカウント接続の説明（クリックで展開/折りたたみ）",
-      "desc": "公式 OAuth ログイン、JSON インポート、現在のローカルログイン状態のインポート、および Zed クライアントの実際の保存規則に従って保存済みアカウントを公式クライアントへ適用する機能に対応しています。このページではデスクトップクライアントが直接読める状態項目のみを表示します。",
-      "reason": "権限範囲: ブラウザで Zed 公式の same-origin ログインを開きます。インポート用に現在のローカル Zed 資格情報を読み取り、アカウント適用時には同じシステム資格情報スロットへ書き戻します。必要に応じて Zed の起動や再起動も行えます。",
-      "storage": "データ範囲: ローカルに保存するのは、インポートまたは認証で取得したアカウント記録、タグ、エクスポート内容のみです。Keychain や資格情報の内容はアップロードせず、ブラウザの Web セッションも走査せず、無関係なシステム資格情報も変更しません。"
-    },
-    "page": {
-      "subtitle": "公式 same-origin ログイン、サブスクリプションと使用量の取得、実際のログイン情報の上書き、Zed の再起動に対応します。",
-      "current": "現在",
-      "tokenSpend": "Token 消費",
-      "editPredictions": "編集予測",
-      "spendLimit": "支出上限",
-      "billingPeriodEnd": "請求期間終了",
-      "searchPlaceholder": "GitHub ログイン、プラン、タグを検索",
-      "empty": "Zed アカウントはまだありません",
-      "unknownStatus": "不明な状態",
-      "overdueField": "未払い請求",
-      "overdueYes": "はい",
-      "overdueNo": "いいえ",
-      "usageUpdatedAt": "更新: {{time}}"
-    },
-    "runtime": {
-      "title": "現在の Zed セッション",
-      "currentAccount": "現在有効なアカウント: {{account}}",
-      "noCurrentAccount": "有効な Zed アカウントはありません",
-      "running": "実行中",
-      "stopped": "停止中",
-      "pathMissing": "起動パスが未設定です",
-      "lastPid": "前回の PID",
-      "lastStartedAt": "前回の起動時刻",
-      "loadFailed": "Zed ランタイム状態の読み込みに失敗しました"
-    },
-    "oauth": {
-      "pendingTitle": "保留中の Zed ログイン",
-      "pendingDesc": "ブラウザで認証を完了してから、ここに戻ってアカウントの取り込みを完了してください。",
-      "openBrowser": "ブラウザを開く",
-      "complete": "ログインを完了",
-      "startFailed": "Zed ログインの開始に失敗しました",
-      "completeSuccess": "Zed ログインが完了しました: {{account}}",
-      "importOnlySuccess": "認証に成功しました。アカウントは取り込み済みです。公式 Zed でこのアカウントを使うには、「適用して再起動」をクリックしてください。",
-      "desc": "下のボタンをクリックして、ブラウザで Zed 公式ログイン認証を完了してください。"
-    },
-    "actions": {
-      "addAccount": "Zed にログイン",
-      "importSuccess": "Zed アカウントを正常にインポートしました",
-      "switchSuccess": "Zed アカウントを切り替えて再起動しました",
-      "deleteConfirm": "{{count}} 件の Zed アカウントを削除しますか？",
-      "startApp": "Zed を起動",
-      "stopApp": "Zed を停止",
-      "restartApp": "Zed を再起動",
-      "focusApp": "Zed を前面へ",
-      "logout": "現在のアカウントからログアウト",
-      "managePlan": "プランを管理",
-      "applyAndRestart": "適用して再起動",
-      "reapply": "再適用",
-      "exportTitle": "Zed アカウント JSON をエクスポート"
-    },
-    "sort": {
-      "tokenSpend": "Token Spend 順"
     }
   },
   "floatingCard": {

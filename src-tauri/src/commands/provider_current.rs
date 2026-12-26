@@ -54,7 +54,6 @@ fn resolve_provider_current_account_id(platform: &str) -> Result<Option<String>,
             let accounts = crate::modules::github_copilot_account::list_accounts();
             Ok(crate::modules::github_copilot_account::resolve_current_account_id(&accounts))
         }
-        "zed" => Ok(crate::modules::zed_account::resolve_current_account_id()),
         other => Err(format!("不支持的平台: {}", other)),
     }
 }
@@ -181,7 +180,6 @@ mod tests {
             "github_copilot",
             "github-copilot",
             "ghcp",
-            "zed",
         ] {
             let result = resolve_provider_current_account_id(platform)
                 .unwrap_or_else(|err| panic!("platform {platform} should be supported: {err}"));

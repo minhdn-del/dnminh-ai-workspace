@@ -36,7 +36,6 @@ const QUICK_SETTINGS_SCOPE_MAP: Record<string, string> = {
   trae_solo_cn: 'trae_solo_cn',
   workbuddy: 'workbuddy',
   minimaxcode: 'minimaxcode',
-  zed: 'zed',
 };
 
 function getEnabledStorageKey(scope: string): OverviewFilterFlagKey {

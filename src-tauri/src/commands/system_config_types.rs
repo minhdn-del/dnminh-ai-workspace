@@ -102,8 +102,6 @@ pub struct GeneralConfig {
     pub codex_app_native_predictions_enabled: bool,
     /// Codex WSL 配置目录 (Windows Only)
     pub codex_wsl_config_dir: String,
-    /// Zed 自动刷新间隔（分钟），-1 表示禁用
-    pub zed_auto_refresh_minutes: i32,
     /// GitHub Copilot 自动刷新间隔（分钟），-1 表示禁用
     pub ghcp_auto_refresh_minutes: i32,
     /// Windsurf 自动刷新间隔（分钟），-1 表示禁用
@@ -207,8 +205,6 @@ pub struct GeneralConfig {
     pub claude_share_code_sessions_on_switch: bool,
     /// 切换 Codex 后需联动重启的指定应用路径
     pub codex_specified_app_path: String,
-    /// Zed 启动路径（为空则使用默认路径）
-    pub zed_app_path: String,
     /// VS Code 启动路径（为空则使用默认路径）
     pub vscode_app_path: String,
     /// Windsurf 启动路径（为空则使用默认路径）
@@ -332,10 +328,6 @@ pub struct GeneralConfig {
     pub codex_quota_alert_enabled: bool,
     /// Codex 配额预警阈值（百分比）
     pub codex_quota_alert_threshold: i32,
-    /// 是否启用 Zed 配额预警通知
-    pub zed_quota_alert_enabled: bool,
-    /// Zed 配额预警阈值（百分比）
-    pub zed_quota_alert_threshold: i32,
     /// Codex 短周期预警阈值；缺少时长时用于 primary_window（百分比）
     pub codex_quota_alert_primary_threshold: i32,
     /// Codex 周额度预警阈值；缺少时长时用于 secondary_window（百分比）
@@ -1304,7 +1296,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codex_app_api_quota_compat_enabled"
             | "codex_app_native_predictions_enabled"
             | "codex_wsl_config_dir"
-            | "zed_auto_refresh_minutes"
             | "ghcp_auto_refresh_minutes"
             | "windsurf_auto_refresh_minutes"
             | "kiro_auto_refresh_minutes"
@@ -1362,7 +1353,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "claude_app_scan_roots"
             | "claude_share_code_sessions_on_switch"
             | "codex_specified_app_path"
-            | "zed_app_path"
             | "vscode_app_path"
             | "windsurf_app_path"
             | "kiro_app_path"
@@ -1433,8 +1423,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "quota_alert_threshold"
             | "codex_quota_alert_enabled"
             | "codex_quota_alert_threshold"
-            | "zed_quota_alert_enabled"
-            | "zed_quota_alert_threshold"
             | "codex_quota_alert_primary_threshold"
             | "codex_quota_alert_secondary_threshold"
             | "ghcp_quota_alert_enabled"
@@ -1583,7 +1571,6 @@ fn apply_general_config_updates(
     normalize_app_path_field!("claude_app_path", claude_app_path);
     trim_string_field!("claude_app_scan_roots", claude_app_scan_roots);
     normalize_app_path_field!("codex_specified_app_path", codex_specified_app_path);
-    normalize_app_path_field!("zed_app_path", zed_app_path);
     normalize_app_path_field!("vscode_app_path", vscode_app_path);
     normalize_app_path_field!("windsurf_app_path", windsurf_app_path);
     normalize_app_path_field!("kiro_app_path", kiro_app_path);

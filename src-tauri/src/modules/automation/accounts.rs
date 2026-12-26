@@ -53,14 +53,6 @@ project!(
     self.plan_type.clone()
 );
 project!(
-    models::zed::ZedAccount,
-    |self| None,
-    self.display_name
-        .clone()
-        .or_else(|| Some(self.github_login.clone())),
-    self.plan_raw.clone()
-);
-project!(
     models::github_copilot::GitHubCopilotAccount,
     |self| self.github_email.clone(),
     Some(self.github_login.clone()),
@@ -139,7 +131,6 @@ pub(super) async fn list(platform: Platform) -> Result<Vec<AccountSummary>, Fail
         Claude => commands::claude::list_claude_accounts()
             .await
             .map(summaries),
-        Zed => return blocking(|| commands::zed::list_zed_accounts().map(summaries)).await,
         Copilot => {
             return blocking(|| {
                 commands::github_copilot::list_github_copilot_accounts().map(summaries)
@@ -221,9 +212,6 @@ pub(super) async fn lookup<R: Send + 'static>(
                 modules::claude_account::load_account(&id),
                 StoredAccount::Claude,
             )?,
-            Zed => project_loaded(modules::zed_account::load_stored_account(&id), |account| {
-                StoredAccount::Zed(account.to_public())
-            })?,
             Copilot => project_loaded(
                 modules::github_copilot_account::load_account(&id),
                 StoredAccount::Copilot,
@@ -294,7 +282,6 @@ pub(super) enum StoredAccount {
     Antigravity(models::Account),
     Codex(models::codex::CodexAccount),
     Claude(models::claude::ClaudeAccount),
-    Zed(models::zed::ZedAccount),
     Copilot(models::github_copilot::GitHubCopilotAccount),
     Windsurf(models::windsurf::WindsurfAccount),
     Kiro(models::kiro::KiroAccount),

@@ -283,7 +283,6 @@ async fn switch(app: AppHandle, platform: Platform, id: String) -> Result<Switch
         .await
         .map(|_| String::new()),
         Claude => Box::pin(commands::claude::switch_claude_account(app, id)).await,
-        Zed => Box::pin(commands::zed::inject_zed_account(app, id)).await,
         Copilot => {
             Box::pin(commands::github_copilot::switch_github_copilot(
                 app, id, true,

@@ -16,7 +16,6 @@ import * as traeService from './traeService';
 import * as workbuddyService from './workbuddyService';
 import * as workbuddyAiService from './workbuddyAiService';
 import * as minimaxCodeService from './minimaxCodeService';
-import * as zedService from './zedService';
 import type { ClaudeAccount } from '../types/claude';
 
 type AccountWithId = { id: string };
@@ -61,11 +60,6 @@ const PLATFORM_ADAPTERS: Partial<Record<PlatformId, TransferAdapter>> = {
     listAccounts: listClaudeManagerTransferAccounts,
     exportAccounts: claudeService.exportClaudeAccounts,
     importFromJson: claudeService.importClaudeFromJson,
-  },
-  zed: {
-    listAccounts: zedService.listZedAccounts,
-    exportAccounts: zedService.exportZedAccounts,
-    importFromJson: zedService.importZedFromJson,
   },
   'github-copilot': {
     listAccounts: githubCopilotService.listGitHubCopilotAccounts,

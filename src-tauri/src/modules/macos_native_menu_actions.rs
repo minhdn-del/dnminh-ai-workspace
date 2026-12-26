@@ -402,12 +402,6 @@ fn spawn_refresh(platform: PlatformId, account_id: Option<String>) {
             (PlatformId::MinimaxCode, None) => {
                 commands::minimax_code::refresh_all_minimax_code_tokens(app.clone()).await
             }
-            (PlatformId::Zed, Some(account_id)) => {
-                commands::zed::refresh_zed_token(app.clone(), account_id)
-                    .await
-                    .map(|_| 0)
-            }
-            (PlatformId::Zed, None) => commands::zed::refresh_all_zed_tokens(app.clone()).await,
         };
         let _ = refresh_result;
         refresh_native_menu_snapshot();
@@ -514,9 +508,6 @@ fn spawn_switch_account(platform: PlatformId, account_id: String) {
                     .await
                     .map(|_| ())
             }
-            PlatformId::Zed => commands::zed::inject_zed_account(app, account_id)
-                .await
-                .map(|_| ()),
         };
         let _ = update_status_item(&status_app);
     });

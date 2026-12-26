@@ -306,7 +306,6 @@ mod tests {
             ("qoder_accounts", "qoder"),
             ("codebuddy_accounts", "codebuddy"),
             ("codebuddy_cn_accounts", "codebuddy_cn"),
-            ("zed_accounts", "zed"),
             ("workbuddy_accounts", "workbuddy"),
             ("windsurf_accounts", "windsurf"),
             ("kiro_accounts", "kiro"),
@@ -320,7 +319,6 @@ mod tests {
             qoder_account::update_account_tags("fixture", tags()).unwrap();
             codebuddy_account::update_account_tags("fixture", tags()).unwrap();
             codebuddy_cn_account::update_account_tags("fixture", tags()).unwrap();
-            zed_account::update_account_tags("fixture", tags()).unwrap();
             workbuddy_account::update_account_tags("fixture", tags()).unwrap();
             windsurf_account::update_account_tags("fixture", tags()).unwrap();
             kiro_account::update_account_tags("fixture", tags()).unwrap();

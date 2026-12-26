@@ -16,7 +16,7 @@ use crate::modules::{
     claude_account, codebuddy_account, codebuddy_cn_account, codebuddy_cn_oauth, codebuddy_oauth,
     codex_account, config, cursor_account, github_copilot_account, github_copilot_instance, import,
     kiro_account, kiro_oauth, logger, minimax_code_account, qoder_account, qoder_native,
-    trae_account, windsurf_account, windsurf_oauth, workbuddy_account, workbuddy_oauth, zed_account,
+    trae_account, windsurf_account, windsurf_oauth, workbuddy_account, workbuddy_oauth,
 };
 use serde::Serialize;
 
@@ -314,13 +314,6 @@ fn peek_trae_identity(platform: trae_account::TraePlatformKind) -> Option<String
     ])
 }
 
-fn peek_zed_identity() -> Option<String> {
-    let credentials = zed_account::read_credentials_from_keychain()
-        .ok()
-        .flatten()?;
-    identity_key(&[Some(credentials.user_id)])
-}
-
 fn peek_claude_identity() -> Option<String> {
     let config_dir = claude_account::get_default_claude_code_config_dir().ok()?;
     let cred_path = config_dir.join(".credentials.json");
@@ -578,15 +571,6 @@ fn import_trae(platform: trae_account::TraePlatformKind) -> ImportFuture {
     })
 }
 
-fn import_zed() -> ImportFuture {
-    Box::pin(async {
-        zed_account::import_from_local()
-            .await
-            .map(|_| true)
-            .map_err(|error| error.to_string())
-    })
-}
-
 fn import_claude() -> ImportFuture {
     Box::pin(async { claude_account::import_cli_from_local().map(|_| true) })
 }
@@ -672,11 +656,6 @@ fn platform_watchers() -> Vec<PlatformWatcher> {
             platform: "trae_solo_cn",
             peek_identity: || peek_trae_identity(trae_account::TraePlatformKind::TraeSoloCn),
             import_account: || import_trae(trae_account::TraePlatformKind::TraeSoloCn),
-        },
-        PlatformWatcher {
-            platform: "zed",
-            peek_identity: peek_zed_identity,
-            import_account: import_zed,
         },
         PlatformWatcher {
             platform: "claude",

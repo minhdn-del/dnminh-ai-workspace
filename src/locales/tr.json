@@ -571,7 +571,6 @@
         "label": "İçe aktar",
         "importing": "Yerel hesap içe aktarılıyor...",
         "pickFile": "İçe aktarılacak JSON dosyasını seçin",
-        "orJson": "Veya JSON dosyasından içe aktarın",
         "progress": {
           "overallLine": "Genel ilerleme {{percent}}% ({{completedPlatforms}}/{{totalPlatforms}} platform, {{processedAccounts}}/{{totalAccounts}} hesap işlendi)",
           "currentPlatformLine": "İçe aktarılıyor: {{platform}} ({{count}} hesap)",
@@ -651,10 +650,6 @@
         "normalWindow": "Normal pencere",
         "incognitoWindow": "Gizli pencere",
         "success": "Yetkilendirme başarılı",
-        "meta": "Süre bitimine: {{expires}}s; yoklama aralığı: {{interval}}s",
-        "preparing": "Yetkilendirme bağlantısı hazırlanıyor...",
-        "retry": "Yetkilendirme bilgisini yeniden oluştur",
-        "timeoutRetry": "Yetkilendirme bağlantısını yenile",
         "waiting": "Yetkilendirme bekleniyor...",
         "manualCallbackLabel": "Geri çağrı URL'sini manuel gir",
         "manualCallbackPlaceholder": "Tam geri çağrı URL'sini yapıştırın, örn: http://localhost:1455/auth/callback?code=...&state=..."
@@ -679,7 +674,6 @@
         "descTooltip": "Azalan (Artan için tıkla)",
         "toggleDirection": "Sıralama yönünü değiştir",
         "credits": "Kalan kredilere göre",
-        "planEnd": "Döngü bitiş zamanına göre",
         "recommended": "Önerilen",
         "recommendedAscTooltip": "Önerilen (en az uygun önce)",
         "recommendedDescTooltip": "Önerilen (en uygun önce)"
@@ -690,8 +684,7 @@
         "import": "İçe aktar",
         "importFailedMsg": "İçe aktarma başarısız: {{error}}",
         "importing": "İçe aktarılıyor...",
-        "importSuccessMsg": "{{count}} hesap içe aktarıldı",
-        "placeholder": "Örnek: ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "{{count}} hesap içe aktarıldı"
       },
       "view": {
         "grid": "Kart görünümü",
@@ -733,13 +726,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
       },
       "credits": {
-        "leftInline": "{{left}} kaldı",
         "availableAiCredits": "Kullanılabilir AI kredileri",
-        "periodEndOnly": "Döngü sonu: {{end}}",
-        "periodRange": "Döngü: {{start}} - {{end}}",
         "planEndsIn": "Döngü {{days}} gün içinde sıfırlanır",
         "planEndsUnknown": "Döngü zamanı kullanılamıyor",
-        "usedLine": "{{used}} / {{total}} kullanıldı",
         "planEndsInHours": "{{hours}}h içinde sıfırlanır"
       },
       "flowNotice": {
@@ -866,7 +855,6 @@
     "traeSoloCn": "TraeWork CN",
     "codebuddyCn": "CodeBuddy CN​",
     "minimaxcode": "MiniMax Code",
-    "zed": "Zed Platformu",
     "expandSidebar": "Kenar çubuğunu genişlet",
     "collapseSidebar": "Kenar çubuğunu daralt",
     "logs": "Günlükler",
@@ -1518,13 +1506,6 @@
       "grokOpencodeRestartDesc": "OpenCode oturumu üzerine yazıldıktan sonra hemen uygulamak için yeniden başlatın",
       "grokOpencodeRestartRequiresOverwrite": "Önce \"Grok değiştirirken OpenCode oturum açma bilgilerinin üzerine yazın\" seçeneğini açın",
       "ghcpLaunchOnSwitch": "GitHub Copilot değiştirirken GitHub Copilot App'i otomatik başlat",
-      "zedAutoRefresh": "Zed kotasını otomatik yenile",
-      "zedAutoRefreshDesc": "Arka plan güncelleme sıklığı",
-      "zedAppPath": "Zed başlatma yolu",
-      "zedAppPathDesc": "Varsayılan yolu kullanmak için boş bırakın",
-      "zedAppPathPlaceholder": "Varsayılan yol",
-      "zedPathSelect": "Seç",
-      "zedPathReset": "Varsayılana sıfırla",
       "updateReminder": "Güncelleme hatırlatmaları",
       "updateReminderDesc": "Yeni sürüm algılandığında güncelleme uyarılarını ve kenar çubuğundaki hızlı girişi göster.",
       "updateReminderOff": "Kapalı (hatırlatma yok)",
@@ -7168,10 +7149,6 @@
       "title": "ZCode Ayarları",
       "appPath": "ZCode Yolu"
     },
-    "zed": {
-      "title": "Zed Ayarları",
-      "appPath": "Zed Yolu"
-    },
     "filterPersistence": {
       "title": "Filtre hafızası",
       "enable": "Hesap genel görünüm filtrelerini hatırla (arama hariç)",
@@ -8591,78 +8568,6 @@
       "projectKey": "Proje anahtarınızla bir BigModel API Key hesabı bağlayın.",
       "signIn": "ZCode hesabınıza yeniden giriş yapıp tekrar deneyin.",
       "title": "ZCode API anahtarını veya OAuth belirtecini Codex yapılandırmasına kopyalamadan Native Rust ağ geçidi üzerinden bağlanır"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "Zed hesabı ekle"
-    },
-    "empty": {
-      "description": "Zed hesaplarınızı yönetmeye başlamak için “Hesap ekle”ye tıklayın veya bunları JSON'dan ya da mevcut yerel oturum durumundan içe aktarın."
-    },
-    "import": {
-      "jsonDesc": "Bu araç tarafından dışa aktarılan bir Zed JSON dosyasını içe aktarın.",
-      "localDesc": "Hesap verilerini mevcut yerel Zed oturum durumundan veya dışa aktarılmış bir JSON dosyasından içe aktarın."
-    },
-    "flowNotice": {
-      "title": "Zed hesap entegrasyonu notları (genişletmek/daraltmak için tıklayın)",
-      "desc": "Resmî OAuth oturum açmayı, JSON içe aktarmayı, mevcut yerel oturum durumunu içe aktarmayı ve kaydedilmiş bir hesabı istemcinin gerçek kalıcılık kurallarına göre resmî Zed istemcisine uygulamayı destekler. Bu sayfa yalnızca masaüstü istemcisinin doğrudan okuyabildiği durum alanlarını gösterir.",
-      "reason": "Yetki kapsamı: tarayıcıda Zed'in resmî same-origin girişini açar; içe aktarma için mevcut yerel Zed kimlik bilgilerini okur; bir hesabı uygularken aynı sistem kimlik bilgisi yuvasına geri yazar; ve gerektiğinde Zed'i başlatabilir veya yeniden başlatabilir.",
-      "storage": "Veri kapsamı: yalnızca içe aktarılan veya yetkilendirilmiş hesap kayıtları, etiketler ve dışa aktarılan içerik yerel olarak saklanır. Yerel Keychain ya da kimlik bilgisi içerikleri yüklenmez, tarayıcı web oturumları taranmaz ve ilgisiz sistem kimlik bilgileri değiştirilmez."
-    },
-    "page": {
-      "subtitle": "Resmî same-origin oturum açmayı, abonelik ve kullanım sorgularını, giriş bilgilerinin gerçekten üzerine yazılmasını ve Zed yeniden başlatmayı destekler.",
-      "current": "Geçerli",
-      "tokenSpend": "Token harcaması",
-      "editPredictions": "Düzenleme tahminleri",
-      "spendLimit": "Harcama limiti",
-      "billingPeriodEnd": "Fatura dönemi sonu",
-      "searchPlaceholder": "GitHub girişi, plan veya etiket ara",
-      "empty": "Henüz Zed hesabı yok",
-      "unknownStatus": "Bilinmeyen durum",
-      "overdueField": "Gecikmiş faturalar",
-      "overdueYes": "Evet",
-      "overdueNo": "Hayır",
-      "usageUpdatedAt": "Güncellendi: {{time}}"
-    },
-    "runtime": {
-      "title": "Geçerli Zed oturumu",
-      "currentAccount": "Şu anda etkin hesap: {{account}}",
-      "noCurrentAccount": "Etkin Zed hesabı yok",
-      "running": "Çalışıyor",
-      "stopped": "Durduruldu",
-      "pathMissing": "Başlatma yolu yapılandırılmadı",
-      "lastPid": "Son PID",
-      "lastStartedAt": "Son başlatılma",
-      "loadFailed": "Zed çalışma durumu yüklenemedi"
-    },
-    "oauth": {
-      "pendingTitle": "Bekleyen Zed oturumu",
-      "pendingDesc": "Tarayıcıdaki yetkilendirmeyi tamamlayın, ardından hesabı içe aktarmayı bitirmek için buraya dönün.",
-      "openBrowser": "Tarayıcıyı aç",
-      "complete": "Girişi tamamla",
-      "startFailed": "Zed oturumu başlatılamadı",
-      "completeSuccess": "Zed oturumu tamamlandı: {{account}}",
-      "importOnlySuccess": "Yetkilendirme başarıyla tamamlandı. Hesap içe aktarıldı. Resmi Zed'in bu hesabı kullanması için \"Uygula ve Yeniden Başlat\" seçeneğine tıklayın.",
-      "desc": "Tarayıcıda resmi Zed giriş kimlik doğrulamasını tamamlamak için aşağıdaki düğmeye tıklayın."
-    },
-    "actions": {
-      "addAccount": "Zed’e giriş yap",
-      "importSuccess": "Zed hesapları başarıyla içe aktarıldı",
-      "switchSuccess": "Zed hesabı değiştirildi ve yeniden başlatıldı",
-      "deleteConfirm": "{{count}} Zed hesabı silinsin mi?",
-      "startApp": "Zed’i başlat",
-      "stopApp": "Zed’i durdur",
-      "restartApp": "Zed’i yeniden başlat",
-      "focusApp": "Zed’e odaklan",
-      "logout": "Geçerli hesaptan çıkış yap",
-      "managePlan": "Planı yönet",
-      "applyAndRestart": "Uygula ve yeniden başlat",
-      "reapply": "Yeniden uygula",
-      "exportTitle": "Zed hesaplarını JSON olarak dışa aktar"
-    },
-    "sort": {
-      "tokenSpend": "Token Harcamasına Göre Sırala"
     }
   },
   "floatingCard": {

@@ -5,7 +5,6 @@ import { loadHookModule } from '../../tests/helpers/reactHookHarness';
 const PLATFORM_IDS = [
   'codex',
   'antigravity',
-  'zed',
   'github-copilot',
   'windsurf',
   'kiro',

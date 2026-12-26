@@ -583,7 +583,6 @@
         "label": "Impor",
         "importing": "Mengimpor...",
         "pickFile": "Pilih berkas JSON untuk diimpor",
-        "orJson": "Atau impor dari berkas JSON",
         "progress": {
           "overallLine": "Progres keseluruhan {{percent}}% ({{completedPlatforms}}/{{totalPlatforms}} platform, {{processedAccounts}}/{{totalAccounts}} akun diproses)",
           "currentPlatformLine": "Mengimpor: {{platform}} ({{count}} akun)",
@@ -663,10 +662,6 @@
         "normalWindow": "Jendela biasa",
         "incognitoWindow": "Jendela privat",
         "success": "Otorisasi berhasil",
-        "meta": "Kedaluwarsa dalam: {{expires}} detik; Interval polling: {{interval}} detik",
-        "preparing": "Menyiapkan informasi otorisasi...",
-        "retry": "Buat ulang informasi otorisasi",
-        "timeoutRetry": "Segarkan tautan otorisasi",
         "waiting": "Menunggu otorisasi...",
         "manualCallbackLabel": "URL callback manual",
         "manualCallbackPlaceholder": "Tempel URL callback lengkap, contoh: http://localhost:1455/auth/callback?code=...&state=..."
@@ -691,7 +686,6 @@
         "descTooltip": "Saat ini: Menurun. Klik untuk beralih ke menaik",
         "toggleDirection": "Ubah arah urutan",
         "credits": "Berdasarkan sisa kredit",
-        "planEnd": "Berdasarkan waktu akhir siklus",
         "recommended": "Rekomendasi",
         "recommendedAscTooltip": "Rekomendasi (paling kurang layak dulu)",
         "recommendedDescTooltip": "Rekomendasi (paling layak dulu)"
@@ -702,8 +696,7 @@
         "import": "Impor",
         "importFailedMsg": "Impor gagal: {{error}}",
         "importing": "Mengimpor...",
-        "importSuccessMsg": "Berhasil mengimpor {{count}} akun",
-        "placeholder": "Contoh: ghu_xxx / sk-ws-xxx / {\"access_token\":\"eyJ...\",\"refresh_token\":\"rt_...\"} / [{...}]"
+        "importSuccessMsg": "Berhasil mengimpor {{count}} akun"
       },
       "view": {
         "grid": "Tampilan kartu",
@@ -745,13 +738,9 @@
         "relativeWithAbsolute": "{{relative}} ({{absolute}})​"
       },
       "credits": {
-        "leftInline": "{{left}} tersisa",
         "availableAiCredits": "Kredit AI Tersedia",
-        "periodEndOnly": "Akhir siklus: {{end}}",
-        "periodRange": "Siklus: {{start}} - {{end}}",
         "planEndsIn": "Siklus direset dalam {{days}} hari",
         "planEndsUnknown": "Waktu siklus tidak tersedia",
-        "usedLine": "{{used}} / {{total}} terpakai",
         "planEndsInHours": "Direset dalam {{hours}} jam"
       },
       "flowNotice": {
@@ -894,7 +883,6 @@
     "wakeup": "Tugas Bangun",
     "settings": "Pengaturan",
     "codex": "Codex​",
-    "zed": "Zed​",
     "codebuddy": "CodeBuddy​",
     "githubCopilot": "GitHub Copilot​",
     "windsurf": "Devin​",
@@ -1564,13 +1552,6 @@
       "updateReminderOff": "Nonaktif (tanpa pengingat)",
       "updateReminderOn": "Aktif (tampilkan pengingat)",
       "qoderPathReset": "Atur ulang ke bawaan",
-      "zedAutoRefresh": "Penyegaran Otomatis Kuota Zed",
-      "zedAutoRefreshDesc": "Frekuensi pembaruan latar belakang",
-      "zedAppPath": "Jalur Peluncuran Zed",
-      "zedAppPathDesc": "Biarkan kosong untuk menggunakan jalur bawaan",
-      "zedAppPathPlaceholder": "Jalur bawaan",
-      "zedPathSelect": "Pilih",
-      "zedPathReset": "Atur ulang ke bawaan",
       "traeAutoRefresh": "Penyegaran Otomatis Kuota Trae",
       "traeAutoRefreshDesc": "Interval penyegaran otomatis latar belakang",
       "traeAppPath": "Jalur Peluncuran Trae",
@@ -7325,10 +7306,6 @@
       "title": "Pengaturan ZCode",
       "appPath": "Jalur ZCode"
     },
-    "zed": {
-      "title": "Zed Settings​",
-      "appPath": "Zed Path​"
-    },
     "trae": {
       "title": "Trae Settings​",
       "appPath": "Trae Path​"
@@ -8064,78 +8041,6 @@
       "projectKey": "Hubungkan akun BigModel API Key dengan kunci proyek Anda.",
       "signIn": "Masuk kembali ke ZCode dan coba lagi.",
       "title": "Terhubung melalui gateway Native Rust tanpa menyalin kunci API ZCode atau token OAuth ke konfigurasi Codex"
-    }
-  },
-  "zed": {
-    "addModal": {
-      "title": "Tambah Akun Zed"
-    },
-    "empty": {
-      "description": "Klik \"Tambah Akun\" untuk mulai mengelola akun Zed Anda, atau impor dari JSON atau status masuk lokal saat ini."
-    },
-    "import": {
-      "jsonDesc": "Impor berkas JSON Zed yang diekspor oleh alat ini.",
-      "localDesc": "Impor data akun dari status masuk lokal Zed saat ini atau berkas JSON yang diekspor."
-    },
-    "flowNotice": {
-      "title": "Catatan Integrasi Akun Zed (klik untuk perluas/ciutkan)",
-      "desc": "Mendukung masuk OAuth resmi, impor JSON, mengimpor status masuk lokal saat ini, dan menerapkan akun yang disimpan kembali ke klien Zed resmi menggunakan aturan persistensi nyata klien. Halaman ini hanya menampilkan bidang status yang dapat dibaca langsung oleh klien desktop.",
-      "reason": "Izin: membuka masuk Zed resmi same-origin di peramban Anda; membaca kredensial Zed lokal saat ini untuk impor; menulis kembali ke slot kredensial sistem yang sama saat menerapkan akun; dan dapat memulai atau memulai ulang Zed saat diperlukan.",
-      "storage": "Penanganan data: hanya catatan akun yang diimpor atau diotorisasi, tag, dan konten yang diekspor yang disimpan secara lokal. Konten Keychain lokal atau kredensial tidak diunggah, sesi web peramban tidak dipindai, dan kredensial sistem yang tidak terkait tidak dimodifikasi."
-    },
-    "page": {
-      "subtitle": "Mendukung login same-origin resmi, kueri langganan dan penggunaan, penimpaan login nyata, dan restart Zed.",
-      "current": "Saat Ini",
-      "tokenSpend": "Pengeluaran Token",
-      "editPredictions": "Prediksi Edit",
-      "spendLimit": "Batas Pengeluaran",
-      "billingPeriodEnd": "Akhir Periode Penagihan",
-      "searchPlaceholder": "Cari login GitHub, paket, atau tag",
-      "empty": "Belum ada akun Zed",
-      "unknownStatus": "Status tidak diketahui",
-      "overdueField": "Terlambat",
-      "overdueYes": "Ya",
-      "overdueNo": "Tidak",
-      "usageUpdatedAt": "Diperbarui: {{time}}"
-    },
-    "runtime": {
-      "title": "Sesi Zed Saat Ini",
-      "currentAccount": "Akun efektif saat ini: {{account}}",
-      "noCurrentAccount": "Tidak ada akun Zed aktif",
-      "running": "Berjalan",
-      "stopped": "Berhenti",
-      "pathMissing": "Jalur peluncuran tidak dikonfigurasi",
-      "lastPid": "PID Terakhir",
-      "lastStartedAt": "Terakhir dimulai pada",
-      "loadFailed": "Gagal memuat status runtime Zed"
-    },
-    "oauth": {
-      "pendingTitle": "Login Zed Tertunda",
-      "pendingDesc": "Selesaikan otorisasi peramban, lalu kembali ke sini untuk menyelesaikan impor akun.",
-      "openBrowser": "Buka Peramban",
-      "complete": "Selesaikan Login",
-      "startFailed": "Gagal memulai login Zed",
-      "completeSuccess": "Login Zed selesai: {{account}}",
-      "importOnlySuccess": "Otorisasi berhasil. Akun telah diimpor. Untuk membuat Zed resmi menggunakannya, klik \"Terapkan dan Mulai Ulang\".",
-      "desc": "Klik tombol di bawah untuk menyelesaikan autentikasi login resmi Zed di browser."
-    },
-    "actions": {
-      "addAccount": "Masuk ke Zed",
-      "importSuccess": "Berhasil mengimpor akun Zed",
-      "switchSuccess": "Berhasil mengganti akun Zed dan memulai ulang",
-      "deleteConfirm": "Hapus {{count}} akun Zed?",
-      "startApp": "Mulai Zed",
-      "stopApp": "Hentikan Zed",
-      "restartApp": "Mulai Ulang Zed",
-      "focusApp": "Fokus Zed",
-      "logout": "Keluar Akun Saat Ini",
-      "managePlan": "Kelola Paket",
-      "applyAndRestart": "Terapkan dan Mulai Ulang",
-      "reapply": "Terapkan Ulang",
-      "exportTitle": "Ekspor JSON Akun Zed"
-    },
-    "sort": {
-      "tokenSpend": "Urutkan berdasarkan Token Spend"
     }
   },
   "trae": {

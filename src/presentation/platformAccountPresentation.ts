@@ -31,7 +31,6 @@ import {
   getMinimaxCodePlanBadge,
 } from "../types/minimaxCode";
 import { getMiniMaxCodeQuotaGroups } from "../utils/minimaxCode/parser";
-import type { ZedAccount } from "../types/zed";
 import type { ZcodeAccount } from "../types/zcode";
 import type { T3CodeAccount } from "../types/t3code";
 import {
@@ -144,13 +143,6 @@ import {
   getWorkbuddyPlanBadge,
   getWorkbuddyUsage,
 } from "../types/workbuddy";
-import {
-  getZedAccountDisplayEmail,
-  getZedEditPredictionsMetrics,
-  getZedEditPredictionsLabel,
-  getZedPlanBadge,
-  getZedUsage,
-} from "../types/zed";
 import {
   getZcodeAccountDisplayEmail,
   getZcodePlanBadge,
@@ -2214,65 +2206,6 @@ export function buildGrokAccountPresentation(
     // Missing tier (暂无) uses Free styling, not red unknown.
     planClass: planBadge ? "plan-badge-default" : "free",
     quotaItems,
-  };
-}
-
-export function buildZedAccountPresentation(
-  account: ZedAccount,
-  t: Translate,
-): UnifiedAccountPresentation {
-  const planLabel = getZedPlanBadge(account);
-  const usage = getZedUsage(account);
-  const editUsedPercent =
-    usage.chatMessagesUsedPercent == null
-      ? null
-      : clampPercent(usage.chatMessagesUsedPercent);
-  const editRemainingPercent =
-    editUsedPercent == null ? null : clampPercent(100 - editUsedPercent);
-  const hasEditPredictions =
-    account.edit_predictions_used != null ||
-    Boolean(account.edit_predictions_limit_raw?.trim());
-  const editMetrics = hasEditPredictions
-    ? getZedEditPredictionsMetrics(account)
-    : null;
-  const quotaItems: UnifiedQuotaMetric[] = [];
-
-  if (editMetrics) {
-    quotaItems.push({
-      key: "edit_predictions",
-      label: "Edit Predictions",
-      percentage: editUsedPercent ?? 0,
-      progressPercent: editUsedPercent ?? 0,
-      quotaClass: getRemainingQuotaClass(editRemainingPercent),
-      valueText: getZedEditPredictionsLabel(account),
-      used: editMetrics.used,
-      total: editMetrics.total,
-      left: editMetrics.left,
-      showProgress: true,
-    });
-  }
-
-  if (account.has_overdue_invoices != null) {
-    quotaItems.push({
-      key: "overdue_invoices",
-      label: t("zed.page.overdueField", "是否欠费"),
-      percentage: 0,
-      progressPercent: 0,
-      quotaClass: account.has_overdue_invoices ? "low" : "high",
-      valueText: account.has_overdue_invoices
-        ? t("zed.page.overdueYes", "是")
-        : t("zed.page.overdueNo", "否"),
-      showProgress: false,
-    });
-  }
-
-  return {
-    id: account.id,
-    displayName: getZedAccountDisplayEmail(account),
-    planLabel,
-    planClass: resolveSimplePlanClass(planLabel),
-    quotaItems,
-    sublineText: account.subscription_status?.trim() || undefined,
   };
 }
 

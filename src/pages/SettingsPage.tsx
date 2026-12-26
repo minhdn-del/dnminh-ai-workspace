@@ -81,7 +81,6 @@ import { useQoderAccountStore } from '../stores/useQoderAccountStore';
 import { useZcodeAccountStore } from '../stores/useZcodeAccountStore';
 import { useT3codeAccountStore } from '../stores/useT3codeAccountStore';
 import { useTraeAccountStore } from '../stores/useTraeAccountStore';
-import { useZedAccountStore } from '../stores/useZedAccountStore';
 import { getGitHubCopilotAccountDisplayEmail } from '../types/githubCopilot';
 import { getWindsurfAccountDisplayEmail } from '../types/windsurf';
 import { getKiroAccountDisplayEmail } from '../types/kiro';
@@ -98,7 +97,6 @@ import {
   getTraeAccountDisplayEmail,
   getTraeAccountPlatformId,
 } from '../types/trae';
-import { getZedAccountDisplayEmail } from '../types/zed';
 import { ALL_PLATFORM_IDS, PlatformId } from '../types/platform';
 import { useEscClose } from '../hooks/useEscClose';
 import './settings/Settings.css';
@@ -216,7 +214,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   workbuddy_share_sessions_on_switch: boolean;
   workbuddy_ai_share_sessions_on_switch: boolean;
   minimax_code_app_path: string;
-  zed_app_path: string;
   codebuddy_auto_refresh_minutes: number;
   codebuddy_cn_auto_refresh_minutes: number;
   workbuddy_auto_refresh_minutes: number;
@@ -229,7 +226,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   trae_solo_auto_refresh_minutes: number;
   trae_cn_auto_refresh_minutes: number;
   trae_solo_cn_auto_refresh_minutes: number;
-  zed_auto_refresh_minutes: number;
   codebuddy_quota_alert_enabled: boolean;
   codebuddy_quota_alert_threshold: number;
   codebuddy_cn_quota_alert_enabled: boolean;
@@ -246,8 +242,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   trae_cn_quota_alert_threshold: number;
   trae_solo_cn_quota_alert_enabled: boolean;
   trae_solo_cn_quota_alert_threshold: number;
-  zed_quota_alert_enabled: boolean;
-  zed_quota_alert_threshold: number;
   workbuddy_quota_alert_enabled: boolean;
   workbuddy_quota_alert_threshold: number;
   minimax_code_quota_alert_enabled: boolean;
@@ -322,7 +316,7 @@ type AppPathTarget =
   | 'trae_solo_cn'
   | 'workbuddy'
   | 'minimaxcode'
-  | 'zed';
+  ;
 
 type TraeAppPathTarget = 'trae' | 'trae_solo' | 'trae_cn' | 'trae_solo_cn';
 
@@ -369,7 +363,6 @@ const FALLBACK_PLATFORM_SETTINGS_ORDER: Record<PlatformId, number> = {
   trae_solo_cn: 17,
   workbuddy: 18,
   workbuddy_ai: 22,
-  zed: 19,
   minimaxcode: 20,
 };
 type ConfigUpdatedEventDetail = {
@@ -523,7 +516,6 @@ export function useSettingsPageController() {
     { value: 'claude_cli', label: t('claude.subPlatform.cli') },
     { value: 'antigravity', label: 'Antigravity' },
     { value: 't3code', label: 'T3 Code' },
-    { value: 'zed', label: 'Zed' },
   ];
   
   // General Settings States
@@ -613,7 +605,6 @@ export function useSettingsPageController() {
   const [workbuddyShareSessionsOnSwitch, setWorkbuddyShareSessionsOnSwitch] = useState(false);
   const [workbuddyAiShareSessionsOnSwitch, setWorkbuddyAiShareSessionsOnSwitch] = useState(true);
   const [minimaxCodeAppPath, setMinimaxCodeAppPath] = useState('');
-  const [zedAppPath, setZedAppPath] = useState('');
   const [codebuddyAutoRefresh, setCodebuddyAutoRefresh] = useState('10');
   const [codebuddyCnAutoRefresh, setCodebuddyCnAutoRefresh] = useState('10');
   const [workbuddyAutoRefresh, setWorkbuddyAutoRefresh] = useState('10');
@@ -626,7 +617,6 @@ export function useSettingsPageController() {
   const [traeSoloAutoRefresh, setTraeSoloAutoRefresh] = useState('10');
   const [traeCnAutoRefresh, setTraeCnAutoRefresh] = useState('10');
   const [traeSoloCnAutoRefresh, setTraeSoloCnAutoRefresh] = useState('10');
-  const [zedAutoRefresh, setZedAutoRefresh] = useState('10');
   const [currentAccountRefreshMinutes, setCurrentAccountRefreshMinutes] = useState<
     Record<CurrentAccountRefreshPlatform, string>
   >(() =>
@@ -657,8 +647,6 @@ export function useSettingsPageController() {
   const [traeCnQuotaAlertThreshold, setTraeCnQuotaAlertThreshold] = useState('20');
   const [traeSoloCnQuotaAlertEnabled, setTraeSoloCnQuotaAlertEnabled] = useState(false);
   const [traeSoloCnQuotaAlertThreshold, setTraeSoloCnQuotaAlertThreshold] = useState('20');
-  const [zedQuotaAlertEnabled, setZedQuotaAlertEnabled] = useState(false);
-  const [zedQuotaAlertThreshold, setZedQuotaAlertThreshold] = useState('20');
   const [workbuddyQuotaAlertEnabled, setWorkbuddyQuotaAlertEnabled] = useState(false);
   const [workbuddyQuotaAlertThreshold, setWorkbuddyQuotaAlertThreshold] = useState('20');
   const [minimaxCodeQuotaAlertEnabled, setMinimaxCodeQuotaAlertEnabled] = useState(false);
@@ -682,8 +670,6 @@ export function useSettingsPageController() {
   const [traeCnQuotaAlertThresholdCustomMode, setTraeCnQuotaAlertThresholdCustomMode] = useState(false);
   const [traeSoloCnAutoRefreshCustomMode, setTraeSoloCnAutoRefreshCustomMode] = useState(false);
   const [traeSoloCnQuotaAlertThresholdCustomMode, setTraeSoloCnQuotaAlertThresholdCustomMode] = useState(false);
-  const [zedAutoRefreshCustomMode, setZedAutoRefreshCustomMode] = useState(false);
-  const [zedQuotaAlertThresholdCustomMode, setZedQuotaAlertThresholdCustomMode] = useState(false);
   const [codebuddyCnQuotaAlertThresholdCustomMode, setCodebuddyCnQuotaAlertThresholdCustomMode] = useState(false);
   const [workbuddyQuotaAlertThresholdCustomMode, setWorkbuddyQuotaAlertThresholdCustomMode] = useState(false);
   const [minimaxCodeQuotaAlertThresholdCustomMode, setMinimaxCodeQuotaAlertThresholdCustomMode] = useState(false);
@@ -1066,7 +1052,6 @@ export function useSettingsPageController() {
       !traeSoloAutoRefresh.trim() ||
       !traeCnAutoRefresh.trim() ||
       !traeSoloCnAutoRefresh.trim() ||
-      !zedAutoRefresh.trim() ||
       !cursorAutoRefresh.trim() ||
       !grokAutoRefresh.trim()
     ) {
@@ -1091,7 +1076,6 @@ export function useSettingsPageController() {
     const traeSoloAutoRefreshNum = parseInt(traeSoloAutoRefresh, 10) || -1;
     const traeCnAutoRefreshNum = parseInt(traeCnAutoRefresh, 10) || -1;
     const traeSoloCnAutoRefreshNum = parseInt(traeSoloCnAutoRefresh, 10) || -1;
-    const zedAutoRefreshNum = parseInt(zedAutoRefresh, 10) || -1;
     const cursorAutoRefreshNum = parseInt(cursorAutoRefresh, 10) || -1;
     const grokAutoRefreshNum = parseInt(grokAutoRefresh, 10) || -1;
     const parsedUiScale = Number.parseFloat(uiScale);
@@ -1115,7 +1099,6 @@ export function useSettingsPageController() {
     const parsedTraeSoloQuotaAlertThreshold = Number.parseInt(traeSoloQuotaAlertThreshold, 10);
     const parsedTraeCnQuotaAlertThreshold = Number.parseInt(traeCnQuotaAlertThreshold, 10);
     const parsedTraeSoloCnQuotaAlertThreshold = Number.parseInt(traeSoloCnQuotaAlertThreshold, 10);
-    const parsedZedQuotaAlertThreshold = Number.parseInt(zedQuotaAlertThreshold, 10);
     const parsedCursorQuotaAlertThreshold = Number.parseInt(cursorQuotaAlertThreshold, 10);
     const parsedGrokQuotaAlertThreshold = Number.parseInt(grokQuotaAlertThreshold, 10);
     const payload: Record<string, unknown> = {
@@ -1150,7 +1133,6 @@ export function useSettingsPageController() {
       trae_solo_auto_refresh_minutes: traeSoloAutoRefreshNum,
       trae_cn_auto_refresh_minutes: traeCnAutoRefreshNum,
       trae_solo_cn_auto_refresh_minutes: traeSoloCnAutoRefreshNum,
-      zed_auto_refresh_minutes: zedAutoRefreshNum,
       cursor_auto_refresh_minutes: cursorAutoRefreshNum,
       grok_auto_refresh_minutes: grokAutoRefreshNum,
       grok_sync_official_auth_on_switch: grokSyncOfficialAuthOnSwitch,
@@ -1211,7 +1193,6 @@ export function useSettingsPageController() {
       workbuddy_share_sessions_on_switch: workbuddyShareSessionsOnSwitch,
       workbuddy_ai_share_sessions_on_switch: workbuddyAiShareSessionsOnSwitch,
       minimax_code_app_path: minimaxCodeAppPath,
-      zed_app_path: zedAppPath,
       opencode_sync_on_switch: opencodeSyncOnSwitch,
       opencode_auth_overwrite_on_switch: opencodeAuthOverwriteOnSwitch,
       openclaw_auth_overwrite_on_switch: openclawAuthOverwriteOnSwitch,
@@ -1308,10 +1289,6 @@ export function useSettingsPageController() {
       trae_solo_cn_quota_alert_threshold: Number.isNaN(parsedTraeSoloCnQuotaAlertThreshold)
         ? 20
         : parsedTraeSoloCnQuotaAlertThreshold,
-      zed_quota_alert_enabled: zedQuotaAlertEnabled,
-      zed_quota_alert_threshold: Number.isNaN(parsedZedQuotaAlertThreshold)
-        ? 20
-        : parsedZedQuotaAlertThreshold,
       cursor_quota_alert_enabled: cursorQuotaAlertEnabled,
       cursor_quota_alert_threshold: Number.isNaN(parsedCursorQuotaAlertThreshold)
         ? 20
@@ -1397,7 +1374,6 @@ export function useSettingsPageController() {
     traeSoloAutoRefresh,
     traeCnAutoRefresh,
     traeSoloCnAutoRefresh,
-    zedAutoRefresh,
     workbuddyAutoRefresh,
     minimaxCodeAutoRefresh,
     qoderAutoRefresh,
@@ -1470,7 +1446,6 @@ export function useSettingsPageController() {
     workbuddyShareSessionsOnSwitch,
     workbuddyAiShareSessionsOnSwitch,
     minimaxCodeAppPath,
-    zedAppPath,
     opencodeSyncOnSwitch,
     opencodeAuthOverwriteOnSwitch,
     openclawAuthOverwriteOnSwitch,
@@ -1532,8 +1507,6 @@ export function useSettingsPageController() {
     traeCnQuotaAlertThreshold,
     traeSoloCnQuotaAlertEnabled,
     traeSoloCnQuotaAlertThreshold,
-    zedQuotaAlertEnabled,
-    zedQuotaAlertThreshold,
     cursorQuotaAlertEnabled,
     cursorQuotaAlertThreshold,
     grokQuotaAlertEnabled,
@@ -1798,7 +1771,6 @@ export function useSettingsPageController() {
       setWorkbuddyShareSessionsOnSwitch(config.workbuddy_share_sessions_on_switch ?? false);
       setWorkbuddyAiShareSessionsOnSwitch(config.workbuddy_ai_share_sessions_on_switch ?? true);
       setMinimaxCodeAppPath(config.minimax_code_app_path || '');
-      setZedAppPath(config.zed_app_path || '');
       setCodebuddyAutoRefresh(String(config.codebuddy_auto_refresh_minutes ?? 10));
       setCodebuddyCnAutoRefresh(String(config.codebuddy_cn_auto_refresh_minutes ?? 10));
       setWorkbuddyAutoRefresh(String(config.workbuddy_auto_refresh_minutes ?? 10));
@@ -1811,7 +1783,6 @@ export function useSettingsPageController() {
       setTraeSoloAutoRefresh(String(config.trae_solo_auto_refresh_minutes ?? 10));
       setTraeCnAutoRefresh(String(config.trae_cn_auto_refresh_minutes ?? 10));
       setTraeSoloCnAutoRefresh(String(config.trae_solo_cn_auto_refresh_minutes ?? 10));
-      setZedAutoRefresh(String(config.zed_auto_refresh_minutes ?? 10));
       setCurrentAccountRefreshMinutes(
         toCurrentAccountRefreshMinutesStringMap(loadCurrentAccountRefreshMinutesMap()),
       );
@@ -1835,8 +1806,6 @@ export function useSettingsPageController() {
       setTraeCnQuotaAlertThreshold(String(config.trae_cn_quota_alert_threshold ?? 20));
       setTraeSoloCnQuotaAlertEnabled(config.trae_solo_cn_quota_alert_enabled ?? false);
       setTraeSoloCnQuotaAlertThreshold(String(config.trae_solo_cn_quota_alert_threshold ?? 20));
-      setZedQuotaAlertEnabled(config.zed_quota_alert_enabled ?? false);
-      setZedQuotaAlertThreshold(String(config.zed_quota_alert_threshold ?? 20));
       setOpencodeSyncOnSwitch(config.opencode_sync_on_switch ?? false);
       setOpencodeAuthOverwriteOnSwitch(config.opencode_auth_overwrite_on_switch ?? false);
       setOpenclawAuthOverwriteOnSwitch(config.openclaw_auth_overwrite_on_switch ?? false);
@@ -1911,7 +1880,6 @@ export function useSettingsPageController() {
       setTraeSoloAutoRefreshCustomMode(false);
       setTraeCnAutoRefreshCustomMode(false);
       setTraeSoloCnAutoRefreshCustomMode(false);
-      setZedAutoRefreshCustomMode(false);
       setCursorAutoRefreshCustomMode(false);      setAutoSwitchThresholdCustomMode(false);
       setAutoSwitchCreditsThresholdCustomMode(false);
       setQuotaAlertThresholdCustomMode(false);
@@ -1928,7 +1896,6 @@ export function useSettingsPageController() {
       setTraeSoloQuotaAlertThresholdCustomMode(false);
       setTraeCnQuotaAlertThresholdCustomMode(false);
       setTraeSoloCnQuotaAlertThresholdCustomMode(false);
-      setZedQuotaAlertThresholdCustomMode(false);
       setCursorQuotaAlertThresholdCustomMode(false);      setCurrentAccountRefreshCustomMode(buildDefaultCurrentAccountRefreshCustomModeMap());
       // 同步语言
       changeLanguage('vi');
@@ -2152,8 +2119,6 @@ export function useSettingsPageController() {
       setWorkbuddyAppPath(path);
     } else if (target === 'minimaxcode') {
       setMinimaxCodeAppPath(path);
-    } else if (target === 'zed') {
-      setZedAppPath(path);
     } else {
       setOpencodeAppPath(path);
     }
@@ -2196,8 +2161,6 @@ export function useSettingsPageController() {
         return 'WorkBuddy';
       case 'minimaxcode':
         return 'MiniMax Code';
-      case 'zed':
-        return 'Zed';
       case 'opencode':
         return 'OpenCode';
     }
@@ -2242,9 +2205,6 @@ export function useSettingsPageController() {
     }
     if (target === 'minimaxcode') {
       return t('settings.general.minimaxCodePathReset', '重置默认');
-    }
-    if (target === 'zed') {
-      return t('settings.general.zedPathReset', '重置默认');
     }
     if (target === 'opencode') {
       return t('settings.general.opencodePathReset', '重置默认');
@@ -2502,8 +2462,6 @@ export function useSettingsPageController() {
         return parseRefresh(traeCnAutoRefresh) > 0;
       case 'trae_solo_cn':
         return parseRefresh(traeSoloCnAutoRefresh) > 0;
-      case 'zed':
-        return parseRefresh(zedAutoRefresh) > 0;
     }
   };
 
@@ -2660,8 +2618,6 @@ export function useSettingsPageController() {
         return getTraeAccounts('trae_cn');
       case 'trae_solo_cn':
         return getTraeAccounts('trae_solo_cn');
-      case 'zed':
-        return getProviderAccounts(useZedAccountStore, getZedAccountDisplayEmail);
       default:
         return [];
     }
@@ -3111,7 +3067,6 @@ export function useSettingsPageController() {
   const traeSoloAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(traeSoloAutoRefresh);
   const traeCnAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(traeCnAutoRefresh);
   const traeSoloCnAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(traeSoloCnAutoRefresh);
-  const zedAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(zedAutoRefresh);
   const cursorAutoRefreshIsPreset = REFRESH_PRESET_VALUES.includes(cursorAutoRefresh);  const autoSwitchThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(autoSwitchThreshold);
   const autoSwitchCreditsThresholdIsPreset = CREDITS_THRESHOLD_PRESET_VALUES.includes(
     autoSwitchCreditsThreshold,
@@ -3131,7 +3086,6 @@ export function useSettingsPageController() {
   const traeSoloQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(traeSoloQuotaAlertThreshold);
   const traeCnQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(traeCnQuotaAlertThreshold);
   const traeSoloCnQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(traeSoloCnQuotaAlertThreshold);
-  const zedQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(zedQuotaAlertThreshold);
   const cursorQuotaAlertThresholdIsPreset = THRESHOLD_PRESET_VALUES.includes(cursorQuotaAlertThreshold);
   const releaseHistorySections = useMemo<
     Array<{ key: ReleaseHistorySectionKey; label: string }>
@@ -3677,12 +3631,6 @@ export function useSettingsPageController() {
     t3codeAutoRefresh,
     t3codeAutoRefreshCustomMode,
     t3codeAutoRefreshIsPreset,
-    setZedAppPath,
-    setZedAutoRefresh,
-    setZedAutoRefreshCustomMode,
-    setZedQuotaAlertEnabled,
-    setZedQuotaAlertThreshold,
-    setZedQuotaAlertThresholdCustomMode,
     showUnlockFireworks,
     sideNavLayoutMode,
     startupMinimized,
@@ -3758,14 +3706,6 @@ export function useSettingsPageController() {
     zcodeAutoRefresh,
     zcodeAutoRefreshCustomMode,
     zcodeAutoRefreshIsPreset,
-    zedAppPath,
-    zedAutoRefresh,
-    zedAutoRefreshCustomMode,
-    zedAutoRefreshIsPreset,
-    zedQuotaAlertEnabled,
-    zedQuotaAlertThreshold,
-    zedQuotaAlertThresholdCustomMode,
-    zedQuotaAlertThresholdIsPreset,
   };
 }
 

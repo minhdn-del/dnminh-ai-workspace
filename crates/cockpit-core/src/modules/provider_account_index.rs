@@ -265,15 +265,6 @@ provider_index!(
 );
 
 provider_index!(
-    crate::models::zed::ZedAccountIndex,
-    crate::models::zed::ZedAccountSummary,
-    "zed",
-    false,
-    None,
-    current_account_id
-);
-
-provider_index!(
     crate::models::cursor::CursorAccountIndex,
     crate::models::cursor::CursorAccountSummary,
     "cursor",
@@ -287,9 +278,40 @@ pub(crate) use provider_index;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::models::{codebuddy::CodebuddyAccountIndex, zed::ZedAccountIndex};
+    use crate::models::codebuddy::CodebuddyAccountIndex;
+    use serde::Deserialize;
     use serde_json::json;
     use std::fs;
+
+    #[derive(Debug, Clone, Serialize, Deserialize)]
+    struct FixtureSummary {
+        id: String,
+        user_id: String,
+        github_login: String,
+        display_name: Option<String>,
+        plan_raw: Option<String>,
+        tags: Option<Vec<String>>,
+        created_at: i64,
+        last_used: i64,
+    }
+
+    #[derive(Debug, Clone, Default, Serialize, Deserialize)]
+    struct FixtureIndex {
+        version: String,
+        current_account_id: Option<String>,
+        accounts: Vec<FixtureSummary>,
+        #[serde(skip)]
+        storage_revision: Revision,
+    }
+
+    provider_index!(
+        FixtureIndex,
+        FixtureSummary,
+        "fixture",
+        false,
+        None,
+        current_account_id
+    );
 
     fn fixture(count: usize) -> serde_json::Value {
         json!({
@@ -312,9 +334,9 @@ mod tests {
     #[test]
     fn provider_index_skips_only_unreadable_sqlite_payloads() {
         let root = tempfile::tempdir().unwrap();
-        let path = root.path().join("zed_accounts.json");
+        let path = root.path().join("fixture_accounts.json");
         fs::write(&path, serde_json::to_vec(&fixture(4)).unwrap()).unwrap();
-        let store = store::<ZedAccountIndex>(&path).unwrap();
+        let store = store::<FixtureIndex>(&path).unwrap();
         assert!(store.migrate_batch().unwrap());
         let db = rusqlite::Connection::open(store.database_path()).unwrap();
         db.execute(
@@ -336,15 +358,15 @@ mod tests {
     #[test]
     fn provider_index_resumes_and_queries_exact_identity_without_credentials() {
         let root = tempfile::tempdir().unwrap();
-        let path = root.path().join("zed_accounts.json");
+        let path = root.path().join("fixture_accounts.json");
         let bytes = serde_json::to_vec(&fixture(67)).unwrap();
         fs::write(&path, &bytes).unwrap();
-        let first = store::<ZedAccountIndex>(&path).unwrap();
+        let first = store::<FixtureIndex>(&path).unwrap();
         assert!(!first.migrate_batch().unwrap());
         assert!(
             matches!(first.load().unwrap(), IndexRead::Legacy(index) if index.accounts.len() == 67)
         );
-        let reopened = store::<ZedAccountIndex>(&path).unwrap();
+        let reopened = store::<FixtureIndex>(&path).unwrap();
         for _ in 0..10 {
             if reopened.migrate_batch().unwrap() {
                 break;
@@ -374,9 +396,9 @@ mod tests {
     #[test]
     fn provider_index_removal_wins_over_in_progress_migration() {
         let root = tempfile::tempdir().unwrap();
-        let path = root.path().join("zed_accounts.json");
+        let path = root.path().join("fixture_accounts.json");
         fs::write(&path, serde_json::to_vec(&fixture(67)).unwrap()).unwrap();
-        let store = store::<ZedAccountIndex>(&path).unwrap();
+        let store = store::<FixtureIndex>(&path).unwrap();
         assert!(!store.migrate_batch().unwrap());
         let IndexRead::Legacy(mut edited) = store.load().unwrap() else {
             panic!("expected old index during migration");
