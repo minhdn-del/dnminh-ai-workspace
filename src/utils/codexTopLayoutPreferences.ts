@@ -10,16 +10,16 @@ export interface CodexTopLayoutPreference {
 
 export const CODEX_TOP_LAYOUT_STORAGE_KEY = 'agtools.codex.top_layout.v1';
 export const CODEX_TOP_LAYOUT_UPDATED_EVENT = 'codex:top-layout-updated';
-export const CODEX_TOP_TAB_LIMIT = 5;
+export const CODEX_TOP_TAB_LIMIT = 6;
 
 export const CODEX_TOP_LAYOUT_TABS: CodexTab[] = [
   'overview',
-  'providers',
   'instances',
   'sessions',
+  'providers',
   'proxy',
-  'top-layout',
   'quota-history',
+  'top-layout',
 ];
 
 export function createDefaultCodexTopLayout(availableTabs: CodexTab[] = CODEX_TOP_LAYOUT_TABS): CodexTopLayoutPreference {

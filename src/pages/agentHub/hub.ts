@@ -125,7 +125,7 @@ export type Session = {
 };
 export type View = 'agents' | 'activity' | 'board' | 'review' | 'plans' | 'memory' | 'shop' | 'usage' | 'connections';
 /** What can be opened over any page of the hub. */
-export type Panel = 'controls' | 'newCard';
+export type Panel = 'controls' | 'newCard' | 'open' | 'jump' | 'batch' | 'accounts';
 let targetConnection='';
 let targetFolder='';
 export function connections(key?:string,path=''){

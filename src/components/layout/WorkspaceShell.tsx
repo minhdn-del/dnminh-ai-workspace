@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { Blocks, FileText, Globe2, ListChecks, MessageSquare, PanelLeft, SlidersHorizontal, UserRound } from 'lucide-react';
+import { Blocks, FileText, Globe2, ListChecks, MessageSquare, PanelLeft, Plus, SlidersHorizontal, UserRound } from 'lucide-react';
 import { version } from '../../../package.json';
 import type { Page } from '../../types/navigation';
-import { changeView, useBoard, zoom } from '../../pages/agentHub/hub';
+import { changeView, openPanel, useBoard, zoom } from '../../pages/agentHub/hub';
 import { approvalTarget } from '../../pages/agentHub/control';
 import { BoardBadge } from '../../pages/agentHub/BoardBadge';
 import { Button, Rail, SilkStrip, type RailItem } from '../../ui';
@@ -82,6 +82,8 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
 
   const running = b.sessions.filter((s) => s.running && !s.ticket).length;
   const asking = b.sessions.filter((s) => s.ticket);
+  // The question on screen needs no button that leads to it.
+  const elsewhere = section === 'sessions' && b.view === 'agents' ? asking.filter((s) => approvalTarget(b.sessions, s) !== b.focus) : asking;
   const question = asking.length ? (asking.length === 1 ? 'Một phiên đang chờ bạn' : asking.length + ' phiên đang chờ bạn') : undefined;
 
   const railItem = (id: Section): RailItem<Section> => ({
@@ -102,9 +104,8 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
       />
       <div className="ws-main">
         <header className="ws-head">
-          {section === 'sessions' && (
-            <Button variant="quiet" iconOnly aria-pressed={listOpen} title={listOpen ? 'Ẩn danh sách phiên' : 'Hiện danh sách phiên'}
-              aria-label={listOpen ? 'Ẩn danh sách phiên' : 'Hiện danh sách phiên'} onClick={toggleList}><PanelLeft size={18} /></Button>
+          {section === 'sessions' && !listOpen && (
+            <Button variant="quiet" iconOnly title="Hiện danh sách phiên" aria-label="Hiện danh sách phiên" onClick={toggleList}><PanelLeft size={18} /></Button>
           )}
           <h1>{sectionLabels[section]}</h1>
           {tabs.length > 1 && (
@@ -116,16 +117,17 @@ export function WorkspaceShell({ page, setPage, onOpenLogViewer, children }: Wor
               ))}
             </nav>
           )}
-          {section === 'sessions' && <span className="ws-running">{[running && running + ' phiên đang chạy', asking.length && asking.length + ' phiên chờ bạn'].filter(Boolean).join(', ') || 'Không có phiên nào đang chạy'}</span>}
+          {section === 'sessions' && <span className="ws-running">{running ? running + ' phiên đang chạy' : 'Không có phiên nào đang chạy'}</span>}
           <span className="ws-head__gap" />
-          {question && <Button className="ws-alert" onClick={() => openSession(approvalTarget(b.sessions, asking[0]))}>{asking[0].question ? 'Chờ trả lời' : 'Chờ duyệt'}{asking.length > 1 ? ' (' + asking.length + ')' : ''}</Button>}
+          {elsewhere.length > 0 && <Button className="ws-alert" onClick={() => openSession(approvalTarget(b.sessions, elsewhere[0]))}>{asking.length} việc cần bạn</Button>}
+          {section === 'sessions' && !listOpen && <Button onClick={() => openPanel('open')}><Plus size={17} />Phiên mới</Button>}
           {section === 'settings' && <Button variant="quiet" onClick={onOpenLogViewer}><FileText size={17} />Nhật ký hệ thống</Button>}
           <div className="ws-head__actions" ref={setSlot} />
           <QuickSearch onGo={go} onOpenSession={openSession} onOpenLogViewer={onOpenLogViewer} />
         </header>
         <SilkStrip active={running > 0} label={running + ' phiên đang chạy'} className="ws-silk" />
         <div className={'ws-body' + (showList ? ' ws-body--list' : '')} style={{ '--ws-x': entry.current.from[0] + 'px', '--ws-y': entry.current.from[1] + 'px' } as CSSProperties}>
-          {showList && <SessionList open={openSession} />}
+          {showList && <SessionList open={openSession} hide={toggleList} />}
           <HeadingSlot.Provider value={slot}>{children}</HeadingSlot.Provider>
         </div>
       </div>

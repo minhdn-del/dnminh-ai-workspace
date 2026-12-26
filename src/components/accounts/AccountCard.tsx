@@ -84,7 +84,7 @@ function MeterCell({ meter }: { meter: AccountMeter }) {
   return (
     <div className="l-acct__meter" title={meter.title}>
       <div className="l-acct__value">
-        {meter.text || `${meter.percent}%`} <small>{counts}</small>
+        {meter.text || `${meter.percent}%`} {meter.counts === 'used' && <small>{counts}</small>}
       </div>
       <Meter value={meter.percent} label={`${meter.label}, ${counts}`} />
       <div className="l-acct__window">

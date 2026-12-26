@@ -1,9 +1,9 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Copy, CornerUpLeft, Undo2, Quote, BookOpen, ChevronUp, ArrowDown, ChevronDown, FolderOpen, LayoutGrid, Maximize2, Plus, SlidersHorizontal, UsersRound, X, Send, ArrowRightLeft, History, Workflow,
+  Copy, CornerUpLeft, Undo2, Quote, BookOpen, ChevronUp, ArrowDown, ChevronDown, FolderOpen, Plus, SlidersHorizontal, UsersRound, X, ArrowRightLeft, History, Workflow,
 } from 'lucide-react';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
-import { Button, confirmAction, foldText, showToast } from '../../ui';
+import { Button, confirmAction, foldText, Segmented, showToast } from '../../ui';
 import { HeadingActions } from '../../components/layout/HeadingActions';
 import {
   available, addToDraft, bootAgentHub, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, loadHistory, nameOf, openPanel, patch, rewind, run, same, sendChat, short, slotLabel, tell, useBoard, zoom, hub as invokeHub, session as sessionOf, type Identity, type Session,
@@ -258,49 +258,33 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
 });
 export default function AgentHubPage() {
   const b = useBoard();
-  const [jump,setJump]=useState(false);
   const root=useRef<HTMLElement>(null);
   useEffect(()=>{
     const handle=(e:KeyboardEvent)=>{
       if(e.defaultPrevented||e.isComposing||e.altKey||!e.shiftKey||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='k'||
          !root.current?.getClientRects().length||document.querySelector('dialog[open],[aria-modal="true"]'))return;
-      e.preventDefault();setJump(true);
+      e.preventDefault();openPanel('jump');
     };
     window.addEventListener('keydown',handle);
     return ()=>window.removeEventListener('keydown',handle);
   },[]);
-  const [picker,showPicker]=useState(false);
-  const [accounts, show] = useState(false),
-    [batch, setBatch] = useState(false);
   useEffect(() => {
     bootAgentHub();
   }, []);
   const ready = b.sessions.filter((s) => !s.running && !s.job && canSend(s, b.accounts));
   const visible = b.focus ? b.sessions.filter((s) => s.id === b.focus) : b.sessions;
-  const distinct = b.accounts.filter(
-    (a, i, all) =>
-      a.kind === 'codex' && available(a) && !all.slice(0, i).some((x) => same(x, a) && available(x)),
-  ).length;
-  const openAccounts = useCallback(() => show(true), []);
+  const openAccounts = useCallback(() => openPanel('accounts'), []);
+  const close = () => openPanel();
   const target = focusTarget(b.sessions, b.focusProject ?? b.folder);
   const currentFolder = b.view !== 'agents' ? b.folder : b.focus ? visible[0]?.folder : target?.folder ?? b.folder;
   const matches = candidates(b.accounts,b.sessions);
   const Work = b.view in work ? work[b.view as keyof typeof work] : undefined;
   return (
     <section ref={root} className="dh">
-      {jump&&<Jump close={()=>setJump(false)}/>}
-      {b.view==='agents' && <HeadingActions>
-        {ready.length>1 && <Button title="Gửi các bản nháp cùng lúc" onClick={() => setBatch(true)}>
-          <Send size={16}/>Gửi song song ({ready.length})
-        </Button>}
-        {b.sessions.length > 1 && <Button variant="quiet" iconOnly aria-label="Chế độ xem"
-          title={b.focus ? 'Xem mọi phiên cạnh nhau' : 'Chỉ xem ' + (target.title || labelOf(target.key))} onClick={() => zoom(b.focus ? '' : target.id)}>
-          {b.focus ? <LayoutGrid size={18}/> : <Maximize2 size={18}/>}
-        </Button>}
-        <Button variant="quiet" title="Tài khoản dùng cho phiên" onClick={openAccounts}>
-          <UsersRound size={18}/><span className="ws-head__label">Tài khoản{distinct ? ' ' + distinct : ''}</span>
-        </Button>
-        <Button variant="primary" onClick={()=>showPicker(true)}><Plus size={17}/>Mở phiên</Button>
+      {b.panel==='jump' && <Jump close={close}/>}
+      {b.view==='agents' && b.sessions.length>0 && <HeadingActions>
+        <Segmented label="Cách xem" value={b.focus?'one':'many'} options={[{value:'one',label:'Một phiên'},{value:'many',label:'Nhiều phiên'}]}
+          onValueChange={value=>zoom(value==='one'?target.id:'')}/>
       </HeadingActions>}
       {Work && <HeadingActions><Button variant="quiet" onClick={()=>openPanel('controls')}><SlidersHorizontal size={17}/>Điều phối</Button></HeadingActions>}
       {b.notice && <Toast text={b.notice}/>}
@@ -339,10 +323,10 @@ export default function AgentHubPage() {
           <Button variant="primary" onClick={openAccounts}><Plus size={17}/>Chọn tài khoản</Button>
         </div>
       )}
-      {picker && <OpenSession start={currentFolder||''} manage={()=>{showPicker(false);show(true)}} close={()=>showPicker(false)}/>}
-      {b.panel==='controls' && <Dispatch close={()=>openPanel()}/>}
-      {accounts && <Accounts close={() => show(false)} />}
-      {batch && <SendTogether ready={ready} close={()=>setBatch(false)}/>}
+      {b.panel==='open' && <OpenSession start={currentFolder||''} manage={openAccounts} close={close}/>}
+      {b.panel==='controls' && <Dispatch close={close}/>}
+      {b.panel==='accounts' && <Accounts close={close} />}
+      {b.panel==='batch' && <SendTogether ready={ready} close={close}/>}
     </section>
   );
 }

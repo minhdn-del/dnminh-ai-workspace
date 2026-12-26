@@ -1,5 +1,5 @@
 /* The pages of the Work section, the quota page, and the dialogs they open. */
-.ws-page {flex:1;overflow:auto;padding:22px 26px 32px;scrollbar-width:thin}
+.ws-page {flex:1;overflow:auto;padding:2px 20px 28px 6px;scrollbar-width:thin}
 .wk {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1080px;margin:0 auto;font:400 14px/20px var(--l-font);color:var(--l-text)}
 .wk[data-wide] {max-width:none}
 .wk-muted {color:var(--l-muted);font-size:12.5px;line-height:18px}

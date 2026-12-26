@@ -40,7 +40,7 @@ test('Antigravity lists Gemini first and says when the week is used up', () => {
     { key: 'carbon:weekly', label: 'Gemini 4 Carbon (Weekly)', percentage: 70, resetTime: '' },
     { key: 'gemini:5h', label: 'Gemini (5h)', percentage: 92, resetTime: new Date(at(28, 18, 55)).toISOString() },
   ], texts, now);
-  assert.deepEqual(meters.map((meter) => meter.label), ['Gemini 5 giờ', 'Claude 5 giờ', 'Gemini 4 Carbon tuần']);
+  assert.deepEqual(meters.map((meter) => meter.label), ['Gemini 5 giờ', 'Claude 5 giờ', 'Gemini 4 Carbon 7 ngày']);
   assert.deepEqual([meters[0].refill, meters[1].percent, meters[1].note], ['18:55', 0, 'Đã hết hạn mức tuần']);
 });
 

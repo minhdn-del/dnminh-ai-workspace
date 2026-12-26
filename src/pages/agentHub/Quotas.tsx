@@ -1,6 +1,6 @@
 import { RefreshCw } from 'lucide-react';
 import { Button, Card, Meter, Row, ToggleRow } from '../../ui';
-import { available, keyOf, listed, refresh, setSwitchEverywhere, useBoard, type Identity } from './hub';
+import { available, keyOf, listed, refresh, setSwitchEverywhere, tell, useBoard, type Identity } from './hub';
 import { remaining } from './coordination';
 import { controls } from './control';
 import { accountName, duration, logo, state } from './identity';
@@ -42,7 +42,9 @@ export function Quotas({ manage }: { manage: () => void }) {
             {a.usage && <span className="wk-said wk-usage">{a.usage}</span>}
           </Row>)}
         </Card>}
-        <Card><ToggleRow title="Tự đổi tài khoản khi sắp hết" subtitle="Chuyển sang tài khoản còn nhiều nhất. Áp dụng cho mọi phiên đang mở và phiên mở sau này; từng phiên vẫn đổi riêng được trong nút +." checked={controls(op.controls).autoSwitch} disabled={!op.ready || !!op.error} onCheckedChange={setSwitchEverywhere} /></Card>
+        <div className="wk-two"><Card><ToggleRow title="Tự đổi tài khoản khi sắp hết" subtitle="Chuyển sang tài khoản còn nhiều nhất. Áp dụng cho mọi phiên đang mở và phiên mở sau này; từng phiên vẫn đổi riêng được trong nút +." checked={controls(op.controls).autoSwitch} disabled={!op.ready || !!op.error} onCheckedChange={setSwitchEverywhere} /></Card>
+          <Card><Row title="Báo khi sắp hết" subtitle={`Dưới ${short}% thì hiện lên đầu trang này. Báo ở góc màn hình bật riêng cho từng nơi trong Cài đặt.`}
+            trailing={<Button variant="quiet" onClick={() => tell(`Thử: Codex A chỉ còn ${short - 1}%.`)}>Thử</Button>} /></Card></div>
       </div>
     </section>
   );

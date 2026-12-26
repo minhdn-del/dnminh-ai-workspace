@@ -60,45 +60,56 @@
 
 .ws-body { flex: 1; min-height: 0; display: flex; position: relative }
 .dn-workspace .main-wrapper {
-  flex: 1; min-width: 0; height: auto; margin: 0; padding: 8px 20px 28px 6px; overflow: auto; background: none; z-index: 0;
+  flex: 1; min-width: 0; height: auto; margin: 0; padding: 2px 20px 28px 6px; overflow: auto; background: none; z-index: 0;
 }
 /* A screen comes in from where the user is heading. The browser stays put: the real page is laid over it by position. */
 .dn-workspace .main-wrapper > :not(.dh, .ai-browser-page), .dn-workspace .dh .ws-page { animation: ws-enter .44s var(--l-out) }
 @keyframes ws-enter { from { opacity: 0; transform: translate(var(--ws-x), var(--ws-y)) } }
-.dn-workspace .main-wrapper:has(> .dh) { padding: 0 14px 14px 0; overflow: hidden }
+.dn-workspace .main-wrapper:has(> .dh) { padding: 0 20px 20px 0; overflow: hidden }
 
 /* ---- Sessions by project ---- */
-.ws-sessions {
-  width: 272px; flex: none; min-height: 0; overflow: auto; scrollbar-width: thin; padding: 0 10px 20px 0;
-  display: flex; flex-direction: column; font: 400 14px/20px var(--l-font);
-}
-.ws-sessions__head { display: flex; align-items: center; justify-content: space-between; padding-left: 12px; color: var(--l-muted); font-weight: 600 }
-.ws-project { margin-top: 10px }
-.ws-project-name { display: flex; align-items: baseline; gap: 8px; padding: 0 12px 4px; color: var(--l-faint); font: 600 13px/20px var(--l-font) }
-.ws-project-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.ws-project-name small { font: 400 12.5px/18px var(--l-font) }
+.ws-sessions { width: 290px; flex: none; min-height: 0; display: flex; flex-direction: column; margin-right: 16px; font: 400 14px/20px var(--l-font) }
+.ws-sessions__head { display: flex; gap: 4px; padding: 2px 2px 10px 8px }
+.ws-new { flex: 1 }
+.ws-sessions__rows { flex: 1; min-height: 0; overflow: auto; scrollbar-width: none; padding: 0 2px 12px 8px }
+.ws-project + .ws-project { margin-top: 10px }
 .ws-session, .ws-fold {
-  width: 100%; display: flex; align-items: center; border: 0; border-radius: 11px; background: none; color: var(--l-text);
-  font: inherit; text-align: start; transition: background .14s;
+  width: 100%; display: flex; align-items: center; border: 0; background: none; color: var(--l-text);
+  font: inherit; text-align: start; transition: background .14s, color .14s;
 }
-.ws-session { gap: 11px; min-height: 52px; padding: 7px 12px }
-.ws-session:hover, .ws-fold:hover { background: var(--l-raised) }
+.ws-session { position: relative; gap: 12px; min-height: 56px; padding: 9px 10px; border-radius: 14px }
+.ws-session:hover { background: var(--l-raised) }
 .ws-session[aria-current] { background: var(--l-tint); color: var(--l-on-tint) }
 .ws-session > span:last-child { min-width: 0; flex: 1 }
-.ws-session strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600 }
-.ws-phase { display: flex; align-items: center; gap: 6px; color: var(--l-muted); font: 400 12.5px/18px var(--l-font) }
-.ws-phase.waiting { color: var(--l-warn) }
-.ws-phase.error { color: var(--l-danger) }
-.ws-phase svg { flex: none }
-.ws-phase i, .dh .ws-status i { width: 7px; height: 7px; flex: none; display: inline-block; border-radius: 50%; background: var(--l-faint) }
-.ws-phase i:is(.waiting) { background: var(--l-warn) }
-.ws-phase i.error { background: var(--l-danger) }
-.ws-phase i:is(.reply, .accepted), .dh .ws-status i.running { background: var(--success) }
-.ws-phase i.running { width: 16px; border-radius: 4px; background: var(--l-silk) }
-.ws-children { padding-left: 16px }
-.ws-fold { gap: 6px; min-height: 36px; padding: 0 12px 0 16px; color: var(--l-muted); font-size: 13px }
+.ws-session strong { display: flex; align-items: center; gap: 6px; font-weight: 600 }
+.ws-session strong > span, .ws-phase > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.ws-session strong > svg { flex: none; color: var(--l-faint) }
+.ws-phase { display: flex; align-items: baseline; gap: 8px; color: var(--l-muted); font: 400 12.5px/18px var(--l-font) }
+.ws-phase > span { flex: 1 }
+.ws-phase > time { flex: none; color: var(--l-faint); font-size: 12px }
+.ws-phase.waiting > span { color: var(--l-warn) }
+.ws-phase.error > span { color: var(--l-danger) }
+.ws-fold { gap: 8px; min-height: 32px; padding: 4px 10px; border-radius: 9px; color: var(--l-faint); font-size: 12.5px; font-weight: 600 }
+.ws-fold:hover { color: var(--l-text) }
 .ws-fold span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
-.ws-branch.alert > .ws-fold small { color: var(--l-warn); font-weight: 600 }
+.ws-fold small { font: inherit; font-variant-numeric: tabular-nums }
+.ws-fold svg { flex: none; transition: transform .24s var(--l-out) }
+.ws-fold[aria-expanded="true"] svg { transform: rotate(90deg) }
+/* Sessions the AI opened hang from the one that asked for them by a thread. */
+.ws-branch { position: relative; padding-left: 26px }
+.ws-branch::before { content: ""; position: absolute; left: 25px; top: -8px; bottom: 29px; width: 1.5px; background: var(--l-line) }
+.ws-branch > .ws-fold { min-height: 28px; padding-block: 2px }
+.ws-branch.alert > .ws-fold { color: var(--l-warn) }
+.ws-branch > .ws-session { gap: 10px; min-height: 50px; padding: 7px 10px 7px 14px }
+.ws-branch > .ws-session::before {
+  content: ""; position: absolute; left: -1px; top: 14px; width: 11px; height: 15px;
+  border: solid var(--l-line); border-width: 0 0 1.5px 1.5px; border-radius: 0 0 0 9px;
+}
+.ws-branch .dn-app { width: 28px; height: 28px; border-radius: 9px }
+.ws-branch .dn-app :is(svg, img) { width: 15px; height: 15px }
+
+.dh .ws-status i { width: 7px; height: 7px; flex: none; display: inline-block; border-radius: 50%; background: var(--l-faint) }
+.dh .ws-status i.running { background: var(--success) }
 
 /* The list already names the open sessions, so the strip of session tabs is only for when it is hidden. */
 .ws-body--list .dh .dh-tabs { display: none }
@@ -106,7 +117,7 @@
 @media (max-width: 1080px) {
   .ws-find { width: 40px; padding: 0; justify-content: center }
   .ws-find :is(span, kbd), .ws-running, .ws-head__label { display: none }
-  .ws-sessions { width: 232px }
+  .ws-sessions { width: 240px }
 }
 @media (max-width: 820px) {
   .ws-sessions {

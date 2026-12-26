@@ -12,7 +12,7 @@ export function quotaWindowText(label: string): string {
   if (!vietnamese()) return label;
   return label
     .replace(/\b(\d+)h\b/, '$1 giờ').replace(/\b(\d+)d\b/, '$1 ngày').replace(/\b(\d+) Week\b/, '$1 tuần')
-    .replace(/^Weekly$/, 'Tuần').replace(/\bWeekly\b/, 'tuần');
+    .replace(/\bWeekly\b/, '7 ngày');
 }
 
 /** Time left in its two largest units: "2 ngày 23 giờ", "1 giờ 59 phút". English: "2d 23h". */

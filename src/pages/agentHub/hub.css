@@ -90,7 +90,7 @@
     grid-auto-rows: 440px;
   }
 }
-.dh .dh-grid {padding:4px 0 0}
+.dh .dh-grid {padding:0}
 .dh .dh-grid.one {padding:0}
 .dh .dh-grid.many {grid-auto-rows:max(380px,calc(50% - 7px))}
 .dh .dh-pane {
@@ -99,7 +99,6 @@
 }
 .dh .dh-pane[data-state=busy] {border-color:var(--l-faint)}
 .dh .dh-pane[data-state=ask] {border-color:color-mix(in srgb,var(--l-warn) 45%,transparent)}
-.dh .dh-grid.one .dh-pane {border:0;border-radius:0;background:transparent}
 .dh .dh-grid.many .dh-pane, .dh .dh-pane[data-state=ask] {overflow-y:auto;scrollbar-width:thin}
 .dh .dh-grid.many .dh-pane>.dh-chat {min-height:68px}
 .dh .dh-pane[data-state=ask]>.dh-chat {min-height:44px}

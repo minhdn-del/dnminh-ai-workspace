@@ -345,7 +345,7 @@ test('config export refuses a corrupt saved layout instead of silently backing u
   const h = harness(); h.items.set(CODEX_TOP_LAYOUT_STORAGE_KEY, '{broken');
   await assert.rejects(h.bundle(), /codex_top_layout_read_failed/);
   assert.equal(h.items.get(CODEX_TOP_LAYOUT_STORAGE_KEY), '{broken');
-  assert.deepEqual(createDefaultCodexTopLayout().order.slice(0, 5), ['overview', 'providers', 'instances', 'sessions', 'proxy']);
+  assert.deepEqual(createDefaultCodexTopLayout().order.slice(0, 5), ['overview', 'instances', 'sessions', 'providers', 'proxy']);
 });
 
 const sourceAccounts: Account[] = [
