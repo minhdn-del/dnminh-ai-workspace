@@ -14,7 +14,7 @@ export interface SegmentedProps<T extends string>
   options: readonly SegmentedOption<T>[];
   value: T;
   onValueChange: (value: T) => void;
-  /** As wide as its words, for toolbars, menus and drawers. */
+  /** Items only as wide as the longest label, for toolbars and narrow panels. */
   compact?: boolean;
 }
 

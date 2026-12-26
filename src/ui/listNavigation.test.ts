@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { nextIndex } from './listNavigation.ts';
+import { nextIndex, typedIndex } from './listNavigation.ts';
 
 test('arrows move one step and wrap at both ends', () => {
   assert.equal(nextIndex('ArrowDown', 0, 3, 'vertical'), 1);
@@ -42,4 +42,27 @@ test('other keys, empty lists and fully disabled lists keep the default behaviou
   assert.equal(nextIndex('Tab', 0, 3, 'both'), null);
   assert.equal(nextIndex('Home', -1, 0, 'vertical'), null);
   assert.equal(nextIndex('ArrowDown', 0, 2, 'vertical', () => true), null);
+});
+
+test('typing a letter steps through the labels that start with it', () => {
+  const labels = ['Thấp', 'Vừa', 'Cao', 'Tối đa'];
+  assert.equal(typedIndex('t', -1, labels), 0);
+  assert.equal(typedIndex('t', 0, labels), 3);
+  assert.equal(typedIndex('tt', 3, labels), 0);
+  assert.equal(typedIndex('c', 2, labels), 2);
+});
+
+test('typing more letters finds the label without needing its marks', () => {
+  const labels = ['Thấp', 'Vừa', 'Đóng app', 'Tối đa'];
+  assert.equal(typedIndex('to', 0, labels), 3);
+  assert.equal(typedIndex('dong', 0, labels), 2);
+  assert.equal(typedIndex('tố', 0, labels), 3);
+});
+
+test('typing ignores disabled entries and text that matches nothing', () => {
+  const labels = ['Opus', 'Sonnet', 'Haiku'];
+  assert.equal(typedIndex('o', -1, labels, (index) => index === 0), null);
+  assert.equal(typedIndex('x', 0, labels), null);
+  assert.equal(typedIndex(' ', 0, labels), null);
+  assert.equal(typedIndex('o', -1, []), null);
 });

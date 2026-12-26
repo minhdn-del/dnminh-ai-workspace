@@ -1,3 +1,5 @@
+import { foldText } from './commandSearch.ts';
+
 export type NavigationAxis = 'horizontal' | 'vertical' | 'both';
 
 function arrowStep(key: string, axis: NavigationAxis): -1 | 0 | 1 {
@@ -40,4 +42,26 @@ export function nextIndex(
   if (step > 0) return enabled.find((index) => index > current) ?? first;
   const before = enabled.filter((index) => index < current);
   return before.length > 0 ? before[before.length - 1] : last;
+}
+
+/**
+ * Index of the label the typed text points to. A single letter, also when repeated,
+ * steps through the labels that start with it; more letters look for the whole text.
+ */
+export function typedIndex(
+  typed: string,
+  current: number,
+  labels: readonly string[],
+  isDisabled: (index: number) => boolean = () => false,
+): number | null {
+  const text = foldText(typed);
+  if (!text.trim()) return null;
+  const repeats = [...text].every((letter) => letter === text[0]);
+  const wanted = repeats ? text[0] : text;
+  const start = repeats ? current + 1 : Math.max(current, 0);
+  for (let step = 0; step < labels.length; step += 1) {
+    const index = (start + step) % labels.length;
+    if (!isDisabled(index) && foldText(labels[index]).startsWith(wanted)) return index;
+  }
+  return null;
 }
