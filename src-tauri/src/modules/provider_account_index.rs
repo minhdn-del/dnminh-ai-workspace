@@ -98,7 +98,6 @@ pub(crate) fn to_summary(row: &impl Serialize) -> Result<StoredSummary, String> 
         name: text("display_name"),
         plan_type: [
             "plan_type",
-            "copilot_plan",
             "plan_name",
             "plan_raw",
             "membership_type",
@@ -173,7 +172,6 @@ macro_rules! provider_index {
                     self.storage_revision.get(),
                 );
                 crate::modules::provider_account_index::provider_index!(@encode state, self $(, $metadata)?)
-
             }
 
             fn storage_rows(&self) -> impl Iterator<Item = Result<crate::modules::antigravity_account_index_store::StoredSummary, String>> {
@@ -203,18 +201,7 @@ macro_rules! provider_index {
         $index.detail_recovery_complete = $state.detail_recovery_complete;
         $index.detail_recovery_requires_account = $state.detail_recovery_requires_account;
     };
-    (@decode $index:ident, $state:ident, identity) => {
-        $index.identity_revision = $state.identity_revision;
-        $index.identity_maintenance_version = $state.identity_maintenance_version;
-    };
-    (@encode $state:ident, $self:ident, identity) => {{
-        let mut state = $state;
-        state.identity_revision = $self.identity_revision;
-        state.identity_maintenance_version = $self.identity_maintenance_version;
-        state
-    }};
     (@encode $state:ident, $self:ident $(, $other:ident)?) => { $state };
-
 }
 
 pub(crate) fn read_summary<T: serde::de::DeserializeOwned + Serialize>(
@@ -233,44 +220,11 @@ provider_index!(
 );
 
 provider_index!(
-    crate::models::github_copilot::GitHubCopilotAccountIndex,
-    crate::models::github_copilot::GitHubCopilotAccountSummary,
-    "github_copilot",
-    false,
-    None
-);
-
-provider_index!(
-    crate::models::qoder::QoderAccountIndex,
-    crate::models::qoder::QoderAccountSummary,
-    "qoder",
-    false,
-    None
-);
-
-provider_index!(
-    crate::models::qoder::QoderCnAccountIndex,
-    crate::models::qoder::QoderAccountSummary,
-    "qoder_cn",
-    false,
-    None
-);
-
-provider_index!(
     crate::models::workbuddy::WorkbuddyAccountIndex,
     crate::models::workbuddy::WorkbuddyAccountSummary,
     "workbuddy",
     false,
     None
-);
-
-provider_index!(
-    crate::models::cursor::CursorAccountIndex,
-    crate::models::cursor::CursorAccountSummary,
-    "cursor",
-    true,
-    Some("1.0");
-    recovery
 );
 
 pub(crate) use provider_index;
@@ -440,14 +394,3 @@ mod tests {
     }
 }
 
-provider_index!(crate::models::kiro::KiroAccountIndex, crate::models::kiro::KiroAccountSummary, "kiro", false, None; identity);
-
-provider_index!(crate::models::windsurf::WindsurfAccountIndex, crate::models::windsurf::WindsurfAccountSummary, "windsurf", false, None; identity);
-
-provider_index!(
-    crate::models::trae::TraeAccountIndex,
-    crate::models::trae::TraeAccountSummary,
-    "trae",
-    false,
-    None
-);

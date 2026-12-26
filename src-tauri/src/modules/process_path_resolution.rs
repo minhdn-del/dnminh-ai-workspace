@@ -492,11 +492,9 @@ fn resolve_macos_app_root_from_config(app: &str) -> Option<String> {
     let raw = match app {
         "antigravity" => current.antigravity_app_path,
         "codex" => current.codex_app_path,
-        "vscode" => current.vscode_app_path,
         "codebuddy" => current.codebuddy_app_path,
         "codebuddy_cn" => current.codebuddy_cn_app_path,
         "zcode" => current.zcode_app_path,
-        "minimaxcode" | "minimax_code" => current.minimax_code_app_path,
         _ => String::new(),
     };
     let trimmed = raw.trim();
@@ -697,88 +695,6 @@ fn find_antigravity_process_exe() -> Option<std::path::PathBuf> {
                 && !exe_path.contains("tools");
 
             if is_antigravity && !is_helper {
-                if let Some(exe) = process.exe() {
-                    return Some(exe.to_path_buf());
-                }
-            }
-        }
-
-        None
-    }
-}
-
-fn find_vscode_process_exe() -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        // Use ps to avoid sysinfo TCC dialogs on macOS
-        let output = Command::new("ps")
-            .args(["-axww", "-o", "pid=,command="])
-            .output()
-            .ok()?;
-        let stdout = String::from_utf8_lossy(&output.stdout);
-        for line in stdout.lines() {
-            let line = line.trim();
-            if line.is_empty() {
-                continue;
-            }
-            let mut parts = line.splitn(2, |ch: char| ch.is_whitespace());
-            let _pid_str = parts.next().unwrap_or("").trim();
-            let cmdline = parts.next().unwrap_or("").trim();
-            if let Some(executable) = vscode_macos_running_executable(cmdline) {
-                return Some(executable);
-            }
-        }
-        return None;
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    {
-        let mut system = System::new();
-        system.refresh_processes_specifics(
-            sysinfo::ProcessesToUpdate::All,
-            true,
-            ProcessRefreshKind::nothing()
-                .with_exe(UpdateKind::OnlyIfNotSet)
-                .with_cmd(UpdateKind::OnlyIfNotSet),
-        );
-
-        let current_pid = std::process::id();
-
-        for (pid, process) in system.processes() {
-            let pid_u32 = pid.as_u32();
-            if pid_u32 == current_pid {
-                continue;
-            }
-
-            let name = process.name().to_string_lossy().to_lowercase();
-            let exe_path = process
-                .exe()
-                .and_then(|p| p.to_str())
-                .unwrap_or("")
-                .to_lowercase();
-
-            let args = process.cmd();
-            let args_str = args
-                .iter()
-                .map(|arg| arg.to_string_lossy().to_lowercase())
-                .collect::<Vec<String>>()
-                .join(" ");
-
-            let is_helper = args_str.contains("--type=")
-                || name.contains("helper")
-                || name.contains("renderer")
-                || name.contains("gpu")
-                || name.contains("crashpad")
-                || name.contains("utility")
-                || name.contains("audio")
-                || name.contains("sandbox");
-
-            #[cfg(target_os = "windows")]
-            let is_vscode = (name == "code.exe" || exe_path.ends_with("\\code.exe")) && !is_helper;
-            #[cfg(target_os = "linux")]
-            let is_vscode = (name == "code" || exe_path.ends_with("/code")) && !is_helper;
-
-            if is_vscode {
                 if let Some(exe) = process.exe() {
                     return Some(exe.to_path_buf());
                 }
@@ -1214,153 +1130,6 @@ pub fn detect_antigravity_legacy_exec_path() -> Option<std::path::PathBuf> {
     None
 }
 
-#[cfg(target_os = "macos")]
-fn resolve_vscode_macos_bundle_executable(path: &Path) -> Option<PathBuf> {
-    let bundle = path.ancestors().find(|path| {
-        path.extension().is_some_and(|ext| ext.eq_ignore_ascii_case("app"))
-    })?;
-    let contents = bundle.join("Contents");
-    let binaries = contents.join("MacOS");
-    let metadata = plist::Value::from_file(contents.join("Info.plist")).ok();
-    if let Some(executable) = metadata.as_ref()
-        .and_then(plist::Value::as_dictionary)
-        .and_then(|info| info.get("CFBundleExecutable"))
-        .and_then(plist::Value::as_string)
-    {
-        let name = Path::new(executable);
-        if name.file_name()? != executable {
-            return None;
-        }
-        let binary = binaries.join(name);
-        return binary.is_file().then_some(binary);
-    }
-    ["Code", "Electron"].into_iter()
-        .map(|name| binaries.join(name))
-        .find(|binary| binary.is_file())
-}
-
-#[cfg(target_os = "macos")]
-fn vscode_macos_running_executable(command: &str) -> Option<PathBuf> {
-    let lower = command.to_ascii_lowercase();
-    if lower.contains("--type=") || lower.contains("crashpad_handler") {
-        return None;
-    }
-    let bundle_end = lower.find(".app/contents/macos/")? + ".app".len();
-    let bundle = Path::new(&command[..bundle_end]);
-    if !bundle.is_absolute() {
-        return None;
-    }
-    let name = bundle.file_name()?.to_str()?.to_ascii_lowercase();
-    if !matches!(name.as_str(), "visual studio code.app" | "visual studio code - insiders.app") {
-        return None;
-    }
-    let executable = resolve_vscode_macos_bundle_executable(bundle)?;
-    let tail = command.strip_prefix(executable.to_str()?)?;
-    (tail.is_empty() || tail.starts_with(char::is_whitespace)).then_some(executable)
-}
-
-#[cfg(target_os = "macos")]
-fn detect_vscode_macos_application(
-    system_applications: &Path,
-    user_applications: Option<&Path>,
-) -> Option<PathBuf> {
-    ["Visual Studio Code.app", "Visual Studio Code - Insiders.app"]
-        .into_iter()
-        .flat_map(|name| {
-            std::iter::once(system_applications)
-                .chain(user_applications)
-                .map(move |directory| directory.join(name))
-        })
-        .find_map(|bundle| resolve_vscode_macos_bundle_executable(&bundle))
-}
-
-fn detect_vscode_exec_path() -> Option<std::path::PathBuf> {
-    if let Some(path) = find_vscode_process_exe() {
-        return Some(path);
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        let user_applications = dirs::home_dir().map(|home| home.join("Applications"));
-        return detect_vscode_macos_application(Path::new("/Applications"), user_applications.as_deref());
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let mut candidates: Vec<std::path::PathBuf> = Vec::new();
-        if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
-            candidates.push(
-                std::path::PathBuf::from(&local_appdata)
-                    .join("Programs")
-                    .join("Microsoft VS Code")
-                    .join("Code.exe"),
-            );
-            candidates.push(
-                std::path::PathBuf::from(&local_appdata)
-                    .join("Programs")
-                    .join("VSCode")
-                    .join("Code.exe"),
-            );
-        }
-        if let Ok(program_files) = std::env::var("PROGRAMFILES") {
-            candidates.push(
-                std::path::PathBuf::from(program_files)
-                    .join("Microsoft VS Code")
-                    .join("Code.exe"),
-            );
-        }
-        if let Ok(program_files_x86) = std::env::var("PROGRAMFILES(X86)") {
-            candidates.push(
-                std::path::PathBuf::from(program_files_x86)
-                    .join("Microsoft VS Code")
-                    .join("Code.exe"),
-            );
-        }
-        for candidate in candidates {
-            if can_probe_passive_windows_path(&candidate.to_string_lossy()) && candidate.exists() {
-                return Some(candidate);
-            }
-        }
-        if let Some(path) = detect_windows_exec_path_by_signatures(
-            "vscode",
-            &["Code.exe", "Code - Insiders.exe"],
-            &["code", "code-insiders"],
-            &["vscode", "vscode-insiders"],
-            &["visual studio code", "vs code", "vscode"],
-        ) {
-            return Some(path);
-        }
-        if let Some(path) = detect_vscode_exec_path_by_registry() {
-            return Some(path);
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let candidates = [
-            "/usr/bin/code",
-            "/snap/bin/code",
-            "/var/lib/flatpak/exports/bin/com.visualstudio.code",
-            "/usr/local/bin/code",
-        ];
-        for candidate in candidates {
-            let path = std::path::PathBuf::from(candidate);
-            if path.exists() {
-                return Some(path);
-            }
-        }
-        if let Some(home) = dirs::home_dir() {
-            let user_local = home.join(".local/bin/code");
-            if user_local.exists() {
-                return Some(user_local);
-            }
-        }
-    }
-
-    #[cfg(not(target_os = "macos"))]
-    None
-}
-
 fn detect_codebuddy_exec_path() -> Option<std::path::PathBuf> {
     #[cfg(target_os = "macos")]
     {
@@ -1491,118 +1260,6 @@ fn detect_codebuddy_cn_exec_path() -> Option<std::path::PathBuf> {
     None
 }
 
-fn detect_qoder_exec_path() -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let mut roots = vec![std::path::PathBuf::from("/Applications")];
-        if let Some(home) = dirs::home_dir() {
-            roots.push(home.join("Applications"));
-        }
-        return ["Qoder IDE.app", "Qoder.app"]
-            .into_iter()
-            .flat_map(|name| roots.iter().map(move |root| root.join(name)))
-            .find_map(|path| crate::modules::qoder_cn_clients::mac_global_ide_executable(&path));
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let roots = [
-            std::env::var_os("LOCALAPPDATA").map(|dir| std::path::PathBuf::from(dir).join("Programs")),
-            std::env::var_os("PROGRAMFILES").map(std::path::PathBuf::from),
-            std::env::var_os("PROGRAMFILES(X86)").map(std::path::PathBuf::from),
-        ];
-        return [r"Qoder IDE\Qoder IDE.exe", r"Qoder\Qoder.exe"]
-            .into_iter()
-            .flat_map(|name| roots.iter().flatten().map(move |root| root.join(name)))
-            .find(|path| can_probe_passive_windows_path(&path.to_string_lossy()) && is_qoder_ide_executable(path));
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        return ["/usr/share/qoder-ide/qoder-ide", "/usr/bin/qoder-ide", "/usr/bin/qoder", "/usr/local/bin/qoder", "/opt/qoder/qoder"]
-            .into_iter()
-            .map(std::path::PathBuf::from)
-            .find(|path| is_qoder_ide_executable(path));
-    }
-
-    #[allow(unreachable_code)]
-    None
-}
-
-pub(crate) fn detect_qoder_cn_exec_path() -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let mut roots = vec![std::path::PathBuf::from("/Applications")];
-        if let Some(home) = dirs::home_dir() {
-            roots.push(home.join("Applications"));
-        }
-        return ["Qoder CN.app", "QoderCN.app"]
-            .into_iter()
-            .flat_map(|name| roots.iter().map(move |root| root.join(name)))
-            .find_map(|path| {
-                super::qoder_cn_clients::mac_executable(&path, super::qoder_cn_clients::Client::Desktop)
-            })
-            .or_else(|| super::qoder_native::qoder_cn_desktop_executable(&sysinfo::System::new_all()));
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let roots = [
-            std::env::var_os("LOCALAPPDATA").map(|dir| std::path::PathBuf::from(dir).join("Programs")),
-            std::env::var_os("PROGRAMFILES").map(std::path::PathBuf::from),
-            std::env::var_os("PROGRAMFILES(X86)").map(std::path::PathBuf::from),
-        ];
-        let common_paths = [
-            r"Qoder CN\Qoder CN.exe",
-            r"Qoder CN\Qoder.exe",
-            r"Qoder CN\Qoder Launcher.exe",
-            r"QoderCN\Qoder CN.exe",
-        ];
-        if let Some(path) = common_paths
-            .into_iter()
-            .flat_map(|name| roots.iter().flatten().map(move |root| root.join(name)))
-            .find(|path| can_probe_passive_windows_path(&path.to_string_lossy()) && path.is_file())
-        {
-            return Some(path);
-        }
-        if let Some(path) = detect_windows_exec_path_by_signatures(
-            "Qoder CN",
-            &[
-                "Qoder CN.exe",
-                "Qoder.exe",
-                "Qoder Launcher.exe",
-                "QoderLauncher.exe",
-                "Electron.exe",
-            ],
-            &["qoder-cn"],
-            &["qoder-cn"],
-            &["qoder cn", "qoder-cn", "qodercn"],
-        ) {
-            return Some(path);
-        }
-        return running_qoder_cn_executable();
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        return ["/usr/bin/qoder-cn", "/usr/local/bin/qoder-cn", "/opt/qoder-cn/qoder-cn"]
-            .into_iter()
-            .map(std::path::PathBuf::from)
-            .find(|path| path.is_file());
-    }
-
-    #[allow(unreachable_code)]
-    None
-}
-
-/// 运行中的 CN 桌面端可执行文件。走 `qoder_native` 的判定，只有落在 CN 安装目录里的进程才算，
-/// 避免把全局版 `Qoder Launcher.exe` 当成 CN 客户端。
-#[cfg(target_os = "windows")]
-fn running_qoder_cn_executable() -> Option<std::path::PathBuf> {
-    let system = sysinfo::System::new_all();
-    crate::modules::qoder_native::qoder_cn_desktop_executable(&system)
-}
-
 fn detect_zcode_exec_path() -> Option<std::path::PathBuf> {
     #[cfg(target_os = "macos")]
     {
@@ -1664,135 +1321,6 @@ fn detect_zcode_exec_path() -> Option<std::path::PathBuf> {
         if let Some(home) = dirs::home_dir() {
             let path = home.join(".local/bin/zcode");
             if path.is_file() {
-                return Some(path);
-            }
-        }
-    }
-
-    None
-}
-
-fn detect_trae_exec_path() -> Option<std::path::PathBuf> {
-    detect_trae_exec_path_for_platform(crate::modules::trae_account::TraePlatformKind::Trae)
-}
-
-fn detect_trae_exec_path_for_platform(
-    platform: crate::modules::trae_account::TraePlatformKind,
-) -> Option<std::path::PathBuf> {
-    #[cfg(target_os = "macos")]
-    {
-        let app_root = format!("/Applications/{}", platform.macos_app_name());
-        let candidates = [
-            format!("{}/Contents/MacOS/Trae", app_root),
-            format!("{}/Contents/MacOS/Electron", app_root),
-            app_root,
-        ];
-        for candidate in candidates {
-            let path = std::path::PathBuf::from(candidate);
-            if path.exists() {
-                return Some(path);
-            }
-        }
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let mut candidates: Vec<std::path::PathBuf> = Vec::new();
-        let app_dir = platform.app_support_dir_name();
-        let exe_names: &[&str] = match platform {
-            crate::modules::trae_account::TraePlatformKind::Trae => &["Trae.exe"],
-            crate::modules::trae_account::TraePlatformKind::TraeSolo => {
-                &["TRAE SOLO.exe", "Trae.exe", "Electron.exe"]
-            }
-            crate::modules::trae_account::TraePlatformKind::TraeCn => {
-                &["Trae CN.exe", "Trae.exe", "Electron.exe"]
-            }
-            crate::modules::trae_account::TraePlatformKind::TraeSoloCn => {
-                &["TRAE SOLO CN.exe", "Trae.exe", "Electron.exe"]
-            }
-        };
-        for base_path in crate::modules::trae_account::windows_trae_install_base_paths(platform) {
-            if base_path.is_file() {
-                candidates.push(base_path);
-                continue;
-            }
-            for exe_name in exe_names {
-                candidates.push(base_path.join(exe_name));
-            }
-        }
-        let current = config::get_user_config();
-        let configured_scan_roots = trae_configured_app_scan_roots(&current, platform);
-        if !configured_scan_roots.trim().is_empty() {
-            for root in
-                expand_windows_scan_roots(parse_windows_scan_roots(Some(configured_scan_roots)))
-            {
-                for exe_name in exe_names {
-                    if root
-                        .file_name()
-                        .and_then(|value| value.to_str())
-                        .map(|value| value.eq_ignore_ascii_case(app_dir))
-                        .unwrap_or(false)
-                    {
-                        candidates.push(root.join(exe_name));
-                    }
-                    candidates.push(root.join(app_dir).join(exe_name));
-                }
-            }
-        }
-        if let Ok(local_appdata) = std::env::var("LOCALAPPDATA") {
-            for exe_name in exe_names {
-                candidates.push(
-                    std::path::PathBuf::from(&local_appdata)
-                        .join("Programs")
-                        .join(app_dir)
-                        .join(exe_name),
-                );
-            }
-        }
-        if let Ok(program_files) = std::env::var("PROGRAMFILES") {
-            for exe_name in exe_names {
-                candidates.push(
-                    std::path::PathBuf::from(&program_files)
-                        .join(app_dir)
-                        .join(exe_name),
-                );
-            }
-        }
-        for candidate in candidates {
-            if can_probe_passive_windows_path(&candidate.to_string_lossy())
-                && candidate.exists()
-                && windows_trae_candidate_matches_platform(&candidate, platform)
-            {
-                return Some(candidate);
-            }
-        }
-    }
-
-    #[cfg(target_os = "linux")]
-    {
-        let candidates: &[&str] = match platform {
-            crate::modules::trae_account::TraePlatformKind::Trae => {
-                &["/usr/bin/trae", "/usr/local/bin/trae", "/opt/trae/trae"]
-            }
-            crate::modules::trae_account::TraePlatformKind::TraeSolo => &[
-                "/usr/bin/trae-solo",
-                "/usr/local/bin/trae-solo",
-                "/opt/trae-solo/trae-solo",
-            ],
-            crate::modules::trae_account::TraePlatformKind::TraeCn => &[
-                "/usr/bin/trae-cn",
-                "/usr/local/bin/trae-cn",
-                "/opt/trae-cn/trae-cn",
-            ],
-            crate::modules::trae_account::TraePlatformKind::TraeSoloCn => &[
-                "/usr/bin/trae-solo-cn",
-                "/usr/local/bin/trae-solo-cn",
-                "/opt/trae-solo-cn/trae-solo-cn",
-            ],
-        };
-        for candidate in candidates {
-            let path = std::path::PathBuf::from(candidate);
-            if path.exists() {
                 return Some(path);
             }
         }
@@ -1958,102 +1486,6 @@ fn resolve_codebuddy_cn_macos_exec_path(path_str: &str) -> Option<std::path::Pat
 }
 
 #[cfg(target_os = "macos")]
-fn resolve_qoder_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    let path = std::path::PathBuf::from(path_str);
-    if let Some(app_root) = normalize_macos_app_root(&path) {
-        let app_root_path = std::path::PathBuf::from(&app_root);
-        let macos_dir = app_root_path.join("Contents").join("MacOS");
-
-        for binary_name in ["Qoder", "Electron"] {
-            let candidate = macos_dir.join(binary_name);
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-
-        if let Ok(entries) = std::fs::read_dir(&macos_dir) {
-            let mut fallback: Option<std::path::PathBuf> = None;
-            for entry in entries.flatten() {
-                let candidate = entry.path();
-                if !candidate.is_file() {
-                    continue;
-                }
-                let file_name = candidate
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or("")
-                    .to_ascii_lowercase();
-                if file_name.contains("crashpad") || file_name.contains("helper") {
-                    continue;
-                }
-                if file_name.contains("qoder") || file_name == "electron" {
-                    return Some(candidate);
-                }
-                if fallback.is_none() {
-                    fallback = Some(candidate);
-                }
-            }
-            if let Some(candidate) = fallback {
-                return Some(candidate);
-            }
-        }
-    }
-
-    if path.is_file() {
-        return Some(path);
-    }
-    None
-}
-
-#[cfg(target_os = "macos")]
-fn resolve_trae_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    let path = std::path::PathBuf::from(path_str);
-    if let Some(app_root) = normalize_macos_app_root(&path) {
-        let app_root_path = std::path::PathBuf::from(&app_root);
-        let macos_dir = app_root_path.join("Contents").join("MacOS");
-
-        for binary_name in ["Trae", "Electron"] {
-            let candidate = macos_dir.join(binary_name);
-            if candidate.is_file() {
-                return Some(candidate);
-            }
-        }
-
-        if let Ok(entries) = std::fs::read_dir(&macos_dir) {
-            let mut fallback: Option<std::path::PathBuf> = None;
-            for entry in entries.flatten() {
-                let candidate = entry.path();
-                if !candidate.is_file() {
-                    continue;
-                }
-                let file_name = candidate
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or("")
-                    .to_ascii_lowercase();
-                if file_name.contains("crashpad") || file_name.contains("helper") {
-                    continue;
-                }
-                if file_name.contains("trae") || file_name == "electron" {
-                    return Some(candidate);
-                }
-                if fallback.is_none() {
-                    fallback = Some(candidate);
-                }
-            }
-            if let Some(candidate) = fallback {
-                return Some(candidate);
-            }
-        }
-    }
-
-    if path.is_file() {
-        return Some(path);
-    }
-    None
-}
-
-#[cfg(target_os = "macos")]
 fn resolve_workbuddy_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
     let path = std::path::PathBuf::from(path_str);
     if let Some(app_root) = normalize_macos_app_root(&path) {
@@ -2099,16 +1531,6 @@ fn resolve_workbuddy_macos_exec_path(path_str: &str) -> Option<std::path::PathBu
         return Some(path);
     }
     None
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_qoder_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    resolve_macos_exec_path(path_str, "Qoder")
-}
-
-#[cfg(not(target_os = "macos"))]
-fn resolve_trae_macos_exec_path(path_str: &str) -> Option<std::path::PathBuf> {
-    resolve_macos_exec_path(path_str, "Trae")
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -2727,13 +2149,6 @@ pub fn ensure_antigravity_legacy_launch_path_configured() -> Result<(), String> 
     resolve_antigravity_legacy_launch_path().map(|_| ())
 }
 
-pub fn ensure_vscode_launch_path_configured() -> Result<(), String> {
-    if config::get_user_config().vscode_app_path.trim().is_empty() {
-        detect_and_save_app_path("vscode", false);
-    }
-    resolve_vscode_launch_path().map(|_| ())
-}
-
 pub fn ensure_codex_launch_path_configured() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
@@ -2762,51 +2177,8 @@ pub fn ensure_codebuddy_cn_launch_path_configured() -> Result<(), String> {
     resolve_codebuddy_cn_launch_path().map(|_| ())
 }
 
-pub fn ensure_trae_launch_path_configured() -> Result<(), String> {
-    resolve_trae_launch_path().map(|_| ())
-}
-
 pub fn ensure_workbuddy_launch_path_configured() -> Result<(), String> {
     resolve_workbuddy_launch_path().map(|_| ())
-}
-
-/// MiniMax Code 客户端 exe 解析。
-///
-/// 直接复用账号模块里的解析器（配置覆盖 → 常见安装路径），避免两份候选逻辑漂移。
-/// 解析失败时回填用户配置，保持与其它平台一致的行为。
-pub(crate) fn resolve_minimax_code_launch_path() -> Result<std::path::PathBuf, String> {
-    crate::modules::minimax_code_account::resolve_minimax_code_launch_path()
-}
-
-pub fn ensure_minimax_code_launch_path_configured() -> Result<(), String> {
-    resolve_minimax_code_launch_path().map(|_| ())
-}
-
-#[cfg(target_os = "macos")]
-fn resolve_macos_vscode_executable(path: &str) -> Option<PathBuf> {
-    ["Code", "Electron"]
-        .into_iter()
-        .find_map(|binary| resolve_macos_exec_path(path, binary).filter(|path| path.is_file()))
-}
-
-fn resolve_vscode_launch_path() -> Result<std::path::PathBuf, String> {
-    if let Some(custom) = normalize_custom_path(Some(&config::get_user_config().vscode_app_path)) {
-        #[cfg(target_os = "macos")]
-        {
-            if let Some(exec) = resolve_macos_vscode_executable(&custom) {
-                return Ok(exec);
-            }
-        }
-        #[cfg(not(target_os = "macos"))]
-        {
-            if let Some(exec) = resolve_macos_exec_path(&custom, "Electron") {
-                return Ok(exec);
-            }
-        }
-        return Err(app_path_missing_error("vscode"));
-    }
-
-    Err(app_path_missing_error("vscode"))
 }
 
 fn resolve_codebuddy_launch_path() -> Result<std::path::PathBuf, String> {
@@ -2864,84 +2236,6 @@ fn resolve_codebuddy_cn_launch_path() -> Result<std::path::PathBuf, String> {
     Err(app_path_missing_error("codebuddy_cn"))
 }
 
-#[cfg(not(target_os = "macos"))]
-pub(crate) fn is_qoder_ide_executable(path: &std::path::Path) -> bool {
-    if !crate::commands::cli_launch_path::executable_file(path) {
-        return false;
-    }
-    let executable = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
-    if path.file_name().is_some_and(|name| {
-        name.eq_ignore_ascii_case(if cfg!(windows) { "Qoder IDE.exe" } else { "qoder-ide" })
-    }) {
-        return true;
-    }
-    executable.parent().is_some_and(|dir| dir.join("resources/app/product.json").is_file())
-        && executable.file_stem().is_some_and(|name| name.eq_ignore_ascii_case("qoder"))
-}
-
-pub(crate) fn qoder_ide_launch_candidate(configured: Option<&str>) -> Option<std::path::PathBuf> {
-    if let Some(custom) = normalize_custom_path(configured) {
-        #[cfg(target_os = "macos")]
-        return crate::modules::qoder_cn_clients::mac_global_ide_executable(std::path::Path::new(&custom));
-        #[cfg(not(target_os = "macos"))]
-        return {
-            let path = std::path::PathBuf::from(custom);
-            is_qoder_ide_executable(&path).then_some(path)
-        };
-    }
-    detect_qoder_exec_path()
-}
-
-pub(crate) fn resolve_qoder_launch_path() -> Result<std::path::PathBuf, String> {
-    qoder_ide_launch_candidate(Some(&config::get_user_config().qoder_app_path))
-        .ok_or_else(|| app_path_missing_error("qoder"))
-}
-
-pub(crate) fn resolve_qoder_cn_launch_path() -> Result<std::path::PathBuf, String> {
-    if let Some(custom) =
-        normalize_custom_path(Some(&config::get_user_config().qoder_cn_app_path))
-    {
-        #[cfg(target_os = "macos")]
-        let resolved = super::qoder_cn_clients::mac_executable(
-            std::path::Path::new(&custom), super::qoder_cn_clients::Client::Desktop,
-        );
-        #[cfg(not(target_os = "macos"))]
-        let resolved = resolve_qoder_macos_exec_path(&custom);
-        if let Some(exec) = resolved {
-            return Ok(exec);
-        }
-        return Err(app_path_missing_error("qoder_cn"));
-    }
-
-    if let Some(detected) = detect_qoder_cn_exec_path() {
-        let detected_str = detected.to_string_lossy();
-        if let Some(exec) = resolve_qoder_macos_exec_path(&detected_str) {
-            // 探测结果落盘，避免每次切号都重跑一遍注册表/快捷方式扫描。
-            update_app_path_in_config(
-                "qoder_cn",
-                &exec,
-                &config::get_user_config().qoder_cn_app_path,
-            );
-            return Ok(exec);
-        }
-        #[cfg(target_os = "macos")]
-        if detected.is_file() {
-            return Ok(detected);
-        }
-        #[cfg(not(target_os = "macos"))]
-        if detected.exists() {
-            update_app_path_in_config(
-                "qoder_cn",
-                &detected,
-                &config::get_user_config().qoder_cn_app_path,
-            );
-            return Ok(detected);
-        }
-    }
-
-    Err(app_path_missing_error("qoder_cn"))
-}
-
 pub fn resolve_zcode_launch_path() -> Result<std::path::PathBuf, String> {
     if let Some(custom) = normalize_custom_path(Some(&config::get_user_config().zcode_app_path)) {
         if let Some(exec) = resolve_macos_exec_path(&custom, "ZCode") {
@@ -2959,77 +2253,6 @@ pub fn resolve_zcode_launch_path() -> Result<std::path::PathBuf, String> {
     }
 
     Err(app_path_missing_error("zcode"))
-}
-
-fn resolve_trae_launch_path() -> Result<std::path::PathBuf, String> {
-    resolve_trae_launch_path_for_platform(crate::modules::trae_account::TraePlatformKind::Trae)
-}
-
-fn trae_configured_app_path(
-    current: &config::UserConfig,
-    platform: crate::modules::trae_account::TraePlatformKind,
-) -> &str {
-    match platform {
-        crate::modules::trae_account::TraePlatformKind::Trae => current.trae_app_path.as_str(),
-        crate::modules::trae_account::TraePlatformKind::TraeSolo => {
-            current.trae_solo_app_path.as_str()
-        }
-        crate::modules::trae_account::TraePlatformKind::TraeCn => current.trae_cn_app_path.as_str(),
-        crate::modules::trae_account::TraePlatformKind::TraeSoloCn => {
-            current.trae_solo_cn_app_path.as_str()
-        }
-    }
-}
-
-#[cfg(target_os = "windows")]
-fn trae_configured_app_scan_roots(
-    current: &config::UserConfig,
-    platform: crate::modules::trae_account::TraePlatformKind,
-) -> &str {
-    match platform {
-        crate::modules::trae_account::TraePlatformKind::Trae => {
-            current.trae_app_scan_roots.as_str()
-        }
-        crate::modules::trae_account::TraePlatformKind::TraeSolo => {
-            current.trae_solo_app_scan_roots.as_str()
-        }
-        crate::modules::trae_account::TraePlatformKind::TraeCn => {
-            current.trae_cn_app_scan_roots.as_str()
-        }
-        crate::modules::trae_account::TraePlatformKind::TraeSoloCn => {
-            current.trae_solo_cn_app_scan_roots.as_str()
-        }
-    }
-}
-
-fn resolve_trae_launch_path_for_platform(
-    platform: crate::modules::trae_account::TraePlatformKind,
-) -> Result<std::path::PathBuf, String> {
-    let current = config::get_user_config();
-    if let Some(custom) = normalize_custom_path(Some(trae_configured_app_path(&current, platform)))
-    {
-        if let Some(exec) = resolve_trae_macos_exec_path(&custom) {
-            return Ok(exec);
-        }
-        return Err(app_path_missing_error(platform.provider_key()));
-    }
-
-    if let Some(detected) = detect_trae_exec_path_for_platform(platform) {
-        let detected_str = detected.to_string_lossy();
-        if let Some(exec) = resolve_trae_macos_exec_path(&detected_str) {
-            return Ok(exec);
-        }
-        #[cfg(target_os = "macos")]
-        if detected.is_file() {
-            return Ok(detected);
-        }
-        #[cfg(not(target_os = "macos"))]
-        if detected.exists() {
-            return Ok(detected);
-        }
-    }
-
-    Err(app_path_missing_error(platform.provider_key()))
 }
 
 pub(crate) fn resolve_workbuddy_launch_path() -> Result<std::path::PathBuf, String> {
@@ -3158,15 +2381,6 @@ fn detect_and_save_app_path_raw(app: &str, force: bool) -> Option<String> {
                 return Some(config::get_user_config().codex_app_path);
             }
         }
-        "vscode" => {
-            if !force && !current.vscode_app_path.trim().is_empty() {
-                return Some(current.vscode_app_path);
-            }
-            if let Some(detected) = detect_vscode_exec_path() {
-                update_app_path_in_config("vscode", &detected, &current.vscode_app_path);
-                return Some(config::get_user_config().vscode_app_path);
-            }
-        }
         "codebuddy" => {
             if !force && !current.codebuddy_app_path.trim().is_empty() {
                 return Some(current.codebuddy_app_path);
@@ -3189,24 +2403,6 @@ fn detect_and_save_app_path_raw(app: &str, force: bool) -> Option<String> {
                 return Some(config::get_user_config().codebuddy_cn_app_path);
             }
         }
-        "qoder" => {
-            if !force && !current.qoder_app_path.trim().is_empty() {
-                return Some(current.qoder_app_path);
-            }
-            if let Some(detected) = detect_qoder_exec_path() {
-                update_app_path_in_config("qoder", &detected, &current.qoder_app_path);
-                return Some(config::get_user_config().qoder_app_path);
-            }
-        }
-        "qoder_cn" => {
-            if !force && !current.qoder_cn_app_path.trim().is_empty() {
-                return Some(current.qoder_cn_app_path);
-            }
-            if let Some(detected) = detect_qoder_cn_exec_path() {
-                update_app_path_in_config("qoder_cn", &detected, &current.qoder_cn_app_path);
-                return Some(config::get_user_config().qoder_cn_app_path);
-            }
-        }
         "zcode" => {
             if !force && !current.zcode_app_path.trim().is_empty() {
                 return Some(current.zcode_app_path);
@@ -3214,25 +2410,6 @@ fn detect_and_save_app_path_raw(app: &str, force: bool) -> Option<String> {
             if let Some(detected) = detect_zcode_exec_path() {
                 update_app_path_in_config("zcode", &detected, &current.zcode_app_path);
                 return Some(config::get_user_config().zcode_app_path);
-            }
-        }
-        "trae" | "trae_solo" | "trae_cn" | "trae_solo_cn" => {
-            if let Ok(platform) = crate::modules::trae_account::TraePlatformKind::parse(Some(app)) {
-                if !force {
-                    let configured = trae_configured_app_path(&current, platform);
-                    if !configured.trim().is_empty() {
-                        return Some(configured.to_string());
-                    }
-                }
-                if let Some(detected) = detect_trae_exec_path_for_platform(platform) {
-                    update_app_path_in_config(
-                        app,
-                        &detected,
-                        trae_configured_app_path(&current, platform),
-                    );
-                    let refreshed = config::get_user_config();
-                    return Some(trae_configured_app_path(&refreshed, platform).to_string());
-                }
             }
         }
         "opencode" => {
@@ -3255,18 +2432,6 @@ fn detect_and_save_app_path_raw(app: &str, force: bool) -> Option<String> {
             if let Some(detected) = detect_workbuddy_exec_path() {
                 update_app_path_in_config("workbuddy", &detected, &current.workbuddy_app_path);
                 return Some(config::get_user_config().workbuddy_app_path);
-            }
-        }
-        "minimaxcode" | "minimax_code" => {
-            // `force` only skips the cached-config short-circuit below; the
-            // resolver still prefers an already-configured path, so a re-detect
-            // returns the configured path rather than re-scanning candidates.
-            if !force && !current.minimax_code_app_path.trim().is_empty() {
-                return Some(current.minimax_code_app_path);
-            }
-            if let Ok(detected) = resolve_minimax_code_launch_path() {
-                update_app_path_in_config("minimaxcode", &detected, &current.minimax_code_app_path);
-                return Some(config::get_user_config().minimax_code_app_path);
             }
         }
         _ => {}

@@ -5,20 +5,18 @@ use rusqlite::{params, Connection, OpenFlags, TransactionBehavior};
 use serde::{Deserialize, Serialize};
 
 use crate::models::quota::QuotaData;
-use crate::modules::{account, cursor_account, logger};
+use crate::modules::{account, logger};
 
 #[derive(Clone, Copy, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub(crate) enum Platform {
     Antigravity,
-    Cursor,
 }
 
 impl Platform {
     fn key(self) -> &'static str {
         match self {
             Self::Antigravity => "antigravity",
-            Self::Cursor => "cursor",
         }
     }
 }
@@ -257,8 +255,6 @@ pub(crate) async fn get_platform_quota_history(
     tokio::task::spawn_blocking(move || {
         let created_at = match platform {
             Platform::Antigravity => account::load_account(&account_id)?.created_at,
-            Platform::Cursor => cursor_account::load_account(&account_id)
-                .ok_or("quota history account not found")?.created_at,
         };
         let path = history_path()?;
         if !path.try_exists().map_err(|error| error.to_string())? {
@@ -314,37 +310,7 @@ mod tests {
         for (observed_at, remaining, reset_at) in
             [(10, 90, 35), (20, 70, 35), (40, 100, 80), (50, 96, 80)]
         {
-            save(
-                &mut conn,
-                Platform::Cursor,
-                "account",
-                1,
-                observed_at,
-                "total",
-                remaining,
-                Some(reset_at),
-            );
         }
-        save(
-            &mut conn,
-            Platform::Cursor,
-            "account",
-            1,
-            20,
-            "total",
-            5,
-            Some(35),
-        );
-        save(
-            &mut conn,
-            Platform::Cursor,
-            "account",
-            1,
-            30,
-            "sand",
-            20,
-            None,
-        );
         save(
             &mut conn,
             Platform::Antigravity,
@@ -355,30 +321,9 @@ mod tests {
             8,
             None,
         );
-        save(
-            &mut conn,
-            Platform::Cursor,
-            "other",
-            1,
-            30,
-            "total",
-            8,
-            None,
-        );
-        save(
-            &mut conn,
-            Platform::Cursor,
-            "account",
-            2,
-            30,
-            "total",
-            8,
-            None,
-        );
         drop(conn);
 
         let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).unwrap();
-        let result = read(&conn, Platform::Cursor, "account", 1, 20, 50, None).unwrap();
         assert_eq!(result.selected.as_deref(), Some("total"));
         assert_eq!(result.series.len(), 2);
         assert_eq!(
@@ -394,9 +339,7 @@ mod tests {
                 .collect::<Vec<_>>(),
             [(20, 70, Some(35), Some(-20)), (40, 100, Some(80), None)]
         );
-        let sand = read(&conn, Platform::Cursor, "account", 1, 20, 50, Some("sand")).unwrap();
         assert_eq!(sand.points[0].remaining, 20);
-        let empty = read(&conn, Platform::Cursor, "account", 1, 60, 100, None).unwrap();
         assert!(empty.points.is_empty());
     }
 

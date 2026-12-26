@@ -1,10 +1,4 @@
-//! Scope handling that only this tree carries.
-//!
-//! `oauth_tests.rs` is compiled by both `cockpit-core` and `cockpit-tools`, so it
-//! may only use API the two copies share. `scope_lacks_aicode`,
-//! `TokenResponse::scope` and `TokenData::{lacks_aicode_scope, granted_scopes}`
-//! exist only in the desktop tree, so the cases that need them live here instead
-//! of breaking the core test build.
+//! Google OAuth scope handling.
 
 use super::*;
 

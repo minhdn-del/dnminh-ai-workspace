@@ -14,7 +14,6 @@ const BATCH_ROWS: usize = 32;
 const BATCH_BYTES: u64 = 2 * 1024 * 1024;
 const BATCH_TIME: Duration = Duration::from_millis(25);
 
-const DATABASE: &str = "wakeup_history.sqlite";
 const MIGRATION_VERSION: u32 = 2;
 
 pub(crate) trait HistoryRow: Serialize + DeserializeOwned + Send + 'static {
@@ -33,41 +32,9 @@ pub(crate) struct HistoryStore {
     limit: Option<usize>,
     legacy_first: bool,
     scheduler: Option<Scheduler>,
-    fallback: Option<Fallback>,
-}
-
-#[derive(Clone)]
-struct Fallback {
-    source: PathBuf,
-    scope: &'static str,
-    cutoff: fn() -> i64,
 }
 
 impl HistoryStore {
-    pub(crate) fn new(source: PathBuf, scope: &'static str, limit: usize) -> Self {
-        Self {
-            source,
-            scope,
-            database: DATABASE,
-            limit: Some(limit),
-            legacy_first: false,
-            scheduler: None,
-            fallback: None,
-        }
-    }
-
-    pub(crate) fn daily_checkin(source: PathBuf, scope: &'static str) -> Self {
-        Self {
-            source,
-            scope,
-            database: "checkin_history.sqlite",
-            limit: None,
-            legacy_first: false,
-            scheduler: None,
-            fallback: None,
-        }
-    }
-
     pub(crate) fn switches(source: PathBuf, scope: &'static str, limit: usize) -> Self {
         Self {
             source,
@@ -76,26 +43,11 @@ impl HistoryStore {
             limit: Some(limit),
             legacy_first: true,
             scheduler: None,
-            fallback: None,
         }
     }
 
     pub(crate) fn with_scheduler(mut self, scheduler: Scheduler) -> Self {
         self.scheduler = Some(scheduler);
-        self
-    }
-
-    pub(crate) fn with_fallback(
-        mut self,
-        source: PathBuf,
-        scope: &'static str,
-        cutoff: fn() -> i64,
-    ) -> Self {
-        self.fallback = Some(Fallback {
-            source,
-            scope,
-            cutoff,
-        });
         self
     }
 
@@ -241,15 +193,8 @@ impl HistoryStore {
 
     pub(crate) fn schedule<T: HistoryRow>(&self) {
         if let Some(schedule) = self.scheduler {
-            schedule(self.clone(), Self::migrate_sources::<T>);
+            schedule(self.clone(), Self::migrate_batch::<T>);
         }
-    }
-
-    fn migrate_sources<T: HistoryRow>(&self) -> Result<bool, String> {
-        if !self.migrate_batch::<T>()? {
-            return Ok(false);
-        }
-        self.migrate_fallback::<T>()
     }
 
     fn migrate_batch<T: HistoryRow>(&self) -> Result<bool, String> {
@@ -303,69 +248,15 @@ impl HistoryStore {
         Ok(batch.complete)
     }
 
-    fn migrate_fallback<T: HistoryRow>(&self) -> Result<bool, String> {
-        let Some(fallback) = &self.fallback else {
-            return Ok(true);
-        };
-        let mut conn = self.open()?;
-        let before = Self::migration_for(&conn, fallback.scope)?;
-        if before.complete {
-            return Ok(true);
-        }
-        let Some((mut source, stamp)) = open_source(&fallback.source)? else {
-            return if before.offset == 0 {
-                // The WebView can hand off its snapshot after native migration.
-                Ok(true)
-            } else {
-                Err("旧 WebView 历史在迁移期间不可用".into())
-            };
-        };
-        let batch = read_batch::<T>(&mut source, before.resume_offset(&stamp)?)?;
-        let tx = conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(sql_error)?;
-        if Self::migration_for(&tx, fallback.scope)? != before {
-            return Ok(false);
-        }
-        let cutoff = self
-            .migration(&tx)?
-            .prune_before
-            .unwrap_or(i64::MIN)
-            .max((fallback.cutoff)());
-        for (_, row) in &batch.rows {
-            if fallback_in_retention(row, cutoff) {
-                self.store(&tx, row, None)?;
-            }
-        }
-        Self::save_migration_for(
-            &tx,
-            fallback.scope,
-            &Migration {
-                source_stamp: Some(stamp),
-                offset: batch.offset,
-                complete: batch.complete,
-                prune_before: None,
-            },
-        )?;
-        tx.commit().map_err(sql_error)?;
-        Ok(batch.complete)
-    }
-
     /// Read only committed rows. Interactive callers can show these while the
     /// maintenance worker imports the remainder of the legacy source.
     pub(crate) fn load_available<T: HistoryRow>(&self) -> Result<(Vec<T>, bool), String> {
         let mut conn = self.open()?;
         let tx = conn.transaction().map_err(sql_error)?;
         let state = self.migration(&tx)?;
-        let fallback = self
-            .fallback
-            .as_ref()
-            .map(|source| Self::migration_for(&tx, source.scope).map(|state| (source, state)))
-            .transpose()?;
         let rows = self.read_rows(&tx)?;
         tx.commit().map_err(sql_error)?;
-        let pending = state.needs_import(&self.source)
-            || fallback.is_some_and(|(source, progress)| progress.needs_import(&source.source));
+        let pending = state.needs_import(&self.source);
         Ok((rows.into_iter().map(|(_, row)| row).collect(), pending))
     }
 
@@ -398,14 +289,9 @@ impl HistoryStore {
         let mut conn = self.open()?;
         let tx = conn.transaction().map_err(sql_error)?;
         let state = self.migration(&tx)?;
-        let fallback = self
-            .fallback
-            .as_ref()
-            .map(|fallback| Self::migration_for(&tx, fallback.scope).map(|state| (fallback, state)))
-            .transpose()?;
         let mut rows = self.read_rows::<T>(&tx)?;
         tx.commit().map_err(sql_error)?;
-        if !state.complete || fallback.as_ref().is_some_and(|(_, state)| !state.complete) {
+        if !state.complete {
             self.schedule::<T>();
         }
         if !state.complete {
@@ -441,34 +327,7 @@ impl HistoryStore {
                 return Err("旧历史文件在迁移期间不可用".into());
             }
         }
-        let mut rows: Vec<_> = rows.into_iter().map(|(_, row)| row).collect();
-        if let Some((fallback, progress)) = fallback {
-            if !progress.complete {
-                if let Some((mut source, stamp)) = open_source(&fallback.source)? {
-                    let cutoff = state
-                        .prune_before
-                        .unwrap_or(i64::MIN)
-                        .max((fallback.cutoff)());
-                    let mut ids: HashSet<String> =
-                        rows.iter().map(|row| row.id().to_string()).collect();
-                    let mut offset = progress.resume_offset(&stamp)?;
-                    loop {
-                        let batch = read_batch::<T>(&mut source, offset)?;
-                        rows.extend(batch.rows.into_iter().map(|(_, row)| row).filter(|row| {
-                            fallback_in_retention(row, cutoff) && ids.insert(row.id().to_string())
-                        }));
-                        if batch.complete {
-                            break;
-                        }
-                        offset = batch.offset;
-                    }
-                    rows.sort_by_key(|row| std::cmp::Reverse(row.timestamp()));
-                } else if progress.offset != 0 {
-                    return Err("旧 WebView 历史在迁移期间不可用".into());
-                }
-            }
-        }
-        Ok(rows)
+        Ok(rows.into_iter().map(|(_, row)| row).collect())
     }
 
     fn sort_merged<T: HistoryRow>(&self, rows: &mut [(Option<u64>, T)]) {
@@ -522,128 +381,6 @@ impl HistoryStore {
         Ok(())
     }
 
-    /// Merge a platform's daily row without rewriting its other days. If the
-    /// old day has not reached the importer, read that day before taking a write lock.
-    pub(crate) fn merge_day<T: HistoryRow>(
-        &self,
-        incoming: T,
-        cutoff: i64,
-        merge: impl FnOnce(&mut T, T),
-    ) -> Result<(), String> {
-        let mut conn = self.open()?;
-        let before = self.migration(&conn)?;
-        let mut old = None;
-        let mut fallback = None;
-        if self.read_day::<T>(&conn, incoming.id())?.is_none() {
-            if !before.complete {
-                old = Self::read_legacy_day::<T>(&self.source, incoming.id(), &before)?;
-            }
-            if old.is_none() {
-                if let Some(source) = &self.fallback {
-                    let progress = Self::migration_for(&conn, source.scope)?;
-                    if !progress.complete {
-                        fallback =
-                            Self::read_legacy_day::<T>(&source.source, incoming.id(), &progress)?
-                                .filter(|row| fallback_in_retention(row, (source.cutoff)()));
-                    }
-                }
-            }
-        }
-
-        let tx = conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(sql_error)?;
-        let mut state = self.migration(&tx)?;
-        let fallback_pending = self
-            .fallback
-            .as_ref()
-            .map(|source| Self::migration_for(&tx, source.scope).map(|state| !state.complete))
-            .transpose()?
-            .unwrap_or(false);
-        let old = old
-            .filter(|_| !state.complete)
-            .or(fallback.filter(|_| fallback_pending));
-        let existing = self.read_day(&tx, incoming.id())?.or_else(|| {
-            old.filter(|row| {
-                state
-                    .prune_before
-                    .is_none_or(|cutoff| row.timestamp() >= cutoff)
-            })
-        });
-        let row = if let Some(mut existing) = existing {
-            merge(&mut existing, incoming);
-            existing
-        } else {
-            incoming
-        };
-        let payload =
-            serde_json::to_string(&row).map_err(|error| format!("序列化签到历史失败: {error}"))?;
-        tx.execute(
-            "INSERT INTO history(scope,id,timestamp,payload) VALUES (?1,?2,?3,?4)
-             ON CONFLICT(scope,id) DO UPDATE SET
-                timestamp=excluded.timestamp,legacy_offset=NULL,payload=excluded.payload",
-            params![self.scope, row.id(), row.timestamp(), payload],
-        )
-        .map_err(sql_error)?;
-        let prune_before = state.prune_before.map_or(cutoff, |last| cutoff.max(last));
-        tx.execute(
-            "DELETE FROM history WHERE scope=?1 AND timestamp<?2",
-            params![self.scope, prune_before],
-        )
-        .map_err(sql_error)?;
-        state.prune_before = Some(prune_before);
-        self.save_migration(&tx, &state)?;
-        tx.commit().map_err(sql_error)?;
-        if !state.complete || fallback_pending {
-            self.schedule::<T>();
-        }
-        Ok(())
-    }
-
-    fn read_day<T: HistoryRow>(&self, conn: &Connection, day: &str) -> Result<Option<T>, String> {
-        let payload: Option<String> = conn
-            .query_row(
-                "SELECT payload FROM history WHERE scope=?1 AND id=?2",
-                params![self.scope, day],
-                |row| row.get(0),
-            )
-            .optional()
-            .map_err(sql_error)?;
-        payload
-            .map(|payload| {
-                serde_json::from_str(&payload).map_err(|_| "签到历史记录损坏".to_string())
-            })
-            .transpose()
-    }
-
-    fn read_legacy_day<T: HistoryRow>(
-        path: &Path,
-        day: &str,
-        state: &Migration,
-    ) -> Result<Option<T>, String> {
-        let Some((mut source, stamp)) = open_source(path)? else {
-            return if state.offset == 0 {
-                Ok(None)
-            } else {
-                Err("旧签到历史在迁移期间不可用".into())
-            };
-        };
-        let mut offset = state.resume_offset(&stamp)?;
-        loop {
-            let batch = read_batch::<T>(&mut source, offset)?;
-            if let Some((_, row)) = batch.rows.into_iter().find(|(_, row)| row.id() == day) {
-                return Ok(state
-                    .prune_before
-                    .is_none_or(|cutoff| row.timestamp() >= cutoff)
-                    .then_some(row));
-            }
-            if batch.complete {
-                return Ok(None);
-            }
-            offset = batch.offset;
-        }
-    }
-
     pub(crate) fn clear(&self) -> Result<(), String> {
         let mut conn = self.open()?;
         let tx = conn
@@ -658,23 +395,8 @@ impl HistoryStore {
                 ..Migration::default()
             },
         )?;
-        if let Some(fallback) = &self.fallback {
-            Self::save_migration_for(
-                &tx,
-                fallback.scope,
-                &Migration {
-                    complete: true,
-                    ..Migration::default()
-                },
-            )?;
-        }
         tx.commit().map_err(sql_error)
     }
-}
-
-fn fallback_in_retention(row: &impl HistoryRow, cutoff: i64) -> bool {
-    let timestamp = row.timestamp();
-    timestamp != i64::MAX && timestamp >= cutoff
 }
 
 #[derive(Default, PartialEq)]
@@ -815,17 +537,6 @@ fn next_byte(source: &mut BufReader<File>) -> Result<Option<u8>, String> {
     Ok(value)
 }
 
-pub(crate) fn checkin_timestamp(timestamp: &str) -> i64 {
-    use chrono::{Local, NaiveDateTime, TimeZone};
-    let Ok(naive) = NaiveDateTime::parse_from_str(timestamp, "%Y-%m-%d %H:%M:%S") else {
-        return i64::MAX;
-    };
-    Local
-        .from_local_datetime(&naive)
-        .single()
-        .map_or_else(|| naive.and_utc().timestamp(), |time| time.timestamp())
-}
-
 fn sql_error(error: rusqlite::Error) -> String {
     format!("读写本地历史数据库失败: {error}")
 }
@@ -866,7 +577,7 @@ mod tests {
         let source = dir.path().join("legacy.json");
         let legacy = serde_json::to_vec_pretty(&rows(75)).unwrap();
         std::fs::write(&source, &legacy).unwrap();
-        let store = HistoryStore::new(source.clone(), "fixture", 100);
+        let store = HistoryStore::switches(source.clone(), "fixture", 100);
         assert!(!store.migrate_batch::<Item>().unwrap());
         let offset = store.migration(&store.open().unwrap()).unwrap().offset;
         assert!(offset > 0);
@@ -878,7 +589,7 @@ mod tests {
         store.add(std::slice::from_ref(&live)).unwrap();
         assert_eq!(store.load::<Item>().unwrap().len(), 76);
 
-        let restarted = HistoryStore::new(source.clone(), "fixture", 100);
+        let restarted = HistoryStore::switches(source.clone(), "fixture", 100);
         while !restarted.migrate_batch::<Item>().unwrap() {}
         let all = restarted.load::<Item>().unwrap();
         assert_eq!(all.len(), 76);
@@ -890,7 +601,7 @@ mod tests {
     fn partial_history_uses_copied_rows_and_rejects_a_replaced_source() {
         let dir = tempfile::tempdir().unwrap();
         let source = dir.path().join("history.json");
-        let store = HistoryStore::daily_checkin(source.clone(), "fixture");
+        let store = HistoryStore::switches(source.clone(), "fixture", 100);
         let original = rows(75);
         std::fs::write(&source, serde_json::to_vec(&original).unwrap()).unwrap();
         let (before_copy, pending) = store.load_available::<Item>().unwrap();
@@ -923,156 +634,12 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let source = dir.path().join("legacy.json");
         std::fs::write(&source, serde_json::to_vec(&rows(40)).unwrap()).unwrap();
-        let store = HistoryStore::new(source.clone(), "fixture", 100);
+        let store = HistoryStore::switches(source.clone(), "fixture", 100);
         assert!(!store.migrate_batch::<Item>().unwrap());
         store.clear().unwrap();
         assert!(store.migrate_batch::<Item>().unwrap());
         assert!(store.load::<Item>().unwrap().is_empty());
         assert!(source.exists());
-    }
-
-    #[test]
-    fn checkin_merges_unmigrated_day_without_reviving_pruned_rows() {
-        let dir = tempfile::tempdir().unwrap();
-        let source = dir.path().join("legacy.json");
-        let mut old = rows(40);
-        old.push(Item {
-            id: "today".into(),
-            timestamp: 50,
-        });
-        std::fs::write(&source, serde_json::to_vec(&old).unwrap()).unwrap();
-        let store = HistoryStore::daily_checkin(source, "fixture");
-        assert!(!store.migrate_batch::<Item>().unwrap());
-        store
-            .merge_day(
-                Item {
-                    id: "today".into(),
-                    timestamp: 60,
-                },
-                38,
-                |existing, incoming| existing.timestamp += incoming.timestamp,
-            )
-            .unwrap();
-        store
-            .merge_day(
-                Item {
-                    id: "legacy-20".into(),
-                    timestamp: 60,
-                },
-                38,
-                |_, _| unreachable!("expired records do not merge"),
-            )
-            .unwrap();
-        while !store.migrate_batch::<Item>().unwrap() {}
-        let rows = store.load::<Item>().unwrap();
-        assert_eq!(
-            rows.iter()
-                .map(|row| (row.id.as_str(), row.timestamp))
-                .collect::<Vec<_>>(),
-            vec![
-                ("today", 110),
-                ("legacy-20", 60),
-                ("legacy-39", 39),
-                ("legacy-38", 38)
-            ]
-        );
-        store.clear().unwrap();
-        assert!(store.migrate_batch::<Item>().unwrap());
-        assert!(store.load::<Item>().unwrap().is_empty());
-    }
-
-    #[test]
-    fn checkin_shows_live_updates_to_days_already_copied_before_cutover() {
-        let dir = tempfile::tempdir().unwrap();
-        let source = dir.path().join("legacy.json");
-        std::fs::write(&source, serde_json::to_vec(&rows(40)).unwrap()).unwrap();
-        let store = HistoryStore::daily_checkin(source, "fixture");
-        assert!(!store.migrate_batch::<Item>().unwrap());
-        store
-            .merge_day(
-                Item {
-                    id: "legacy-0".into(),
-                    timestamp: 50,
-                },
-                0,
-                |existing, incoming| existing.timestamp += incoming.timestamp,
-            )
-            .unwrap();
-        assert_eq!(store.load::<Item>().unwrap()[0].timestamp, 50);
-    }
-
-    #[test]
-    fn checkin_fallback_fills_missing_days_without_replacing_native_or_live_results() {
-        let dir = tempfile::tempdir().unwrap();
-        let primary = dir.path().join("native.json");
-        let fallback = dir.path().join("webview.json");
-        let item = |id: &str, timestamp| Item {
-            id: id.into(),
-            timestamp,
-        };
-        std::fs::write(
-            &primary,
-            serde_json::to_vec(&[item("native", 120)]).unwrap(),
-        )
-        .unwrap();
-        std::fs::write(
-            &fallback,
-            serde_json::to_vec(&[
-                item("native", 100),
-                item("today", 100),
-                item("fallback", 90),
-                item("expired", 20),
-            ])
-            .unwrap(),
-        )
-        .unwrap();
-        let store = HistoryStore::daily_checkin(primary, "fixture").with_fallback(
-            fallback.clone(),
-            "fixture-webview",
-            || 50,
-        );
-        let before = store.load::<Item>().unwrap();
-        assert_eq!(
-            before,
-            vec![
-                item("native", 120),
-                item("today", 100),
-                item("fallback", 90)
-            ]
-        );
-        store
-            .merge_day(item("today", 30), 70, |existing, incoming| {
-                existing.timestamp += incoming.timestamp;
-            })
-            .unwrap();
-        while !store.migrate_sources::<Item>().unwrap() {}
-        assert_eq!(
-            store.load::<Item>().unwrap(),
-            vec![
-                item("today", 130),
-                item("native", 120),
-                item("fallback", 90),
-            ]
-        );
-        assert!(fallback.exists());
-    }
-
-    #[test]
-    fn checkin_clear_before_webview_handoff_does_not_revive_old_days() {
-        let dir = tempfile::tempdir().unwrap();
-        let primary = dir.path().join("native.json");
-        let fallback = dir.path().join("webview.json");
-        let store = HistoryStore::daily_checkin(primary, "fixture").with_fallback(
-            fallback.clone(),
-            "fixture-webview",
-            || 0,
-        );
-        assert!(store.migrate_sources::<Item>().unwrap());
-        store.clear().unwrap();
-        std::fs::write(&fallback, serde_json::to_vec(&rows(45)).unwrap()).unwrap();
-        assert!(store.migrate_sources::<Item>().unwrap());
-        assert!(store.load::<Item>().unwrap().is_empty());
-        assert!(fallback.exists());
     }
 
     #[test]

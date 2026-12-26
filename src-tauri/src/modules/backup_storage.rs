@@ -210,22 +210,9 @@ pub fn prune_behavior_backups(source: &str, scope: &str) -> Result<BackupCleanup
 }
 
 fn normalize_comparison_path(path: &Path) -> PathBuf {
-    let mut cursor = path.to_path_buf();
     let mut missing_components = Vec::new();
-    while !cursor.exists() {
-        let Some(name) = cursor.file_name().map(|value| value.to_os_string()) else {
-            break;
-        };
-        missing_components.push(name);
-        let Some(parent) = cursor.parent() else {
-            break;
-        };
-        cursor = parent.to_path_buf();
-    }
 
-    let mut normalized = cursor.canonicalize().unwrap_or(cursor);
     for component in missing_components.into_iter().rev() {
-        normalized.push(component);
     }
 
     #[cfg(target_os = "windows")]
@@ -1098,10 +1085,6 @@ fn legacy_backup_roots() -> Vec<(String, PathBuf)> {
                 "workbuddy".to_string(),
                 home.join(".workbuddy/Backups/CockpitTools"),
             ));
-            roots.push((
-                "minimaxcode".to_string(),
-                home.join(".minimax/Backups/CockpitTools"),
-            ));
         }
         #[cfg(target_os = "windows")]
         {
@@ -1113,10 +1096,6 @@ fn legacy_backup_roots() -> Vec<(String, PathBuf)> {
                 "workbuddy".to_string(),
                 home.join(".workbuddy/Backups/CockpitTools"),
             ));
-            roots.push((
-                "minimaxcode".to_string(),
-                home.join(".minimax/Backups/CockpitTools"),
-            ));
         }
         #[cfg(target_os = "linux")]
         {
@@ -1127,10 +1106,6 @@ fn legacy_backup_roots() -> Vec<(String, PathBuf)> {
             roots.push((
                 "workbuddy".to_string(),
                 home.join(".workbuddy/Backups/CockpitTools"),
-            ));
-            roots.push((
-                "minimaxcode".to_string(),
-                home.join(".minimax/Backups/CockpitTools"),
             ));
         }
     }

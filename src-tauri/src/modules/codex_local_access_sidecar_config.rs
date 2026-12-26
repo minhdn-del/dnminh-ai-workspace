@@ -321,14 +321,6 @@ fn provider_gateway_lifecycle_lock() -> &'static TokioMutex<()> {
     PROVIDER_GATEWAY_LIFECYCLE_LOCK.get_or_init(|| TokioMutex::new(()))
 }
 
-
-
-
-
-
-
-
-
 fn sanitize_sidecar_command_env(command: &mut TokioCommand) {
     #[cfg(target_os = "macos")]
     {
@@ -960,18 +952,6 @@ pub(crate) struct ApiServicePoolWindowSum {
     pub window_minutes: i64,
 }
 
-/// 菜单栏 / 托盘菜单：API 服务账号池额度摘要。
-#[cfg(target_os = "macos")]
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ApiServiceMenuBarQuota {
-    /// 各窗口合计中的较小值；用于菜单栏单数字展示与配色。
-    pub remaining_percent: Option<i32>,
-    /// 按窗口时长归类后的汇总行（与悬浮卡 / API 服务页一致）。
-    pub windows: Vec<ApiServicePoolWindowSum>,
-    /// 池内 OAuth 账号数量（参与汇总的账号）。
-    pub account_count: usize,
-}
-
 #[cfg(any(target_os = "macos", test))]
 fn api_service_window_bucket(window_minutes: Option<i64>, fallback: &str) -> (String, String, i64) {
     const HOUR_MINUTES: i64 = 60;
@@ -1044,102 +1024,6 @@ fn add_api_service_window_sum(
         percentage: value,
         window_minutes: minutes,
     });
-}
-
-/// 读取本地 API 服务集合，按真实窗口时长汇总池内 OAuth 账号剩余百分比。
-#[cfg(target_os = "macos")]
-pub(crate) fn menu_bar_api_service_quota() -> ApiServiceMenuBarQuota {
-    let Ok(Some(collection)) = load_collection_from_disk() else {
-        return ApiServiceMenuBarQuota {
-            remaining_percent: None,
-            windows: Vec::new(),
-            account_count: 0,
-        };
-    };
-
-    let mut windows: Vec<ApiServicePoolWindowSum> = Vec::new();
-    let mut account_count = 0usize;
-
-    for account_id in effective_sidecar_account_ids(&collection) {
-        let Some(account) = codex_account::load_account(&account_id) else {
-            continue;
-        };
-        // 池汇总仅计 OAuth 类窗口额度；API Key 账号走单独额度模型。
-        if account.is_api_key_auth() {
-            continue;
-        }
-        account_count += 1;
-        let Some(quota) = account.quota.as_ref() else {
-            continue;
-        };
-        let has_presence_flags =
-            quota.hourly_window_present.is_some() || quota.weekly_window_present.is_some();
-        // 与前端 getCodexQuotaWindows 一致：按 present 决定是否纳入，标签看 window_minutes。
-        // 5h 计入前按 effective_pool_hourly_percentage 折算（weeklyBlocksHourly），
-        // 否则周窗耗尽的账号仍把 5h 剩余计入合计，菜单栏会显示虚高的池额度。
-        if !has_presence_flags || quota.hourly_window_present == Some(true) {
-            let weekly_present =
-                !has_presence_flags || quota.weekly_window_present == Some(true);
-            add_api_service_window_sum(
-                &mut windows,
-                quota.hourly_window_minutes,
-                "5h",
-                effective_pool_hourly_percentage(
-                    weekly_present,
-                    quota.weekly_percentage,
-                    quota.hourly_percentage,
-                ),
-            );
-        }
-        if !has_presence_flags || quota.weekly_window_present == Some(true) {
-            add_api_service_window_sum(
-                &mut windows,
-                quota.weekly_window_minutes,
-                "Weekly",
-                quota.weekly_percentage,
-            );
-        }
-    }
-
-    windows.sort_by(|left, right| {
-        left.window_minutes
-            .cmp(&right.window_minutes)
-            .then_with(|| left.label.cmp(&right.label))
-    });
-
-    let remaining_percent = windows.iter().map(|item| item.percentage).min();
-
-    ApiServiceMenuBarQuota {
-        remaining_percent,
-        windows,
-        account_count,
-    }
-}
-
-/// 池内可刷新额度的 OAuth 账号 ID（用于托盘菜单刷新 API 服务额度）。
-pub(crate) fn api_service_refreshable_account_ids() -> Vec<String> {
-    let Ok(Some(collection)) = load_collection_from_disk() else {
-        return Vec::new();
-    };
-    effective_sidecar_account_ids(&collection)
-        .into_iter()
-        .filter(|account_id| {
-            codex_account::load_account(account_id)
-                .map(|account| {
-                    !account.is_api_key_auth()
-                        && crate::modules::codex_quota::supports_quota_refresh(&account)
-                })
-                .unwrap_or(false)
-        })
-        .collect()
-}
-
-/// 是否存在 API 服务集合（有账号即可在托盘中展示 API 服务卡片）。
-pub(crate) fn api_service_collection_has_accounts() -> bool {
-    let Ok(Some(collection)) = load_collection_from_disk() else {
-        return false;
-    };
-    !effective_sidecar_account_ids(&collection).is_empty()
 }
 
 fn remove_account_refs_from_collection(

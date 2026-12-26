@@ -94,29 +94,6 @@ pub async fn set_app_path(app: String, path: String, validate: Option<bool>) -> 
         {
             return Err(modules::workbuddy_ai_account::MISSING_APP_PATH.to_string());
         }
-        if app == "qoder_cn_ide" && !normalized_path.is_empty()
-            && modules::qoder_cn_clients::resolve_ide(Some(&normalized_path)).is_none()
-        {
-            return Err(format!("APP_PATH_NOT_FOUND:{app}"));
-        }
-        if app == "qoder" && !normalized_path.is_empty() && validate.unwrap_or(false)
-            && modules::process::qoder_ide_launch_candidate(Some(&normalized_path)).is_none()
-        {
-            return Err(format!("APP_PATH_NOT_FOUND:{app}"));
-        }
-        if app == "qoder_desktop" && !normalized_path.is_empty()
-            && modules::qoder_cn_clients::resolve_global_desktop(Some(&normalized_path)).is_none()
-        {
-            return Err(format!("APP_PATH_NOT_FOUND:{app}"));
-        }
-        #[cfg(target_os = "macos")]
-        if app == "qoder_cn" && !normalized_path.is_empty()
-            && modules::qoder_cn_clients::mac_executable(
-                std::path::Path::new(&normalized_path), modules::qoder_cn_clients::Client::Desktop,
-            ).is_none()
-        {
-            return Err(format!("APP_PATH_NOT_FOUND:{app}"));
-        }
         if validate.unwrap_or(false) && !normalized_path.is_empty()
             && !(cfg!(windows) && app == "claude" && normalized_path.starts_with("shell:AppsFolder\\"))
         {
@@ -136,24 +113,11 @@ pub async fn set_app_path(app: String, path: String, validate: Option<bool>) -> 
                 "antigravity_legacy" => current.antigravity_legacy_app_path = normalized_path,
                 "codex" => current.codex_app_path = normalized_path,
                 "claude" => current.claude_app_path = normalized_path,
-                "vscode" => current.vscode_app_path = normalized_path,
-                "windsurf" => current.windsurf_app_path = normalized_path,
-                "kiro" => current.kiro_app_path = normalized_path,
-                "cursor" => current.cursor_app_path = normalized_path,
                 "codebuddy" => current.codebuddy_app_path = normalized_path,
                 "codebuddy_cn" => current.codebuddy_cn_app_path = normalized_path,
-                "qoder" => current.qoder_app_path = normalized_path,
-                "qoder_desktop" => current.qoder_desktop_app_path = normalized_path,
-                "qoder_cn" => current.qoder_cn_app_path = normalized_path,
-                "qoder_cn_ide" => current.qoder_cn_ide_path = normalized_path,
                 "zcode" => current.zcode_app_path = normalized_path,
-                "trae" => current.trae_app_path = normalized_path,
-                "trae_solo" => current.trae_solo_app_path = normalized_path,
-                "trae_cn" => current.trae_cn_app_path = normalized_path,
-                "trae_solo_cn" => current.trae_solo_cn_app_path = normalized_path,
                 "workbuddy" => current.workbuddy_app_path = normalized_path,
                 "workbuddy_ai" => current.workbuddy_ai_app_path = normalized_path,
-                "minimaxcode" | "minimax_code" => current.minimax_code_app_path = normalized_path,
                 "opencode" => current.opencode_app_path = normalized_path,
                 _ => return Err("未知应用类型".to_string()),
             }
@@ -170,28 +134,6 @@ pub fn set_claude_app_scan_roots(scan_roots: String) -> Result<(), String> {
     let normalized = scan_roots.trim().to_string();
     config::patch_user_config(move |current| {
         current.claude_app_scan_roots = normalized;
-        Ok(())
-    })?;
-    Ok(())
-}
-
-#[tauri::command]
-pub fn set_trae_app_scan_roots(app: Option<String>, scan_roots: String) -> Result<(), String> {
-    let normalized = scan_roots.trim().to_string();
-    let target = app
-        .as_deref()
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .unwrap_or("trae")
-        .to_string();
-    config::patch_user_config(move |current| {
-        match target.as_str() {
-            "trae" => current.trae_app_scan_roots = normalized,
-            "trae_solo" => current.trae_solo_app_scan_roots = normalized,
-            "trae_cn" => current.trae_cn_app_scan_roots = normalized,
-            "trae_solo_cn" => current.trae_solo_cn_app_scan_roots = normalized,
-            _ => return Err("鏈煡搴旂敤绫诲瀷".to_string()),
-        }
         Ok(())
     })?;
     Ok(())
@@ -221,15 +163,9 @@ pub fn detect_app_path(app: String, force: Option<bool>) -> Result<Option<String
     match app.as_str() {
         "workbuddy_ai" => Ok(modules::workbuddy_ai_account::detect_executable()
             .map(|path| path.to_string_lossy().into_owned())),
-        "windsurf" => Ok(modules::windsurf_instance::detect_and_save_windsurf_launch_path(force)),
-        "kiro" => Ok(modules::kiro_instance::detect_and_save_kiro_launch_path(
-            force,
-        )),
-        "cursor" => Ok(modules::cursor_instance::detect_and_save_cursor_launch_path(force)),
         "claude" => Ok(modules::claude_instance::detect_and_save_claude_launch_path(force)),
-        "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "vscode"
-        | "codebuddy" | "codebuddy_cn" | "qoder" | "qoder_cn" | "zcode" | "trae" | "trae_solo"
-        | "trae_cn" | "trae_solo_cn" | "opencode" | "workbuddy" | "minimaxcode" | "minimax_code" => {
+        "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "codebuddy"
+        | "codebuddy_cn" | "zcode" | "opencode" | "workbuddy" => {
             Ok(modules::process::detect_and_save_app_path(app.as_str(), force))
         }
         _ => Err("未知应用类型".to_string()),
@@ -292,10 +228,7 @@ pub async fn scan_app_launch_targets(
 ) -> Result<Vec<modules::process::AppLaunchCandidate>, String> {
     match app.as_str() {
         "antigravity" | "antigravity_ide" | "antigravity_legacy" | "codex" | "claude"
-        | "vscode" | "windsurf" | "kiro" | "cursor" | "codebuddy" | "codebuddy_cn" | "qoder"
-        | "qoder_cn" | "zcode" | "trae" | "trae_solo"
-        | "trae_cn" | "trae_solo_cn" | "workbuddy"
-        | "opencode" | "minimaxcode" | "minimax_code" | "workbuddy_ai" => {}
+        | "codebuddy" | "codebuddy_cn" | "zcode" | "workbuddy" | "opencode" | "workbuddy_ai" => {}
         _ => return Err("未知应用类型".to_string()),
     }
     let _ = scan_roots;

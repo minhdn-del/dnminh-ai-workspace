@@ -28,18 +28,11 @@ fn load_instance_store_by_platform(platform: &str) -> Result<InstanceStore, Stri
     match platform {
         "antigravity" => modules::instance::load_instance_store(),
         "codex" => modules::codex_instance::load_instance_store(),
-        "github-copilot" => modules::github_copilot_instance::load_instance_store(),
-        "windsurf" => modules::windsurf_instance::load_instance_store(),
-        "kiro" => modules::kiro_instance::load_instance_store(),
-        "cursor" => modules::cursor_instance::load_instance_store(),
         "grok" => modules::grok_instance::load_instance_store(),
         "codebuddy" => modules::codebuddy_instance::load_instance_store(),
         "codebuddy_cn" => modules::codebuddy_cn_instance::load_instance_store(),
-        "qoder" => modules::qoder_instance::load_instance_store(),
         "zcode" => modules::zcode_instance::load_instance_store(),
-        "trae" => modules::trae_instance::load_instance_store(),
         "workbuddy" => modules::workbuddy_instance::load_instance_store(),
-        "minimaxcode" | "minimax_code" => modules::minimax_code_instance::load_instance_store(),
         _ => Err("不支持的实例平台".to_string()),
     }
 }
@@ -49,18 +42,11 @@ fn save_instance_store_by_platform(platform: &str, store: &InstanceStore) -> Res
     let (filename, save): (&str, SaveStore) = match platform {
         "antigravity" => ("instances.json", modules::instance::save_instance_store),
         "codex" => ("codex_instances.json", modules::codex_instance::save_instance_store),
-        "github-copilot" => ("github_copilot_instances.json", modules::github_copilot_instance::save_instance_store),
-        "windsurf" => ("windsurf_instances.json", modules::windsurf_instance::save_instance_store),
-        "kiro" => ("kiro_instances.json", modules::kiro_instance::save_instance_store),
-        "cursor" => ("cursor_instances.json", modules::cursor_instance::save_instance_store),
         "grok" => ("grok_instances.json", modules::grok_instance::save_instance_store),
         "codebuddy" => ("codebuddy_instances.json", modules::codebuddy_instance::save_instance_store),
         "codebuddy_cn" => ("codebuddy_cn_instances.json", modules::codebuddy_cn_instance::save_instance_store),
-        "qoder" => ("qoder_instances.json", modules::qoder_instance::save_instance_store),
         "zcode" => ("zcode_instances.json", modules::zcode_instance::save_instance_store),
-        "trae" => ("trae_instances.json", modules::trae_instance::save_instance_store),
         "workbuddy" => ("workbuddy_instances.json", modules::workbuddy_instance::save_instance_store),
-        "minimaxcode" | "minimax_code" => ("minimax_code_instances.json", modules::minimax_code_instance::save_instance_store),
         _ => return Err("不支持的实例平台".to_string()),
     };
     let path = modules::account::get_data_dir()?.join(filename);

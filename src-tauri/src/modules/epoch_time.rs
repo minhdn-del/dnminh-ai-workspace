@@ -1,11 +1,8 @@
 //! Unit helpers for the per-account timestamps shared by the credential stores.
 //!
-//! Both `cockpit-core` and `cockpit-tools` keep their own copy of
-//! `secure_account_storage` (the copies have drifted), so the rule that decides
-//! what a stored timestamp means lives here and is `#[path]`-included by both
-//! crates. Keeping it in one file is the point: the millisecond/second mix-up
-//! that pinned switch times at year 58863 was fixed once already and had to be
-//! fixed again in the second copy.
+//! The rule that decides what a stored timestamp means lives here so every
+//! credential store applies the same one: a millisecond/second mix-up once
+//! pinned switch times at year 58863.
 
 /// Values at or above this bound are legacy millisecond stamps; second-based
 /// stamps stay below it until the year 5138. A real timestamp never sits in

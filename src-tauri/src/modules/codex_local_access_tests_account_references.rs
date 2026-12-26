@@ -1,5 +1,5 @@
 #[tokio::test]
-async fn automation_parallel_provider_imports_and_member_changes_keep_every_account() {
+async fn parallel_provider_imports_and_member_changes_keep_every_account() {
     let shared = crate::modules::codex_unified_proxy::TestCacheGuard::new();
     shared.prepare_disabled();
     let _env = LocalAccessTestDataGuard::new("parallel-same-provider-key-imports");
@@ -48,19 +48,23 @@ async fn automation_parallel_provider_imports_and_member_changes_keep_every_acco
     assert_eq!(after_save.account_ids, saved.account_ids);
 
     let removed_ids = [accounts[0].id.clone(), accounts[1].id.clone()];
-    let (_, removed) = super::remove_local_access_members(&removed_ids).await.unwrap();
-    assert_eq!(removed.into_iter().collect::<HashSet<_>>(), HashSet::from(removed_ids));
+    super::remove_local_access_accounts(&removed_ids).await.unwrap();
+    let saved = super::load_collection_from_disk().unwrap().unwrap();
+    assert_eq!(
+        saved.account_ids.into_iter().collect::<HashSet<_>>(),
+        HashSet::from([accounts[2].id.clone(), accounts[3].id.clone()]),
+    );
 
     let remove_ids = [accounts[2].id.clone(), "unknown-id".to_owned()];
     let (add, remove) = tokio::join!(
         Box::pin(super::append_local_access_accounts(vec![accounts[0].id.clone()])),
-        Box::pin(super::remove_local_access_members(&remove_ids)),
+        Box::pin(super::remove_local_access_accounts(&remove_ids)),
     );
     assert_eq!(add.unwrap().added_account_ids, vec![accounts[0].id.clone()]);
-    assert_eq!(remove.unwrap().1, vec![accounts[2].id.clone()]);
-    let members = super::configured_service_members().await.unwrap();
+    remove.unwrap();
+    let saved = super::load_collection_from_disk().unwrap().unwrap();
     assert_eq!(
-        members.into_iter().map(|member| member.account_id).collect::<HashSet<_>>(),
+        saved.account_ids.into_iter().collect::<HashSet<_>>(),
         HashSet::from([accounts[0].id.clone(), accounts[3].id.clone()]),
     );
     assert!(codex_account::load_account(&accounts[2].id).is_some());

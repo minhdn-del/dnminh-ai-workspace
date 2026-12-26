@@ -25,24 +25,13 @@ struct LegacyRefs {
 
 fn normalize_platform(platform: &str) -> Result<&'static str, String> {
     match platform.trim() {
-        "windsurf" => Ok("windsurf"),
-        "kiro" => Ok("kiro"),
-        "cursor" => Ok("cursor"),
         "grok" => Ok("grok"),
         "claude_desktop_account" => Ok("claude_desktop_account"),
         "claude_code_account" => Ok("claude_code_account"),
         "codebuddy" => Ok("codebuddy"),
         "codebuddy_cn" | "codebuddy-cn" => Ok("codebuddy_cn"),
-        "qoder" => Ok("qoder"),
-        "qoder_cn" => Ok("qoder_cn"),
         "zcode" => Ok("zcode"),
-        "trae" => Ok("trae"),
-        "trae_solo" | "trae-solo" => Ok("trae_solo"),
-        "trae_cn" | "trae-cn" => Ok("trae_cn"),
-        "trae_solo_cn" | "trae-solo-cn" => Ok("trae_solo_cn"),
         "workbuddy" => Ok("workbuddy"),
-        "minimaxcode" => Ok("minimaxcode"),
-        "github_copilot" | "github-copilot" | "ghcp" => Ok("github_copilot"),
         other => Err(format!("不支持的平台: {}", other)),
     }
 }
@@ -501,33 +490,10 @@ mod tests {
             .expect("lock env");
         let _guard = DataDirGuard::new("aliases");
 
-        set_current_account_id("github-copilot", Some("gh-account")).expect("set github alias");
-        assert_eq!(
-            get_current_account_id("github_copilot").expect("get github canonical"),
-            Some("gh-account".to_string())
-        );
-        assert_eq!(
-            get_current_account_id("ghcp").expect("get github short alias"),
-            Some("gh-account".to_string())
-        );
-
         set_current_account_id("codebuddy-cn", Some("cn-account")).expect("set cn alias");
         assert_eq!(
             get_current_account_id("codebuddy_cn").expect("get cn canonical"),
             Some("cn-account".to_string())
-        );
-
-        set_current_account_id("trae-solo", Some("solo-account")).expect("set trae solo alias");
-        assert_eq!(
-            get_current_account_id("trae_solo").expect("get trae solo canonical"),
-            Some("solo-account".to_string())
-        );
-
-        set_current_account_id("trae-solo-cn", Some("solo-cn-account"))
-            .expect("set trae solo cn alias");
-        assert_eq!(
-            get_current_account_id("trae_solo_cn").expect("get trae solo cn canonical"),
-            Some("solo-cn-account".to_string())
         );
 
         set_current_account_id("grok", Some("grok-account")).expect("set grok current");
@@ -543,21 +509,21 @@ mod tests {
             .lock()
             .expect("lock env");
         let _guard = DataDirGuard::new("stale");
+        set_current_account_id("codebuddy", Some("stale-account")).expect("set stale account");
 
-        set_current_account_id("cursor", Some("stale-account")).expect("set cursor current");
         assert_eq!(
-            resolve_existing_current_account_id("cursor", ["other-account"].iter().copied()),
+            resolve_existing_current_account_id("codebuddy", ["other-account"].iter().copied()),
             None
         );
         assert_eq!(
-            get_current_account_id("cursor").expect("get cursor after stale cleanup"),
+            get_current_account_id("codebuddy").expect("get account after stale cleanup"),
             None
         );
 
-        set_current_account_id("cursor", Some("active-account")).expect("set active cursor");
+        set_current_account_id("codebuddy", Some("active-account")).expect("set active account");
         assert_eq!(
             resolve_existing_current_account_id(
-                "cursor",
+                "codebuddy",
                 ["other-account", "active-account"].iter().copied()
             ),
             Some("active-account".to_string())
@@ -572,8 +538,7 @@ mod tests {
         let mut legacy: HashMap<_, _> = (0..60)
             .map(|index| (format!("legacy-{index}"), format!("id-{index}")))
             .collect();
-        legacy.insert("cursor".into(), "old-cursor".into());
-        legacy.insert("windsurf".into(), "old-windsurf".into());
+        legacy.insert("claude".into(), "old-claude".into());
         legacy.insert("workbuddy".into(), "old-workbuddy".into());
         let bytes = serde_json::to_vec(&serde_json::json!({
             "version": "1.0", "current_accounts": legacy,
@@ -584,28 +549,20 @@ mod tests {
         let checkpoint = read_state(&first.open().unwrap()).unwrap();
         assert!(checkpoint.offset > 0);
 
-        first.write("cursor", None, None).unwrap();
-        first.write("windsurf", Some("new-windsurf"), None).unwrap();
         let second = CurrentStore {
             root: directory.path().into(),
         };
         second
             .write("workbuddy", Some("new-workbuddy"), None)
             .unwrap();
-        second
-            .write("windsurf", None, Some("old-windsurf"))
-            .unwrap();
+        second.write("claude", None, None).unwrap();
         for _ in 0..20 {
             if second.migrate_batch().unwrap() {
                 break;
             }
         }
         assert!(read_state(&second.open().unwrap()).unwrap().complete);
-        assert_eq!(second.load("cursor").unwrap(), None);
-        assert_eq!(
-            second.load("windsurf").unwrap().as_deref(),
-            Some("new-windsurf")
-        );
+        assert_eq!(second.load("claude").unwrap(), None);
         assert_eq!(
             second.load("workbuddy").unwrap().as_deref(),
             Some("new-workbuddy")

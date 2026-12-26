@@ -173,23 +173,12 @@ mod tests {
     fn disable_all_periodic_refresh(config: &mut UserConfig) {
         config.auto_refresh_minutes = -1;
         config.codex_auto_refresh_minutes = -1;
-        config.ghcp_auto_refresh_minutes = -1;
-        config.windsurf_auto_refresh_minutes = -1;
-        config.kiro_auto_refresh_minutes = -1;
-        config.cursor_auto_refresh_minutes = -1;
         config.grok_auto_refresh_minutes = -1;
         config.claude_auto_refresh_minutes = -1;
         config.codebuddy_auto_refresh_minutes = -1;
         config.codebuddy_cn_auto_refresh_minutes = -1;
         config.workbuddy_auto_refresh_minutes = -1;
-        config.minimax_code_auto_refresh_minutes = -1;
-        config.qoder_auto_refresh_minutes = -1;
-        config.qoder_cn_auto_refresh_minutes = -1;
         config.zcode_auto_refresh_minutes = -1;
-        config.trae_auto_refresh_minutes = -1;
-        config.trae_solo_auto_refresh_minutes = -1;
-        config.trae_cn_auto_refresh_minutes = -1;
-        config.trae_solo_cn_auto_refresh_minutes = -1;
     }
 
     #[test]
@@ -294,23 +283,12 @@ fn should_preserve_main_window_for_menu_bar_refresh(
 fn has_enabled_periodic_account_refresh(config: &modules::config::UserConfig) -> bool {
     [
         config.codex_auto_refresh_minutes,
-        config.ghcp_auto_refresh_minutes,
-        config.windsurf_auto_refresh_minutes,
-        config.kiro_auto_refresh_minutes,
-        config.cursor_auto_refresh_minutes,
         config.grok_auto_refresh_minutes,
         config.claude_auto_refresh_minutes,
         config.codebuddy_auto_refresh_minutes,
         config.codebuddy_cn_auto_refresh_minutes,
         config.workbuddy_auto_refresh_minutes,
-        config.minimax_code_auto_refresh_minutes,
-        config.qoder_auto_refresh_minutes,
-        config.qoder_cn_auto_refresh_minutes,
         config.zcode_auto_refresh_minutes,
-        config.trae_auto_refresh_minutes,
-        config.trae_solo_auto_refresh_minutes,
-        config.trae_cn_auto_refresh_minutes,
-        config.trae_solo_cn_auto_refresh_minutes,
     ]
     .into_iter()
     .any(|minutes| minutes > 0)
@@ -488,16 +466,12 @@ pub fn run() {
             // 启动时清理 WebKit LocalStorage WAL，防止无限膨胀
             std::thread::spawn(|| {
                 modules::webkit_cache_maintenance::checkpoint_webkit_localstorage();
-                modules::workbuddy_auto_checkin::schedule_log_migration();
-                modules::trae_auto_checkin::schedule_log_migration();
-                modules::minimax_code_auto_checkin::schedule_log_migration();
                 for result in [
                     modules::account_groups_store::schedule_legacy_groups(),
                     modules::account::schedule_index_migration(),
                     modules::codex_account::schedule_codex_index_migration(),
                     modules::instance_store::schedule_legacy_registries(),
                     modules::provider_index_maintenance::schedule_all(),
-                    modules::cursor_account::schedule_index_migration(),
                     modules::provider_current_state::schedule_migration(),
                     modules::antigravity_switch_history::schedule_migration(),
                 ] {
@@ -505,9 +479,6 @@ pub fn run() {
                         logger::log_warn(&format!("[LocalHistory] 无法启动历史迁移: {error}"));
                     }
                 }
-                modules::kiro_account::schedule_identity_maintenance();
-                modules::windsurf_account::schedule_identity_maintenance();
-                modules::trae_account::schedule_identity_maintenance();
             });
 
             // 当前主线不再使用 platform-packages；启动时回收旧版本遗留的孤儿 adapter。
@@ -654,9 +625,6 @@ pub fn run() {
                 let app_handle = app.handle().clone();
                 tauri::async_runtime::spawn(async move {
                     modules::codex_oauth::restore_pending_oauth_listener(app_handle);
-                    modules::windsurf_oauth::restore_pending_oauth_listener();
-                    modules::kiro_oauth::restore_pending_oauth_listener();
-                    modules::trae_oauth::restore_pending_oauth_listener();
                 });
             }
 
@@ -781,9 +749,6 @@ pub fn run() {
             }
 
             apply_startup_minimized(&app.handle());
-            modules::workbuddy_auto_checkin::start_auto_checkin_scheduler(app.handle().clone());
-            modules::trae_auto_checkin::start_trae_auto_checkin_scheduler(app.handle().clone());
-            modules::minimax_code_auto_checkin::start_auto_checkin_scheduler(app.handle().clone());
 
             Ok(())
         })
@@ -973,7 +938,6 @@ pub fn run() {
             commands::data_transfer::data_transfer_get_instance_store,
             commands::data_transfer::data_transfer_replace_instance_store,
             commands::provider_current::get_provider_current_account_id,
-            commands::provider_current::get_trae_current_accounts,
             // Claude Commands
             commands::claude::list_claude_accounts,
             commands::claude::delete_claude_account,
@@ -1075,7 +1039,6 @@ pub fn run() {
             commands::system::launch_opencode_current,
             commands::system::validate_codex_app_path,
             commands::system::set_claude_app_scan_roots,
-            commands::system::set_trae_app_scan_roots,
             commands::system::set_codex_launch_on_switch,
             commands::system::set_codex_local_access_entry_visible,
             commands::system::detect_app_path,
@@ -1377,68 +1340,6 @@ pub fn run() {
             commands::codex::codex_local_access_test,
             commands::codex::codex_local_access_chat_test,
             commands::codex::codex_local_access_chat_test_stream,
-            // GitHub Copilot Commands
-            commands::github_copilot::list_github_copilot_accounts,
-            commands::github_copilot::delete_github_copilot_account,
-            commands::github_copilot::delete_github_copilot_accounts,
-            commands::github_copilot::import_github_copilot_from_json,
-            commands::github_copilot::import_github_copilot_from_local,
-            commands::github_copilot::export_github_copilot_accounts,
-            commands::github_copilot::refresh_github_copilot_token,
-            commands::github_copilot::refresh_all_github_copilot_tokens,
-            commands::github_copilot::github_copilot_oauth_login_start,
-            commands::github_copilot::github_copilot_oauth_login_complete,
-            commands::github_copilot::github_copilot_oauth_login_cancel,
-            commands::github_copilot::add_github_copilot_account_with_token,
-            commands::github_copilot::update_github_copilot_account_tags,
-            commands::github_copilot::get_github_copilot_accounts_index_path,
-            commands::github_copilot::inject_github_copilot_to_vscode,
-            // GitHub Copilot Instance Commands
-            commands::github_copilot_instance::github_copilot_get_instance_defaults,
-            commands::github_copilot_instance::github_copilot_list_instances,
-            commands::github_copilot_instance::github_copilot_create_instance,
-            commands::github_copilot_instance::github_copilot_update_instance,
-            commands::github_copilot_instance::github_copilot_delete_instance,
-            commands::github_copilot_instance::github_copilot_start_instance,
-            commands::github_copilot_instance::github_copilot_stop_instance,
-            commands::github_copilot_instance::github_copilot_open_instance_window,
-            commands::github_copilot_instance::github_copilot_close_all_instances,
-            // Windsurf Commands
-            commands::windsurf::list_windsurf_accounts,
-            commands::windsurf::delete_windsurf_account,
-            commands::windsurf::delete_windsurf_accounts,
-            commands::windsurf::import_windsurf_from_json,
-            commands::windsurf::import_windsurf_from_local,
-            commands::windsurf::export_windsurf_accounts,
-            commands::windsurf::refresh_windsurf_token,
-            commands::windsurf::refresh_all_windsurf_tokens,
-            commands::windsurf::windsurf_oauth_login_start,
-            commands::windsurf::windsurf_oauth_login_complete,
-            commands::windsurf::windsurf_oauth_submit_callback_url,
-            commands::windsurf::windsurf_oauth_login_cancel,
-            commands::windsurf::add_windsurf_account_with_token,
-            commands::windsurf::add_windsurf_account_with_password,
-            commands::windsurf::add_windsurf_accounts_with_password,
-            commands::windsurf::update_windsurf_account_tags,
-            commands::windsurf::get_windsurf_accounts_index_path,
-            commands::windsurf::inject_windsurf_to_vscode,
-            // Kiro Commands
-            commands::kiro::list_kiro_accounts,
-            commands::kiro::delete_kiro_account,
-            commands::kiro::delete_kiro_accounts,
-            commands::kiro::import_kiro_from_json,
-            commands::kiro::import_kiro_from_local,
-            commands::kiro::export_kiro_accounts,
-            commands::kiro::refresh_kiro_token,
-            commands::kiro::refresh_all_kiro_tokens,
-            commands::kiro::kiro_oauth_login_start,
-            commands::kiro::kiro_oauth_login_complete,
-            commands::kiro::kiro_oauth_submit_callback_url,
-            commands::kiro::kiro_oauth_login_cancel,
-            commands::kiro::add_kiro_account_with_token,
-            commands::kiro::update_kiro_account_tags,
-            commands::kiro::get_kiro_accounts_index_path,
-            commands::kiro::inject_kiro_to_vscode,
             // CodeBuddy Commands
             commands::codebuddy::list_codebuddy_accounts,
             commands::codebuddy::delete_codebuddy_account,
@@ -1529,43 +1430,11 @@ pub fn run() {
             modules::workbuddy_webview::open_workbuddy_webview,
             modules::workbuddy_webview::close_workbuddy_webview,
             modules::workbuddy_webview::list_workbuddy_webview_sessions,
-            commands::workbuddy::get_workbuddy_auto_checkin_config,
-            commands::workbuddy::migrate_workbuddy_auto_checkin_config,
-            commands::workbuddy::save_workbuddy_auto_checkin_config,
-            commands::workbuddy::get_workbuddy_auto_checkin_logs,
-            commands::workbuddy::stage_workbuddy_auto_checkin_legacy_logs,
-            commands::workbuddy::clear_workbuddy_auto_checkin_logs,
-            commands::workbuddy::run_workbuddy_auto_checkin_now,
             commands::workbuddy::probe_workbuddy_model,
             commands::workbuddy::fetch_workbuddy_cloud_models,
             modules::workbuddy_log_limits::scan_workbuddy_log_limits,
             commands::workbuddy::probe_codebuddy_cn_model,
             commands::workbuddy::fetch_codebuddy_cn_cloud_models,
-            // MiniMax Code Commands
-            commands::minimax_code::list_minimax_code_accounts,
-            commands::minimax_code::delete_minimax_code_account,
-            commands::minimax_code::delete_minimax_code_accounts,
-            commands::minimax_code::import_minimax_code_from_json,
-            commands::minimax_code::import_minimax_code_from_local,
-            commands::minimax_code::export_minimax_code_accounts,
-            commands::minimax_code::refresh_minimax_code_token,
-            commands::minimax_code::refresh_all_minimax_code_tokens,
-            commands::minimax_code::add_minimax_code_account_with_token,
-            commands::minimax_code::update_minimax_code_account_tags,
-            commands::minimax_code::get_minimax_code_accounts_index_path,
-            commands::minimax_code::inject_minimax_code_to_client,
-            commands::minimax_code::minimax_code_oauth_login_start,
-            commands::minimax_code::minimax_code_oauth_login_peek,
-            commands::minimax_code::minimax_code_oauth_login_complete,
-            commands::minimax_code::minimax_code_oauth_login_cancel,
-            commands::minimax_code::get_checkin_status_minimax_code,
-            commands::minimax_code::checkin_minimax_code,
-            commands::minimax_code::get_minimax_code_auto_checkin_config,
-            commands::minimax_code::migrate_minimax_code_auto_checkin_config,
-            commands::minimax_code::save_minimax_code_auto_checkin_config,
-            commands::minimax_code::get_minimax_code_auto_checkin_logs,
-            commands::minimax_code::clear_minimax_code_auto_checkin_logs,
-            commands::minimax_code::run_minimax_code_auto_checkin_now,
             // WorkBuddy Instance Commands
             commands::workbuddy_instance::workbuddy_get_instance_defaults,
             commands::workbuddy_instance::workbuddy_list_instances,
@@ -1576,16 +1445,6 @@ pub fn run() {
             commands::workbuddy_instance::workbuddy_stop_instance,
             commands::workbuddy_instance::workbuddy_open_instance_window,
             commands::workbuddy_instance::workbuddy_close_all_instances,
-            // MiniMax Code Instance Commands
-            commands::minimax_code_instance::minimax_code_get_instance_defaults,
-            commands::minimax_code_instance::minimax_code_list_instances,
-            commands::minimax_code_instance::minimax_code_create_instance,
-            commands::minimax_code_instance::minimax_code_update_instance,
-            commands::minimax_code_instance::minimax_code_delete_instance,
-            commands::minimax_code_instance::minimax_code_start_instance,
-            commands::minimax_code_instance::minimax_code_stop_instance,
-            commands::minimax_code_instance::minimax_code_open_instance_window,
-            commands::minimax_code_instance::minimax_code_close_all_instances,
             // CodeBuddy Instance Commands
             commands::codebuddy_instance::codebuddy_get_instance_defaults,
             commands::codebuddy_instance::codebuddy_list_instances,
@@ -1608,44 +1467,6 @@ pub fn run() {
             commands::codebuddy_cn_instance::codebuddy_cn_stop_instance,
             commands::codebuddy_cn_instance::codebuddy_cn_open_instance_window,
             commands::codebuddy_cn_instance::codebuddy_cn_close_all_instances,
-            // Qoder Commands
-            commands::qoder::list_qoder_accounts,
-            commands::qoder::delete_qoder_account,
-            commands::qoder::delete_qoder_accounts,
-            commands::qoder::import_qoder_from_json,
-            commands::qoder::import_qoder_from_local,
-            commands::qoder::import_qoder_native,
-            commands::qoder::inject_qoder_native,
-            commands::qoder::qoder_oauth_login_start,
-            commands::qoder::qoder_oauth_login_peek,
-            commands::qoder::qoder_oauth_login_complete,
-            commands::qoder::qoder_oauth_login_cancel,
-            commands::qoder::export_qoder_accounts,
-            commands::qoder::refresh_qoder_token,
-            commands::qoder::refresh_all_qoder_tokens,
-            commands::qoder::inject_qoder_account,
-            commands::qoder::update_qoder_account_tags,
-            commands::qoder::get_qoder_accounts_index_path,
-            commands::qoder_cn::list_qoder_cn_accounts,
-            commands::qoder_cn::import_qoder_cn_native,
-            commands::qoder_cn::import_qoder_cn_from_local,
-            commands::qoder_cn::import_qoder_cn_from_json,
-            commands::qoder_cn::export_qoder_cn_accounts,
-            commands::qoder_cn::inject_qoder_cn_native,
-            commands::qoder_cn::qoder_open_client,
-            commands::qoder_cn::inject_qoder_cn_account,
-            commands::qoder_cn::get_qoder_cn_checkin_status,
-            commands::qoder_cn::claim_qoder_cn_checkin,
-            commands::qoder_cn::delete_qoder_cn_account,
-            commands::qoder_cn::delete_qoder_cn_accounts,
-            commands::qoder_cn::update_qoder_cn_account_tags,
-            commands::qoder_cn::get_qoder_cn_accounts_index_path,
-            commands::qoder_cn::qoder_cn_oauth_login_start,
-            commands::qoder_cn::qoder_cn_oauth_login_peek,
-            commands::qoder_cn::qoder_cn_oauth_login_complete,
-            commands::qoder_cn::qoder_cn_oauth_login_cancel,
-            commands::qoder_cn::refresh_qoder_cn_token,
-            commands::qoder_cn::refresh_all_qoder_cn_tokens,
             // ZCode Commands
             commands::zcode::list_zcode_accounts,
             commands::zcode::delete_zcode_account,
@@ -1677,70 +1498,6 @@ pub fn run() {
             commands::zcode_instance::zcode_stop_instance,
             commands::zcode_instance::zcode_open_instance_window,
             commands::zcode_instance::zcode_close_all_instances,
-            // Qoder Instance Commands
-            commands::qoder_instance::qoder_get_instance_defaults,
-            commands::qoder_instance::qoder_list_instances,
-            commands::qoder_instance::qoder_create_instance,
-            commands::qoder_instance::qoder_update_instance,
-            commands::qoder_instance::qoder_delete_instance,
-            commands::qoder_instance::qoder_start_instance,
-            commands::qoder_instance::qoder_stop_instance,
-            commands::qoder_instance::qoder_open_instance_window,
-            commands::qoder_instance::qoder_close_all_instances,
-            // Trae Commands
-            commands::trae::list_trae_accounts,
-            commands::trae::delete_trae_account,
-            commands::trae::delete_trae_accounts,
-            commands::trae::import_trae_from_json,
-            commands::trae::import_trae_from_local,
-            commands::trae::trae_oauth_login_start,
-            commands::trae::trae_oauth_login_complete,
-            commands::trae::trae_oauth_submit_callback_url,
-            commands::trae::trae_oauth_login_cancel,
-            commands::trae::export_trae_accounts,
-            commands::trae::refresh_trae_token,
-            commands::trae::refresh_all_trae_tokens,
-            commands::trae::refresh_trae_tokens_for_platform,
-            commands::trae::add_trae_account_with_token,
-            commands::trae::update_trae_account_tags,
-            commands::trae::get_trae_accounts_index_path,
-            commands::trae::inject_trae_account,
-            commands::trae::get_trae_checkin_status,
-            commands::trae::claim_trae_checkin,
-            commands::trae::get_trae_auto_checkin_config,
-            commands::trae::migrate_trae_auto_checkin_config,
-            commands::trae::save_trae_auto_checkin_config,
-            commands::trae::get_trae_auto_checkin_logs,
-            commands::trae::clear_trae_auto_checkin_logs,
-            commands::trae::run_trae_auto_checkin_now,
-            // Trae Instance Commands
-            commands::trae_instance::trae_get_instance_defaults,
-            commands::trae_instance::trae_list_instances,
-            commands::trae_instance::trae_create_instance,
-            commands::trae_instance::trae_update_instance,
-            commands::trae_instance::trae_delete_instance,
-            commands::trae_instance::trae_start_instance,
-            commands::trae_instance::trae_launch_current,
-            commands::trae_instance::trae_stop_instance,
-            commands::trae_instance::trae_open_instance_window,
-            commands::trae_instance::trae_close_all_instances,
-            // Cursor Commands
-            commands::cursor::list_cursor_accounts,
-            commands::cursor::delete_cursor_account,
-            commands::cursor::delete_cursor_accounts,
-            commands::cursor::import_cursor_from_json,
-            commands::cursor::import_cursor_from_local,
-            commands::cursor::export_cursor_accounts,
-            commands::cursor::refresh_cursor_token,
-            commands::cursor::refresh_all_cursor_tokens,
-            commands::cursor::retry_cursor_failed_quotas,
-            commands::cursor::add_cursor_account_with_token,
-            commands::cursor::update_cursor_account_tags,
-            commands::cursor::get_cursor_accounts_index_path,
-            commands::cursor::cursor_oauth_login_start,
-            commands::cursor::cursor_oauth_login_complete,
-            commands::cursor::cursor_oauth_login_cancel,
-            commands::cursor::inject_cursor_account,
             // Grok Commands
             commands::grok::grok_get_cli_status,
             commands::grok::grok_execute_cli_install_command,
@@ -1775,37 +1532,6 @@ pub fn run() {
             commands::grok_instance::grok_open_instance_window,
             commands::grok_instance::grok_get_instance_launch_command,
             commands::grok_instance::grok_execute_instance_launch_command,
-            // Cursor Instance Commands
-            commands::cursor_instance::cursor_get_instance_defaults,
-            commands::cursor_instance::cursor_list_instances,
-            commands::cursor_instance::cursor_create_instance,
-            commands::cursor_instance::cursor_update_instance,
-            commands::cursor_instance::cursor_delete_instance,
-            commands::cursor_instance::cursor_start_instance,
-            commands::cursor_instance::cursor_launch_current,
-            commands::cursor_instance::cursor_stop_instance,
-            commands::cursor_instance::cursor_open_instance_window,
-            commands::cursor_instance::cursor_close_all_instances,
-            // Windsurf Instance Commands
-            commands::windsurf_instance::windsurf_get_instance_defaults,
-            commands::windsurf_instance::windsurf_list_instances,
-            commands::windsurf_instance::windsurf_create_instance,
-            commands::windsurf_instance::windsurf_update_instance,
-            commands::windsurf_instance::windsurf_delete_instance,
-            commands::windsurf_instance::windsurf_start_instance,
-            commands::windsurf_instance::windsurf_stop_instance,
-            commands::windsurf_instance::windsurf_open_instance_window,
-            commands::windsurf_instance::windsurf_close_all_instances,
-            // Kiro Instance Commands
-            commands::kiro_instance::kiro_get_instance_defaults,
-            commands::kiro_instance::kiro_list_instances,
-            commands::kiro_instance::kiro_create_instance,
-            commands::kiro_instance::kiro_update_instance,
-            commands::kiro_instance::kiro_delete_instance,
-            commands::kiro_instance::kiro_start_instance,
-            commands::kiro_instance::kiro_stop_instance,
-            commands::kiro_instance::kiro_open_instance_window,
-            commands::kiro_instance::kiro_close_all_instances,
             // Codex Instance Commands
             commands::codex_instance::codex_get_instance_defaults,
             commands::codex_instance::codex_list_instances,

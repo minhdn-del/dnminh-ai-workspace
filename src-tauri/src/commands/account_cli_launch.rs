@@ -208,13 +208,8 @@ pub(crate) fn detect_cli() -> Option<PathBuf> {
         })
 }
 
-#[cfg(not(target_os = "windows"))]
-pub(crate) fn build_command(binary: &Path, dir: &Path, custom_command: Option<&str>) -> String {
-    build_command_with_env(binary, dir, custom_command, None)
-}
-
-#[cfg(target_os = "windows")]
-pub(crate) fn build_command(binary: &Path, dir: &Path, custom_command: Option<&str>) -> String {
+#[cfg(test)]
+fn build_command(binary: &Path, dir: &Path, custom_command: Option<&str>) -> String {
     build_command_with_env(binary, dir, custom_command, None)
 }
 

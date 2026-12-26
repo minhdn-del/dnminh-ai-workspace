@@ -57,19 +57,11 @@ fn resolve_provider_and_page(value: &str) -> Option<(&'static str, &'static str)
     match normalized.as_str() {
         "antigravity" | "overview" | "accounts" => Some(("antigravity", "overview")),
         "codex" => Some(("codex", "codex")),
-        "github_copilot" | "githubcopilot" | "ghcp" => Some(("github-copilot", "github-copilot")),
-        "windsurf" => Some(("windsurf", "windsurf")),
-        "kiro" => Some(("kiro", "kiro")),
-        "cursor" => Some(("cursor", "cursor")),
         "grok" => Some(("grok", "grok")),
         "codebuddy" => Some(("codebuddy", "codebuddy")),
         "codebuddy_cn" | "codebuddycn" => Some(("codebuddy_cn", "codebuddy-cn")),
-        "qoder_cn" | "qodercn" => Some(("qoder_cn", "qoder-cn")),
-        "qoder" => Some(("qoder", "qoder")),
         "zcode" => Some(("zcode", "zcode")),
-        "trae" => Some(("trae", "trae")),
         "workbuddy" => Some(("workbuddy", "workbuddy")),
-        "minimaxcode" => Some(("minimaxcode", "minimaxcode")),
         _ => None,
     }
 }

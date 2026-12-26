@@ -21,8 +21,7 @@
     "pretauri:dev": "npm run typecheck",
     "tauri:dev": "node scripts/tauri-dev.cjs",
     "tauri": "node scripts/tauri.cjs",
-    "sync-version": "node scripts/sync-version.js",
-    "test:rust:core": "cargo test --package cockpit-core -- --test-threads=1"
+    "sync-version": "node scripts/sync-version.js"
   },
   "dependencies": {
     "@dnd-kit/core": "6.3.1",

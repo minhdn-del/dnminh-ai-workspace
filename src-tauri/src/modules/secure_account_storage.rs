@@ -148,46 +148,6 @@ pub(crate) fn write_account_with_switch_time_check<T: Serialize>(
     })
 }
 
-/// Writes a detail file under `root`, preserving the switch time already stored
-/// for the same account. The vault key is taken from `root` so a store that owns
-/// its data directory never borrows the desktop profile's key.
-pub(super) fn write_at<T: Serialize>(
-    root: &Path,
-    path: &Path,
-    kind: &str,
-    account: &T,
-    _desktop_fields: &[(&str, &[&str])],
-) -> Result<(), String> {
-    let _account_lock = lock_account_file_for_write(path)?;
-    let mut next = serde_json::to_value(account).map_err(|error| error.to_string())?;
-    let previous = match fs::read_to_string(path) {
-        Ok(_) => Some(read_account_file_readonly::<serde_json::Value>(
-            path,
-            &local_vault_key_path(root),
-        )?),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
-        Err(error) => return Err(format!("读取待更新账号详情失败: {error}")),
-    };
-    if let Some(previous) = &previous {
-        if previous["id"] != next["id"] {
-            return Err("账号 ID 与原详情不一致".into());
-        }
-        if let Some(timestamp) = previous["last_switched_at"]
-            .as_i64()
-            .map(super::epoch_time::epoch_seconds)
-            .max(next["last_switched_at"].as_i64().map(super::epoch_time::epoch_seconds))
-        {
-            next["last_switched_at"] = timestamp.into();
-        }
-    }
-    let plaintext = serde_json::to_vec(&next).map_err(|error| error.to_string())?;
-    let key = read_or_create_key_at(&local_vault_key_path(root))?;
-    let cipher = Aes256Gcm::new_from_slice(&key)
-        .map_err(|error| format!("初始化账号详情加密失败: {error}"))?;
-    let sealed = serialize_with_cipher(kind, &plaintext, cipher)?;
-    crate::modules::atomic_write::write_secret_string_atomic(path, &sealed)
-}
-
 /// Decode an immutable encrypted snapshot without restoring backups, rotating
 /// storage, or creating a replacement key when the original key is missing.
 pub(crate) fn deserialize_encrypted_snapshot<T: DeserializeOwned>(

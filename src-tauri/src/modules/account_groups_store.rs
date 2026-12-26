@@ -756,7 +756,7 @@ mod tests {
     fn account_groups_edit_and_deletion_win_over_import_and_stale_page_snapshots() {
         let dir = tempfile::tempdir().unwrap();
         let codex = GroupStore::new(dir.path().into(), filename(CODEX));
-        let cursor = GroupStore::new(dir.path().into(), filename("cursor"));
+        let antigravity = GroupStore::new(dir.path().into(), filename(ANTIGRAVITY));
         let original: Vec<_> = (0..50).map(sample).collect();
         fs::write(codex.legacy(1), encode(&original).unwrap()).unwrap();
         assert!(!codex.migrate_batch().unwrap());
@@ -795,7 +795,7 @@ mod tests {
         codex.replace_json("[]", Some(edited.revision)).unwrap();
         assert!(codex.migrate_batch().unwrap());
         assert!(read(&codex).is_empty());
-        assert!(read(&cursor).is_empty());
+        assert!(read(&antigravity).is_empty());
     }
 
     #[test]
@@ -812,7 +812,7 @@ mod tests {
         assert_eq!(fs::read_to_string(store.legacy(1)).unwrap(), "invalid");
         assert_eq!(fs::read_to_string(store.legacy(2)).unwrap(), backup);
 
-        let absent = GroupStore::new(dir.path().into(), filename("windsurf"));
+        let absent = GroupStore::new(dir.path().into(), filename(CODEX));
         finish(&absent);
         absent
             .seed_json(&encode(&vec![sample(8)]).unwrap())

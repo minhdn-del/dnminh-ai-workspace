@@ -1,16 +1,10 @@
-//! VS Code GitHub Copilot token injection module.
-//!
-//! Enables one-click Copilot account switching in VS Code by directly
-//! writing auth sessions into VS Code's state.vscdb database.
+//! Encrypted secret storage shared by VS Code based clients.
 //!
 //! ## Platform crypto model
 //!
 //! - Windows: Local State `os_crypt.encrypted_key` + DPAPI, payload is `v10` + AES-256-GCM
-//! - macOS: Keychain "Code Safe Storage" password, payload is `v10` + AES-128-CBC
+//! - macOS: Keychain safe storage password, payload is `v10` + AES-128-CBC
 //! - Linux: Secret Service password for `v11` + AES-128-CBC, fallback `v10` fixed key
-//!
-//! This module decrypts the existing GitHub auth sessions, replaces the token,
-//! re-encrypts, and writes back.
 
 #[cfg(target_os = "macos")]
 use std::collections::{HashMap, HashSet};
@@ -64,10 +58,6 @@ enum SafeStorageReadMode {
     AntigravityOnly,
     CodeBuddyOnly,
     CodeBuddyCnOnly,
-    QoderOnly,
-    QoderDesktopOnly,
-    QoderCnDesktopOnly,
-    QoderCnIdeOnly,
     WorkBuddyOnly,
 }
 
@@ -85,39 +75,12 @@ const LINUX_EMPTY_KEY: [u8; 16] = [
 
 fn resolve_vscode_data_root(user_data_dir: Option<&str>) -> Result<PathBuf, String> {
     crate::modules::vscode_paths::resolve_vscode_data_root(user_data_dir).map_err(|err| {
-        if err == "GitHub Copilot 仅支持 macOS、Windows 和 Linux" {
+        if err == "VS Code 仅支持 macOS、Windows 和 Linux" {
             "Unsupported platform".to_string()
         } else {
             err
         }
     })
-}
-
-fn get_vscode_db_path_from_data_root(data_root: &Path) -> Result<PathBuf, String> {
-    let path = crate::modules::vscode_paths::vscode_state_db_path(data_root);
-    if path.exists() {
-        Ok(path)
-    } else {
-        let attempted = crate::modules::vscode_paths::vscode_data_root_candidates()
-            .ok()
-            .filter(|candidates| candidates.iter().any(|candidate| candidate == data_root))
-            .map(|candidates| {
-                candidates
-                    .iter()
-                    .map(|candidate| {
-                        crate::modules::vscode_paths::vscode_state_db_path(candidate)
-                            .display()
-                            .to_string()
-                    })
-                    .collect::<Vec<String>>()
-                    .join(", ")
-            });
-        if let Some(paths) = attempted {
-            Err(format!("VS Code database not found. Tried: {}", paths))
-        } else {
-            Err(format!("VS Code database not found: {}", path.display()))
-        }
-    }
 }
 
 fn build_secret_storage_item_key(extension_id: &str, key: &str) -> String {
@@ -163,7 +126,7 @@ fn get_windows_encryption_key(data_root: Option<&Path>) -> Result<Vec<u8>, Strin
     } else {
         owned_root = crate::modules::vscode_paths::resolve_vscode_data_root_for_state_db()
             .map_err(|err| {
-                if err == "GitHub Copilot 仅支持 macOS、Windows 和 Linux" {
+                if err == "VS Code 仅支持 macOS、Windows 和 Linux" {
                     "Unsupported platform".to_string()
                 } else {
                     err
@@ -564,37 +527,6 @@ fn build_macos_safe_storage_candidates(
         ]);
     }
 
-    if matches!(mode, SafeStorageReadMode::QoderOnly) {
-        return deduplicate_candidates(vec![
-            ("Qoder Safe Storage".to_string(), Some("Qoder Key".to_string())),
-            ("Qoder Safe Storage".to_string(), Some("Qoder".to_string())),
-            (
-                "Qoder App Safe Storage".to_string(),
-                Some("Qoder App Key".to_string()),
-            ),
-            ("Qoder Safe Storage".to_string(), Some("qoder".to_string())),
-            (
-                "Qoder Safe Storage".to_string(),
-                Some("Qoder Safe Storage".to_string()),
-            ),
-            ("Qoder Safe Storage".to_string(), None),
-            ("Qoder App Safe Storage".to_string(), None),
-        ]);
-    }
-
-    if matches!(mode, SafeStorageReadMode::QoderDesktopOnly) {
-        return vec![("Qoder App Safe Storage".to_string(), None)];
-    }
-    if matches!(mode, SafeStorageReadMode::QoderCnDesktopOnly) {
-        return vec![("Qoder CN App Safe Storage".to_string(), None)];
-    }
-    if matches!(mode, SafeStorageReadMode::QoderCnIdeOnly) {
-        return vec![
-            ("Qoder CN Safe Storage".to_string(), None),
-            ("QoderCN Safe Storage".to_string(), None),
-        ];
-    }
-
     if matches!(mode, SafeStorageReadMode::WorkBuddyOnly) {
         return deduplicate_candidates(vec![
             (
@@ -933,7 +865,6 @@ fn get_linux_v11_key(mode: SafeStorageReadMode) -> Option<[u8; 16]> {
             "codebuddy-cn",
             "codebuddycn",
         ],
-        SafeStorageReadMode::QoderOnly => &["Qoder", "qoder"],
         SafeStorageReadMode::WorkBuddyOnly => {
             &["WorkBuddy", "workbuddy", "workbuddy-cn", "workbuddycn"]
         }
@@ -957,14 +888,6 @@ fn get_linux_v11_key(mode: SafeStorageReadMode) -> Option<[u8; 16]> {
     }
 
     None
-}
-
-fn decrypt_secret_payload_with_mode(
-    encrypted: &[u8],
-    data_root: Option<&Path>,
-    mode: SafeStorageReadMode,
-) -> Result<Vec<u8>, String> {
-    decrypt_secret_payload_with_mode_and_cooldown(encrypted, data_root, mode, false)
 }
 
 fn decrypt_secret_payload_with_mode_and_cooldown(
@@ -1056,23 +979,6 @@ fn decrypt_secret_payload_with_mode_and_cooldown(
     }
 }
 
-fn decrypt_secret_payload(encrypted: &[u8], data_root: Option<&Path>) -> Result<Vec<u8>, String> {
-    decrypt_secret_payload_with_mode(encrypted, data_root, SafeStorageReadMode::Default)
-}
-
-fn encrypt_secret_payload(
-    plaintext: &[u8],
-    preferred_prefix: Option<&str>,
-    data_root: Option<&Path>,
-) -> Result<Vec<u8>, String> {
-    encrypt_secret_payload_with_mode(
-        plaintext,
-        preferred_prefix,
-        data_root,
-        SafeStorageReadMode::Default,
-    )
-}
-
 fn encrypt_secret_payload_with_mode(
     plaintext: &[u8],
     preferred_prefix: Option<&str>,
@@ -1122,178 +1028,6 @@ fn encrypt_secret_payload_with_mode(
         let _ = (plaintext, preferred_prefix, data_root, mode);
         Err("Unsupported platform".to_string())
     }
-}
-
-const GITHUB_AUTH_SECRET_KEY: &str =
-    r#"secret://{"extensionId":"vscode.github-authentication","key":"github.auth"}"#;
-const GITHUB_COPILOT_LOGIN_KEY: &str = "github.copilot-github";
-const GITHUB_COPILOT_SESSION_SCOPES: &[&str] = &["read:user", "user:email", "repo", "workflow"];
-
-fn encode_secret_buffer(encrypted: Vec<u8>) -> Result<String, String> {
-    let buffer_json = serde_json::json!({
-        "type": "Buffer",
-        "data": encrypted
-    });
-    serde_json::to_string(&buffer_json).map_err(|e| format!("Failed to serialize Buffer: {}", e))
-}
-
-fn read_item_table_value(db_path: &Path, key: &str) -> Result<Option<String>, String> {
-    if !db_path.exists() {
-        return Ok(None);
-    }
-
-    let conn = Connection::open(db_path).map_err(|e| {
-        format!(
-            "Failed to open VS Code database {}: {}",
-            db_path.display(),
-            e
-        )
-    })?;
-    match conn.query_row("SELECT value FROM ItemTable WHERE key = ?", [key], |row| {
-        row.get(0)
-    }) {
-        Ok(value) => Ok(Some(value)),
-        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(None),
-        Err(e) => Err(format!(
-            "Failed to query key '{}' from VS Code database {}: {}",
-            key,
-            db_path.display(),
-            e
-        )),
-    }
-}
-
-fn write_copilot_items_to_db(
-    db_path: &Path,
-    secret_value: &str,
-    username: &str,
-) -> Result<(), String> {
-    if let Some(parent) = db_path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| format!("Failed to create VS Code database parent dir: {}", e))?;
-    }
-
-    let conn = Connection::open(db_path).map_err(|e| {
-        format!(
-            "Failed to open VS Code database {}: {}",
-            db_path.display(),
-            e
-        )
-    })?;
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS ItemTable (key TEXT PRIMARY KEY, value TEXT)",
-        [],
-    )
-    .map_err(|e| format!("Failed to init ItemTable in {}: {}", db_path.display(), e))?;
-
-    let tx = conn
-        .unchecked_transaction()
-        .map_err(|e| format!("Failed to begin transaction: {}", e))?;
-
-    tx.execute(
-        "INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)",
-        [GITHUB_AUTH_SECRET_KEY, secret_value],
-    )
-    .map_err(|e| {
-        format!(
-            "Failed to write github.auth to {}: {}",
-            db_path.display(),
-            e
-        )
-    })?;
-
-    tx.execute(
-        "INSERT OR REPLACE INTO ItemTable (key, value) VALUES (?, ?)",
-        [GITHUB_COPILOT_LOGIN_KEY, username],
-    )
-    .map_err(|e| {
-        format!(
-            "Failed to write github.copilot-github to {}: {}",
-            db_path.display(),
-            e
-        )
-    })?;
-
-    tx.commit()
-        .map_err(|e| format!("Failed to commit transaction: {}", e))
-}
-
-fn copilot_state_db_write_paths(data_root: &Path) -> Result<Vec<PathBuf>, String> {
-    let mut paths = Vec::new();
-
-    #[cfg(target_os = "windows")]
-    {
-        paths.push(crate::modules::vscode_paths::vscode_state_db_path(
-            data_root,
-        ));
-        if let Some(shared_path) =
-            crate::modules::vscode_paths::vscode_shared_storage_db_path(data_root)
-        {
-            if !paths.iter().any(|path| path == &shared_path) {
-                paths.push(shared_path);
-            }
-        }
-    }
-
-    #[cfg(not(target_os = "windows"))]
-    {
-        paths.push(get_vscode_db_path_from_data_root(data_root)?);
-    }
-
-    Ok(paths)
-}
-
-fn find_existing_github_auth_value(write_paths: &[PathBuf]) -> Result<Option<String>, String> {
-    #[cfg(target_os = "windows")]
-    let ordered_paths: Vec<&PathBuf> = write_paths.iter().rev().collect();
-    #[cfg(not(target_os = "windows"))]
-    let ordered_paths: Vec<&PathBuf> = write_paths.iter().collect();
-
-    for path in ordered_paths {
-        if let Some(value) = read_item_table_value(path, GITHUB_AUTH_SECRET_KEY)? {
-            return Ok(Some(value));
-        }
-    }
-
-    Ok(None)
-}
-
-fn inject_copilot_token_with_data_root(
-    data_root: &Path,
-    username: &str,
-    token: &str,
-    github_user_id: Option<&str>,
-) -> Result<String, String> {
-    let write_paths = copilot_state_db_write_paths(data_root)?;
-    let existing = find_existing_github_auth_value(&write_paths)?;
-
-    let (new_sessions, existing_prefix) = build_github_auth_sessions(
-        existing.as_deref(),
-        Some(data_root),
-        username,
-        token,
-        github_user_id,
-    )?;
-
-    let sessions_json = serde_json::to_string(&new_sessions)
-        .map_err(|e| format!("Failed to serialize sessions: {}", e))?;
-    let encrypted = encrypt_secret_payload(
-        sessions_json.as_bytes(),
-        existing_prefix.as_deref(),
-        Some(data_root),
-    )?;
-    let buffer_str = encode_secret_buffer(encrypted)?;
-
-    for db_path in &write_paths {
-        write_copilot_items_to_db(db_path, &buffer_str, username)?;
-    }
-
-    Ok(format!(
-        "Successfully injected {} into VS Code ({} state DB{})",
-        username,
-        write_paths.len(),
-        if write_paths.len() == 1 { "" } else { "s" }
-    ))
 }
 
 fn decode_buffer_data(buffer: &serde_json::Value) -> Result<Vec<u8>, String> {
@@ -1578,47 +1312,6 @@ pub fn read_workbuddy_secret_storage_value(
     )
 }
 
-fn read_github_auth_secret_for_data_root(data_root: &Path) -> Result<Option<String>, String> {
-    #[cfg(target_os = "windows")]
-    if let Some(shared_path) =
-        crate::modules::vscode_paths::vscode_shared_storage_db_path(data_root)
-    {
-        if let Some(raw_value) = read_item_table_value(&shared_path, GITHUB_AUTH_SECRET_KEY)? {
-            return decode_secret_storage_value_with_mode(
-                &raw_value,
-                Some(data_root),
-                SafeStorageReadMode::Default,
-            )
-            .map(Some);
-        }
-    }
-
-    read_secret_storage_value_with_data_root_and_mode(
-        data_root,
-        "vscode.github-authentication",
-        "github.auth",
-        SafeStorageReadMode::Default,
-    )
-}
-
-pub fn read_github_auth_sessions(
-    user_data_dir: Option<&str>,
-) -> Result<Option<Vec<serde_json::Value>>, String> {
-    let data_root = resolve_vscode_data_root(user_data_dir)?;
-    let Some(raw_value) = read_github_auth_secret_for_data_root(&data_root)? else {
-        return Ok(None);
-    };
-
-    let sessions: Vec<serde_json::Value> = serde_json::from_str(&raw_value)
-        .map_err(|e| format!("解析 VS Code GitHub 登录会话失败: {}", e))?;
-
-    if sessions.is_empty() {
-        return Ok(None);
-    }
-
-    Ok(Some(sessions))
-}
-
 fn resolve_data_root_from_state_db_path(db_path: &Path) -> Result<&Path, String> {
     db_path
         .parent()
@@ -1673,161 +1366,6 @@ fn read_secret_storage_value_by_db_path_and_mode(
     }
 }
 
-pub(crate) fn read_qoder_secret_snapshot<const N: usize>(
-    db_path: &Path,
-    keys: [&str; N],
-) -> Result<[Option<String>; N], String> {
-    read_qoder_secret_snapshot_with_cooldown(db_path, keys, false)
-}
-
-pub(crate) fn read_qoder_secret_snapshot_passive<const N: usize>(
-    db_path: &Path,
-    keys: [&str; N],
-) -> Result<[Option<String>; N], String> {
-    read_qoder_secret_snapshot_with_cooldown(db_path, keys, true)
-}
-
-fn read_qoder_secret_snapshot_with_cooldown<const N: usize>(
-    db_path: &Path,
-    keys: [&str; N],
-    passive_cooldown: bool,
-) -> Result<[Option<String>; N], String> {
-    let mut values: [Option<String>; N] = std::array::from_fn(|_| None);
-    if !db_path.try_exists().map_err(|error| error.to_string())? {
-        return Ok(values);
-    }
-    let data_root = resolve_data_root_from_state_db_path(db_path)?;
-    let mut conn = Connection::open_with_flags(db_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
-        .map_err(|error| error.to_string())?;
-    conn.busy_timeout(std::time::Duration::from_secs(2)).map_err(|error| error.to_string())?;
-    let tx = conn.transaction().map_err(|error| error.to_string())?;
-    for (key, value) in keys.into_iter().zip(values.iter_mut()) {
-        *value = match tx.query_row("SELECT value FROM ItemTable WHERE key = ?1", [key], |row| row.get(0)) {
-            Ok(value) => Some(value),
-            Err(rusqlite::Error::QueryReturnedNoRows) => None,
-            Err(error) => return Err(error.to_string()),
-        };
-    }
-    tx.commit().map_err(|error| error.to_string())?;
-    for value in values.iter_mut().flatten() {
-        *value = decode_secret_storage_value_with_mode_and_cooldown(
-            value,
-            Some(data_root),
-            SafeStorageReadMode::QoderOnly,
-            passive_cooldown,
-        )
-        .map_err(|error| format!("QODER_STORAGE_UNAVAILABLE: {error}"))?;
-    }
-    Ok(values)
-}
-
-fn load_existing_sessions(
-    existing_encrypted_value: Option<&str>,
-    data_root: Option<&Path>,
-) -> Result<(Vec<serde_json::Value>, Option<String>), String> {
-    let Some(value) = existing_encrypted_value else {
-        return Ok((Vec::new(), None));
-    };
-
-    let parsed: serde_json::Value = serde_json::from_str(value)
-        .map_err(|e| format!("Failed to parse existing secret JSON: {}", e))?;
-
-    if parsed.is_array() {
-        let sessions: Vec<serde_json::Value> = serde_json::from_value(parsed)
-            .map_err(|e| format!("Existing sessions JSON is invalid: {}", e))?;
-        return Ok((sessions, None));
-    }
-
-    let encrypted_bytes = decode_buffer_data(&parsed)?;
-    let prefix = detect_prefix(&encrypted_bytes).map(|s| s.to_string());
-    let decrypted = decrypt_secret_payload(&encrypted_bytes, data_root)?;
-    let json_str = String::from_utf8(decrypted)
-        .map_err(|e| format!("Decrypted data is not valid UTF-8: {}", e))?;
-    let sessions: Vec<serde_json::Value> = serde_json::from_str(&json_str)
-        .map_err(|e| format!("Decrypted github.auth is not a valid sessions array: {}", e))?;
-
-    Ok((sessions, prefix))
-}
-
-fn build_github_auth_sessions(
-    existing_encrypted_value: Option<&str>,
-    data_root: Option<&Path>,
-    username: &str,
-    token: &str,
-    github_user_id: Option<&str>,
-) -> Result<(serde_json::Value, Option<String>), String> {
-    let (mut sessions, existing_prefix) =
-        load_existing_sessions(existing_encrypted_value, data_root)?;
-
-    let user_id = github_user_id.unwrap_or("0");
-    let new_session = serde_json::json!({
-        "id": uuid::Uuid::new_v4().to_string(),
-        "scopes": GITHUB_COPILOT_SESSION_SCOPES,
-        "accessToken": token,
-        "account": {
-            "label": username,
-            "id": user_id
-        }
-    });
-
-    let mut replaced = false;
-    for session in &mut sessions {
-        if is_same_github_account_session(session, username, user_id)
-            && github_session_scopes_match(session, GITHUB_COPILOT_SESSION_SCOPES)
-        {
-            *session = new_session.clone();
-            replaced = true;
-            break;
-        }
-    }
-    if !replaced {
-        sessions.push(new_session);
-    }
-
-    Ok((serde_json::Value::Array(sessions), existing_prefix))
-}
-
-fn is_same_github_account_session(
-    session: &serde_json::Value,
-    username: &str,
-    github_user_id: &str,
-) -> bool {
-    let account = &session["account"];
-    account["label"].as_str() == Some(username) || account["id"].as_str() == Some(github_user_id)
-}
-
-fn github_session_scopes_match(session: &serde_json::Value, expected_scopes: &[&str]) -> bool {
-    let Some(scopes) = session["scopes"].as_array() else {
-        return false;
-    };
-    if scopes.len() != expected_scopes.len() {
-        return false;
-    }
-
-    let mut actual = scopes
-        .iter()
-        .filter_map(|scope| scope.as_str())
-        .collect::<Vec<_>>();
-    if actual.len() != expected_scopes.len() {
-        return false;
-    }
-
-    let mut expected = expected_scopes.to_vec();
-    actual.sort_unstable();
-    expected.sort_unstable();
-    actual == expected
-}
-
-pub fn inject_copilot_token_for_user_data_dir(
-    user_data_dir: &str,
-    username: &str,
-    token: &str,
-    github_user_id: Option<&str>,
-) -> Result<String, String> {
-    let data_root = resolve_vscode_data_root(Some(user_data_dir))?;
-    inject_copilot_token_with_data_root(&data_root, username, token, github_user_id)
-}
-
 pub fn inject_secret_to_state_db_for_codebuddy(
     db_path: &std::path::Path,
     db_key: &str,
@@ -1854,55 +1392,10 @@ pub fn inject_secret_to_state_db_for_codebuddy_cn(
     )
 }
 
-pub fn inject_secret_to_state_db_for_qoder(
-    db_path: &std::path::Path,
-    db_key: &str,
-    plaintext: &str,
-) -> Result<(), String> {
-    inject_secret_to_state_db_with_mode(db_path, db_key, plaintext, SafeStorageReadMode::QoderOnly)
-}
-
-pub(crate) fn qoder_storage_ready(data_root: &Path) -> Result<bool, String> {
-    #[cfg(target_os = "windows")]
-    {
-        let path = data_root.join("Local State");
-        match path.try_exists() {
-            Ok(false) => return Ok(false),
-            Err(error) => return Err(format!("QODER_STORAGE_UNAVAILABLE: {}", error)),
-            Ok(true) => {}
-        }
-        match get_windows_encryption_key(Some(data_root)) {
-            Ok(_) => return Ok(true),
-            Err(error) if error == "Cannot find os_crypt.encrypted_key in Local State" => {
-                return Ok(false);
-            }
-            Err(error) => return Err(format!("QODER_STORAGE_UNAVAILABLE: {}", error)),
-        }
-    }
-
-    #[cfg(target_os = "macos")]
-    {
-        match get_macos_safe_storage_password(Some(data_root), SafeStorageReadMode::QoderOnly) {
-            Ok(_) => Ok(true),
-            Err(_) if !data_root.join("User/globalStorage/state.vscdb").is_file() => Ok(false),
-            Err(error) => Err(format!("QODER_STORAGE_UNAVAILABLE: {error}")),
-        }
-    }
-
-    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
-    {
-        let _ = data_root;
-        Ok(true)
-    }
-}
-
 pub(crate) fn client_secret_storage_ready(platform: &str, root: &Path) -> Result<bool, String> {
     #[cfg(target_os = "macos")]
     {
         let mode = match platform {
-            "qoder_desktop" | "qoder_cn_desktop" => qoder_desktop_safe_storage_mode(root)?,
-            "qoder_cn_ide" => SafeStorageReadMode::QoderCnIdeOnly,
-            "qoder" => SafeStorageReadMode::QoderOnly,
             "codebuddy" => SafeStorageReadMode::CodeBuddyOnly,
             "codebuddy_cn" => SafeStorageReadMode::CodeBuddyCnOnly,
             _ => SafeStorageReadMode::Default,
@@ -1928,46 +1421,6 @@ pub(crate) fn client_secret_storage_ready(platform: &str, root: &Path) -> Result
         let _ = (platform, root);
         Ok(true)
     }
-}
-
-pub fn inject_qoder_secret_snapshot(
-    db_path: &Path,
-    entries: &[(&str, &str)],
-) -> Result<(), String> {
-    inject_secret_batch_with_mode(db_path, entries, SafeStorageReadMode::QoderOnly)
-}
-
-#[cfg(target_os = "macos")]
-fn qoder_desktop_safe_storage_mode(root: &Path) -> Result<SafeStorageReadMode, String> {
-    match root.file_name().and_then(|name| name.to_str()) {
-        Some("com.qoder.app.stable") => Ok(SafeStorageReadMode::QoderDesktopOnly),
-        Some("com.qodercn.app.stable") => Ok(SafeStorageReadMode::QoderCnDesktopOnly),
-        _ => Err("QODER_NATIVE_DESKTOP_UNSUPPORTED".into()),
-    }
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn decode_qoder_desktop(root: &Path, bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let mode = qoder_desktop_safe_storage_mode(root)?;
-    let password = get_macos_safe_storage_password(Some(root), mode)?;
-    decrypt_cbc_prefixed(bytes, V10_PREFIX, &pbkdf2_sha1_key(&password, 1003))
-        .map_err(|_| "QODER_NATIVE_DECRYPT_FAILED".into())
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn encode_qoder_desktop(root: &Path, bytes: &[u8]) -> Result<Vec<u8>, String> {
-    let mode = qoder_desktop_safe_storage_mode(root)?;
-    let password = get_macos_safe_storage_password(Some(root), mode)?;
-    encrypt_cbc_prefixed(V10_PREFIX, &pbkdf2_sha1_key(&password, 1003), bytes)
-        .map_err(|_| "QODER_NATIVE_ENCRYPT_FAILED".into())
-}
-
-#[cfg(target_os = "macos")]
-pub(crate) fn inject_qoder_cn_ide_secret_snapshot(
-    db_path: &Path,
-    entries: &[(&str, &str)],
-) -> Result<(), String> {
-    inject_secret_batch_with_mode(db_path, entries, SafeStorageReadMode::QoderCnIdeOnly)
 }
 
 pub fn inject_secret_to_state_db_for_workbuddy(
@@ -2008,10 +1461,7 @@ fn inject_secret_batch_with_mode(
             )
         })?;
 
-    let cn_ide = matches!(mode, SafeStorageReadMode::QoderCnIdeOnly);
-    let mut conn = if cn_ide {
-        rusqlite::Connection::open_with_flags(db_path, rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE)
-    } else {
+    let mut conn = {
         if let Some(parent) = db_path.parent() {
             std::fs::create_dir_all(parent)
                 .map_err(|e| format!("Failed to create state.vscdb parent dir: {}", e))?;
@@ -2055,12 +1505,6 @@ fn inject_secret_batch_with_mode(
             mode,
         )?;
 
-        if cn_ide
-            && decrypt_secret_payload_with_mode(&encrypted, Some(data_root), mode)? != plaintext.as_bytes()
-        {
-            return Err("QODER_NATIVE_READBACK_FAILED".into());
-        }
-
         let buffer_json = serde_json::json!({
             "type": "Buffer",
             "data": encrypted
@@ -2091,7 +1535,7 @@ fn write_secret_snapshot(
         let stored: String = tx.query_row("SELECT value FROM ItemTable WHERE key = ?1", [key], |row| row.get(0))
             .map_err(|error| error.to_string())?;
         if stored != *value {
-            return Err("QODER_NATIVE_READBACK_FAILED".into());
+            return Err("SECRET_STORAGE_READBACK_FAILED".into());
         }
     }
     tx.commit().map_err(|e| e.to_string())
@@ -2103,84 +1547,14 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn qoder_desktop_profiles_use_separate_keychain_services() {
-        for (directory, service) in [
-            ("com.qoder.app.stable", "Qoder App Safe Storage"),
-            ("com.qodercn.app.stable", "Qoder CN App Safe Storage"),
-        ] {
-            let root = Path::new(directory);
-            let mode = qoder_desktop_safe_storage_mode(root).unwrap();
-            assert_eq!(
-                build_macos_safe_storage_candidates(Some(root), mode),
-                vec![(service.to_owned(), None)],
-            );
-        }
-        assert!(qoder_desktop_safe_storage_mode(Path::new("Qoder")).is_err());
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
-    fn qoder_safe_storage_includes_native_and_legacy_keychain_items() {
-        let candidates = build_macos_safe_storage_candidates(None, SafeStorageReadMode::QoderOnly);
-        assert_eq!(
-            candidates[0],
-            ("Qoder Safe Storage".into(), Some("Qoder Key".into()))
-        );
-        assert!(candidates.contains(&("Qoder Safe Storage".into(), Some("Qoder".into()))));
-        assert!(candidates.contains(&(
-            "Qoder App Safe Storage".into(),
-            Some("Qoder App Key".into())
-        )));
-        assert!(candidates.contains(&("Qoder Safe Storage".into(), None)));
-        let unique: HashSet<_> = candidates.iter().collect();
-        assert_eq!(unique.len(), candidates.len());
-        assert!(!build_macos_safe_storage_candidates(None, SafeStorageReadMode::Default)
-            .iter()
-            .any(|(service, _)| service.starts_with("Qoder")));
-    }
-
-    #[cfg(target_os = "macos")]
-    #[test]
     fn macos_keychain_probe_caches_password_across_repeated_reads() {
         let cache = Mutex::new(HashMap::new());
         let probe_lock = Mutex::new(());
-        let key = build_macos_safe_storage_cache_key(None, SafeStorageReadMode::QoderOnly);
-        let candidates = build_macos_safe_storage_candidates(None, SafeStorageReadMode::QoderOnly);
         let mut calls = 0usize;
 
-        let first = resolve_macos_safe_storage_password_with(
-            &cache,
-            &probe_lock,
-            key.clone(),
-            &candidates,
-            MACOS_KEYCHAIN_INTERACTIVE_COOLDOWN,
-            Instant::now,
-            |service, account| {
-                calls += 1;
-                if service == "Qoder Safe Storage" && account == Some("Qoder Key") {
-                    MacosKeychainReadOutcome::Found("cached-secret".to_string())
-                } else {
-                    MacosKeychainReadOutcome::NotFound
-                }
-            },
-        )
-        .unwrap();
         assert_eq!(first, "cached-secret");
         assert_eq!(calls, 1);
 
-        let second = resolve_macos_safe_storage_password_with(
-            &cache,
-            &probe_lock,
-            key,
-            &candidates,
-            MACOS_KEYCHAIN_INTERACTIVE_COOLDOWN,
-            Instant::now,
-            |_service, _account| {
-                calls += 1;
-                MacosKeychainReadOutcome::AccessBlocked("should not probe".to_string())
-            },
-        )
-        .unwrap();
         assert_eq!(second, "cached-secret");
         assert_eq!(calls, 1);
     }
@@ -2190,8 +1564,8 @@ mod tests {
     fn macos_keychain_probe_stops_on_access_blocked_and_enters_cooldown() {
         let cache = Mutex::new(HashMap::new());
         let probe_lock = Mutex::new(());
-        let key = build_macos_safe_storage_cache_key(None, SafeStorageReadMode::QoderOnly);
-        let candidates = build_macos_safe_storage_candidates(None, SafeStorageReadMode::QoderOnly);
+        let key = build_macos_safe_storage_cache_key(None, SafeStorageReadMode::WorkBuddyOnly);
+        let candidates = build_macos_safe_storage_candidates(None, SafeStorageReadMode::WorkBuddyOnly);
         let mut probed = Vec::new();
 
         let err = resolve_macos_safe_storage_password_with(
@@ -2203,7 +1577,7 @@ mod tests {
             Instant::now,
             |service, account| {
                 probed.push((service.to_string(), account.map(str::to_string)));
-                if service == "Qoder Safe Storage" && account == Some("Qoder Key") {
+                if service == "Test Safe Storage" && account == Some("Test Key") {
                     MacosKeychainReadOutcome::AccessBlocked(
                         "Keychain access was canceled by user".to_string(),
                     )
@@ -2216,7 +1590,7 @@ mod tests {
         assert!(err.contains("canceled"));
         assert_eq!(
             probed,
-            vec![("Qoder Safe Storage".to_string(), Some("Qoder Key".to_string()))]
+            vec![("Test Safe Storage".to_string(), Some("Test Key".to_string()))]
         );
 
         let err_during_cooldown = resolve_macos_safe_storage_password_with(
@@ -2244,7 +1618,7 @@ mod tests {
             Instant::now,
             |service, account| {
                 probed.push((service.to_string(), account.map(str::to_string)));
-                if service == "Qoder Safe Storage" && account == Some("Qoder Key") {
+                if service == "Test Safe Storage" && account == Some("Test Key") {
                     MacosKeychainReadOutcome::Found("recovered-secret".to_string())
                 } else {
                     MacosKeychainReadOutcome::NotFound
@@ -2261,8 +1635,8 @@ mod tests {
     fn macos_keychain_probe_continues_on_not_found_without_long_cooldown() {
         let cache = Mutex::new(HashMap::new());
         let probe_lock = Mutex::new(());
-        let key = build_macos_safe_storage_cache_key(None, SafeStorageReadMode::QoderOnly);
-        let candidates = build_macos_safe_storage_candidates(None, SafeStorageReadMode::QoderOnly);
+        let key = build_macos_safe_storage_cache_key(None, SafeStorageReadMode::WorkBuddyOnly);
+        let candidates = build_macos_safe_storage_candidates(None, SafeStorageReadMode::WorkBuddyOnly);
         let mut first_round = Vec::new();
 
         let err = resolve_macos_safe_storage_password_with(
@@ -2279,7 +1653,7 @@ mod tests {
         )
         .unwrap_err();
         assert!(err.contains("Failed to read Safe Storage password"));
-        assert!(first_round.contains(&("Qoder Safe Storage".to_string(), None)));
+        assert!(first_round.contains(&("Test Safe Storage".to_string(), None)));
 
         let skip_after_none_candidates = vec![
             ("Test Safe Storage".to_string(), None),
@@ -2306,7 +1680,7 @@ mod tests {
             Duration::from_secs(600),
             Instant::now,
             |service, account| {
-                if service == "Qoder Safe Storage" && account == Some("Qoder Key") {
+                if service == "Test Safe Storage" && account == Some("Test Key") {
                     MacosKeychainReadOutcome::Found("created-secret".to_string())
                 } else {
                     MacosKeychainReadOutcome::NotFound
@@ -2366,13 +1740,13 @@ mod tests {
             decode_secret_storage_value_with_mode(
                 plain_api_json,
                 None,
-                SafeStorageReadMode::QoderOnly
+                SafeStorageReadMode::WorkBuddyOnly
             )
             .unwrap(),
             plain_api_json
         );
 
-        let plain_inner = r#"{"token":"qoder-tok","email":"user@example.com"}"#;
+        let plain_inner = r#"{"token":"fixture-token","email":"user@example.com"}"#;
         let buffer_json = serde_json::json!({
             "type": "Buffer",
             "data": plain_inner.as_bytes()
@@ -2382,7 +1756,7 @@ mod tests {
             decode_secret_storage_value_with_mode(
                 &buffer_json,
                 None,
-                SafeStorageReadMode::QoderOnly
+                SafeStorageReadMode::WorkBuddyOnly
             )
             .unwrap(),
             plain_inner
@@ -2396,125 +1770,14 @@ mod tests {
     #[test]
     fn cbc_v10_round_trip_matches_chromium_safe_storage_parameters() {
         let key = pbkdf2_sha1_key("sample-keychain-password==", 1003);
-        let plaintext = br#"{"token":"abc","email":"qoder@example.com"}"#;
+        let plaintext = br#"{"token":"abc","email":"user@example.com"}"#;
         let encrypted = encrypt_cbc_prefixed(V10_PREFIX, &key, plaintext).unwrap();
         assert!(encrypted.starts_with(V10_PREFIX));
         let decrypted = decrypt_cbc_prefixed(&encrypted, V10_PREFIX, &key).unwrap();
         assert_eq!(decrypted, plaintext);
     }
 
-    #[test]
-    fn qoder_secret_snapshot_rolls_back_all_keys_on_failure() {
-        let mut conn = Connection::open_in_memory().unwrap();
-        conn.execute_batch("CREATE TABLE ItemTable(key TEXT PRIMARY KEY, value TEXT); INSERT INTO ItemTable VALUES('identity','old'); INSERT INTO ItemTable VALUES('enterprise','old'); CREATE TRIGGER reject_quota BEFORE INSERT ON ItemTable WHEN NEW.key = 'credit' BEGIN SELECT RAISE(ABORT, 'fixture'); END;").unwrap();
-        let fields = [
-            ("identity".into(), "new".into()),
-            ("enterprise".into(), "null".into()),
-            ("credit".into(), "new-quota".into()),
-        ];
-        assert!(write_secret_snapshot(&mut conn, &fields).is_err());
-        let old: String = conn
-            .query_row(
-                "SELECT value FROM ItemTable WHERE key = 'identity'",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap();
-        assert_eq!(old, "old");
-        let old: String = conn
-            .query_row(
-                "SELECT value FROM ItemTable WHERE key = 'enterprise'",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap();
-        assert_eq!(old, "old");
-        conn.execute_batch("DROP TRIGGER reject_quota").unwrap();
-        write_secret_snapshot(&mut conn, &fields).unwrap();
-        let new: String = conn
-            .query_row(
-                "SELECT value FROM ItemTable WHERE key = 'identity'",
-                [],
-                |row| row.get(0),
-            )
-            .unwrap();
-        assert_eq!(new, "new");
-    }
-
     fn sessions_array(value: serde_json::Value) -> Vec<serde_json::Value> {
         value.as_array().cloned().unwrap_or_default()
-    }
-
-    #[test]
-    fn github_auth_sessions_use_exact_copilot_scopes() {
-        let (sessions, _) =
-            build_github_auth_sessions(None, None, "octocat", "ghu_new", Some("123")).unwrap();
-        let sessions = sessions_array(sessions);
-
-        assert_eq!(sessions.len(), 1);
-        assert!(github_session_scopes_match(
-            &sessions[0],
-            GITHUB_COPILOT_SESSION_SCOPES
-        ));
-        assert_eq!(sessions[0]["accessToken"].as_str(), Some("ghu_new"));
-    }
-
-    #[test]
-    fn github_auth_sessions_preserve_plain_github_session_and_add_copilot_session() {
-        let existing = serde_json::json!([
-            {
-                "id": "plain-session",
-                "scopes": ["read:user", "user:email"],
-                "accessToken": "ghu_plain",
-                "account": { "label": "octocat", "id": "123" }
-            }
-        ])
-        .to_string();
-
-        let (sessions, _) = build_github_auth_sessions(
-            Some(&existing),
-            None,
-            "octocat",
-            "ghu_copilot",
-            Some("123"),
-        )
-        .unwrap();
-        let sessions = sessions_array(sessions);
-
-        assert_eq!(sessions.len(), 2);
-        assert!(sessions
-            .iter()
-            .any(|session| session["id"].as_str() == Some("plain-session")
-                && session["accessToken"].as_str() == Some("ghu_plain")));
-        assert!(sessions.iter().any(|session| github_session_scopes_match(
-            session,
-            GITHUB_COPILOT_SESSION_SCOPES
-        ) && session["accessToken"].as_str()
-            == Some("ghu_copilot")));
-    }
-
-    #[test]
-    fn github_auth_sessions_replace_existing_copilot_session_for_same_account() {
-        let existing = serde_json::json!([
-            {
-                "id": "old-copilot-session",
-                "scopes": ["workflow", "repo", "user:email", "read:user"],
-                "accessToken": "ghu_old",
-                "account": { "label": "octocat", "id": "123" }
-            }
-        ])
-        .to_string();
-
-        let (sessions, _) =
-            build_github_auth_sessions(Some(&existing), None, "octocat", "ghu_new", Some("123"))
-                .unwrap();
-        let sessions = sessions_array(sessions);
-
-        assert_eq!(sessions.len(), 1);
-        assert!(github_session_scopes_match(
-            &sessions[0],
-            GITHUB_COPILOT_SESSION_SCOPES
-        ));
-        assert_eq!(sessions[0]["accessToken"].as_str(), Some("ghu_new"));
     }
 }

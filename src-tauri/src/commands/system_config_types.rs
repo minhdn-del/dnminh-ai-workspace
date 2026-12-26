@@ -88,14 +88,6 @@ pub struct GeneralConfig {
     pub codex_app_native_predictions_enabled: bool,
     /// Codex WSL 配置目录 (Windows Only)
     pub codex_wsl_config_dir: String,
-    /// GitHub Copilot 自动刷新间隔（分钟），-1 表示禁用
-    pub ghcp_auto_refresh_minutes: i32,
-    /// Windsurf 自动刷新间隔（分钟），-1 表示禁用
-    pub windsurf_auto_refresh_minutes: i32,
-    /// Kiro 自动刷新间隔（分钟），-1 表示禁用
-    pub kiro_auto_refresh_minutes: i32,
-    /// Cursor 自动刷新间隔（分钟），-1 表示禁用
-    pub cursor_auto_refresh_minutes: i32,
     /// Grok CLI 自动刷新间隔（分钟），-1 表示禁用
     pub grok_auto_refresh_minutes: i32,
     /// 默认实例切号时是否同步写入官方 ~/.grok/auth.json
@@ -112,19 +104,8 @@ pub struct GeneralConfig {
     pub codebuddy_cn_auto_refresh_minutes: i32,
     /// WorkBuddy 自动刷新间隔（分钟），-1 表示禁用
     pub workbuddy_auto_refresh_minutes: i32,
-    /// MiniMax Code 自动刷新间隔（分钟），-1 表示禁用
-    pub minimax_code_auto_refresh_minutes: i32,
-    /// Qoder 自动刷新间隔（分钟），-1 表示禁用
-    pub qoder_auto_refresh_minutes: i32,
-    /// Qoder CN 自动刷新间隔（分钟），-1 表示禁用
-    pub qoder_cn_auto_refresh_minutes: i32,
     /// ZCode 自动刷新间隔（分钟），-1 表示禁用
     pub zcode_auto_refresh_minutes: i32,
-    /// Trae 自动刷新间隔（分钟），-1 表示禁用
-    pub trae_auto_refresh_minutes: i32,
-    pub trae_solo_auto_refresh_minutes: i32,
-    pub trae_cn_auto_refresh_minutes: i32,
-    pub trae_solo_cn_auto_refresh_minutes: i32,
     /// 窗口关闭行为: "ask", "minimize", "quit"
     pub close_behavior: String,
     /// 窗口最小化行为（macOS）: "dock_and_tray", "tray_only"
@@ -171,14 +152,6 @@ pub struct GeneralConfig {
     pub claude_share_code_sessions_on_switch: bool,
     /// 切换 Codex 后需联动重启的指定应用路径
     pub codex_specified_app_path: String,
-    /// VS Code 启动路径（为空则使用默认路径）
-    pub vscode_app_path: String,
-    /// Windsurf 启动路径（为空则使用默认路径）
-    pub windsurf_app_path: String,
-    /// Kiro 启动路径（为空则使用默认路径）
-    pub kiro_app_path: String,
-    /// Cursor 启动路径（为空则使用默认路径）
-    pub cursor_app_path: String,
     /// CodeBuddy 启动路径（为空则使用默认路径）
     pub codebuddy_app_path: String,
     /// 切换 CodeBuddy 账号时是否在本机账号间合并本地会话
@@ -187,33 +160,11 @@ pub struct GeneralConfig {
     pub codebuddy_cn_app_path: String,
     /// 切换 CodeBuddy CN 账号时是否在本机账号间合并本地会话
     pub codebuddy_cn_share_sessions_on_switch: bool,
-    /// Qoder 启动路径（为空则使用默认路径）
-    pub qoder_app_path: String,
-    /// Qoder CN 启动路径（为空则使用自动探测）
-    pub qoder_cn_app_path: String,
     /// ZCode 启动路径（为空则使用默认路径）
     pub zcode_app_path: String,
-    /// Trae 启动路径（为空则使用默认路径）
-    pub trae_app_path: String,
-    /// Trae Windows 应用扫描范围（每行一个目录）
-    pub trae_solo_app_path: String,
-    pub trae_cn_app_path: String,
-    pub trae_solo_cn_app_path: String,
-    pub trae_share_sessions_on_switch: bool,
-    pub trae_solo_share_sessions_on_switch: bool,
-    pub trae_cn_share_sessions_on_switch: bool,
-    pub trae_solo_cn_share_sessions_on_switch: bool,
-    pub trae_app_scan_roots: String,
-    pub trae_solo_app_scan_roots: String,
-    pub trae_cn_app_scan_roots: String,
-    pub trae_solo_cn_app_scan_roots: String,
     /// WorkBuddy 启动路径（为空则使用默认路径）
     pub workbuddy_app_path: String,
     pub workbuddy_ai_app_path: String,
-    /// MiniMax Code 启动路径（为空则使用默认路径）
-    pub minimax_code_app_path: String,
-    /// MiniMax Code 区域
-    pub minimax_code_region: String,
     /// 切换 WorkBuddy 账号时是否在本机账号间合并本地会话
     pub workbuddy_share_sessions_on_switch: bool,
     /// 切换 WorkBuddy AI 账号时是否在本机账号间合并本地会话
@@ -222,12 +173,6 @@ pub struct GeneralConfig {
     pub opencode_sync_on_switch: bool,
     /// 切换 Codex 时是否覆盖 OpenCode 登录信息
     pub opencode_auth_overwrite_on_switch: bool,
-    /// 切换 GitHub Copilot 时是否自动重启 OpenCode
-    pub ghcp_opencode_sync_on_switch: bool,
-    /// 切换 GitHub Copilot 时是否覆盖 OpenCode 登录信息
-    pub ghcp_opencode_auth_overwrite_on_switch: bool,
-    /// 切换 GitHub Copilot 时是否自动启动 GitHub Copilot
-    pub ghcp_launch_on_switch: bool,
     /// 切换 Codex 时是否覆盖 OpenClaw 登录信息
     pub openclaw_auth_overwrite_on_switch: bool,
     pub hermes_auth_overwrite_on_switch: bool,
@@ -296,22 +241,6 @@ pub struct GeneralConfig {
     pub codex_quota_alert_primary_threshold: i32,
     /// Codex 周额度预警阈值；缺少时长时用于 secondary_window（百分比）
     pub codex_quota_alert_secondary_threshold: i32,
-    /// 是否启用 GitHub Copilot 配额预警通知
-    pub ghcp_quota_alert_enabled: bool,
-    /// GitHub Copilot 配额预警阈值（百分比）
-    pub ghcp_quota_alert_threshold: i32,
-    /// 是否启用 Windsurf 配额预警通知
-    pub windsurf_quota_alert_enabled: bool,
-    /// Windsurf 配额预警阈值（百分比）
-    pub windsurf_quota_alert_threshold: i32,
-    /// 是否启用 Kiro 配额预警通知
-    pub kiro_quota_alert_enabled: bool,
-    /// Kiro 配额预警阈值（百分比）
-    pub kiro_quota_alert_threshold: i32,
-    /// 是否启用 Cursor 配额预警通知
-    pub cursor_quota_alert_enabled: bool,
-    /// Cursor 配额预警阈值（百分比）
-    pub cursor_quota_alert_threshold: i32,
     /// 是否启用 Grok CLI 配额预警通知
     pub grok_quota_alert_enabled: bool,
     /// Grok CLI 配额预警阈值（百分比）
@@ -330,32 +259,10 @@ pub struct GeneralConfig {
     pub codebuddy_cn_quota_alert_enabled: bool,
     /// CodeBuddy CN 配额预警阈值（百分比）
     pub codebuddy_cn_quota_alert_threshold: i32,
-    /// 是否启用 Qoder 配额预警通知
-    pub qoder_quota_alert_enabled: bool,
-    /// Qoder 配额预警阈值（百分比）
-    pub qoder_quota_alert_threshold: i32,
-    /// 是否启用 Qoder CN 配额预警通知
-    pub qoder_cn_quota_alert_enabled: bool,
-    /// Qoder CN 配额预警阈值（百分比）
-    pub qoder_cn_quota_alert_threshold: i32,
-    /// 是否启用 Trae 配额预警通知
-    pub trae_quota_alert_enabled: bool,
-    /// Trae 配额预警阈值（百分比）
-    pub trae_quota_alert_threshold: i32,
-    pub trae_solo_quota_alert_enabled: bool,
-    pub trae_solo_quota_alert_threshold: i32,
-    pub trae_cn_quota_alert_enabled: bool,
-    pub trae_cn_quota_alert_threshold: i32,
-    pub trae_solo_cn_quota_alert_enabled: bool,
-    pub trae_solo_cn_quota_alert_threshold: i32,
     /// 是否启用 WorkBuddy 配额预警通知
     pub workbuddy_quota_alert_enabled: bool,
     /// WorkBuddy 配额预警阈值（百分比）
     pub workbuddy_quota_alert_threshold: i32,
-    /// 是否启用 MiniMax Code 配额预警通知
-    pub minimax_code_quota_alert_enabled: bool,
-    /// MiniMax Code 配额预警阈值（百分比）
-    pub minimax_code_quota_alert_threshold: i32,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -1255,10 +1162,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codex_app_api_quota_compat_enabled"
             | "codex_app_native_predictions_enabled"
             | "codex_wsl_config_dir"
-            | "ghcp_auto_refresh_minutes"
-            | "windsurf_auto_refresh_minutes"
-            | "kiro_auto_refresh_minutes"
-            | "cursor_auto_refresh_minutes"
             | "grok_auto_refresh_minutes"
             | "grok_sync_official_auth_on_switch"
             | "grok_opencode_sync_on_switch"
@@ -1267,14 +1170,7 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codebuddy_auto_refresh_minutes"
             | "codebuddy_cn_auto_refresh_minutes"
             | "workbuddy_auto_refresh_minutes"
-            | "minimax_code_auto_refresh_minutes"
-            | "qoder_auto_refresh_minutes"
-            | "qoder_cn_auto_refresh_minutes"
             | "zcode_auto_refresh_minutes"
-            | "trae_auto_refresh_minutes"
-            | "trae_solo_auto_refresh_minutes"
-            | "trae_cn_auto_refresh_minutes"
-            | "trae_solo_cn_auto_refresh_minutes"
             | "close_behavior"
             | "minimize_behavior"
             | "hide_dock_icon"
@@ -1301,39 +1197,16 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "claude_app_scan_roots"
             | "claude_share_code_sessions_on_switch"
             | "codex_specified_app_path"
-            | "vscode_app_path"
-            | "windsurf_app_path"
-            | "kiro_app_path"
-            | "cursor_app_path"
             | "codebuddy_app_path"
             | "codebuddy_share_sessions_on_switch"
             | "codebuddy_cn_app_path"
             | "codebuddy_cn_share_sessions_on_switch"
-            | "qoder_app_path"
-            | "qoder_cn_app_path"
             | "zcode_app_path"
-            | "trae_app_path"
-            | "trae_solo_app_path"
-            | "trae_cn_app_path"
-            | "trae_solo_cn_app_path"
-            | "trae_share_sessions_on_switch"
-            | "trae_solo_share_sessions_on_switch"
-            | "trae_cn_share_sessions_on_switch"
-            | "trae_solo_cn_share_sessions_on_switch"
-            | "trae_app_scan_roots"
-            | "trae_solo_app_scan_roots"
-            | "trae_cn_app_scan_roots"
-            | "trae_solo_cn_app_scan_roots"
             | "workbuddy_app_path"
-            | "minimax_code_app_path"
-            | "minimax_code_region"
             | "workbuddy_share_sessions_on_switch"
             | "workbuddy_ai_share_sessions_on_switch"
             | "opencode_sync_on_switch"
             | "opencode_auth_overwrite_on_switch"
-            | "ghcp_opencode_sync_on_switch"
-            | "ghcp_opencode_auth_overwrite_on_switch"
-            | "ghcp_launch_on_switch"
             | "openclaw_auth_overwrite_on_switch"
             | "hermes_auth_overwrite_on_switch"
             | "codex_launch_on_switch"
@@ -1372,14 +1245,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codex_quota_alert_threshold"
             | "codex_quota_alert_primary_threshold"
             | "codex_quota_alert_secondary_threshold"
-            | "ghcp_quota_alert_enabled"
-            | "ghcp_quota_alert_threshold"
-            | "windsurf_quota_alert_enabled"
-            | "windsurf_quota_alert_threshold"
-            | "kiro_quota_alert_enabled"
-            | "kiro_quota_alert_threshold"
-            | "cursor_quota_alert_enabled"
-            | "cursor_quota_alert_threshold"
             | "grok_quota_alert_enabled"
             | "grok_quota_alert_threshold"
             | "claude_quota_alert_enabled"
@@ -1389,22 +1254,8 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codebuddy_quota_alert_threshold"
             | "codebuddy_cn_quota_alert_enabled"
             | "codebuddy_cn_quota_alert_threshold"
-            | "qoder_quota_alert_enabled"
-            | "qoder_quota_alert_threshold"
-            | "qoder_cn_quota_alert_enabled"
-            | "qoder_cn_quota_alert_threshold"
-            | "trae_quota_alert_enabled"
-            | "trae_quota_alert_threshold"
-            | "trae_solo_quota_alert_enabled"
-            | "trae_solo_quota_alert_threshold"
-            | "trae_cn_quota_alert_enabled"
-            | "trae_cn_quota_alert_threshold"
-            | "trae_solo_cn_quota_alert_enabled"
-            | "trae_solo_cn_quota_alert_threshold"
             | "workbuddy_quota_alert_enabled"
             | "workbuddy_quota_alert_threshold"
-            | "minimax_code_quota_alert_enabled"
-            | "minimax_code_quota_alert_threshold"
     )
 }
 
@@ -1448,9 +1299,6 @@ fn apply_general_config_updates(
     }
     if updates.contains_key("startup_page") {
         next.startup_page = config::normalize_startup_page(&next.startup_page);
-    }
-    if updates.contains_key("minimax_code_region") {
-        next.minimax_code_region = config::normalize_minimax_code_region(&next.minimax_code_region);
     }
     if updates.contains_key("theme_color") {
         next.theme_color = config::normalize_theme_color(&next.theme_color);
@@ -1507,23 +1355,9 @@ fn apply_general_config_updates(
     normalize_app_path_field!("claude_app_path", claude_app_path);
     trim_string_field!("claude_app_scan_roots", claude_app_scan_roots);
     normalize_app_path_field!("codex_specified_app_path", codex_specified_app_path);
-    normalize_app_path_field!("vscode_app_path", vscode_app_path);
-    normalize_app_path_field!("windsurf_app_path", windsurf_app_path);
-    normalize_app_path_field!("kiro_app_path", kiro_app_path);
-    normalize_app_path_field!("cursor_app_path", cursor_app_path);
     normalize_app_path_field!("codebuddy_app_path", codebuddy_app_path);
     normalize_app_path_field!("codebuddy_cn_app_path", codebuddy_cn_app_path);
-    normalize_app_path_field!("qoder_app_path", qoder_app_path);
-    normalize_app_path_field!("qoder_cn_app_path", qoder_cn_app_path);
     normalize_app_path_field!("zcode_app_path", zcode_app_path);
-    normalize_app_path_field!("trae_app_path", trae_app_path);
-    normalize_app_path_field!("trae_solo_app_path", trae_solo_app_path);
-    normalize_app_path_field!("trae_cn_app_path", trae_cn_app_path);
-    normalize_app_path_field!("trae_solo_cn_app_path", trae_solo_cn_app_path);
-    trim_string_field!("trae_app_scan_roots", trae_app_scan_roots);
-    trim_string_field!("trae_solo_app_scan_roots", trae_solo_app_scan_roots);
-    trim_string_field!("trae_cn_app_scan_roots", trae_cn_app_scan_roots);
-    trim_string_field!("trae_solo_cn_app_scan_roots", trae_solo_cn_app_scan_roots);
     normalize_app_path_field!("workbuddy_app_path", workbuddy_app_path);
     #[cfg(target_os = "windows")]
     if updates.contains_key("workbuddy_app_path")
@@ -1534,7 +1368,6 @@ fn apply_general_config_updates(
                 modules::process::format_workbuddy_app_path_error(error, &next.language)
             })?;
     }
-    normalize_app_path_field!("minimax_code_app_path", minimax_code_app_path);
 
     if updates.contains_key("auto_switch_scope_mode") {
         let normalized = next.auto_switch_scope_mode.trim();
@@ -1567,12 +1400,6 @@ fn apply_general_config_updates(
     {
         next.opencode_sync_on_switch =
             next.opencode_auth_overwrite_on_switch && next.opencode_sync_on_switch;
-    }
-    if updates.contains_key("ghcp_opencode_sync_on_switch")
-        || updates.contains_key("ghcp_opencode_auth_overwrite_on_switch")
-    {
-        next.ghcp_opencode_sync_on_switch =
-            next.ghcp_opencode_auth_overwrite_on_switch && next.ghcp_opencode_sync_on_switch;
     }
     if updates.contains_key("grok_opencode_sync_on_switch")
         || updates.contains_key("grok_opencode_auth_overwrite_on_switch")

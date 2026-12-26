@@ -13,8 +13,6 @@ use sysinfo::{Pid, ProcessRefreshKind, System, UpdateKind};
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 const OPENCODE_APP_NAME: &str = "OpenCode";
 #[cfg(target_os = "macos")]
-const TRAE_APP_NAME: &str = "Trae";
-#[cfg(target_os = "macos")]
 const CODEX_APP_PATH: &str = "/Applications/Codex.app/Contents/MacOS/Codex";
 #[cfg(target_os = "macos")]
 const CODEX_CHATGPT_APP_PATH: &str = "/Applications/ChatGPT.app/Contents/MacOS/ChatGPT";
@@ -538,20 +536,6 @@ fn powershell_output_with_timeout(
 }
 
 #[cfg(target_os = "windows")]
-fn cmd_output(args: &[&str]) -> std::io::Result<std::process::Output> {
-    use std::os::windows::process::CommandExt;
-
-    let mut command = Command::new("cmd");
-    command.creation_flags(CREATE_NO_WINDOW).args(args);
-    let preview = format_command_preview(&command);
-    log_command_trace_exec(&preview);
-    let start = Instant::now();
-    let result = command.output();
-    log_command_trace_result(&preview, &result, start.elapsed());
-    result
-}
-
-#[cfg(target_os = "windows")]
 fn powershell_quote(value: &str) -> String {
     format!("'{}'", value.replace('\'', "''"))
 }
@@ -620,10 +604,6 @@ fn score_windows_candidate(
         if file_name == "electron.exe" && !has_keyword {
             return None;
         }
-        // Qoder CN 的 exe 名与全局版重合（Qoder.exe），只靠名字会把全局客户端算成 CN 候选。
-        if file_name == "qoder.exe" && !has_keyword {
-            return None;
-        }
         let mut score = if file_name == "electron.exe" { 60 } else { 100 };
         if has_keyword {
             score += 5;
@@ -685,11 +665,6 @@ fn parse_windows_exec_candidates(
         let Some(path) = normalize_windows_candidate_path(line) else {
             continue;
         };
-        // CLI 运行时目录下的辅助进程同样命中 "qoder-cn" 关键字，必须先排除，
-        // 否则会被当成桌面端启动路径（resolve_qoder_cn_launch_path 走的就是这条链路）。
-        if is_qoder_cn_signature(&exe_names_lower) && is_qoder_cn_cli_runtime_path(&path) {
-            continue;
-        }
         let dedupe_key = path.to_string_lossy().to_lowercase();
         if !seen.insert(dedupe_key) {
             continue;
@@ -788,52 +763,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
             common_paths: &[r"Claude\Claude.exe", r"AnthropicClaude\Claude.exe"],
             supports_multi_instance: true,
         }),
-        "vscode" => Some(WindowsAppLaunchSignature {
-            label: "Visual Studio Code",
-            exe_names: &["Code.exe", "Code - Insiders.exe"],
-            command_names: &["code", "code-insiders"],
-            protocol_names: &["vscode", "vscode-insiders"],
-            display_keywords: &["visual studio code", "vs code", "vscode"],
-            common_paths: &[
-                "Microsoft VS Code\\Code.exe",
-                "VSCode\\Code.exe",
-                "Microsoft VS Code Insiders\\Code - Insiders.exe",
-            ],
-            supports_multi_instance: true,
-        }),
-        "windsurf" => Some(WindowsAppLaunchSignature {
-            // Windsurf 已重命名为 Devin；保留旧路径关键字以兼容旧安装。
-            label: "Devin",
-            exe_names: &["Devin.exe", "Windsurf.exe", "Electron.exe"],
-            command_names: &["devin", "windsurf"],
-            protocol_names: &["devin", "windsurf"],
-            display_keywords: &["devin", "windsurf", "codeium", "exafunction"],
-            common_paths: &[
-                "Devin\\Devin.exe",
-                "Devin\\Electron.exe",
-                "Windsurf\\Windsurf.exe",
-                "Windsurf\\Electron.exe",
-            ],
-            supports_multi_instance: true,
-        }),
-        "kiro" => Some(WindowsAppLaunchSignature {
-            label: "Kiro",
-            exe_names: &["Kiro.exe", "Electron.exe"],
-            command_names: &["kiro"],
-            protocol_names: &["kiro"],
-            display_keywords: &["kiro"],
-            common_paths: &["Kiro\\Kiro.exe", "Kiro\\Electron.exe"],
-            supports_multi_instance: true,
-        }),
-        "cursor" => Some(WindowsAppLaunchSignature {
-            label: "Cursor",
-            exe_names: &["Cursor.exe", "Electron.exe"],
-            command_names: &["cursor"],
-            protocol_names: &["cursor"],
-            display_keywords: &["cursor"],
-            common_paths: &["Cursor\\Cursor.exe", "Cursor\\Electron.exe"],
-            supports_multi_instance: true,
-        }),
         "codebuddy" => Some(WindowsAppLaunchSignature {
             label: "CodeBuddy",
             exe_names: &["CodeBuddy.exe"],
@@ -855,35 +784,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
             ],
             supports_multi_instance: true,
         }),
-        "qoder" => Some(WindowsAppLaunchSignature {
-            label: "Qoder",
-            exe_names: &["Qoder IDE.exe", "Qoder.exe"],
-            command_names: &["qoder", "qoder-ide"],
-            protocol_names: &["qoder-ide", "qoder"],
-            display_keywords: &["qoder"],
-            common_paths: &[r"Qoder IDE\Qoder IDE.exe", r"Qoder\Qoder.exe"],
-            supports_multi_instance: true,
-        }),
-        "qoder_cn" => Some(WindowsAppLaunchSignature {
-            label: "Qoder CN",
-            exe_names: &[
-                "Qoder CN.exe",
-                "Qoder.exe",
-                "Qoder Launcher.exe",
-                "QoderLauncher.exe",
-                "Electron.exe",
-            ],
-            command_names: &["qoder-cn"],
-            protocol_names: &["qoder-cn"],
-            display_keywords: &["qoder cn", "qoder-cn", "qodercn"],
-            common_paths: &[
-                r"Qoder CN\Qoder CN.exe",
-                r"Qoder CN\Qoder.exe",
-                r"Qoder CN\Qoder Launcher.exe",
-                r"QoderCN\Qoder CN.exe",
-            ],
-            supports_multi_instance: false,
-        }),
         "zcode" => Some(WindowsAppLaunchSignature {
             label: "ZCode",
             exe_names: &["ZCode.exe"],
@@ -891,54 +791,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
             protocol_names: &["zcode"],
             display_keywords: &["zcode", "z.ai"],
             common_paths: &["ZCode\\ZCode.exe"],
-            supports_multi_instance: true,
-        }),
-        "trae" => Some(WindowsAppLaunchSignature {
-            label: "Trae",
-            exe_names: &["Trae.exe"],
-            command_names: &["trae"],
-            protocol_names: &["trae"],
-            display_keywords: &["trae"],
-            common_paths: &["Trae\\Trae.exe"],
-            supports_multi_instance: true,
-        }),
-        "trae_solo" => Some(WindowsAppLaunchSignature {
-            label: "TraeWork",
-            exe_names: &["TRAE SOLO.exe", "Trae.exe", "Electron.exe"],
-            command_names: &["trae-solo", "solo"],
-            protocol_names: &["solo"],
-            display_keywords: &["trae solo", "solo"],
-            common_paths: &[
-                "TRAE SOLO\\TRAE SOLO.exe",
-                "TRAE SOLO\\Trae.exe",
-                "TRAE SOLO\\Electron.exe",
-            ],
-            supports_multi_instance: true,
-        }),
-        "trae_cn" => Some(WindowsAppLaunchSignature {
-            label: "Trae CN",
-            exe_names: &["Trae CN.exe", "Trae.exe", "Electron.exe"],
-            command_names: &["trae-cn"],
-            protocol_names: &["trae-cn"],
-            display_keywords: &["trae cn"],
-            common_paths: &[
-                "Trae CN\\Trae CN.exe",
-                "Trae CN\\Trae.exe",
-                "Trae CN\\Electron.exe",
-            ],
-            supports_multi_instance: true,
-        }),
-        "trae_solo_cn" => Some(WindowsAppLaunchSignature {
-            label: "TraeWork CN",
-            exe_names: &["TRAE SOLO CN.exe", "Trae.exe", "Electron.exe"],
-            command_names: &["trae-solo-cn", "solo-cn"],
-            protocol_names: &["solo-cn"],
-            display_keywords: &["trae solo cn", "solo cn"],
-            common_paths: &[
-                "TRAE SOLO CN\\TRAE SOLO CN.exe",
-                "TRAE SOLO CN\\Trae.exe",
-                "TRAE SOLO CN\\Electron.exe",
-            ],
             supports_multi_instance: true,
         }),
         "workbuddy_ai" => Some(WindowsAppLaunchSignature {
@@ -957,15 +809,6 @@ fn windows_app_launch_signature(app: &str) -> Option<WindowsAppLaunchSignature> 
             protocol_names: &["workbuddy"],
             display_keywords: &["workbuddy"],
             common_paths: &["WorkBuddy\\WorkBuddy.exe"],
-            supports_multi_instance: true,
-        }),
-        "minimaxcode" | "minimax_code" => Some(WindowsAppLaunchSignature {
-            label: "MiniMax Code",
-            exe_names: &["MiniMax Code.exe"],
-            command_names: &["minimax code", "minimaxcode"],
-            protocol_names: &["minimax"],
-            display_keywords: &["minimax code", "minimax"],
-            common_paths: &["MiniMax Code\\MiniMax Code.exe"],
             supports_multi_instance: true,
         }),
         "opencode" => Some(WindowsAppLaunchSignature {
@@ -1038,144 +881,6 @@ fn push_app_launch_candidate(
 }
 
 #[cfg(target_os = "windows")]
-fn windows_fixed_drive_roots() -> Vec<std::path::PathBuf> {
-    use windows::core::PCWSTR;
-    use windows::Win32::Storage::FileSystem::{GetDriveTypeW, GetLogicalDrives};
-
-    const DRIVE_FIXED: u32 = 3;
-
-    let drive_mask = unsafe { GetLogicalDrives() };
-    let mut roots = Vec::new();
-    for index in 0..26u32 {
-        if drive_mask & (1 << index) == 0 {
-            continue;
-        }
-        let drive = format!("{}:\\", (b'A' + index as u8) as char);
-        let wide = drive
-            .encode_utf16()
-            .chain(std::iter::once(0))
-            .collect::<Vec<_>>();
-        if unsafe { GetDriveTypeW(PCWSTR(wide.as_ptr())) } == DRIVE_FIXED {
-            roots.push(std::path::PathBuf::from(drive));
-        }
-    }
-    roots
-}
-
-#[cfg(target_os = "windows")]
-fn normalize_windows_scan_root(raw: &str) -> Option<std::path::PathBuf> {
-    let mut value = raw
-        .trim()
-        .trim_matches('"')
-        .trim_matches('\'')
-        .trim()
-        .to_string();
-    if value.is_empty() {
-        return None;
-    }
-    if value.len() == 2 && value.as_bytes().get(1) == Some(&b':') {
-        value.push('\\');
-    }
-    let path = std::path::PathBuf::from(value);
-    path.is_dir().then_some(path)
-}
-
-#[cfg(target_os = "windows")]
-fn parse_windows_scan_roots(scan_roots: Option<&str>) -> Vec<std::path::PathBuf> {
-    let mut seen = HashSet::new();
-    let roots: Vec<std::path::PathBuf> = scan_roots
-        .unwrap_or("")
-        .split(|ch| matches!(ch, '\n' | '\r' | ';' | ','))
-        .filter_map(normalize_windows_scan_root)
-        .filter(|root| seen.insert(root.to_string_lossy().to_lowercase()))
-        .collect();
-    if !roots.is_empty() {
-        return roots;
-    }
-
-    windows_fixed_drive_roots()
-        .into_iter()
-        .filter(|root| seen.insert(root.to_string_lossy().to_lowercase()))
-        .collect()
-}
-
-#[cfg(target_os = "windows")]
-fn is_windows_drive_root(path: &std::path::Path) -> bool {
-    let value = path.to_string_lossy().replace('/', "\\");
-    let trimmed = value.trim_end_matches('\\');
-    trimmed.len() == 2
-        && trimmed.as_bytes().get(1) == Some(&b':')
-        && trimmed.as_bytes()[0].is_ascii_alphabetic()
-}
-
-#[cfg(target_os = "windows")]
-fn expand_windows_scan_roots(roots: Vec<std::path::PathBuf>) -> Vec<std::path::PathBuf> {
-    let mut expanded = Vec::new();
-    for root in roots {
-        if is_windows_drive_root(&root) {
-            expanded.push(root.join("Program Files"));
-            expanded.push(root.join("Program Files (x86)"));
-            expanded.push(root.join("WindowsApps"));
-            let users_dir = root.join("Users");
-            if let Ok(entries) = std::fs::read_dir(users_dir) {
-                for entry in entries.flatten() {
-                    expanded.push(entry.path().join("AppData").join("Local").join("Programs"));
-                }
-            }
-        } else {
-            expanded.push(root);
-        }
-    }
-
-    let mut seen = HashSet::new();
-    expanded
-        .into_iter()
-        .filter(|root| root.is_dir())
-        .filter(|root| seen.insert(root.to_string_lossy().to_lowercase()))
-        .collect()
-}
-
-#[cfg(target_os = "windows")]
-fn windows_trae_platform_for_app(
-    app: &str,
-) -> Option<crate::modules::trae_account::TraePlatformKind> {
-    crate::modules::trae_account::TraePlatformKind::parse(Some(app)).ok()
-}
-
-#[cfg(target_os = "windows")]
-fn windows_trae_candidate_matches_platform(
-    path: &std::path::Path,
-    platform: crate::modules::trae_account::TraePlatformKind,
-) -> bool {
-    let expected = platform.app_support_dir_name();
-    path.components().any(|component| {
-        component
-            .as_os_str()
-            .to_str()
-            .map(|value| value.eq_ignore_ascii_case(expected))
-            .unwrap_or(false)
-    })
-}
-
-#[cfg(target_os = "windows")]
-fn is_qoder_cn_cli_runtime_path(path: &std::path::Path) -> bool {
-    // ~/.qoder-cn 是 Qoder CN CLI 的数据目录，其 .bin 下会有 runtime-info.exe 等辅助进程，
-    // 它们同样命中 "qoder-cn" 关键字，但绝不能作为桌面端启动路径。
-    let normalized = path
-        .to_string_lossy()
-        .replace('/', "\\")
-        .to_ascii_lowercase();
-    normalized.contains("\\.qoder-cn\\")
-}
-
-/// 只有 Qoder CN 的签名表里才有 `Qoder CN.exe`。
-/// exe 安装目录扫描（签名探测 / 设置页候选列表）拿不到 app key，用签名反推即可。
-#[cfg(target_os = "windows")]
-fn is_qoder_cn_signature(exe_names_lower: &HashSet<String>) -> bool {
-    exe_names_lower.contains("qoder cn.exe")
-}
-
-#[cfg(target_os = "windows")]
 fn running_app_candidate_matches(
     app: &str,
     path: &std::path::Path,
@@ -1184,19 +889,9 @@ fn running_app_candidate_matches(
     if app == "codex" && is_codex_embedded_backend_executable(path) {
         return false;
     }
-    if app == "qoder_cn" && is_qoder_cn_cli_runtime_path(path) {
-        return false;
-    }
 
     if app == "workbuddy" && is_workbuddy_node_runtime(path) {
         return false;
-    }
-
-    #[cfg(target_os = "windows")]
-    if let Some(platform) = windows_trae_platform_for_app(app) {
-        if !windows_trae_candidate_matches_platform(path, platform) {
-            return false;
-        }
     }
 
     let exe_names_lower = signature
@@ -1316,168 +1011,6 @@ pub fn scan_app_launch_targets(
         let _ = (app, scan_roots);
         Ok(Vec::new())
     }
-}
-
-#[cfg(target_os = "windows")]
-fn decode_utf16le(bytes: &[u8]) -> String {
-    // Skip UTF-16 LE BOM if present
-    let bytes = if bytes.starts_with(&[0xFF, 0xFE]) {
-        &bytes[2..]
-    } else {
-        bytes
-    };
-    let mut words = Vec::with_capacity(bytes.len() / 2);
-    let mut iter = bytes.iter().copied();
-    while let Some(lo) = iter.next() {
-        let hi = iter.next().unwrap_or(0);
-        words.push(u16::from_le_bytes([lo, hi]));
-    }
-    String::from_utf16_lossy(&words)
-}
-
-#[cfg(target_os = "windows")]
-fn reg_query_value(key: &str, value_name: &str) -> Option<String> {
-    let cmd = if value_name == "(Default)" {
-        format!("reg query \"{}\" /ve", key)
-    } else {
-        format!("reg query \"{}\" /v {}", key, value_name)
-    };
-    let output = cmd_output(&["/u", "/c", &cmd]).ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    let stdout = decode_utf16le(&output.stdout);
-    let value_name_lower = value_name.to_lowercase();
-    for line in stdout.lines() {
-        let trimmed = line.trim();
-        if trimmed.is_empty() {
-            continue;
-        }
-        let matches_name = if value_name == "(Default)" {
-            trimmed.starts_with("(Default)")
-        } else {
-            trimmed.to_lowercase().starts_with(&value_name_lower)
-        };
-        if !matches_name {
-            continue;
-        }
-        if let Some(pos) = trimmed.find("REG_") {
-            let after = &trimmed[pos..];
-            if let Some(ws_idx) = after.find(char::is_whitespace) {
-                let value = after[ws_idx..].trim();
-                if !value.is_empty() {
-                    return Some(value.to_string());
-                }
-            }
-        }
-    }
-    None
-}
-
-#[cfg(target_os = "windows")]
-fn detect_vscode_exec_path_by_registry() -> Option<std::path::PathBuf> {
-    let exe_names = ["Code.exe", "Code - Insiders.exe"];
-    let app_path_roots = [
-        "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths",
-        "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\App Paths",
-        "HKLM\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\App Paths",
-    ];
-    for root in app_path_roots {
-        for exe in exe_names {
-            let key = format!("{}\\{}", root, exe);
-            if let Some(value) = reg_query_value(&key, "(Default)") {
-                if let Some(path) = normalize_windows_candidate_path(&value) {
-                    crate::modules::logger::log_info(&format!(
-                        "[Path Detect] vscode registry hit: {}",
-                        path.to_string_lossy()
-                    ));
-                    return Some(path);
-                }
-            }
-            if let Some(path_root) = reg_query_value(&key, "Path") {
-                let candidate = std::path::PathBuf::from(path_root).join(exe);
-                if can_probe_passive_windows_path(&candidate.to_string_lossy())
-                    && candidate.exists()
-                {
-                    crate::modules::logger::log_info(&format!(
-                        "[Path Detect] vscode registry hit: {}",
-                        candidate.to_string_lossy()
-                    ));
-                    return Some(candidate);
-                }
-            }
-        }
-    }
-
-    let uninstall_roots = [
-        "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
-        "HKLM\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
-        "HKLM\\Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall",
-    ];
-    let keywords = ["visual studio code", "vs code", "vscode"];
-    for root in uninstall_roots {
-        let cmd = format!("reg query \"{}\" /s /v DisplayName", root);
-        let output = match cmd_output(&["/u", "/c", &cmd]) {
-            Ok(o) => o,
-            Err(_) => continue,
-        };
-        if !output.status.success() {
-            continue;
-        }
-        let stdout = decode_utf16le(&output.stdout);
-        let mut current_key: Option<String> = None;
-        let mut matched_keys: Vec<String> = Vec::new();
-        for line in stdout.lines() {
-            let trimmed = line.trim();
-            if trimmed.starts_with("HKEY_") {
-                current_key = Some(trimmed.to_string());
-                continue;
-            }
-            if !trimmed.to_lowercase().starts_with("displayname") {
-                continue;
-            }
-            if let Some(pos) = trimmed.find("REG_") {
-                let after = &trimmed[pos..];
-                if let Some(ws_idx) = after.find(char::is_whitespace) {
-                    let value = after[ws_idx..].trim().to_lowercase();
-                    if keywords.iter().any(|kw| value.contains(kw)) {
-                        if let Some(key) = current_key.as_ref() {
-                            matched_keys.push(key.clone());
-                        }
-                    }
-                }
-            }
-        }
-        for key in matched_keys {
-            for value_name in ["DisplayIcon", "UninstallString"] {
-                if let Some(value) = reg_query_value(&key, value_name) {
-                    if let Some(path) = normalize_windows_candidate_path(&value) {
-                        crate::modules::logger::log_info(&format!(
-                            "[Path Detect] vscode registry hit: {}",
-                            path.to_string_lossy()
-                        ));
-                        return Some(path);
-                    }
-                }
-            }
-            if let Some(install_root) = reg_query_value(&key, "InstallLocation") {
-                for exe in exe_names {
-                    let candidate = std::path::PathBuf::from(&install_root).join(exe);
-                    if can_probe_passive_windows_path(&candidate.to_string_lossy())
-                        && candidate.exists()
-                    {
-                        crate::modules::logger::log_info(&format!(
-                            "[Path Detect] vscode registry hit: {}",
-                            candidate.to_string_lossy()
-                        ));
-                        return Some(candidate);
-                    }
-                }
-            }
-        }
-    }
-
-    None
 }
 
 #[cfg(target_os = "windows")]
@@ -1753,7 +1286,7 @@ fn sanitize_macos_gui_launch_env(cmd: &mut Command) {
     cmd.env_remove("XPC_SERVICE_NAME");
     // Electron / Chromium rejects several Node flags. Cockpit dev shells often
     // set NODE_OPTIONS=--openssl-legacy-provider; if that leaks into `open -a`
-    // or a direct Electron spawn, Trae/VS Code-based apps flash and exit with:
+    // or a direct Electron spawn, VS Code-based apps flash and exit with:
     //   electron: --openssl-legacy-provider is not allowed in NODE_OPTIONS
     cmd.env_remove("NODE_OPTIONS");
     cmd.env_remove("NODE_PATH");
@@ -2350,19 +1883,11 @@ fn update_app_path_in_config(app: &str, path: &Path, expected_current: &str) {
             "antigravity" => &mut current.antigravity_app_path,
             "antigravity_legacy" => &mut current.antigravity_legacy_app_path,
             "codex" => &mut current.codex_app_path,
-            "vscode" => &mut current.vscode_app_path,
             "opencode" => &mut current.opencode_app_path,
             "codebuddy" => &mut current.codebuddy_app_path,
             "codebuddy_cn" => &mut current.codebuddy_cn_app_path,
-            "qoder" => &mut current.qoder_app_path,
-            "qoder_cn" => &mut current.qoder_cn_app_path,
             "zcode" => &mut current.zcode_app_path,
-            "trae" => &mut current.trae_app_path,
-            "trae_solo" => &mut current.trae_solo_app_path,
-            "trae_cn" => &mut current.trae_cn_app_path,
-            "trae_solo_cn" => &mut current.trae_solo_cn_app_path,
             "workbuddy" => &mut current.workbuddy_app_path,
-            "minimaxcode" | "minimax_code" => &mut current.minimax_code_app_path,
             _ => return Ok(()),
         };
         if app_path_matches_snapshot(configured_path, expected_current)
@@ -2377,26 +1902,4 @@ fn update_app_path_in_config(app: &str, path: &Path, expected_current: &str) {
 #[cfg(all(test, target_os = "windows"))]
 mod windows_launch_candidate_tests {
     use super::*;
-
-    fn qoder_cn_signature() -> WindowsAppLaunchSignature {
-        windows_app_launch_signature("qoder_cn").expect("qoder_cn signature")
-    }
-
-    #[test]
-    fn qoder_cn_cli_runtime_helper_is_not_a_launch_candidate() {
-        let signature = qoder_cn_signature();
-        let helper = std::path::Path::new(
-            r"C:\Users\coder\.qoder-cn\.bin\umid-win32-x64-48d1294f147c9d89\runtime-info.exe",
-        );
-        assert!(!running_app_candidate_matches("qoder_cn", helper, signature));
-    }
-
-    #[test]
-    fn qoder_cn_versioned_desktop_exe_is_a_launch_candidate() {
-        let signature = qoder_cn_signature();
-        let desktop = std::path::Path::new(
-            r"C:\Users\coder\AppData\Local\Programs\Qoder CN\.qoder-versions\0.5.12\Qoder CN.exe",
-        );
-        assert!(running_app_candidate_matches("qoder_cn", desktop, signature));
-    }
 }

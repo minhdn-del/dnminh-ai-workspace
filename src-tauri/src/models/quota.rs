@@ -1,6 +1,5 @@
 use serde::{Deserialize, Serialize};
 
-#[path = "../../../crates/cockpit-core/src/models/antigravity_quota_summary.rs"]
 mod antigravity_quota_summary;
 pub use antigravity_quota_summary::{QuotaSummaryGroup, QuotaSummaryWindow};
 

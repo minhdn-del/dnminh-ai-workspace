@@ -17,9 +17,7 @@ Thank you for your interest in contributing to Cockpit Tools! This project aims 
 ## 🛠️ Project Structure
 
 This project is a Cargo Workspace:
-- `crates/cockpit-core`: Shared business logic (Library).
 - `src-tauri`: The GUI application (Tauri + React).
-- `crates/cockpit-cli`: The command-line interface.
 
 ## 📝 Coding Standards
 
@@ -34,14 +32,13 @@ Run the automated checks that cover the area you changed before submitting a PR:
 - **TypeScript regression tests:** `npm test`
 - **Release script tests:** `npm run test:release`
 - **TypeScript typecheck:** `npm run typecheck`
-- **Core Rust library:** `npm run test:rust:core`
+- **Desktop Rust tests (Windows):** `pwsh scripts/test-windows-desktop.ps1`
 
 The build matrix also runs targeted Tauri regression tests and platform builds.
 
 For manual development checks:
 
 - **GUI:** `npm run tauri dev`
-- **CLI:** `cargo run --package cockpit-cli -- <commands>`
 
 ## 📬 Submitting a Pull Request
 

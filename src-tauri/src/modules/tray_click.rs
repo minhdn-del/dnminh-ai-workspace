@@ -52,7 +52,6 @@ pub(super) fn handle_tray_event<R: Runtime>(tray: &TrayIcon<R>, event: TrayIconE
             let app = tray.app_handle().clone();
             let app_for_menu = app.clone();
             let _ = app.run_on_main_thread(move || {
-                crate::modules::macos_native_menu::toggle_tray_menu(&app_for_menu, rect);
             });
         }
         None => {}

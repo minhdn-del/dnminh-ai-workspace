@@ -1,5 +1,4 @@
 use crate::models::codex::CodexAccount;
-use crate::models::github_copilot::GitHubCopilotAccount;
 use crate::models::grok::GrokAccount;
 use crate::modules::{codex_account, codex_oauth, config, logger, process};
 use serde_json::json;
@@ -102,22 +101,6 @@ fn build_openai_payload(account: &CodexAccount) -> Result<serde_json::Value, Str
     }
 
     Ok(payload)
-}
-
-fn build_github_copilot_payload(
-    account: &GitHubCopilotAccount,
-) -> Result<serde_json::Value, String> {
-    let token = account.github_access_token.trim().to_string();
-    if token.is_empty() {
-        return Err("GitHub Copilot access_token 缺失，无法同步到 OpenCode".to_string());
-    }
-
-    Ok(json!({
-        "type": "oauth",
-        "access": token,
-        "refresh": token,
-        "expires": 0,
-    }))
 }
 
 fn decode_token_exp_ms(access_token: &str) -> Option<i64> {
@@ -335,14 +318,6 @@ pub fn launch_after_account_sync(path: &str) {
             }
         }
     }
-}
-
-/// 使用 GitHub Copilot 账号的 token 替换 OpenCode auth.json 中的 github-copilot 记录
-pub fn replace_github_copilot_entry_from_account(
-    account: &GitHubCopilotAccount,
-) -> Result<(), String> {
-    let payload = build_github_copilot_payload(account)?;
-    replace_provider_entry("github-copilot", payload)
 }
 
 /// 使用 Grok 账号凭据替换 OpenCode auth.json 中的 xai 记录

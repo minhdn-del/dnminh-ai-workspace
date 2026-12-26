@@ -1394,14 +1394,6 @@ impl AntigravityQuotaWindowSpec {
         })
     }
 
-    pub(crate) fn matches_metric(&self, metric: &str) -> bool {
-        self.id.eq_ignore_ascii_case(metric)
-            || self
-                .aliases
-                .iter()
-                .any(|alias| alias.eq_ignore_ascii_case(metric))
-    }
-
     pub(crate) fn label(&self, lang: &str) -> String {
         format_antigravity_window_label(lang, &self.model, if self.weekly { "weekly" } else { "5h" })
     }
@@ -1495,14 +1487,6 @@ pub(crate) fn resolve_antigravity_summary_windows(
 }
 
 impl ResolvedAntigravityWindow {
-    pub(crate) fn matches_metric(&self, metric: &str) -> bool {
-        self.canonical_id.eq_ignore_ascii_case(metric)
-            || self.raw_id.eq_ignore_ascii_case(metric)
-            || self
-                .aliases
-                .iter()
-                .any(|alias| alias.eq_ignore_ascii_case(metric))
-    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

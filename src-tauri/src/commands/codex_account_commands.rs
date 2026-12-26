@@ -2629,8 +2629,7 @@ pub fn codex_oauth_submit_callback_url(
 ) -> Result<(), String> {
     codex_oauth::submit_callback_url(login_id.as_str(), callback_url.as_str())?;
     let payload = serde_json::json!({ "loginId": login_id });
-    let _ = app_handle.emit("codex-oauth-login-completed", payload.clone());
-    let _ = app_handle.emit("ghcp-oauth-login-completed", payload);
+    let _ = app_handle.emit("codex-oauth-login-completed", payload);
     codex_oauth::close_oauth_window(&app_handle)?;
     Ok(())
 }

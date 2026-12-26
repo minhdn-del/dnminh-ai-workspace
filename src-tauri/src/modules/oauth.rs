@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-#[path = "../../../crates/cockpit-core/src/modules/google_oauth_config.rs"]
+#[path = "google_oauth_config.rs"]
 mod product_config;
 
 pub(crate) const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
@@ -444,8 +444,6 @@ fn token_needs_refresh(expiry_timestamp: i64, now: i64) -> bool {
 #[path = "oauth_tests.rs"]
 mod tests;
 
-/// Cases that need the scope handling only this tree has; the shared test file
-/// above has to stay compilable from `cockpit-core`, which drops it.
 #[cfg(test)]
 #[path = "oauth_scope_tests.rs"]
 mod oauth_scope_tests;

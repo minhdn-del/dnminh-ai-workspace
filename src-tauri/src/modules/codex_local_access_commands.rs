@@ -1204,19 +1204,6 @@ pub async fn remove_deleted_accounts_from_local_access_pool(
 pub async fn remove_local_access_accounts(
     account_ids: &[String],
 ) -> Result<CodexLocalAccessState, String> {
-    remove_local_access_accounts_inner(account_ids, false).await.map(|(state, _)| state)
-}
-
-pub(crate) async fn remove_local_access_members(
-    account_ids: &[String],
-) -> Result<(CodexLocalAccessState, Vec<String>), String> {
-    remove_local_access_accounts_inner(account_ids, true).await
-}
-
-async fn remove_local_access_accounts_inner(
-    account_ids: &[String],
-    only_members: bool,
-) -> Result<(CodexLocalAccessState, Vec<String>), String> {
     let update_guard = image_configuration_update_lock().lock().await;
     ensure_runtime_loaded_without_start().await?;
 
@@ -1227,22 +1214,18 @@ async fn remove_local_access_accounts_inner(
 
     let Some(mut collection) = maybe_collection else {
         drop(update_guard);
-        return Ok((snapshot_state().await?, Vec::new()));
+        return snapshot_state().await;
     };
 
-    let mut remove_ids = account_ids
+    let remove_ids = account_ids
         .iter()
         .map(|id| id.trim())
         .filter(|id| !id.is_empty())
         .map(str::to_string)
         .collect::<HashSet<_>>();
-    if only_members {
-        let member_ids: HashSet<&str> = collection.account_ids.iter().map(String::as_str).collect();
-        remove_ids.retain(|id| member_ids.contains(id.as_str()));
-    }
     if remove_ids.is_empty() {
         drop(update_guard);
-        return Ok((snapshot_state().await?, Vec::new()));
+        return snapshot_state().await;
     }
 
     let removed_account_ids = collection
@@ -1260,7 +1243,7 @@ async fn remove_local_access_accounts_inner(
     let (changed, _) = sanitize_collection(&mut collection)?;
     if !refs_changed && !changed {
         drop(update_guard);
-        return Ok((snapshot_state().await?, Vec::new()));
+        return snapshot_state().await;
     }
     collection.chatgpt_plan_service_revision = collection
         .chatgpt_plan_service_revision
@@ -1276,7 +1259,7 @@ async fn remove_local_access_accounts_inner(
 
     drop(update_guard);
     ensure_gateway_matches_runtime().await?;
-    Ok((snapshot_state().await?, removed_account_ids))
+    snapshot_state().await
 }
 
 // Managed profiles pin the original local key in their ownership marker.

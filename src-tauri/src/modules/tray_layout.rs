@@ -11,72 +11,52 @@ const TRAY_LAYOUT_FILE: &str = "tray_layout.json";
 pub const PLATFORM_ANTIGRAVITY: &str = "antigravity";
 pub const PLATFORM_CODEX: &str = "codex";
 pub const PLATFORM_CLAUDE_MANAGER: &str = "claude_manager";
-pub const PLATFORM_GITHUB_COPILOT: &str = "github-copilot";
-pub const PLATFORM_WINDSURF: &str = "windsurf";
-pub const PLATFORM_KIRO: &str = "kiro";
-pub const PLATFORM_CURSOR: &str = "cursor";
 pub const PLATFORM_GROK: &str = "grok";
 pub const PLATFORM_CODEBUDDY: &str = "codebuddy";
 pub const PLATFORM_CODEBUDDY_CN: &str = "codebuddy_cn";
-pub const PLATFORM_QODER: &str = "qoder";
-pub const PLATFORM_QODER_CN: &str = "qoder_cn";
 pub const PLATFORM_ZCODE: &str = "zcode";
-pub const PLATFORM_TRAE: &str = "trae";
-pub const PLATFORM_TRAE_SOLO: &str = "trae_solo";
-pub const PLATFORM_TRAE_CN: &str = "trae_cn";
-pub const PLATFORM_TRAE_SOLO_CN: &str = "trae_solo_cn";
 pub const PLATFORM_WORKBUDDY: &str = "workbuddy";
-pub const PLATFORM_MINIMAX_CODE: &str = "minimaxcode";
 
 pub const SUPPORTED_PLATFORM_IDS: [&str; 19] = [
     PLATFORM_CLAUDE_MANAGER,
     PLATFORM_CODEX,
     PLATFORM_ANTIGRAVITY,
-    PLATFORM_GITHUB_COPILOT,
-    PLATFORM_WINDSURF,
-    PLATFORM_KIRO,
-    PLATFORM_CURSOR,
     PLATFORM_GROK,
     PLATFORM_CODEBUDDY,
     PLATFORM_CODEBUDDY_CN,
-    PLATFORM_QODER,
-    PLATFORM_QODER_CN,
     PLATFORM_ZCODE,
-    PLATFORM_TRAE,
-    PLATFORM_TRAE_SOLO,
-    PLATFORM_TRAE_CN,
-    PLATFORM_TRAE_SOLO_CN,
     PLATFORM_WORKBUDDY,
-    PLATFORM_MINIMAX_CODE,
 ];
 
 const LEGACY_CORE_TRAY_PLATFORM_IDS: [&str; 4] = [
     PLATFORM_ANTIGRAVITY,
     PLATFORM_CODEX,
-    PLATFORM_GITHUB_COPILOT,
-    PLATFORM_WINDSURF,
 ];
 
 const MIGRATED_TRAY_PLATFORM_IDS: [&str; 15] = [
     PLATFORM_CLAUDE_MANAGER,
-    PLATFORM_KIRO,
-    PLATFORM_CURSOR,
     PLATFORM_GROK,
     PLATFORM_CODEBUDDY,
     PLATFORM_CODEBUDDY_CN,
-    PLATFORM_QODER,
-    PLATFORM_QODER_CN,
     PLATFORM_ZCODE,
-    PLATFORM_TRAE,
-    PLATFORM_TRAE_SOLO,
-    PLATFORM_TRAE_CN,
-    PLATFORM_TRAE_SOLO_CN,
     PLATFORM_WORKBUDDY,
-    PLATFORM_MINIMAX_CODE,
 ];
 
 /// Deleted platforms that older layouts may still name.
-const REMOVED_PLATFORM_IDS: [&str; 1] = ["zed"];
+const REMOVED_PLATFORM_IDS: [&str; 12] = [
+    "zed",
+    "github_copilot",
+    "windsurf",
+    "kiro",
+    "cursor",
+    "qoder",
+    "qoder_cn",
+    "trae",
+    "trae_solo",
+    "trae_cn",
+    "trae_solo_cn",
+    "minimaxcode",
+];
 
 pub const SORT_MODE_AUTO: &str = "auto";
 pub const SORT_MODE_MANUAL: &str = "manual";
@@ -157,22 +137,11 @@ fn normalize_platform_id(id: &str) -> Option<&'static str> {
         PLATFORM_CLAUDE_MANAGER => Some(PLATFORM_CLAUDE_MANAGER),
         PLATFORM_ANTIGRAVITY => Some(PLATFORM_ANTIGRAVITY),
         PLATFORM_CODEX => Some(PLATFORM_CODEX),
-        PLATFORM_GITHUB_COPILOT => Some(PLATFORM_GITHUB_COPILOT),
-        PLATFORM_WINDSURF => Some(PLATFORM_WINDSURF),
-        PLATFORM_KIRO => Some(PLATFORM_KIRO),
-        PLATFORM_CURSOR => Some(PLATFORM_CURSOR),
         PLATFORM_GROK => Some(PLATFORM_GROK),
         PLATFORM_CODEBUDDY => Some(PLATFORM_CODEBUDDY),
         PLATFORM_CODEBUDDY_CN => Some(PLATFORM_CODEBUDDY_CN),
-        PLATFORM_QODER => Some(PLATFORM_QODER),
-        PLATFORM_QODER_CN => Some(PLATFORM_QODER_CN),
         PLATFORM_ZCODE => Some(PLATFORM_ZCODE),
-        PLATFORM_TRAE => Some(PLATFORM_TRAE),
-        PLATFORM_TRAE_SOLO | "trae-solo" => Some(PLATFORM_TRAE_SOLO),
-        PLATFORM_TRAE_CN | "trae-cn" => Some(PLATFORM_TRAE_CN),
-        PLATFORM_TRAE_SOLO_CN | "trae-solo-cn" => Some(PLATFORM_TRAE_SOLO_CN),
         PLATFORM_WORKBUDDY => Some(PLATFORM_WORKBUDDY),
-        PLATFORM_MINIMAX_CODE => Some(PLATFORM_MINIMAX_CODE),
         _ => None,
     }
 }
@@ -460,10 +429,10 @@ fn normalize_config(
 
 // Keep the on-disk catalog intact for older profiles and backups.
 pub(crate) fn is_retired(id: &str) -> bool {
-    matches!(id.trim().replace('-', "_").as_str(),
-        "github_copilot" | "windsurf" | "kiro" | "cursor" | "grok" | "codebuddy"
-        | "codebuddy_cn" | "qoder" | "qoder_cn" | "zcode" | "trae" | "trae_solo"
-        | "trae_cn" | "trae_solo_cn" | "workbuddy" | "workbuddy_ai" | "minimaxcode")
+    matches!(
+        id.trim().replace('-', "_").as_str(),
+        "grok" | "codebuddy" | "codebuddy_cn" | "zcode" | "workbuddy" | "workbuddy_ai"
+    )
 }
 
 /// 平台是否在「平台布局」中被用户禁用。
@@ -483,7 +452,6 @@ pub fn is_platform_enabled(platform_id: &str) -> bool {
         "codex_api_service" => Some("codex_api_service"),
         "workbuddy_ai" => Some("workbuddy_ai"),
         "claude" => Some(PLATFORM_CLAUDE_MANAGER),
-        "github_copilot" => Some(PLATFORM_GITHUB_COPILOT),
         id => normalize_platform_id(id),
     };
     let Some(normalized) = normalize(platform_id) else {
@@ -606,22 +574,14 @@ mod tests {
     }
 
     #[test]
-    fn normalizing_empty_groups_does_not_create_a_trae_group() {
-        for legacy_migration in [false, true] {
-            let config = normalize_config(TrayLayoutConfig::default(), legacy_migration);
-            assert_independent_platform_entries(&config);
-        }
-    }
-
-    #[test]
     fn custom_group_retains_only_the_explicitly_selected_platforms() {
         let config = normalize_config(
             TrayLayoutConfig {
                 platform_groups: vec![TrayLayoutGroup {
                     id: "my-tools".to_string(),
                     name: "My tools".to_string(),
-                    platform_ids: vec![PLATFORM_CODEX.to_string(), PLATFORM_TRAE.to_string()],
-                    default_platform_id: PLATFORM_TRAE.to_string(),
+                    platform_ids: vec![PLATFORM_CODEX.to_string(), PLATFORM_CLAUDE_MANAGER.to_string()],
+                    default_platform_id: PLATFORM_CLAUDE_MANAGER.to_string(),
                 }],
                 ..TrayLayoutConfig::default()
             },
@@ -632,30 +592,28 @@ mod tests {
         let group = &config.platform_groups[0];
         assert_eq!(group.id, "my-tools");
         assert_eq!(group.name, "My tools");
-        assert_eq!(group.platform_ids, [PLATFORM_CODEX, PLATFORM_TRAE]);
-        assert_eq!(group.default_platform_id, PLATFORM_TRAE);
+        assert_eq!(group.platform_ids, [PLATFORM_CODEX, PLATFORM_CLAUDE_MANAGER]);
+        assert_eq!(group.default_platform_id, PLATFORM_CLAUDE_MANAGER);
         assert!(config
             .ordered_entry_ids
             .contains(&"group:my-tools".to_string()));
         assert!(!config
             .ordered_entry_ids
-            .contains(&"platform:trae".to_string()));
-        for platform in [PLATFORM_TRAE_SOLO, PLATFORM_TRAE_CN, PLATFORM_TRAE_SOLO_CN] {
-            assert!(config
-                .ordered_entry_ids
-                .contains(&format!("platform:{}", platform)));
-        }
+            .contains(&format!("platform:{PLATFORM_CLAUDE_MANAGER}")));
+        assert!(config
+            .ordered_entry_ids
+            .contains(&format!("platform:{PLATFORM_ANTIGRAVITY}")));
     }
 
     #[test]
     fn removed_platforms_in_a_saved_layout_are_dropped() {
         let config: TrayLayoutConfig = serde_json::from_str(
             r#"{
-                "orderedPlatformIds": ["zed", "codex"],
-                "trayPlatformIds": ["zed", "codex"],
+                "orderedPlatformIds": ["zed", "trae-solo", "github-copilot", "codex"],
+                "trayPlatformIds": ["zed", "minimaxcode", "codex"],
                 "orderedEntryIds": ["platform:zed", "group:mixed"],
-                "hiddenPlatformIds": ["zed", "antigravity_ide"],
-                "disabledPlatformIds": ["zed"],
+                "hiddenPlatformIds": ["zed", "trae_solo", "antigravity_ide"],
+                "disabledPlatformIds": ["zed", "minimaxcode"],
                 "platformGroups": [{
                     "id": "mixed",
                     "name": "Mixed",
@@ -673,7 +631,9 @@ mod tests {
         assert_eq!(normalized.platform_groups[0].platform_ids, [PLATFORM_CODEX]);
         assert_eq!(normalized.platform_groups[0].default_platform_id, PLATFORM_CODEX);
         let saved = serde_json::to_string(&normalized).unwrap();
-        assert!(!saved.contains("zed"), "{saved}");
+        for removed in ["zed", "trae", "copilot", "minimax"] {
+            assert!(!saved.contains(removed), "{saved}");
+        }
     }
 
     #[test]
@@ -681,10 +641,10 @@ mod tests {
         let config: TrayLayoutConfig = serde_json::from_str(
             r#"{
                 "platformGroups": [{
-                    "id": "trae-suite",
-                    "name": "My Trae",
-                    "platformIds": ["trae", "trae_solo"],
-                    "defaultPlatformId": "trae_solo"
+                    "id": "antigravity-suite",
+                    "name": "My Antigravity",
+                    "platformIds": ["antigravity", "claude_manager"],
+                    "defaultPlatformId": "claude_manager"
                 }]
             }"#,
         )
@@ -693,38 +653,10 @@ mod tests {
 
         assert_eq!(normalized.platform_groups.len(), 1);
         let group = &normalized.platform_groups[0];
-        assert_eq!(group.id, "trae-suite");
-        assert_eq!(group.name, "My Trae");
-        assert_eq!(group.platform_ids, [PLATFORM_TRAE, PLATFORM_TRAE_SOLO]);
-        assert_eq!(group.default_platform_id, PLATFORM_TRAE_SOLO);
-    }
-
-    #[test]
-    fn minimax_code_platform_id_is_the_frontend_canonical_id() {
-        // The frontend syncs `orderedPlatformIds` verbatim, so the tray-layout id
-        // must match the canonical frontend platform id (`minimaxcode`).
-        assert_eq!(PLATFORM_MINIMAX_CODE, "minimaxcode");
-        assert_eq!(
-            normalize_platform_id("minimaxcode"),
-            Some(PLATFORM_MINIMAX_CODE)
-        );
-
-        let default = default_order();
-        assert!(default.contains(&PLATFORM_MINIMAX_CODE.to_string()));
-        assert!(!default.iter().any(|id| id == "minimax_code"));
-
-        let normalized = normalize_order(&default);
-        assert_eq!(normalized.len(), SUPPORTED_PLATFORM_IDS.len());
-        assert!(normalized.contains(&PLATFORM_MINIMAX_CODE.to_string()));
-        assert!(!normalized.iter().any(|id| id == "minimax_code"));
-
-        // Legacy persisted ids used the "minimax_code" spelling before the
-        // canonical frontend id ("minimaxcode") was adopted. It is intentionally
-        // not recognized as a distinct platform, but normalize_order re-adds the
-        // canonical id so an old persisted list does not drop the platform.
-        assert!(normalize_platform_id("minimax_code").is_none());
-        let legacy = normalize_order(&["minimax_code".to_string()]);
-        assert!(legacy.contains(&PLATFORM_MINIMAX_CODE.to_string()));
+        assert_eq!(group.id, "antigravity-suite");
+        assert_eq!(group.name, "My Antigravity");
+        assert_eq!(group.platform_ids, [PLATFORM_ANTIGRAVITY, PLATFORM_CLAUDE_MANAGER]);
+        assert_eq!(group.default_platform_id, PLATFORM_CLAUDE_MANAGER);
     }
 
     #[test]
@@ -768,33 +700,6 @@ mod tests {
             assert!(
                 migrated.tray_platform_ids.contains(&platform.to_string()),
                 "legacy config missing '{platform}' in orderedPlatformIds should migrate it into trayPlatformIds"
-            );
-        }
-
-        // Hyphenated legacy Trae spellings in orderedPlatformIds still count as
-        // already-known platforms so explicit unchecks survive reload.
-        for (legacy_alias, canonical) in [
-            ("trae-solo", PLATFORM_TRAE_SOLO),
-            ("trae-cn", PLATFORM_TRAE_CN),
-            ("trae-solo-cn", PLATFORM_TRAE_SOLO_CN),
-        ] {
-            let mut config = defaults.clone();
-            config.ordered_platform_ids = config
-                .ordered_platform_ids
-                .into_iter()
-                .map(|id| {
-                    if id == canonical {
-                        legacy_alias.to_string()
-                    } else {
-                        id
-                    }
-                })
-                .collect();
-            config.tray_platform_ids.retain(|id| id != canonical);
-            let reloaded = normalize_config(config, true);
-            assert!(
-                !reloaded.tray_platform_ids.contains(&canonical.to_string()),
-                "alias '{legacy_alias}' should preserve unchecked state for '{canonical}'"
             );
         }
     }

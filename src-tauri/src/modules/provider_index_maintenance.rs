@@ -3,17 +3,9 @@ use super::{
     provider_account_index::{self, provider_index},
 };
 use crate::models::{
-    claude, codebuddy, github_copilot, grok, minimax_code, qoder, workbuddy, zcode,
+    claude, codebuddy, grok, workbuddy, zcode,
 };
 use std::{collections::VecDeque, path::Path};
-
-provider_index!(
-    crate::models::minimax_code::MinimaxCodeAccountIndex,
-    crate::models::minimax_code::MinimaxCodeAccountSummary,
-    "minimax_code",
-    false,
-    None
-);
 
 provider_index!(
     crate::models::grok::GrokAccountIndex,
@@ -67,17 +59,10 @@ fn batch<T: IndexDocument + Send + 'static>(root: &Path, file: &str) -> Batch {
 fn schedule_root(root: &Path) {
     let mut work: VecDeque<(Batch, u8)> = [
         batch::<codebuddy::CodebuddyAccountIndex>(root, "codebuddy_accounts.json"),
-        batch::<github_copilot::GitHubCopilotAccountIndex>(root, "github_copilot_accounts.json"),
-        batch::<qoder::QoderAccountIndex>(root, "qoder_accounts.json"),
-        batch::<qoder::QoderCnAccountIndex>(root, "qoder_cn_accounts.json"),
         batch::<workbuddy::WorkbuddyAccountIndex>(root, "workbuddy_accounts.json"),
-        batch::<minimax_code::MinimaxCodeAccountIndex>(root, "minimax_code_accounts.json"),
         batch::<grok::GrokAccountIndex>(root, "grok_accounts.json"),
         batch::<zcode::ZcodeAccountIndex>(root, "zcode_accounts.json"),
         batch::<claude::ClaudeAccountIndex>(root, "claude_accounts.json"),
-        batch::<crate::models::kiro::KiroAccountIndex>(root, "kiro_accounts.json"),
-        batch::<crate::models::windsurf::WindsurfAccountIndex>(root, "windsurf_accounts.json"),
-        batch::<crate::models::trae::TraeAccountIndex>(root, "trae_accounts.json"),
         batch::<codebuddy::CodebuddyAccountIndex>(root, "codebuddy_cn_accounts.json"),
     ]
     .into_iter()

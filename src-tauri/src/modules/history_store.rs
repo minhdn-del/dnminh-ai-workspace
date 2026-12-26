@@ -1,4 +1,4 @@
-pub(crate) use super::local_history_store::{checkin_timestamp, HistoryRow, HistoryStore};
+pub(crate) use super::local_history_store::{HistoryRow, HistoryStore};
 use serde::Serialize;
 use std::{
     collections::HashMap,
@@ -84,10 +84,6 @@ fn track_read<T>(
     result
 }
 
-pub(crate) fn daily_checkin(source: std::path::PathBuf, scope: &'static str) -> HistoryStore {
-    HistoryStore::daily_checkin(source, scope).with_scheduler(schedule)
-}
-
 pub(crate) fn switches(
     source: std::path::PathBuf,
     scope: &'static str,
@@ -125,7 +121,7 @@ mod tests {
         let directory = tempfile::tempdir().unwrap();
         let source = directory.path().join("history.json");
         fs::write(&source, "invalid").unwrap();
-        let store = daily_checkin(source.clone(), "fixture");
+        let store = switches(source.clone(), "fixture", 10);
         store
             .add(&[Item {
                 id: "live".into(),

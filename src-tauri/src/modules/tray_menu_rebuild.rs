@@ -113,7 +113,6 @@ fn rebuild_tray_menu_now<R: Runtime>(
     }
     #[cfg(target_os = "macos")]
     {
-        crate::modules::macos_native_menu::update_status_item(app)?;
         if !MACOS_TRAY_SKIP_LOGGED.swap(true, Ordering::Relaxed) {
             logger::log_info("[Tray] macOS 原生菜单模式，已更新菜单栏状态");
         }

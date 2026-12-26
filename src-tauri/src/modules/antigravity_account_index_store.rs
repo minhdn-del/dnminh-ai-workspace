@@ -278,10 +278,6 @@ impl<T: IndexDocument> IndexStore<T> {
             .ok_or_else(|| "账号索引正在由另一个进程更新，请重试".into())
     }
 
-    pub(crate) fn try_lock_writes(&self) -> Result<Option<File>, String> {
-        self.lock_writes_with_wait(Duration::ZERO)
-    }
-
     fn lock_writes_with_wait(&self, wait: Duration) -> Result<Option<File>, String> {
         let lock_path = if T::LEGACY_FILE == LEGACY_FILE {
             self.root.join("antigravity_account_index.lock")
@@ -491,75 +487,6 @@ impl<T: IndexDocument> IndexStore<T> {
         Ok(if state.complete { state.revision } else { None })
     }
 
-    pub(crate) fn missing_identity_batch(
-        &self,
-        after: i64,
-    ) -> Result<Option<(u64, u32, Vec<(i64, String)>)>, String> {
-        if !self.database_path().try_exists().map_err(error)? {
-            return Ok(None);
-        }
-        let mut conn = self.open()?;
-        let tx = conn.transaction().map_err(error)?;
-        let state = read_state(&tx)?;
-        let Some(revision) = state.revision.filter(|_| state.complete) else {
-            return Ok(None);
-        };
-        let mut query = tx
-            .prepare(
-                "SELECT position,account_id FROM summaries
-             WHERE source=?1 AND payload IS NOT NULL
-               AND json_extract(payload,'$.query_identity.version') IS NOT 1
-             AND position>?2 ORDER BY position LIMIT ?3",
-            )
-            .map_err(error)?;
-        let rows = query
-            .query_map(params![state.source, after, BATCH_ROWS], |row| {
-                Ok((row.get(0)?, row.get(1)?))
-            })
-            .map_err(error)?;
-        let ids = rows.collect::<Result<Vec<_>, _>>().map_err(error)?;
-        Ok(Some((revision, state.identity_maintenance_version, ids)))
-    }
-
-    pub(crate) fn commit_identity_batch(
-        &self,
-        revision: u64,
-        rows: &[StoredSummary],
-    ) -> Result<bool, String> {
-        let mut conn = self.open()?;
-        let tx = conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(error)?;
-        let mut state = read_state(&tx)?;
-        if !state.complete || state.revision != Some(revision) {
-            return Ok(false);
-        }
-        {
-            let mut position = tx
-                .prepare(
-                    "SELECT position FROM summaries WHERE source=?1 AND account_id=?2
-                   AND json_extract(payload,'$.query_identity.version') IS NOT 1",
-                )
-                .map_err(error)?;
-            for row in rows {
-                let result = position
-                    .query_row(params![state.source, row.id], |row| row.get(0))
-                    .optional()
-                    .map_err(error)?;
-                if let Some(position) = result {
-                    put_summary(&tx, state.source, position, row)?;
-                }
-            }
-        }
-        // Newly restored identities can reveal duplicates that the old pass
-        // could not see, even when the legacy metadata claimed it was complete.
-        state.identity_maintenance_version = 0;
-        state.revision = Some(revision.checked_add(1).ok_or("账号索引版本超出范围")?);
-        write_state(&tx, &state)?;
-        tx.commit().map_err(error)?;
-        Ok(true)
-    }
-
     pub(crate) fn active_current(&self) -> Result<Option<Option<String>>, String> {
         let state = read_state(&self.open()?)?;
         Ok(state.complete.then_some(state.current_id))
@@ -631,92 +558,6 @@ impl<T: IndexDocument> IndexStore<T> {
         }
         let state = read_state(&self.open()?)?;
         Ok(state.complete && state.detail_recovery_complete)
-    }
-
-    pub(crate) fn missing_recovery_ids(&self, ids: &[String]) -> Result<Vec<String>, String> {
-        let mut conn = self.open()?;
-        let tx = conn.transaction().map_err(error)?;
-        let state = read_state(&tx)?;
-        if !state.complete || state.detail_recovery_complete {
-            return Ok(Vec::new());
-        }
-        let mut query = tx.prepare(RECOVERABLE_ID).map_err(error)?;
-        let mut missing = Vec::new();
-        for id in ids {
-            if query
-                .query_row(params![state.source, id], |row| row.get(0))
-                .map_err(error)?
-            {
-                missing.push(id.clone());
-            }
-        }
-        Ok(missing)
-    }
-
-    pub(crate) fn recover_details_batch(
-        &self,
-        rows: &[StoredSummary],
-        finished: bool,
-    ) -> Result<(), String> {
-        let mut conn = self.open()?;
-        let tx = conn
-            .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(error)?;
-        let mut state = read_state(&tx)?;
-        if !state.complete || state.detail_recovery_complete {
-            return Ok(());
-        }
-        let mut position: usize = tx
-            .query_row(
-                "SELECT COALESCE(MAX(position)+1,0) FROM summaries WHERE source=?1",
-                [state.source],
-                |row| row.get(0),
-            )
-            .map_err(error)?;
-        let start = position;
-        {
-            let mut query = tx.prepare(RECOVERABLE_ID).map_err(error)?;
-            for summary in rows {
-                if query
-                    .query_row(params![state.source, summary.id], |row| row.get(0))
-                    .map_err(error)?
-                {
-                    put_summary(&tx, state.source, position, summary)?;
-                    position += 1;
-                }
-            }
-        }
-        if finished && state.detail_recovery_requires_account && position == 0 {
-            let removed: bool = tx
-                .query_row(
-                    "SELECT EXISTS(SELECT 1 FROM recovery_removals)",
-                    [],
-                    |row| row.get(0),
-                )
-                .map_err(error)?;
-            if !removed {
-                return Err("旧 Cursor 索引损坏，未找到可恢复的账号详情".into());
-            }
-        }
-        if finished || start != position {
-            state.detail_recovery_complete = finished;
-            if finished {
-                state.detail_recovery_requires_account = false;
-            }
-            state.revision = Some(
-                state
-                    .revision
-                    .unwrap_or(0)
-                    .checked_add(1)
-                    .ok_or("账号索引版本超出范围")?,
-            );
-            write_state(&tx, &state)?;
-            if finished {
-                tx.execute("DELETE FROM recovery_removals", [])
-                    .map_err(error)?;
-            }
-        }
-        tx.commit().map_err(error)
     }
 
     /// The caller holds the cross-process write lock. Before cutover the
@@ -874,10 +715,6 @@ impl<T: IndexDocument> IndexStore<T> {
         Ok(next.complete)
     }
 }
-
-const RECOVERABLE_ID: &str =
-    "SELECT NOT EXISTS(SELECT 1 FROM summaries WHERE source=?1 AND account_id=?2)
-     AND NOT EXISTS(SELECT 1 FROM recovery_removals WHERE account_id=?2)";
 
 fn empty_recovery_state<T: IndexDocument>() -> State {
     State {

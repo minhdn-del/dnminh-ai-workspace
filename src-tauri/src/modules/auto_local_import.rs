@@ -14,9 +14,9 @@ use crate::models::codebuddy::CodebuddyOAuthCompletePayload;
 use crate::models::workbuddy::WorkbuddyOAuthCompletePayload;
 use crate::modules::{
     claude_account, codebuddy_account, codebuddy_cn_account, codebuddy_cn_oauth, codebuddy_oauth,
-    codex_account, config, cursor_account, github_copilot_account, github_copilot_instance, import,
-    kiro_account, kiro_oauth, logger, minimax_code_account, qoder_account, qoder_native,
-    trae_account, windsurf_account, windsurf_oauth, workbuddy_account, workbuddy_oauth,
+    codex_account, config, import,
+    logger,
+    workbuddy_account, workbuddy_oauth,
 };
 use serde::Serialize;
 
@@ -195,52 +195,6 @@ fn token_prefix(token: &str) -> Option<String> {
     }
 }
 
-fn peek_cursor_identity() -> Option<String> {
-    let payload = cursor_account::read_local_cursor_auth().ok().flatten()?;
-    identity_key(&[
-        Some(payload.email),
-        payload.auth_id,
-        token_prefix(&payload.access_token),
-    ])
-}
-
-fn peek_windsurf_identity() -> Option<String> {
-    let auth_status = windsurf_account::read_local_auth_status().ok().flatten()?;
-    let login = auth_status
-        .get("githubLogin")
-        .or_else(|| auth_status.get("login"))
-        .and_then(Value::as_str)
-        .map(str::to_string);
-    identity_key(&[login.or_else(|| windsurf_account::read_local_login_hint())])
-}
-
-fn peek_github_copilot_identity() -> Option<String> {
-    let data_root = github_copilot_instance::get_default_vscode_user_data_dir().ok()?;
-    let db_path = crate::modules::vscode_paths::vscode_state_db_path(&data_root);
-    if !db_path.exists() {
-        return None;
-    }
-    let conn = Connection::open(&db_path).ok()?;
-    identity_key(&[read_vscdb_string_item(&conn, "github.copilot-github")])
-}
-
-fn peek_kiro_identity() -> Option<String> {
-    let profile = kiro_account::read_local_profile_json().ok().flatten()?;
-    let email = profile
-        .get("email")
-        .or_else(|| profile.get("userEmail"))
-        .and_then(Value::as_str)
-        .map(str::trim)
-        .filter(|value| !value.is_empty())
-        .map(str::to_string);
-    let user_id = profile
-        .get("id")
-        .or_else(|| profile.get("userId"))
-        .and_then(Value::as_str)
-        .map(str::to_string);
-    identity_key(&[email, user_id])
-}
-
 fn peek_codebuddy_identity() -> Option<String> {
     let payload = codebuddy_account::import_payload_from_local()
         .ok()
@@ -270,46 +224,6 @@ fn peek_workbuddy_identity() -> Option<String> {
     identity_key(&[
         Some(payload.email),
         payload.uid,
-        token_prefix(&payload.access_token),
-    ])
-}
-
-fn peek_minimax_code_identity() -> Option<String> {
-    let payload = minimax_code_account::import_payload_from_local()
-        .ok()
-        .and_then(|payloads| payloads.into_iter().next())?;
-    identity_key(&[
-        Some(payload.email),
-        payload.uid,
-        token_prefix(&payload.access_token),
-    ])
-}
-
-fn peek_qoder_identity() -> Option<String> {
-    qoder_account::local_identity_key()
-}
-
-fn peek_qoder_cn_identity() -> Option<String> {
-    qoder_native::local_identity_key(qoder_native::NativeRegion::Cn)
-}
-
-fn import_qoder_cn() -> ImportFuture {
-    Box::pin(async {
-        tauri::async_runtime::spawn_blocking(|| {
-            qoder_native::import_from_local(qoder_native::NativeRegion::Cn)
-        })
-        .await
-        .map_err(|error| error.to_string())?
-    })
-}
-
-fn peek_trae_identity(platform: trae_account::TraePlatformKind) -> Option<String> {
-    let payload = trae_account::read_local_trae_auth_for_platform(platform)
-        .ok()
-        .flatten()?;
-    identity_key(&[
-        Some(payload.email),
-        payload.user_id,
         token_prefix(&payload.access_token),
     ])
 }
@@ -396,46 +310,6 @@ fn import_antigravity() -> ImportFuture {
 
 fn import_codex() -> ImportFuture {
     Box::pin(async { codex_account::import_from_local().map(|_| true) })
-}
-
-fn import_cursor() -> ImportFuture {
-    Box::pin(async {
-        cursor_account::import_from_local()
-            .map(|account| account.is_some())
-            .map_err(|error| error.to_string())
-    })
-}
-
-fn import_windsurf() -> ImportFuture {
-    Box::pin(async {
-        let auth_status = windsurf_account::read_local_auth_status()?.ok_or_else(|| {
-            "未在本机 Windsurf 客户端中找到登录信息（windsurfAuthStatus）".to_string()
-        })?;
-        let mut payload = windsurf_oauth::build_payload_from_local_auth_status(auth_status).await?;
-        if payload.github_login.trim().is_empty() {
-            if let Some(hint) = windsurf_account::read_local_login_hint() {
-                payload.github_login = hint;
-            }
-        }
-        windsurf_account::upsert_account(payload).map(|_| true)
-    })
-}
-
-fn import_github_copilot() -> ImportFuture {
-    Box::pin(async {
-        github_copilot_account::import_from_local()
-            .await
-            .map(|account| account.is_some())
-            .map_err(|error| error.to_string())
-    })
-}
-
-fn import_kiro() -> ImportFuture {
-    Box::pin(async {
-        let payload = kiro_oauth::build_payload_from_local_files()?;
-        let payload = kiro_oauth::enrich_payload_with_runtime_usage(payload).await;
-        kiro_account::upsert_account(payload).map(|_| true)
-    })
 }
 
 fn import_codebuddy() -> ImportFuture {
@@ -532,45 +406,6 @@ fn import_workbuddy() -> ImportFuture {
     })
 }
 
-fn import_minimax_code() -> ImportFuture {
-    Box::pin(async {
-        let payloads = tauri::async_runtime::spawn_blocking(
-            minimax_code_account::import_payload_from_local,
-        )
-        .await
-        .map_err(|error| format!("MiniMax Code 本机导入后台任务失败: {}", error))??;
-        if payloads.is_empty() {
-            return Err("未在本机 MiniMax Code 客户端中找到登录信息".to_string());
-        }
-        let mut imported_any = false;
-        for payload in payloads {
-            minimax_code_account::upsert_account(payload)?;
-            imported_any = true;
-        }
-        Ok(imported_any)
-    })
-}
-
-fn import_qoder() -> ImportFuture {
-    Box::pin(async {
-        tauri::async_runtime::spawn_blocking(|| {
-            let imported = qoder_account::import_from_local()?;
-            if imported.is_some() {
-                qoder_account::reconcile_current_account()?;
-            }
-            Ok(imported.is_some())
-        }).await.map_err(|error| error.to_string())?
-    })
-}
-
-fn import_trae(platform: trae_account::TraePlatformKind) -> ImportFuture {
-    Box::pin(async move {
-        trae_account::import_from_local_for_platform(platform)
-            .map(|account| account.is_some())
-            .map_err(|error| error.to_string())
-    })
-}
-
 fn import_claude() -> ImportFuture {
     Box::pin(async { claude_account::import_cli_from_local().map(|_| true) })
 }
@@ -588,24 +423,12 @@ fn platform_watchers() -> Vec<PlatformWatcher> {
             import_account: import_codex,
         },
         PlatformWatcher {
-            platform: "cursor",
-            peek_identity: peek_cursor_identity,
-            import_account: import_cursor,
         },
         PlatformWatcher {
-            platform: "windsurf",
-            peek_identity: peek_windsurf_identity,
-            import_account: import_windsurf,
         },
         PlatformWatcher {
-            platform: "github_copilot",
-            peek_identity: peek_github_copilot_identity,
-            import_account: import_github_copilot,
         },
         PlatformWatcher {
-            platform: "kiro",
-            peek_identity: peek_kiro_identity,
-            import_account: import_kiro,
         },
         PlatformWatcher {
             platform: "codebuddy",
@@ -623,39 +446,18 @@ fn platform_watchers() -> Vec<PlatformWatcher> {
             import_account: import_workbuddy,
         },
         PlatformWatcher {
-            platform: "minimaxcode",
-            peek_identity: peek_minimax_code_identity,
-            import_account: import_minimax_code,
         },
         PlatformWatcher {
-            platform: "qoder",
-            peek_identity: peek_qoder_identity,
-            import_account: import_qoder,
         },
         PlatformWatcher {
-            platform: "qoder_cn",
-            peek_identity: peek_qoder_cn_identity,
-            import_account: import_qoder_cn,
         },
         PlatformWatcher {
-            platform: "trae",
-            peek_identity: || peek_trae_identity(trae_account::TraePlatformKind::Trae),
-            import_account: || import_trae(trae_account::TraePlatformKind::Trae),
         },
         PlatformWatcher {
-            platform: "trae_solo",
-            peek_identity: || peek_trae_identity(trae_account::TraePlatformKind::TraeSolo),
-            import_account: || import_trae(trae_account::TraePlatformKind::TraeSolo),
         },
         PlatformWatcher {
-            platform: "trae_cn",
-            peek_identity: || peek_trae_identity(trae_account::TraePlatformKind::TraeCn),
-            import_account: || import_trae(trae_account::TraePlatformKind::TraeCn),
         },
         PlatformWatcher {
-            platform: "trae_solo_cn",
-            peek_identity: || peek_trae_identity(trae_account::TraePlatformKind::TraeSoloCn),
-            import_account: || import_trae(trae_account::TraePlatformKind::TraeSoloCn),
         },
         PlatformWatcher {
             platform: "claude",

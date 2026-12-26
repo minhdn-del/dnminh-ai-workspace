@@ -103,7 +103,7 @@ trash = "5"
 reqwest_dav = "0.3.3"
 zip = { version = "4.6.1", default-features = false, features = ["deflate"] }
 
-# VS Code Copilot token injection (Windows only)
+# VS Code based clients keep their secrets in an encrypted store
 aes-gcm = "0.10"
 aes = "0.8"
 cbc = "0.1"
@@ -118,7 +118,7 @@ age = { version = "0.11", default-features = false }
 keyring = { version = "3.6", features = ["windows-native"] }
 socket2 = "0.6"
 windows = { version = "0.58", features = ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_System_IO", "Win32_Graphics_Gdi", "Win32_Security_Cryptography", "Win32_Storage_FileSystem", "Win32_Storage_Packaging_Appx", "Win32_System_Com", "Win32_System_Console", "Win32_System_JobObjects", "Win32_System_LibraryLoader", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
-junction.workspace = true
+junction = "2.0"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 mac-notification-sys = "0.6"

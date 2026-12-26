@@ -11,22 +11,12 @@ pub(crate) mod ai_browser_embedded_security_windows;
 pub(crate) mod ai_browser_native_dispatch_windows;
 pub(crate) mod account_groups_store;
 pub mod account_index_repair;
-#[path = "../../../crates/cockpit-core/src/modules/account_query_identity.rs"]
-pub(crate) mod account_query_identity;
-pub(crate) use background_maintenance::schedule as schedule_identity_job;
 pub(crate) mod background_maintenance;
-#[path = "../../../crates/cockpit-core/src/modules/legacy_json_input.rs"]
 pub(crate) mod legacy_json_input;
-#[path = "../../../crates/cockpit-core/src/modules/antigravity_account_index_store.rs"]
 pub(crate) mod antigravity_account_index_store;
-#[path = "../../../crates/cockpit-core/src/modules/codex_account_index_store.rs"]
 pub(crate) mod codex_account_index_store;
-#[path = "../../../crates/cockpit-core/src/modules/provider_account_index.rs"]
 pub(crate) mod provider_account_index;
-#[path = "../../../crates/cockpit-core/src/modules/query_identity.rs"]
-pub(crate) mod query_identity;
 pub(crate) mod provider_index_maintenance;
-pub(crate) mod checkin_state_store;
 pub(crate) mod usage_rollup;
 pub(crate) mod antigravity_composer_status;
 pub(crate) mod antigravity_app_version;
@@ -44,9 +34,6 @@ pub mod app_lifecycle;
 #[cfg(target_os = "macos")]
 pub mod app_presence;
 pub mod atomic_write;
-#[path = "../../../crates/cockpit-core/src/modules/automation_protocol.rs"]
-pub(crate) mod automation_protocol;
-pub(crate) mod automation;
 pub mod auto_local_import;
 pub mod backup_directory_recovery;
 pub mod backup_storage;
@@ -134,21 +121,11 @@ pub(crate) mod codex_model_catalog_capabilities;
 pub mod codex_ssh;
 pub mod codex_thread_sync;
 pub mod config;
-pub mod cursor_account;
-mod cursor_usage;
-#[path = "../../../crates/cockpit-core/src/modules/cursor_account_recovery.rs"]
-pub(crate) mod cursor_account_recovery;
-pub mod cursor_instance;
-pub mod cursor_oauth;
-#[path = "../../../crates/cockpit-core/src/modules/data_paths.rs"]
 pub mod data_paths;
 pub mod db;
 pub mod deferred_account_rewrite;
 pub mod diagnostics;
 pub mod external_import;
-pub mod github_copilot_account;
-pub mod github_copilot_instance;
-pub mod github_copilot_oauth;
 pub mod grok_account;
 pub(crate) mod grok_client_version;
 pub mod grok_instance;
@@ -160,20 +137,10 @@ pub mod import;
 pub mod instance;
 pub mod instance_storage_cleanup;
 pub mod instance_directory_ownership;
-#[path = "../../../crates/cockpit-core/src/modules/instance_registry.rs"]
 pub(crate) mod instance_registry;
 pub mod instance_store;
-pub mod kiro_account;
-pub mod kiro_instance;
-pub mod kiro_oauth;
-pub mod minimax_code_account;
-pub mod minimax_code_api;
-pub mod minimax_code_auto_checkin;
-pub mod minimax_code_instance;
-pub mod minimax_code_oauth;
 pub mod linux_updater;
 pub mod logger;
-pub mod macos_native_menu;
 pub mod main_window;
 pub mod main_window_state;
 pub mod oauth;
@@ -187,31 +154,12 @@ pub mod process_memory;
 pub mod process_timeout;
 pub mod provider_current_state;
 pub mod provider_token_keeper;
-pub mod qoder_account;
-#[path = "../../../crates/cockpit-core/src/modules/qoder_channel.rs"]
-mod qoder_channel;
-#[path = "../../../crates/cockpit-core/src/modules/qoder_cn_account.rs"]
-pub mod qoder_cn_account;
-#[path = "../../../crates/cockpit-core/src/modules/qoder_identity.rs"]
-mod qoder_identity;
-pub mod qoder_instance;
-pub mod qoder_native;
-pub(crate) mod qoder_cn_clients;
-#[path = "../../../crates/cockpit-core/src/modules/qoder_native_profile.rs"]
-pub(crate) mod qoder_native_profile;
-#[path = "../../../crates/cockpit-core/src/modules/qoder_oauth.rs"]
-pub mod qoder_oauth;
-#[path = "../../../crates/cockpit-core/src/modules/qoder_paths.rs"]
-pub(crate) mod qoder_paths;
-pub mod qoder_quota_alert;
 pub mod quota;
 pub mod quota_cache;
 pub(crate) mod platform_quota_history;
 pub mod remote_config;
-#[path = "../../../crates/cockpit-core/src/modules/epoch_time.rs"]
 pub(crate) mod epoch_time;
 pub mod secure_account_storage;
-#[path = "../../../crates/cockpit-core/src/modules/account_file_crypto.rs"]
 mod account_file_crypto;
 pub mod ssh_server;
 mod ssh_server_desktop_state;
@@ -219,11 +167,6 @@ mod ssh_server_identity;
 pub mod sync_settings;
 #[cfg(test)]
 pub mod test_support;
-pub mod trae_account;
-pub mod trae_auto_checkin;
-pub mod trae_instance;
-pub mod trae_oauth;
-pub mod trae_session_transfer;
 pub mod tray;
 pub mod tray_layout;
 pub mod ui_preferences;
@@ -232,22 +175,16 @@ pub mod user_memory;
 pub mod vscode_inject;
 pub mod vscode_paths;
 pub(crate) mod history_store;
-#[path = "../../../crates/cockpit-core/src/modules/local_history_store.rs"]
 pub(crate) mod local_history_store;
 pub mod webdav_domain;
 pub mod webdav_sync;
 pub mod webkit_cache_maintenance;
 pub mod websocket;
 pub mod windows_operation;
-pub mod windsurf_account;
-pub mod windsurf_devin_oauth;
-pub mod windsurf_instance;
-pub mod windsurf_oauth;
 pub mod workbuddy_account;
 pub(crate) mod workbuddy_ai_account;
 pub(crate) mod workbuddy_ai_oauth;
 pub(crate) mod workbuddy_auth_crypto;
-pub mod workbuddy_auto_checkin;
 pub mod workbuddy_instance;
 pub mod workbuddy_oauth;
 pub mod workbuddy_log_limits;
@@ -276,5 +213,3 @@ pub mod codex_proxy_targets;
 
 pub mod buddy_resource_api;
 
-#[path = "../../../crates/cockpit-core/src/modules/qoder_usage.rs"]
-pub mod qoder_usage;

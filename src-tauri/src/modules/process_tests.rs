@@ -108,68 +108,6 @@ fn antigravity_desktop_path_uses_its_bundle_metadata_and_never_launches_the_ide(
     assert!(resolve_macos_antigravity_custom_path(&ide, false).is_none());
 }
 
-#[cfg(all(test, target_os = "macos"))]
-#[test]
-fn vscode_macos_path_accepts_current_and_legacy_executable_names() {
-    let root = tempfile::tempdir().unwrap();
-    let bundle = root.path().join("Visual Studio Code.app");
-    let executable_dir = bundle.join("Contents/MacOS");
-    std::fs::create_dir_all(&executable_dir).unwrap();
-    let old = executable_dir.join("Electron");
-    let current = executable_dir.join("Code");
-
-    std::fs::write(&old, "fixture").unwrap();
-    assert_eq!(resolve_macos_vscode_executable(bundle.to_str().unwrap()), Some(old.clone()));
-    std::fs::remove_file(&old).unwrap();
-    std::fs::write(&current, "fixture").unwrap();
-    assert_eq!(resolve_macos_vscode_executable(bundle.to_str().unwrap()), Some(current.clone()));
-    assert_eq!(resolve_macos_vscode_executable(old.to_str().unwrap()), Some(current));
-}
-
-#[cfg(test)]
-#[test]
-#[cfg(target_os = "macos")]
-fn vscode_cold_detection_uses_real_bundle_executables_and_supports_insiders() {
-    let temp = tempfile::tempdir().unwrap();
-    let system = temp.path().join("Applications");
-    let user = temp.path().join("User/Applications");
-    let stable = system.join("Visual Studio Code.app");
-    let user_stable = user.join("Visual Studio Code.app");
-    let insiders = user.join("Visual Studio Code - Insiders.app");
-    let write_bundle = |bundle: &Path, executable: &str| {
-        let contents = bundle.join("Contents");
-        let binary = contents.join("MacOS").join(executable);
-        std::fs::create_dir_all(binary.parent().unwrap()).unwrap();
-        let metadata = plist::Dictionary::from_iter([(
-            "CFBundleExecutable",
-            plist::Value::String(executable.into()),
-        )]);
-        plist::Value::Dictionary(metadata)
-            .to_file_xml(contents.join("Info.plist"))
-            .unwrap();
-        std::fs::write(&binary, "fixture").unwrap();
-        binary
-    };
-    let detect = || detect_vscode_macos_application(&system, Some(&user));
-    let insiders_bin = write_bundle(&insiders, "Code - Insiders");
-    assert_eq!(detect(), Some(insiders_bin.clone()));
-    let command = format!("{} --reuse-window", insiders_bin.display());
-    assert_eq!(vscode_macos_running_executable(&command), Some(insiders_bin.clone()));
-    assert!(vscode_macos_running_executable(&format!("{command} --type=renderer")).is_none());
-    assert!(vscode_macos_running_executable(&format!("sh {command}")).is_none());
-    assert!(crate::modules::vscode_paths::vscode_launch_path_is_insiders(
-        &insiders_bin.to_string_lossy()
-    ));
-    let user_code = write_bundle(&user_stable, "Electron");
-    assert_eq!(detect(), Some(user_code.clone()));
-    let system_code = write_bundle(&stable, "Code");
-    assert_eq!(detect(), Some(system_code.clone()));
-    assert_eq!(resolve_vscode_macos_bundle_executable(&stable), Some(system_code.clone()));
-    std::fs::remove_file(&system_code).unwrap();
-    assert!(resolve_vscode_macos_bundle_executable(&stable).is_none());
-    assert_eq!(detect(), Some(user_code));
-}
-
 #[cfg(test)]
 #[test]
 fn linux_running_status_excludes_exited_children_but_keeps_stopped_processes() {
@@ -741,104 +679,6 @@ mod managed_sidecar_port_cleanup_tests {
 }
 
 #[cfg(all(test, target_os = "macos"))]
-mod qoder_macos_process_tests {
-    use super::{
-        normalize_path_for_compare, qoder_macos_launch_profile, qoder_macos_process_profile,
-        resolve_pid_from_entries_by_user_data_dir, same_qoder_profile_path,
-    };
-    use std::path::Path;
-
-    #[test]
-    fn matches_current_and_legacy_qoder_main_processes() {
-        let current = "/Applications/Qoder IDE.app/Contents/MacOS/Qoder";
-        let legacy = "/Applications/Qoder.app/Contents/MacOS/Qoder";
-        assert_eq!(qoder_macos_process_profile(current, current), Some(None));
-        assert_eq!(qoder_macos_process_profile(legacy, legacy), Some(None));
-        assert_eq!(qoder_macos_process_profile(legacy, current), None);
-        let helper = "/Applications/Qoder IDE.app/Contents/Frameworks/Qoder Helper.app/Contents/MacOS/Qoder Helper --type=gpu-process --user-data-dir=/tmp/qoder";
-        assert_eq!(qoder_macos_process_profile(helper, current), None);
-        let renderer = format!("{current} --type=renderer --user-data-dir=/tmp/qoder");
-        assert_eq!(qoder_macos_process_profile(&renderer, current), None);
-    }
-
-    #[test]
-    fn qoder_macos_profiles_remain_distinct_with_spaces_and_helper_words() {
-        let executable = "/Applications/İ Qoder Sandbox.app/Contents/MacOS/Electron";
-        let first = "/tmp/Qoder Profiles/audio testing";
-        let second = "/tmp/Qoder Profiles/plugin sandbox";
-        let entries = [first, second]
-            .into_iter()
-            .enumerate()
-            .map(|(index, profile)| {
-                let cmdline = format!("{executable} --user-data-dir {profile} --new-window");
-                let dir = qoder_macos_process_profile(&cmdline, executable).unwrap();
-                (100 + index as u32, dir)
-            })
-            .collect::<Vec<_>>();
-
-        assert_eq!(
-            resolve_pid_from_entries_by_user_data_dir(None, first, false, &entries),
-            Some(100)
-        );
-        assert_eq!(
-            resolve_pid_from_entries_by_user_data_dir(None, second, false, &entries),
-            Some(101)
-        );
-        let positional = format!("{executable} -- --user-data-dir=/tmp/qoder");
-        assert_eq!(
-            qoder_macos_process_profile(&positional, executable),
-            Some(None)
-        );
-    }
-
-    #[test]
-    fn qoder_macos_long_profiles_fit_the_socket_and_keep_their_instance_identity() {
-        use std::os::unix::net::UnixListener;
-
-        let short = Path::new("/tmp/qoder-standard-profile");
-        assert_eq!(qoder_macos_launch_profile(short).unwrap(), short);
-
-        let temp = tempfile::tempdir().unwrap();
-        let first = temp.path().join(format!("{} A", "资料".repeat(16)));
-        let second = temp.path().join(format!("{} B", "资料".repeat(16)));
-        let mut entries = Vec::new();
-        let mut listeners = Vec::new();
-        let mut aliases = Vec::new();
-        let executable = "/Applications/Qoder IDE.app/Contents/MacOS/Qoder";
-
-        for (index, profile) in [&first, &second].into_iter().enumerate() {
-            let alias = qoder_macos_launch_profile(profile).unwrap();
-            assert_eq!(qoder_macos_launch_profile(profile).unwrap(), alias);
-            assert!(same_qoder_profile_path(&alias, profile));
-            let socket = alias.join("1.10-main.sock");
-            assert!(UnixListener::bind(profile.join("1.10-main.sock")).is_err());
-            listeners.push(UnixListener::bind(&socket).unwrap());
-            assert!(profile.join("1.10-main.sock").exists());
-            let command = format!("{executable} --user-data-dir {} --new-window", alias.display());
-            let profile_arg = qoder_macos_process_profile(&command, executable).unwrap();
-            entries.push((100 + index as u32, profile_arg));
-            aliases.push(alias);
-        }
-        assert_ne!(aliases[0], aliases[1]);
-        for (index, profile) in [&first, &second].into_iter().enumerate() {
-            assert_eq!(
-                resolve_pid_from_entries_by_user_data_dir(
-                    None,
-                    &normalize_path_for_compare(&profile.to_string_lossy()),
-                    false,
-                    &entries,
-                ),
-                Some(100 + index as u32)
-            );
-        }
-        drop(listeners);
-        for alias in aliases {
-            std::fs::remove_file(alias).unwrap();
-        }
-    }
-}
-
-#[cfg(all(test, target_os = "macos"))]
 mod codex_macos_launch_tests {
     use super::{
         is_codex_direct_app_server_command_line, is_codex_macos_main_process_command_line,
@@ -1171,29 +1011,18 @@ mod codex_path_migration_tests {
 mod tests {
     use super::{
         running_app_candidate_matches, windows_app_launch_signature,
-        windows_trae_candidate_matches_platform,
     };
-    use crate::modules::trae_account::TraePlatformKind;
     use std::path::Path;
 
     #[test]
     fn windows_launch_signatures_cover_provider_apps() {
         for app in [
             "antigravity_ide",
-            "cursor",
             "codebuddy",
             "codebuddy_cn",
-            "qoder",
-            "trae",
-            "trae_solo",
-            "trae_cn",
-            "trae_solo_cn",
             "workbuddy",
-            "windsurf",
-            "kiro",
             "codex",
             "claude",
-            "vscode",
         ] {
             let signature =
                 windows_app_launch_signature(app).unwrap_or_else(|| panic!("missing {app}"));
@@ -1293,39 +1122,6 @@ mod tests {
             "claude",
             Path::new(r"C:\Tools\Electron.exe"),
             signature,
-        ));
-    }
-
-    #[test]
-    fn trae_windows_scan_candidates_match_exact_platform_dirs() {
-        let trae = Path::new(r"D:\Users\李杰\AppData\Local\Programs\Trae\Trae.exe");
-        let trae_cn = Path::new(r"D:\Users\李杰\AppData\Local\Programs\Trae CN\Trae CN.exe");
-        let solo_cn =
-            Path::new(r"D:\Users\李杰\AppData\Local\Programs\TRAE SOLO CN\TRAE SOLO CN.exe");
-
-        assert!(windows_trae_candidate_matches_platform(
-            trae,
-            TraePlatformKind::Trae
-        ));
-        assert!(!windows_trae_candidate_matches_platform(
-            trae,
-            TraePlatformKind::TraeCn
-        ));
-        assert!(windows_trae_candidate_matches_platform(
-            trae_cn,
-            TraePlatformKind::TraeCn
-        ));
-        assert!(!windows_trae_candidate_matches_platform(
-            trae_cn,
-            TraePlatformKind::Trae
-        ));
-        assert!(windows_trae_candidate_matches_platform(
-            solo_cn,
-            TraePlatformKind::TraeSoloCn
-        ));
-        assert!(!windows_trae_candidate_matches_platform(
-            solo_cn,
-            TraePlatformKind::TraeSolo
         ));
     }
 }
