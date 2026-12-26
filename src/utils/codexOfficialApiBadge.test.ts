@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  CODEX_OFFICIAL_API_FILTER_KEY,
   CODEX_OFFICIAL_API_LABEL,
   getCodexPlanBadgePresentation,
   getCodexPlanFilterKey,
@@ -31,7 +32,7 @@ test('official API badges use the effective endpoint and leave account data unch
       label: CODEX_OFFICIAL_API_LABEL, className: 'api-key codex-official-api',
     });
     assert.equal(getCodexPlanBadgePresentation(value, { preserveRawNonProLabel: true }).label, CODEX_OFFICIAL_API_LABEL);
-    assert.equal(getCodexPlanFilterKey(value), CODEX_OFFICIAL_API_LABEL);
+    assert.equal(getCodexPlanFilterKey(value), CODEX_OFFICIAL_API_FILTER_KEY);
     const shared = buildCodexAccountPresentation(value, (key: string) => key);
     assert.equal(shared.planLabel, CODEX_OFFICIAL_API_LABEL);
     assert.match(shared.planClass!, /\bcodex-official-api\b/);
@@ -62,6 +63,6 @@ test('the overview counts and filters official API separately from third-party A
   const counts = createCodexPlanFilterCounts(values.length);
   for (const value of values) incrementCodexPlanFilterCount(counts, getCodexPlanFilterKey(value));
   const options = buildCodexPlanFilterOptions(counts);
-  assert.deepEqual(options.find(item => item.value === CODEX_OFFICIAL_API_LABEL), { value: CODEX_OFFICIAL_API_LABEL, label: 'API chính thức (1)' });
+  assert.deepEqual(options.find(item => item.value === CODEX_OFFICIAL_API_FILTER_KEY), { value: CODEX_OFFICIAL_API_FILTER_KEY, label: 'API chính thức (1)' });
   assert.deepEqual(options.find(item => item.value === 'API_KEY'), { value: 'API_KEY', label: 'API_KEY (1)' });
 });

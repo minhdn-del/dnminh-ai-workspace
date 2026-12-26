@@ -5,6 +5,7 @@ import type { CodexAccount } from "../types/codex";
 import {
   getCodexMonthlyCreditUsage,
   getCodexPlanFilterKey,
+  getCodexPlanFilterLabel,
   getCodexQuotaWindows,
   getCodexSubscriptionExpiryBucket,
   isCodexApiKeyAccount,
@@ -203,7 +204,7 @@ export function buildCodexPlanFilterOptions(
       usedKeys.add(key);
       result.push({
         value: key,
-        label: `${key === 'CHATGPT_PLAN' ? options?.chatgptPlanLabel ?? 'ChatGPT' : key} (${getCodexPlanFilterCount(counts, key)})`,
+        label: `${key === 'CHATGPT_PLAN' ? options?.chatgptPlanLabel ?? 'ChatGPT' : getCodexPlanFilterLabel(key)} (${getCodexPlanFilterCount(counts, key)})`,
       });
     });
 

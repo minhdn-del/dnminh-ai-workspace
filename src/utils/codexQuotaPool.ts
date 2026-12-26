@@ -1,6 +1,7 @@
 import type { CodexAccount } from '../types/codex';
 import {
   getCodexPlanFilterKey,
+  getCodexPlanFilterLabel,
   getCodexPlanDisplayName,
   isCodexChatgptPlanAccount,
   isCodexApiKeyAccount,
@@ -100,7 +101,7 @@ export function summarizeCodexQuotaPool(accounts: CodexAccount[], context?: {
       : getCodexPlanFilterKey(account);
     const planKey = label === 'ChatGPT' ? bindingStatus ? `CHATGPT_PLAN:${bindingStatus.toUpperCase()}` : 'CHATGPT_PLAN' : label;
     // A bound official route shares the normal subscription category.
-    byPlan[planKey] ??= createQuotaPoolItem(planKey, label);
+    byPlan[planKey] ??= createQuotaPoolItem(planKey, getCodexPlanFilterLabel(label));
     if (bindingStatus && !source && !linkedDisplay) byPlan[planKey].bindingStatus = bindingStatus;
     if (official && !rawPlan && !source && !linkedDisplay) byPlan[planKey].unknownPlan = true;
     // For a projected endpoint, consume only its explicit source quota. The

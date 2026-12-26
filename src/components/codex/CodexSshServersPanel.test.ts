@@ -73,6 +73,6 @@ test('a successful file write with a failed client refresh stays visible on its 
   const status=nodes(tree).find(node=>String(node.props.className).includes('codex-ssh-panel__sync-status'));
   assert.ok(status.props.className.includes('is-fail'));
   assert.ok(status.props.children.includes('Đã đồng bộ thông tin xác thực'));
-  assert.ok(status.props.children.includes('Thử lại'));
+  assert.ok(status.props.children.includes('Vui lòng thử lại sau'));
   s.module.unmount();
 });

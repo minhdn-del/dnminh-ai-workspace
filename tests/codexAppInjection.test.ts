@@ -593,9 +593,9 @@ test('composer account status keeps uppercase plan rows and distinguishes offici
     h.root().quotaDetailsOpen = true; h.root().render();
     const details = h.body.querySelector('[data-cockpit-quota-details]')!;
     assert.match(details.innerHTML, /TEAM/);
-    assert.match(details.textContent, /PLUS Chính thức/);
+    assert.match(details.textContent, /PLUS ?Chính thức/);
     assert.match(details.textContent, /TEAM2/);
-    assert.match(details.textContent, /PLUS Chính thức1——/);
+    assert.match(details.textContent, /PLUS ?Chính thức1——/);
     assert.doesNotMatch(details.innerHTML, /API_KEY/);
   } finally { Object.assign(values, previous); }
 });

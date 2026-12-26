@@ -1065,6 +1065,12 @@ export function isCodexApiKeyAccount(account: CodexAccount): boolean {
 // Fixed account-type name requested by the product, like the existing API label.
 // This presentation category never changes the stored subscription or permissions.
 export const CODEX_OFFICIAL_API_LABEL = "API chính thức";
+// Filter keys are compared in upper case, so they stay apart from the label.
+export const CODEX_OFFICIAL_API_FILTER_KEY = "OFFICIAL_API";
+
+export function getCodexPlanFilterLabel(key: string): string {
+  return key === CODEX_OFFICIAL_API_FILTER_KEY ? CODEX_OFFICIAL_API_LABEL : key;
+}
 
 export function isCodexOfficialApiAccount(account: CodexAccount): boolean {
   return isCodexApiKeyAccount(account) && isOpenAIOfficialUsageAccount(account);
@@ -1295,7 +1301,7 @@ export function getCodexPlanBadgePresentationWithStyle(
 export function getCodexPlanFilterKey(account: CodexAccount): string {
   if (isCodexChatgptPlanAccount(account)) return "CHATGPT_PLAN";
   if (isCodexPendingOAuthAccount(account)) return "PENDING";
-  if (isCodexOfficialApiAccount(account)) return CODEX_OFFICIAL_API_LABEL;
+  if (isCodexOfficialApiAccount(account)) return CODEX_OFFICIAL_API_FILTER_KEY;
   return getCodexEffectivePlanKey(account).toUpperCase();
 }
 

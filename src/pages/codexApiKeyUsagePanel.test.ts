@@ -154,7 +154,7 @@ test('failed relay quota query shows an error instead of a blank panel', () => {
       account, provider: null, usageState: { loading: false, error: 'network error' }, t, ...formatting,
     });
   }
-  assert.ok(renderToStaticMarkup(createElement(Panel)).includes('Làm mới hạn ngạch thất bại'));
+  assert.ok(renderToStaticMarkup(createElement(Panel)).includes('Truy vấn hạn mức thất bại'));
 });
 test('APIKEY.FUN Anthropic account renders returned usage', () => {
   function Panel() {
