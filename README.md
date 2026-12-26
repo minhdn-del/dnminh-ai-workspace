@@ -54,7 +54,7 @@ Mục **ChatGPT** (AI Browser) mở **website ChatGPT thật trong một WebView
 5. Có thể bật/tắt LightSession cho từng hồ sơ. Khi muốn giảm RAM, bấm **Giải phóng bộ nhớ** ở cuối trang; đọc cảnh báo rồi chọn **Giải phóng** sau khi đã xử lý bản nháp, voice hoặc upload.
 6. Nếu phương thức đăng nhập hoặc tính năng web không hoạt động trong WebView2, bấm **Mở bằng trình duyệt ngoài** và tiếp tục bằng Chrome/Edge.
 
-Để thoát hoàn toàn, xử lý công việc chưa lưu. Với cài đặt mặc định, bấm **X cửa sổ** rồi chọn **Thoát ứng dụng** trong hộp thoại; cũng có thể nhấp chuột phải biểu tượng DNMINH ở khay hệ thống và chọn **Quit** (Thoát). Nút X của cửa sổ có thể chỉ ẩn ứng dụng về khay, giữ các phiên đang mở. Khi kiểm tra khả năng giữ đăng nhập sau restart, ghi PID của ứng dụng trong Task Manager và xác nhận tiến trình đó đã kết thúc trước khi mở lại; xem [quy trình restart đầy đủ](docs/WINDOWS_ACCEPTANCE.md#kiểm-tra-restart-thật).
+Để thoát hoàn toàn, xử lý công việc chưa lưu. Với cài đặt mặc định, bấm **X cửa sổ** rồi chọn **Thoát hẳn** trong hộp thoại; cũng có thể nhấp chuột phải biểu tượng DNMINH ở khay hệ thống và chọn **Quit** (Thoát). Nút X của cửa sổ có thể chỉ ẩn ứng dụng về khay, giữ các phiên đang mở. Khi kiểm tra khả năng giữ đăng nhập sau restart, ghi PID của ứng dụng trong Task Manager và xác nhận tiến trình đó đã kết thúc trước khi mở lại; xem [quy trình restart đầy đủ](docs/WINDOWS_ACCEPTANCE.md#kiểm-tra-restart-thật).
 
 **Phiên nhúng và Chrome/Edge là hai kho dữ liệu khác nhau.** Đăng nhập bên ngoài không tự đăng nhập bên trong. Google hoặc SSO có thể từ chối browser nhúng; app không giả danh Chrome, không vượt CAPTCHA và không chuyển cookie giữa hai chế độ. Tài khoản Codex/API trong app cũng không tự trở thành phiên ChatGPT web.
 

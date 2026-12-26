@@ -23,7 +23,7 @@ $profileData = Join-Path $env:USERPROFILE '.cockpit_tools'
 $webData = Join-Path $env:LOCALAPPDATA 'com.dnminh.ai-workspace'
 function Assert-WorkspaceClosed {
     if (Get-Process -Name cockpit-tools -ErrorAction SilentlyContinue) {
-        throw 'Hãy lưu công việc rồi chọn Thoát ứng dụng trong Workspace trước khi chạy lại lối tắt. Không tiến trình nào bị buộc đóng.'
+        throw 'Hãy lưu công việc rồi chọn Thoát hẳn trong Workspace trước khi chạy lại lối tắt. Không tiến trình nào bị buộc đóng.'
     }
 }
 function Assert-WorkspaceDigest([string]$Path,[string]$Expected) {

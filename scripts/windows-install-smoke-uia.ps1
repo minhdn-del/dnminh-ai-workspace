@@ -205,14 +205,7 @@ try {
         Wait-NativeVisible 0
         $result.closeModalSurfaceHidden = $true
         $stage = 'find_quit_button'
-        # WebView2 can expose the title and description together as one button
-        # without a separate UI Automation text element for either child.
-        $quit = Find-ShellButton @(
-            'Thoát ứng dụng Đóng hoàn toàn ứng dụng',
-            'Quit Application Completely close the application',
-            'Thoát ứng dụng',
-            'Quit Application'
-        )
+        $quit = Find-ShellButton @('Thoát hẳn', 'Quit')
         $stage = 'invoke_quit_button'
         Invoke-Control $quit
         $result.gracefulQuitRequested = $true

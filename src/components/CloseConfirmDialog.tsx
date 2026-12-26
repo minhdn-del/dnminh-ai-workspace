@@ -38,6 +38,7 @@ export function CloseConfirmDialog({ trayVisible, preview, onClose }: CloseConfi
       className="close-dialog"
       onClose={onClose}
       title={t('closeDialog.title')}
+      closeLabel={t('common.close')}
       description={t('closeDialog.description')}
       footer={<>
         <Button variant="quiet" disabled={loading} onClick={() => void handleAction('quit')}>{t('closeDialog.quit')}</Button>
