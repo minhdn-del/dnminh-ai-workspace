@@ -24,7 +24,7 @@ This project is a Cargo Workspace:
 ## 📝 Coding Standards
 
 - **Rust:** Follow standard Rust idioms. Run `cargo fmt` before committing.
-- **Frontend:** We use React 19 and Tailwind CSS. Use functional components and hooks.
+- **Frontend:** We use React 19 and plain CSS files. Use functional components and hooks.
 - **Commits:** Use clear, descriptive commit messages.
 
 ## 🧪 Testing
@@ -80,7 +80,7 @@ Please be respectful and professional in all interactions. We follow the [Contri
 
 - **State management:** Zustand
 - **Internationalization:** i18next + react-i18next (supports 18 languages)
-- **UI framework:** Tailwind CSS + DaisyUI
+- **Styling:** plain CSS in `src/styles` and next to components
 
 ### Release Process Summary
 

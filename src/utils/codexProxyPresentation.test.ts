@@ -14,7 +14,7 @@ test('proxy summary uses safe backend metadata only', () => {
 
 test('live proxy UI never reads legacy raw secrets and retains only backend save metadata', () => {
   // The workbench split keeps every write in one place: the shared exit editor hook.
-  for (const file of ['CodexAccountProxyButton.tsx', 'CodexProxyAccountsSection.tsx', 'CodexProxyAccountDialog.tsx', 'CodexProxyAssignDialog.tsx', 'CodexProxyOverviewSection.tsx', 'useCodexProxyExitEditor.ts']) {
+  for (const file of ['CodexAccountProxyButton.tsx', 'CodexProxyAccountsSection.tsx', 'CodexProxyAccountDialog.tsx', 'CodexProxyAssignDialog.tsx', 'useCodexProxyExitEditor.ts']) {
     const source = readFileSync(new URL(`../components/codex/${file}`, import.meta.url), 'utf8');
     assert.doesNotMatch(source, /egress_proxy_url/);
   }
@@ -42,7 +42,7 @@ test('simple form rejects ambiguous hosts, absent credentials and invalid ports'
 test('the exit editor can cancel an in-flight egress check from every entry point', () => {
   const editor = readFileSync(new URL('../components/codex/useCodexProxyExitEditor.ts', import.meta.url), 'utf8');
   assert.match(editor, /cancelCodexAccountProxy/);
-  for (const file of ['CodexProxyAccountDialog.tsx', 'CodexProxyOverviewSection.tsx', 'CodexProxyTestsSection.tsx']) {
+  for (const file of ['CodexProxyAccountDialog.tsx', 'CodexProxyTestsSection.tsx']) {
     const source = readFileSync(new URL(`../components/codex/${file}`, import.meta.url), 'utf8');
     assert.match(source, /codex\.proxy\.cancelCheck/);
   }

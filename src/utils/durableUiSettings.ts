@@ -55,8 +55,6 @@ const settings = {
     valid: (value: string) => ALL_PLATFORM_IDS.includes(value as PlatformId),
     portable: false,
   },
-  'agtools.breakout.history': { valid: value => value !== 'null' && jsonArrayOrNull(value), portable: false },
-  'agtools.breakout.drop_icon_assign.v1': { valid: jsonObject, portable: false },
   'agtools.privacy_mode_enabled': {
     valid: bool, event: 'agtools:privacy-mode-changed', detail: (value: string | null) => value === '1',
   },

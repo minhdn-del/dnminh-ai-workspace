@@ -14,7 +14,6 @@ function loadDialog(window: EventTarget) {
   return loadHookModule(new URL('./CodexAddAccountDialog.tsx', import.meta.url), {
     'react-dom': { createPortal: (value: unknown) => value },
     '../components/codex/OpenAIUsageSettingsDialog': { OpenAIUsageKeyField: 'UsageKeyField' },
-    '../components/codex/ChatGptPlanDialog': { ChatGptPlanDialog: 'PlanDialog' },
     '../components/ModalErrorMessage': { ModalErrorMessage: 'ErrorMessage' },
     '../components/MfaQuickCodeSelect': { MfaQuickCodeSelect: 'MfaSelect' },
     '../components/SingleSelectDropdown': { SingleSelectDropdown: 'Dropdown' },
@@ -43,7 +42,6 @@ test('the existing add-account dialog no longer embeds official authorization', 
     openCodexAddModal: (tab: string) => opened.push(tab),
     closeCodexAddModal: () => closed++,
   })));
-  assert.equal(tree.some((node) => node.type === 'PlanDialog'), false);
   assert.equal(tree.some((node) => node.props.children === 'chatgptPlan.addTab'), false);
   assert.equal(tree.some((node) => node.props.className === 'codex-add-target-group-hint'), true);
   assert.equal(changed, 0);

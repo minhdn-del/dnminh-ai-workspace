@@ -355,7 +355,7 @@ Object.assign(window, {showTurnProgress(){
     showControl:()=>{container.className='';container.style.padding='0';root.render(<AgentHubPage/>)},
     // The whole window as the app shows it: the side rail next to Agent Hub.
     showWorkspace:()=>{container.className='';container.style.padding='0';root.render(<div className="app-container dn-workspace app-container-windows">
-      <SideNav page="agent-hub" setPage={()=>{}} onOpenPlatformLayout={()=>{}} easterEggClickCount={0} onEasterEggTriggerClick={()=>{}} hasBreakoutSession={false}
+      <SideNav page="agent-hub" setPage={()=>{}} onOpenPlatformLayout={()=>{}}
         updateActionState="hidden" updateProgress={0} onUpdateActionClick={()=>{}} updateRemindersEnabled={false} onOpenLogViewer={()=>{}}/>
       <div className="main-wrapper"><AgentHubPage/></div></div>)},
     boardReady:()=>ops().ready&&!ops().saving&&!ops().error,

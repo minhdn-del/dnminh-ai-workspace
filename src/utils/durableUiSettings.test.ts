@@ -138,19 +138,17 @@ test('Antigravity legacy sorting seeds missing fields while the native custom mo
   assert.equal(reopened.exports.readDurableUiSetting(field), '"custom"');
 });
 
-test('floating card and Breakout migrate without reviving cleared history or exporting device preferences', async () => {
+test('floating card and T3 order migrate without reviving a cleared order or exporting device preferences', async () => {
   const floating = 'agtools.floating_card.platform';
-  const history = 'agtools.breakout.history';
-  const icons = 'agtools.breakout.drop_icon_assign.v1';
-  const h = harness({ [floating]: 'codex', [history]: '[{"id":"old"}]', [icons]: '{}' }, {
-    values: { [history]: '[]' }, revisions: { [history]: 2 },
+  const order = 'agtools.t3code.platform_order.v1';
+  const h = harness({ [floating]: 'codex', [order]: '["codex"]' }, {
+    values: { [order]: '[]' }, revisions: { [order]: 2 },
   });
   await h.exports.hydrateDurableUiSettings();
   assert.equal(h.native.values[floating], 'codex');
-  assert.equal(h.native.values[history], '[]');
-  assert.equal(h.native.values[icons], '{}');
+  assert.equal(h.native.values[order], '[]');
   const backup = await h.exports.exportDurableUiSettings();
-  for (const key of [floating, history, icons]) assert.equal(backup[key], undefined);
+  for (const key of [floating, order]) assert.equal(backup[key], undefined);
 });
 
 test('a failed load does not send writes or release privacy masking', async () => {

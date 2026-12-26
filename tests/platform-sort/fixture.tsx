@@ -60,7 +60,6 @@ function Fixture() {
     {!open && <div data-page={page}>
       <SideNav page={page} setPage={setPage}
         onOpenPlatformLayout={() => setOpen(true)} onOpenLogViewer={() => {}}
-        easterEggClickCount={0} onEasterEggTriggerClick={() => {}} hasBreakoutSession={false}
         updateActionState="hidden" updateProgress={0} onUpdateActionClick={() => {}}
         updateRemindersEnabled={false} />
     </div>}

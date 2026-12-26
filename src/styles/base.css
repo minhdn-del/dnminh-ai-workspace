@@ -259,7 +259,6 @@ html[data-theme="dark"] body {
     animation: none !important;
   }
 
-  html[data-reduced-motion="true"] .flying-rocket,
   html[data-reduced-motion="true"] .side-nav-update-progress-ripple {
     display: none !important;
   }

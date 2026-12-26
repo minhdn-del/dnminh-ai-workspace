@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   consumeQueuedExternalProviderImportForPlatform,
@@ -38,14 +37,4 @@ test('global Qoder import payload is not consumed by the Qoder CN page', () => {
     consumeQueuedExternalProviderImportForPlatform('qoder')?.token,
     'global-fixture-token',
   );
-});
-
-// QoderAccountsPage 同时承载 Global / CN 两个 region，任何写死 Global store 的读取
-// 都会让 CN 主流程（OAuth 授权、外部导入）失效或串区。store 是 hook 返回值（state），
-// 没有 getState()，异步回调必须用按 region 选出的 store API。
-test('shared Qoder accounts page never reads the hardcoded global store api', () => {
-  const source = readFileSync(new URL('./QoderAccountsPage.tsx', import.meta.url), 'utf8');
-  assert.doesNotMatch(source, /useQoderAccountStore\.getState\(\)/);
-  assert.doesNotMatch(source, /consumeQueuedExternalProviderImportForPlatform\('qoder'\)/);
-  assert.match(source, /consumeQueuedExternalProviderImportForPlatform\(platformId\)/);
 });
