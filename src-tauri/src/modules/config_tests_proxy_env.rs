@@ -75,21 +75,24 @@ fn check_proxy_env_restore_scenario(scenario: &str) {
     // The child has no inherited credentials or proxy values. Only these
     // synthetic values are captured by the real production OnceLock.
     assert!(keys.iter().all(|key| std::env::var(key).is_err()));
+    // Windows ignores the case of variable names, so both spellings share one value.
     let original: Vec<(&str, Option<&str>)> = match scenario {
         "disabled" | "enabled" => vec![
             ("HTTP_PROXY", Some("http://127.0.0.1:19001")),
-            ("http_proxy", Some("http://127.0.0.1:19002")),
+            ("http_proxy", Some("http://127.0.0.1:19001")),
             ("HTTPS_PROXY", Some("http://127.0.0.1:19003")),
-            ("https_proxy", Some("http://127.0.0.1:19004")),
+            ("https_proxy", Some("http://127.0.0.1:19003")),
             ("ALL_PROXY", Some("socks5://127.0.0.1:19005")),
-            ("all_proxy", Some("socks5://127.0.0.1:19006")),
+            ("all_proxy", Some("socks5://127.0.0.1:19005")),
             ("NO_PROXY", Some("*")),
             ("no_proxy", Some("*")),
         ],
         "empty-values" => keys
             .iter()
-            .enumerate()
-            .map(|(index, key)| (*key, (index % 2 == 0).then_some("")))
+            .map(|key| {
+                let empty = matches!(key.to_ascii_uppercase().as_str(), "HTTP_PROXY" | "NO_PROXY");
+                (*key, empty.then_some(""))
+            })
             .collect(),
         "absent" => keys.iter().map(|key| (*key, None)).collect(),
         _ => panic!("unknown synthetic proxy environment scenario"),
