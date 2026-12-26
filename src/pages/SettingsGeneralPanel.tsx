@@ -662,7 +662,6 @@ export function SettingsGeneralPanel(props: SettingsPageViewProps) {
                   <ThemeColorSetting value={themeColor} onChange={setThemeColor} />
                 </div>
               </div>
-              </div>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <PlatformSettingsSection platformId={'antigravity'} order={platformSettingsOrder.antigravity}>

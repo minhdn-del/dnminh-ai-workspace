@@ -72,7 +72,7 @@ export function renderCodexApiKeyUsagePanel({
 }: CodexApiKeyUsagePanelOptions): ReactElement {
   if (usageState?.summary?.cockpit) return <CodexRemoteServicePanel state={usageState} variant={variant} t={t} />;
   if (isOpenAIOfficialUsageAccount(account, provider?.baseUrl)) {
-    return <OpenAIOfficialUsagePanel provider={provider} apiKey={account.openai_api_key ?? ""} sourceBinding={usageState?.sourceBinding} onRefresh={onRefresh} summary={resolveCodexAccountDailyUsage(account, usageState?.summary)} loading={usageState?.loading} error={usageState?.error} variant={variant} t={t} />;
+    return <OpenAIOfficialUsagePanel provider={provider} apiKey={account.openai_api_key ?? ""} sourceBinding={usageState?.sourceBinding} onRefresh={onRefresh} summary={usageState?.summary} loading={usageState?.loading} error={usageState?.error} variant={variant} t={t} />;
   }
   if (
     isCodexChatCompletionsApiKeyAccount(account) &&
