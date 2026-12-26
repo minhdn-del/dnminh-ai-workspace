@@ -5,6 +5,7 @@ import { available, keyOf, nameOf, patch, slotLabel, useBoard, type Identity, ty
 import { remaining } from './coordination';
 import { shortLeft } from './workspace';
 import { logo, state } from './identity';
+import { modelChoices, speedOf } from './modelChoices';
 
 const efforts: Record<string, [string, string]> = {
   '': ['Mặc định', 'Để mô hình tự quyết'],
@@ -15,40 +16,24 @@ const efforts: Record<string, [string, string]> = {
   high: ['Cao', 'Nghĩ kỹ, hợp việc khó'],
   xhigh: ['Rất cao', 'Nghĩ lâu, tốn hạn mức hơn'],
   max: ['Tối đa', 'Kỹ nhất và chậm nhất'],
+  ultra: ['Cực cao', ''],
+  persistent: ['Bền bỉ', ''],
 };
 export const effortLabel = (value: string) => efforts[value]?.[0] || value;
-const claudeModels = ['opus', 'sonnet', 'haiku', 'fable'].map((id) => ({
-  id,
-  label: 'Claude ' + id[0].toUpperCase() + id.slice(1),
-  efforts: id === 'haiku' ? [] : id === 'sonnet' ? ['low', 'medium', 'high'] : ['low', 'medium', 'high', 'xhigh', 'max'],
-  tiers: ['opus', 'fable'].includes(id) ? ['fast'] : [],
-}));
 const speedName = (tier: string) => (tier === 'fast' || tier === 'priority' ? 'Nhanh' : tier);
 
-/** What this session can be set to, given its account and the model already chosen. */
-export function modelChoices(s: Session, a: Identity) {
-  const claude = a.kind === 'claude';
-  const models: NonNullable<Identity['models']> = claude ? claudeModels : a.models || [];
-  const model = s.model ? models.find((m) => m.id === s.model) : models.find((m) => m.base);
-  return {
-    models,
-    model,
-    label: s.model ? model?.label || s.model : 'Tự chọn mô hình',
-    efforts: model?.efforts || (claude ? ['low', 'medium', 'high', 'xhigh', 'max'] : []),
-    speeds: [...new Set(model?.tiers?.filter((t) => t && t !== 'default' && (t !== 'fast' || !model.tiers?.includes('priority'))) || [])],
-  };
-}
+export { modelChoices };
 
 export function EffortSlider({ s, a, disabled }: { s: Session; a: Identity; disabled?: boolean }) {
   const { efforts: offered } = modelChoices(s, a);
   if (!offered.length) return <p className="dn-hint">Mô hình này tự quyết mức suy luận.</p>;
-  const steps = ['', ...offered].map((value) => ({ value, label: effortLabel(value), hint: efforts[value]?.[1] }));
+  const steps = ['', ...offered].map((value) => ({ value, label: effortLabel(value), hint: efforts[value]?.[1] || undefined }));
   return <StepSlider label="Mức suy luận" steps={steps} value={s.effort} disabled={disabled} onValueChange={(effort) => patch(s.id, { effort }, true)} />;
 }
 
 export function SpeedPicker({ s, a }: { s: Session; a: Identity }) {
   const { speeds } = modelChoices(s, a);
-  const value = s.speed || '';
+  const value = speedOf(s, a);
   const hint = !value ? (speeds.length ? 'Theo thiết lập của công cụ' : 'Mô hình này chưa có chế độ nhanh')
     : value === 'default' ? 'Tốc độ bình thường' : 'Nhanh hơn nhưng tốn hạn mức hơn';
   return (
@@ -65,7 +50,7 @@ export function SpeedPicker({ s, a }: { s: Session; a: Identity }) {
 /** The account, the model, how long it thinks and how fast it answers, in one place. */
 export function ModelMenu({ s, a, manage }: { s: Session; a: Identity; manage: () => void }) {
   const { accounts } = useBoard();
-  const { models, model } = modelChoices(s, a);
+  const { models, model, base } = modelChoices(s, a);
   const [query, find] = useState('');
   const [custom, type] = useState(s.model && !model ? s.model : '');
   const [typing, open] = useState(!!s.model && !model);
@@ -92,7 +77,7 @@ export function ModelMenu({ s, a, manage }: { s: Session; a: Identity; manage: (
         {a.kind === 'agy' ? <p className="dn-hint">Antigravity tự chọn mô hình theo thiết lập trong app của nó.</p> : <>
           {models.length > 8 && <input className="l-input" value={query} placeholder="Tìm mô hình" aria-label="Tìm mô hình" onChange={(e) => find(e.target.value)} />}
           <div className="dn-models">
-            <Row title="Theo tài khoản" subtitle={models.find((m) => m.base)?.label || 'Để tài khoản tự chọn'} current={!s.model && !typing} onPick={() => pick('')} />
+            <Row title="Theo tài khoản" subtitle={base?.label || 'Để tài khoản tự chọn'} current={!s.model && !typing} onPick={() => pick('')} />
             {shown.map((m) => <Row key={m.id} title={m.label || m.id} subtitle={m.label && m.label !== m.id ? m.id : undefined} current={!typing && s.model === m.id} onPick={() => pick(m.id)} />)}
             {claude && <Row title="Gõ mã khác" current={typing} onPick={() => open(true)} />}
           </div>

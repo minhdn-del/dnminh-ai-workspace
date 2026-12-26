@@ -47,6 +47,8 @@
 - Nhật ký Dịch vụ API mỗi yêu cầu một dòng, bấm vào dòng là xem chi tiết. Muốn xem thêm thì bật cột trong nút Cột.
 - Công tắc “Mục Dịch vụ API” trong Cài đặt giờ ẩn hoặc hiện thẻ Dịch vụ API trên đầu màn Tài khoản.
 - Email trên thẻ tài khoản được che bớt từ đầu. Bấm Hiện email để xem đủ, app nhớ lựa chọn của bạn.
+- Danh sách mô hình Claude lấy thẳng từ Claude Code trên máy, ghi đúng phiên bản (ví dụ Claude Opus 5.6), đúng mức suy luận và chế độ nhanh của từng mô hình. Dòng “Theo tài khoản” ghi rõ đang là mô hình nào. Khi không hỏi được Claude Code, app dùng danh sách ngắn không kèm số phiên bản.
+- Mức suy luận “ultra” và “persistent” của Codex có tên tiếng Việt.
 - Danh sách phiên có dòng tóm tắt và giờ; phiên con nằm dưới phiên giao việc.
 - Nhật ký hệ thống là một mục trong Cài đặt.
 - Bảng tổng hợp token không còn lặp lại ở trang Codex, Claude Code và Antigravity.
@@ -56,6 +58,7 @@
 
 - Giá mô hình Claude tính theo bảng giá hiện hành. Mô hình chưa biết giá thì để trống, không đoán.
 - Nhật ký Dịch vụ API không còn tự mở phần Lọc thêm khi bạn chưa lọc gì. Hộp hỏi khi đóng app hiện giữa cửa sổ, không còn bị nhốt trong cột Cài đặt.
+- Phiên Claude đã lưu chế độ nhanh với mô hình không còn chế độ đó thì hiện “Tự động” và không bật chế độ nhanh nữa.
 
 ## [3.0.0] - 2026-12-26
 

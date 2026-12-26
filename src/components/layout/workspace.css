@@ -30,6 +30,7 @@
 .ws-head__actions { display: flex; align-items: center; gap: 6px; flex: none }
 .ws-head__actions:empty, .ws-head__note:empty { display: none }
 .ws-running { color: var(--text-muted); font: 400 14px/20px var(--l-font); white-space: nowrap }
+.ws-head__note { min-width: 0; overflow: hidden; text-overflow: ellipsis }
 .ws-head .ws-alert { background: var(--l-warn-tint); color: var(--l-warn) }
 
 .ws-tabs { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none }
@@ -117,7 +118,8 @@
 
 @media (max-width: 1080px) {
   .ws-find { width: 40px; padding: 0; justify-content: center }
-  .ws-find :is(span, kbd), .ws-running, .ws-head__label { display: none }
+  /* A page's own note stays: in a narrow window it is the only place that says it. */
+  .ws-find :is(span, kbd), .ws-running:not(.ws-head__note), .ws-head__label { display: none }
   .ws-sessions { width: 240px }
 }
 @media (max-width: 820px) {

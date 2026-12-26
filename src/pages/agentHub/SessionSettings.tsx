@@ -18,7 +18,7 @@ export function SessionSettings({ s, a, close, older }: { s: Session; a: Identit
   const view = useSyncExternalStore(watchStepsView, stepsView);
   const [trees, showTrees] = useState(false);
   const locked = !!(s.running || s.job || s.loading), agy = a.kind === 'agy';
-  const { models, model } = modelChoices(s, a);
+  const { models, model, base } = modelChoices(s, a);
   const usable = accounts.filter((b) => available(b) || keyOf(b) === s.key);
   const repo = s.repo;
   const cannotSplit = locked || sessions.length >= maxSessions || !!repo?.dirty || !repo?.head;
@@ -34,7 +34,7 @@ export function SessionSettings({ s, a, close, older }: { s: Session; a: Identit
         {!agy && <>
           <Field label="Mô hình">
             <Select label="Mô hình" value={s.model} disabled={locked} placeholder={s.model} onValueChange={(id) => patch(s.id, { model: id, effort: '', speed: '' }, true)}
-              options={[{ value: '', label: 'Theo tài khoản', hint: models.find((m) => m.base)?.label }, ...models.map((m) => ({ value: m.id, label: m.label || m.id })), ...(s.model && !model ? [{ value: s.model, label: s.model }] : [])]} />
+              options={[{ value: '', label: 'Theo tài khoản', hint: base?.label || undefined }, ...models.map((m) => ({ value: m.id, label: m.label || m.id })), ...(s.model && !model ? [{ value: s.model, label: s.model }] : [])]} />
           </Field>
           <EffortSlider s={s} a={a} disabled={locked} />
           <SpeedPicker s={s} a={a} />

@@ -18,6 +18,7 @@ import {Channel,invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
 import {groupOf,projectKey,setProjectLead,titleFrom} from './coordination';
+import {speedOf} from './modelChoices';
 import {accountStatus,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,grantOf,handoffText,leaving,nextReset,normalizeAccess,parseDirectives,
   pickAccounts,pool,quotaError,resultsMessage,signature,silent,successor,switchRequest,visibleText,workerBrief,
   type Access,type Assignment,type Grant,type Line,type Parsed,type Report} from './workspace';
@@ -38,7 +39,7 @@ export type Identity = {
   usage?: string;
   /** A Claude account the app's own account page marks as the one in use. */
   current?: boolean;
-  models?: { id: string; label: string; efforts: string[];base?:boolean;defaultEffort?:string;tiers?:string[] }[];
+  models?: { id: string; label: string; efforts: string[];base?:boolean;defaultEffort?:string;tiers?:string[];resolved?:string }[];
   quota?: ({ used: number; minutes: number; reset: number } | null)[];
 };
 type HubMessage = ActivityEvent & {
@@ -986,7 +987,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       title: s.title,
       model: s.model,
       effort: s.effort,
-      speed: o.speed ?? s.speed,
+      speed: o.speed ?? speedOf(s, a),
       context: briefing ? context : undefined,
       compact: !!o.compact,
       allowed: s.allowed,

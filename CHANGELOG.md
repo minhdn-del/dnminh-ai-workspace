@@ -49,6 +49,8 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - The API service log shows one line per request; select a row to see its details. More columns are under the Columns button.
 - The “API service” switch in Settings now hides or shows the API service tab at the top of the Accounts screen.
 - Emails on account cards start partly hidden. Choose Show emails to see them in full; the app remembers your choice.
+- The Claude model list comes straight from Claude Code on this PC, with the right version (for example Claude Opus 5.6), reasoning levels and fast mode for each model. The “Account default” row says which model that is. When Claude Code cannot be asked, the app uses a short list without version numbers.
+- The Codex reasoning levels “ultra” and “persistent” have Vietnamese names.
 - The session list shows a summary and the time; delegated sessions sit under the one that started them.
 - The system log is a section of Settings.
 - The token summary is no longer repeated on the Codex, Claude Code and Antigravity pages.
@@ -58,6 +60,7 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 
 - Claude models are priced from the current list. A model without a known price is left blank instead of guessed.
 - The API service log no longer opens More filters by itself when nothing is filtered. The question shown when you close the app now appears in the middle of the window, not inside the Settings column.
+- A Claude session saved with fast mode on a model that no longer has it now shows “Automatic” and no longer turns fast mode on.
 
 ## [3.0.0] - 2026-12-26
 

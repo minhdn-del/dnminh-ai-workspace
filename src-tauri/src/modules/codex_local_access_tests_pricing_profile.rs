@@ -2453,6 +2453,16 @@ supports_websockets = false
     }
 
     #[test]
+    fn a_model_without_a_known_price_borrows_none() {
+        // Codex offers gpt-6.3-astra, and no price list has it yet. It must stay
+        // without a price rather than take the price of a model with a similar name.
+        for id in ["gpt-6.3-astra", "codex/gpt-6.3-astra-2026-12-01", "GPT-6.3-Astra"] {
+            assert_eq!(super::normalize_known_pricing_model(id), None, "{id}");
+            assert!(super::resolve_base_model_pricing_at(None, id, 0).is_none(), "{id}");
+        }
+    }
+
+    #[test]
     fn gpt_6_1_terra_catalog_and_official_pricing() {
         assert!(super::api_service_supported_codex_model_ids().iter().any(|id| id == "gpt-6.1-terra"));
         assert_eq!(super::normalize_known_openai_codex_model("codex/gpt-6.1-terra-2026-10-26").as_deref(), Some("gpt-6.1-terra"));

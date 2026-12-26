@@ -56,8 +56,88 @@ impl Drop for TurnLog {
     }
 }
 
+/// The models Claude Code offers, as the model menu needs them. Only the model
+/// list of the answer is read: the rest names the account and is dropped here,
+/// never logged and never handed on.
+fn claude_model_list(answer: &Value) -> Vec<Value> {
+    answer["response"]["response"]["models"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|model| {
+            let id = model["value"].as_str().filter(|id| !id.is_empty())?;
+            let efforts: Vec<&str> = model["supportedEffortLevels"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
+            let tiers: Vec<&str> = if model["supportsFastMode"] == true { vec!["fast"] } else { vec![] };
+            Some(json!({
+                "id": id,
+                "label": model["displayName"].as_str().unwrap_or(id),
+                "resolved": model["resolvedModel"].as_str().unwrap_or(""),
+                "base": id == "default",
+                "efforts": efforts,
+                "tiers": tiers,
+            }))
+        })
+        .collect()
+}
+/// The list is remembered per account for half an hour, and asked again as soon
+/// as the Claude Code program on disk changes, which is what an update does.
+type ClaudeModels = std::sync::Mutex<std::collections::HashMap<String, (String, std::time::Instant, Vec<Value>)>>;
+static CLAUDE_MODELS: std::sync::OnceLock<ClaudeModels> = std::sync::OnceLock::new();
+fn program_stamp(program: &std::ffi::OsStr) -> String {
+    std::fs::metadata(program).map(|file| format!("{}:{:?}", file.len(), file.modified().ok())).unwrap_or_default()
+}
+/// Asks Claude Code what it offers this login. Its start-up answer carries the
+/// list, so no turn is spent. Any failure gives an empty list, and the menu then
+/// shows its own short list.
+async fn claude_models(slot: &str, token: Option<&str>) -> Vec<Value> {
+    let Ok(mut cmd) = command("claude", "") else { return vec![] };
+    let stamp = program_stamp(cmd.as_std().get_program());
+    let cache = CLAUDE_MODELS.get_or_init(Default::default);
+    let known = cache.lock().ok().and_then(|lists| lists.get(slot).cloned());
+    if let Some((seen, at, list)) = known {
+        if seen == stamp && at.elapsed() < Duration::from_secs(1800) {
+            return list;
+        }
+    }
+    let Ok(folder) = local() else { return vec![] };
+    if let Some(token) = token {
+        cmd.env(CLAUDE_TOKEN, token);
+    }
+    cmd.args(["-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose", "--no-session-persistence"])
+        .current_dir(folder)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .kill_on_drop(true);
+    let Ok((mut child, _job)) = hosted::spawn(&mut cmd) else { return vec![] };
+    let Some(stdout) = child.stdout.take() else { return vec![] };
+    let mut input = child.stdin.take();
+    let mut out = BufReader::new(stdout).lines();
+    let ask = json!({"type":"control_request","request_id":"models","request":{"subtype":"initialize"}});
+    let answer = timeout(Duration::from_secs(10), async {
+        write(&mut input, &ask).await.ok()?;
+        while let Ok(Some(line)) = out.next_line().await {
+            let Ok(value) = serde_json::from_str::<Value>(&line) else { continue };
+            if value["type"] == "control_response" {
+                return Some(claude_model_list(&value));
+            }
+        }
+        None
+    })
+    .await;
+    let _ = child.kill().await;
+    let list = answer.ok().flatten().unwrap_or_default();
+    if !list.is_empty() {
+        if let Ok(mut lists) = cache.lock() {
+            lists.insert(slot.to_owned(), (stamp, std::time::Instant::now(), list.clone()));
+        }
+    }
+    list
+}
+
 pub(super) async fn status(kind: &str, slot: &str) -> Answer {
     let mut cmd = command(kind, "")?;
+    let mut login: Option<String> = None;
     // An account of the app's store is checked with its own token. The login
     // already on this computer is checked as the CLI finds it, with none.
     let stored = match stored_account(kind, slot)? {
@@ -65,7 +145,10 @@ pub(super) async fn status(kind: &str, slot: &str) -> Answer {
             let row = claude_account::agent_hub_accounts().into_iter().find(|row| row.id == id)
                 .ok_or_else(|| AgentHubLoginError::Gone.message().to_owned())?;
             match claude_account::agent_hub_access_token(id).await {
-                Ok(token) => { cmd.env(CLAUDE_TOKEN, token); }
+                Ok(token) => {
+                    cmd.env(CLAUDE_TOKEN, &token);
+                    login = Some(token);
+                }
                 // Not an error of the Hub: the account simply needs a new login.
                 Err(AgentHubLoginError::NeedsLogin) => return Ok(json!({"logged":false,"email":row.email,"plan":row.plan})),
                 Err(error) => return Err(error.message().into()),
@@ -92,15 +175,22 @@ pub(super) async fn status(kind: &str, slot: &str) -> Answer {
     let data: Value = serde_json::from_slice(&result.stdout)
         .map_err(|_| "Không đọc được trạng thái. Kiểm tra đăng nhập CLI.")?;
     if kind == "claude" {
-        return match stored {
+        let logged = data["loggedIn"] == true;
+        let mut answer = match stored {
             // The store had a valid token, so a "not signed in" here means the
             // CLI did not take it. That is said as it is, not as a missing login.
-            Some(_) if data["loggedIn"] != true => Err("Claude Code trên máy không nhận đăng nhập của tài khoản này. Hãy cập nhật Claude Code, hoặc mở trang tài khoản Claude để đăng nhập lại, rồi chọn Làm mới.".into()),
+            Some(_) if !logged => return Err("Claude Code trên máy không nhận đăng nhập của tài khoản này. Hãy cập nhật Claude Code, hoặc mở trang tài khoản Claude để đăng nhập lại, rồi chọn Làm mới.".into()),
             // The CLI reads email and plan from its own files, which belong to
             // the computer's login. A stored account is named by the store.
-            Some(row) => Ok(json!({"logged":true,"email":row.email,"plan":row.plan})),
-            None => Ok(json!({"logged":data["loggedIn"]==true,"email":data["email"],"plan":data["subscriptionType"]})),
+            Some(row) => json!({"logged":true,"email":row.email,"plan":row.plan}),
+            None => json!({"logged":logged,"email":data["email"],"plan":data["subscriptionType"]}),
         };
+        // A list that could not be read is left out, so one read earlier stays in use.
+        let models = if logged { claude_models(slot, login.as_deref()).await } else { vec![] };
+        if !models.is_empty() {
+            answer["models"] = Value::Array(models);
+        }
+        return Ok(answer);
     }
     Ok(
         json!({"logged":result.status.success() && data["status"]=="SUCCESS","usage":field(&data,"response").lines().take(10).collect::<Vec<_>>().join("\n")}),
@@ -483,6 +573,24 @@ mod usage_tests{
             assert_eq!(field(&seen[0],"text"),"Fruit\nWhich fruit do you prefer?");
             assert_eq!((seen[0]["options"][1]["label"].clone(),seen[0]["free"].clone()),(json!("Banana"),json!(true)));
         }
+    }
+    #[test]
+    fn claude_models_keep_only_what_the_menu_needs_and_nothing_about_the_account(){
+        let answer=json!({"type":"control_response","response":{"response":{"account":{"email":"ai-do@example.invalid"},"models":[
+            {"value":"default","resolvedModel":"claude-opus-5-6","displayName":"Default (recommended)","supportedEffortLevels":["low","max"]},
+            {"value":"fable","resolvedModel":"claude-fable-5-2","displayName":"Fable","supportedEffortLevels":["low"],"supportsFastMode":true},
+            {"value":"","displayName":"No id"},
+            {"displayName":"Missing id"},
+            {"value":"haiku"}]}}});
+        let list=claude_model_list(&answer);
+        assert_eq!(list.len(),3);
+        assert_eq!(list[0],json!({"id":"default","label":"Default (recommended)","resolved":"claude-opus-5-6","base":true,"efforts":["low","max"],"tiers":[]}));
+        assert_eq!(list[1]["tiers"],json!(["fast"]));
+        assert_eq!(list[1]["base"],false);
+        assert_eq!(list[2],json!({"id":"haiku","label":"haiku","resolved":"","base":false,"efforts":[],"tiers":[]}));
+        assert!(!Value::Array(list).to_string().contains("example.invalid"));
+        assert!(claude_model_list(&json!({"type":"control_response","response":{}})).is_empty());
+        assert!(claude_model_list(&json!({"response":{"response":{"models":"none"}}})).is_empty());
     }
     #[test]
     fn usage_windows_become_the_account_quota(){

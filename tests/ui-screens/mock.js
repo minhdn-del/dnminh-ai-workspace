@@ -131,7 +131,10 @@
         const n = Number(String(req.slot).replace(/\D/g, '')) || 1;
         return { logged: true, email: (req.kind === 'claude' ? 'claude' : req.kind === 'agy' ? 'antigravity' : 'codex') + n + '@example.test', space: 'Ví dụ', plan: 'pro',
           quota: [{ used: 18 + n * 21, minutes: 300, reset: now + 2 * hour }, { used: 36 + n * 9, minutes: 10080, reset: now + 3 * day }],
-          models: [{ id: 'mau-lon', label: 'Mẫu lớn', efforts: ['low', 'medium', 'high'], base: true, defaultEffort: 'medium' }] };
+          models: req.kind === 'claude'
+            ? [['default', 'claude-opus-5-6'], ['opus', 'claude-opus-5-6'], ['fable', 'claude-fable-5-2'], ['sonnet', 'claude-sonnet-5-6'], ['haiku', 'claude-haiku-5-5']].map(([id, resolved]) => (
+              { id, label: id, resolved, base: id === 'default', efforts: ['low', 'medium', 'high', 'xhigh', 'max'], tiers: id === 'fable' ? ['fast'] : [] }))
+            : [{ id: 'mau-lon', label: 'Mẫu lớn', efforts: ['low', 'medium', 'high', 'ultra', 'persistent'], base: true, defaultEffort: 'medium' }] };
       }
       case 'resources': return { parallel: 3, cpu: 23, available: 8589934592, total: 17179869184 };
       case 'capacity': return 3;
