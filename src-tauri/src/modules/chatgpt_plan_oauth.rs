@@ -491,12 +491,7 @@ async fn respond(stream: &mut TcpStream, received: bool) {
     // async runtime worker.
     let body = storage::blocking(move || {
         let locale = crate::modules::config::get_user_config().language;
-        let locale = if locale.trim().is_empty() {
-            "en"
-        } else {
-            locale.as_str()
-        };
-        Ok(callback_html(locale, received))
+        Ok(callback_html(&locale, received))
     })
     .await
     .unwrap_or_else(|_| "Cockpit Tools".to_string());
@@ -918,11 +913,11 @@ mod tests {
 
     #[test]
     fn callback_page_explains_receipt_and_failure_in_the_selected_language() {
-        let received = callback_html("zh-CN", true);
-        assert!(received.contains("授权回调已接收，请返回 Cockpit Tools 查看结果。"));
+        let received = callback_html("vi", true);
+        assert!(received.contains("Đã nhận phản hồi ủy quyền."));
         assert!(!received.contains("✓"));
-        let failed = callback_html("zh-CN", false);
-        assert!(failed.contains("回调无效或授权未完成，请返回 Cockpit Tools 重试。"));
+        let failed = callback_html("vi", false);
+        assert!(failed.contains("Phản hồi không hợp lệ"));
         assert!(callback_html("en-US", true).contains("Return to Cockpit Tools"));
     }
 

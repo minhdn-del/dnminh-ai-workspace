@@ -7,10 +7,10 @@ const { requiredTranslationReferences, findMissingTranslationReferences } = requ
 test('matching locale files still fail when a UI key is missing from every language', () => {
   const references = requiredTranslationReferences("t('codex.deviceIdentity.resetTitle');", 'Card.tsx');
   const missing = findMissingTranslationReferences(references, new Map([
-    ['en', { common: { confirm: 'Confirm' } }], ['zh-CN', { common: { confirm: '确认' } }],
+    ['en', { common: { confirm: 'Confirm' } }], ['vi', { common: { confirm: 'Xác nhận' } }],
   ]));
   assert.equal(missing.length, 1);
-  assert.deepEqual(missing[0].languages, ['en', 'zh-CN']);
+  assert.deepEqual(missing[0].languages, ['en', 'vi']);
   assert.equal(missing[0].key, 'codex.deviceIdentity.resetTitle');
 });
 

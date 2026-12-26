@@ -77,7 +77,6 @@
         assert!(config.antigravity_desktop_quota_capsule_enabled);
 
         let custom = serde_json::json!({
-            "antigravity_desktop_chinese_enabled": true,
             "antigravity_desktop_layout": "knowledge_work",
             "antigravity_desktop_permission": "turbo",
             "antigravity_legacy_app_path": "/Applications/Antigravity.app",
@@ -85,7 +84,6 @@
         apply_general_config_updates(&mut config, custom.as_object().unwrap()).unwrap();
 
         let restored = serde_json::json!({
-            "antigravity_desktop_chinese_enabled": false,
             "antigravity_desktop_layout": "software_engineering",
             "antigravity_desktop_permission": "request_review",
             "antigravity_desktop_quota_capsule_enabled": false,

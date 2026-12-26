@@ -43,11 +43,11 @@ fn route(proxy: Option<&str>, name: &str) -> Route {
 fn connection_messages_use_attempted_proxy_locale_and_conservative_evidence() {
     let selected = route(
         Some("socks5h://secret-user:secret-pass@127.0.0.1:9"),
-        "静态美国ip",
+        "US static ip",
     );
     let original = ServiceError::new(504, "upstream_connect_timeout", "raw transport error")
         .with_retry_after(Some(Duration::from_secs(2)));
-    let error = explain(&selected, original, Cause::Timeout, "zh-CN");
+    let error = explain(&selected, original, Cause::Timeout, "vi");
     assert_eq!(
         (error.status, error.code),
         (504, "upstream_connect_timeout")
@@ -55,11 +55,11 @@ fn connection_messages_use_attempted_proxy_locale_and_conservative_evidence() {
     assert_eq!(error.retry_after, Some(Duration::from_secs(2)));
     assert_eq!(
         error.message,
-        "通过代理“静态美国ip”连接 ChatGPT 超时，可能与代理或网络有关，请检查代理或更换节点后重试。"
+        "Kết nối đến ChatGPT qua proxy “US static ip” đã hết thời gian chờ. Có thể do proxy hoặc mạng. Hãy kiểm tra proxy hoặc thử nút khác."
     );
     for locale in ["en-US", "en"] {
         let error = explain(&selected, error.clone(), Cause::Connection, locale);
-        assert!(error.message.contains("through proxy “静态美国ip”"));
+        assert!(error.message.contains("through proxy “US static ip”"));
         assert!(error.message.contains("may be unavailable"));
         assert!(!error.message.contains("secret-user") && !error.message.contains("secret-pass"));
     }
@@ -74,10 +74,10 @@ fn connection_messages_use_attempted_proxy_locale_and_conservative_evidence() {
     assert!(matches!(classify(&selected, &forwarded), Cause::Connection));
     let direct = route(None, "stale proxy name");
     assert!(matches!(classify(&direct, &refused), Cause::Connection));
-    let direct_error = explain(&direct, error, Cause::Connection, "zh-CN");
+    let direct_error = explain(&direct, error, Cause::Connection, "vi");
     assert_eq!(
         direct_error.message,
-        "连接 ChatGPT 失败，请检查网络后重试。"
+        "Không thể kết nối đến ChatGPT. Hãy kiểm tra mạng và thử lại."
     );
 }
 
@@ -89,7 +89,7 @@ fn proxy_labels_never_expose_credentials_urls_or_unbounded_names() {
         &selected,
         ServiceError::new(502, "upstream_unavailable", ""),
         Cause::Connection,
-        "zh-CN",
+        "vi",
     )
     .message;
     for secret in [

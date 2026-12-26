@@ -10,7 +10,7 @@ import { CodexProxyRuntimeDetails, CodexProxyRuntimePort } from './CodexProxyRun
 import * as previewUtils from '../../utils/codexProxyPreview';
 import type { CodexProxyRuntimeStatus } from '../../services/codexAccountProxyService';
 import type { CodexAccount } from '../../types/codex';
-import en from '../../locales/en-US.json';
+import en from '../../locales/en.json';
 
 const base: CodexProxyRuntimeStatus = { account: 'running', sidecar: 'running', desktop: 'idle', accountPort: 45100, sidecarPort: 45100, desktopPort: null,
   desktopEntry: { state: 'listening', port: 45101, requestCount: 0, lastRequestState: 'none', lastError: null } };

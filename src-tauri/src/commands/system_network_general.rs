@@ -194,7 +194,6 @@ pub fn get_general_config(app: tauri::AppHandle) -> Result<GeneralConfig, String
         codex_automatic_session_repair: user_config.codex_automatic_session_repair,
         codex_auto_restore_takeover_on_launch: user_config.codex_auto_restore_takeover_on_launch,
         antigravity_launch_on_switch: user_config.antigravity_launch_on_switch,
-        antigravity_desktop_chinese_enabled: user_config.antigravity_desktop_chinese_enabled,
         antigravity_desktop_layout: user_config.antigravity_desktop_layout,
         antigravity_desktop_permission: user_config.antigravity_desktop_permission,
         antigravity_desktop_quota_capsule_enabled: user_config.antigravity_desktop_quota_capsule_enabled,

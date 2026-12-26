@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { deferred, loadHookModule, settlePromises } from "../../../tests/helpers/reactHookHarness";
 import type { CodexAccount } from "../../types/codex";
-import zhCN from "../../locales/zh-CN.json";
+import vi from "../../locales/vi.json";
 import * as chart from "./codexQuotaHistoryChart";
 
 type Element = { type: unknown; props: Record<string, any> };
@@ -32,8 +32,8 @@ test("the quota page queries its selected account, date and minute interval and 
     } },
     "react-i18next": { useTranslation: () => ({
       t: (key: string) => key.split(".").reduce<unknown>((value, part) =>
-        (value as Record<string, unknown> | undefined)?.[part], zhCN) ?? key,
-      i18n: { language: "zh-CN" },
+        (value as Record<string, unknown> | undefined)?.[part], vi) ?? key,
+      i18n: { language: "vi" },
     }) },
     "../SingleSelectDropdown": { SingleSelectDropdown: Dropdown },
     "./CodexQuotaHistoryDetails": { CodexQuotaHistoryDetails: Details },
@@ -62,10 +62,10 @@ test("the quota page queries its selected account, date and minute interval and 
   assert.equal(jobs[0].args.accountId, "a");
   assert.equal(node((el) => el.type === Dropdown).props.options[0].badge.type, "planBadge");
   assert.deepEqual(elements(h.flush()).filter((el) => el.type === "button" && "aria-pressed" in el.props)
-    .map((el) => el.props.children), ["图表", "明细", "日", "周", "月", "自定义"]);
+    .map((el) => el.props.children), ["Biểu đồ", "Chi tiết", "Ngày", "Tuần", "Tháng", "Tùy chỉnh"]);
   node((el) => el.type === Dropdown).props.onChange("b");
   node((el) => el.type === "input").props.onChange({ target: { value: "7" } });
-  node((el) => el.type === "button" && el.props.children === "周").props.onClick();
+  node((el) => el.type === "button" && el.props.children === "Tuần").props.onClick();
   h.flush();
   context.mock.timers.tick(100);
   const week = chart.quotaHistoryDateRange("thisWeek", 0);
@@ -77,12 +77,12 @@ test("the quota page queries its selected account, date and minute interval and 
   const history = { points, shortConsumed: null, weeklyConsumed: 11, intervalMinutes: 7 };
   jobs[1].result.resolve(history);
   await settlePromises();
-  node((el) => el.type === "button" && el.props.children === "明细").props.onClick();
+  node((el) => el.type === "button" && el.props.children === "Chi tiết").props.onClick();
   const details = node((el) => el.type === Details);
   assert.equal(details.props.history, history);
   assert.equal(node((el) => el.type === Dropdown).props.value, "b");
   assert.equal(node((el) => el.type === "input").props.value, "7");
-  assert.equal(node((el) => el.type === "button" && el.props.children === "周").props["aria-pressed"], true);
+  assert.equal(node((el) => el.type === "button" && el.props.children === "Tuần").props["aria-pressed"], true);
   assert.equal(jobs.length, 2);
   recorded?.({ payload: ["a"] });
   context.mock.timers.tick(250);
@@ -90,10 +90,10 @@ test("the quota page queries its selected account, date and minute interval and 
   recorded?.({ payload: ["b"] });
   context.mock.timers.tick(250);
   assert.equal(jobs.length, 3);
-  node((el) => el.props["aria-label"] === zhCN.common.refresh).props.onClick();
+  node((el) => el.props["aria-label"] === vi.common.refresh).props.onClick();
   await settlePromises();
   assert.deepEqual(refreshed, ["b"]);
-  node((el) => el.type === "button" && el.props.children === "自定义").props.onClick();
+  node((el) => el.type === "button" && el.props.children === "Tùy chỉnh").props.onClick();
   const changeDate = (value: string, index: number) => {
     elements(h.flush()).filter((el) => el.props.type === "date")[index].props.onChange({ target: { value } });
   };
@@ -110,7 +110,7 @@ test("the quota page queries its selected account, date and minute interval and 
     accountId: "b", intervalMinutes: 7,
     from: new Date(2026, 1, 1).getTime(), to: new Date(2026, 1, 2).getTime(),
   });
-  node((el) => el.props["aria-label"] === zhCN.common.refresh).props.onClick();
+  node((el) => el.props["aria-label"] === vi.common.refresh).props.onClick();
   await settlePromises();
   assert.deepEqual(refreshed, ["b"]);
   h.unmount();

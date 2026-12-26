@@ -668,7 +668,7 @@ export function useProviderAccountsPage<TAccount extends ProviderAccountBase>(
   config: ProviderPageConfig<TAccount>,
 ): UseProviderAccountsPageReturn {
   const { t, i18n } = useTranslation();
-  const locale = i18n.language || 'zh-CN';
+  const locale = i18n.language || 'vi';
 
 
   const {

@@ -43,7 +43,7 @@ fn account_proxy_fingerprint(proxy_url: Option<&str>) -> String {
 }
 
 fn sidecar_localized_messages(key: &str) -> Value {
-    let values = SIDECAR_MESSAGE_LOCALES
+    let values = crate::modules::i18n::LOCALES
         .iter()
         .map(|locale| {
             (
@@ -2378,7 +2378,8 @@ fn prepare_sidecar_launch_config_in_dir_sync(
             }
         }
     }
-    let app_locale = crate::modules::config::get_user_config().language;
+    let app_locale =
+        crate::modules::i18n::resolve_locale(&crate::modules::config::get_user_config().language);
     let mut api_key_manifest_values =
         sidecar_api_key_manifest_values_with_internal(collection, api_service);
     if api_service {

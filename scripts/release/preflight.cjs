@@ -51,14 +51,6 @@ function runStep(step) {
 
 const steps = [];
 
-if (!hasFlag('--skip-locales')) {
-  steps.push({
-    name: 'Locale completeness check',
-    command: 'node',
-    args: ['scripts/check_locales.cjs'],
-  });
-}
-
 steps.push({
   name: 'Modal sizing specificity check',
   command: 'node',

@@ -106,11 +106,11 @@ fn parse_release_header(line: &str) -> Option<(String, String)> {
 fn parse_release_section(line: &str) -> Option<ReleaseHistorySection> {
     let heading = line.strip_prefix("### ")?.trim().to_lowercase();
     match heading.as_str() {
-        "highlights" | "điểm nổi bật" | "重要更新" => Some(ReleaseHistorySection::Highlights),
-        "added" | "bổ sung" | "新增" => Some(ReleaseHistorySection::Added),
-        "changed" | "thay đổi" | "变更" => Some(ReleaseHistorySection::Changed),
-        "fixed" | "sửa lỗi" | "修复" => Some(ReleaseHistorySection::Fixed),
-        "removed" | "loại bỏ" | "移除" => Some(ReleaseHistorySection::Removed),
+        "highlights" | "điểm nổi bật" => Some(ReleaseHistorySection::Highlights),
+        "added" | "bổ sung" => Some(ReleaseHistorySection::Added),
+        "changed" | "thay đổi" => Some(ReleaseHistorySection::Changed),
+        "fixed" | "sửa lỗi" => Some(ReleaseHistorySection::Fixed),
+        "removed" | "loại bỏ" => Some(ReleaseHistorySection::Removed),
         _ => Some(ReleaseHistorySection::Unknown),
     }
 }
@@ -334,30 +334,6 @@ mod tests {
         assert_eq!(result[0].changed, vec!["Changed behavior B".to_string()]);
         assert_eq!(result[0].fixed, vec!["Fixed bug C".to_string()]);
         assert_eq!(result[0].removed, vec!["Removed old D".to_string()]);
-    }
-
-    #[test]
-    fn test_parse_release_history_markdown_with_chinese_sections() {
-        let input = r#"
-## [0.1.0] - 2026-04-18
-
-### 新增
-- 新能力 A
-
-### 变更
-- 调整 B
-
-### 修复
-- 修复 C
-"#;
-
-        let result = parse_release_history_markdown(input, 30);
-        assert_eq!(result.len(), 1);
-        assert_eq!(result[0].version, "0.1.0");
-        assert_eq!(result[0].added, vec!["新能力 A".to_string()]);
-        assert_eq!(result[0].changed, vec!["调整 B".to_string()]);
-        assert_eq!(result[0].fixed, vec!["修复 C".to_string()]);
-        assert!(result[0].removed.is_empty());
     }
 
     #[test]

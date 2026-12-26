@@ -226,8 +226,6 @@ pub struct UserConfig {
     /// 保留旧版 IDE 隐式切号偏好，账号弹框的显式选择优先。
     #[serde(default = "default_antigravity_launch_on_switch")]
     pub antigravity_launch_on_switch: bool,
-    #[serde(default)]
-    pub antigravity_desktop_chinese_enabled: bool,
     #[serde(default, deserialize_with = "deserialize_enum_or_default")]
     pub antigravity_desktop_layout: AntigravityDesktopLayout,
     #[serde(default, deserialize_with = "deserialize_enum_or_default")]
@@ -697,7 +695,6 @@ impl Default for UserConfig {
             codex_auto_restore_takeover_on_launch:
                 default_codex_auto_restore_takeover_on_launch(),
             antigravity_launch_on_switch: default_antigravity_launch_on_switch(),
-            antigravity_desktop_chinese_enabled: false,
             antigravity_desktop_layout: AntigravityDesktopLayout::default(),
             antigravity_desktop_permission: AntigravityDesktopPermission::default(),
             antigravity_desktop_quota_capsule_enabled:

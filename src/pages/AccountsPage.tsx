@@ -173,7 +173,7 @@ export type { AccountsFilterType } from './antigravityAccountOverviewModel';
 export function useAccountsPageController({ onNavigate }: AccountsPageProps) {
   const { t, i18n } = useTranslation()
   const antigravityRuntimeTarget = useAntigravityRuntimeTarget()
-  const locale = i18n.language || 'zh-CN'
+  const locale = i18n.language || 'vi'
   const untaggedKey = '__untagged__'
   const {
     accounts,

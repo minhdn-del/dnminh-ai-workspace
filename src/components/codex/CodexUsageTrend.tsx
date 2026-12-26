@@ -100,7 +100,7 @@ export function CodexUsageTrend({
   timeZone?: string;
 }) {
   const { t, i18n } = useTranslation();
-  const lang = i18n.resolvedLanguage || i18n.language || "zh-CN";
+  const lang = i18n.resolvedLanguage || i18n.language || "vi";
   const chartId = useId().replace(/:/g, "");
   const [metric, setMetric] = useState<UsageTrendMetric>("totalTokens");
   const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);

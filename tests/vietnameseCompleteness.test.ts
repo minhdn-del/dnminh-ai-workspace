@@ -9,6 +9,7 @@ const require = createRequire(import.meta.url);
 const { collectRequiredTranslationReferences, collectBackendTranslationReferences, findMissingTranslationReferences } = require('../scripts/locale_references.cjs');
 const root = new URL('../', import.meta.url);
 const vi = JSON.parse(readFileSync(new URL('src/locales/vi.json', root), 'utf8'));
+const en = JSON.parse(readFileSync(new URL('src/locales/en.json', root), 'utf8'));
 
 function strings(value: unknown, prefix = ''): Array<[string, string]> {
   if (typeof value === 'string') return [[prefix, value]];
@@ -21,6 +22,11 @@ test('Vietnamese UI does not ship placeholder translations or Chinese text', () 
   assert.deepEqual(invalid, []);
 });
 
+test('Vietnamese and the English fallback define the same labels', () => {
+  const keys = (locale: unknown) => strings(locale).map(([key]) => key).sort();
+  assert.deepEqual(keys(vi), keys(en));
+});
+
 test('every statically referenced application label has a Vietnamese translation', () => {
   const refs = [...collectRequiredTranslationReferences(fileURLToPath(new URL('src', root)), true),
     ...collectBackendTranslationReferences(fileURLToPath(root))];
@@ -29,7 +35,7 @@ test('every statically referenced application label has a Vietnamese translation
 });
 
 test('first startup is Vietnamese and explicit language preferences still load correctly', () => {
-  for (const [saved, expected] of [[null, 'vi'], ['en', 'en'], ['vi-VN', 'vi'], ['zh-CN', 'zh-cn'], ['fr', 'fr'], ['unsupported-fixture', 'vi']]) {
+  for (const [saved, expected] of [[null, 'vi'], ['en', 'en'], ['vi-VN', 'vi'], ['en-US', 'en'], ['zh-CN', 'vi'], ['fr', 'vi']]) {
     const result = spawnSync(process.execPath, ['--import', 'tsx', '--input-type=module', '-e', `
       globalThis.localStorage = { getItem: () => ${JSON.stringify(saved)}, setItem() {} };
       const { default: i18n, initI18n } = await import('./src/i18n/index.ts');
@@ -40,7 +46,7 @@ test('first startup is Vietnamese and explicit language preferences still load c
     `], { cwd: root, encoding: 'utf8' });
     assert.equal(result.status, 0, result.stderr);
     const output = result.stdout.trim().split('\n').map((line) => JSON.parse(line));
-    assert.equal(output[0].immediate, saved === 'en' ? 'en' : 'vi');
+    assert.equal(output[0].immediate, expected);
     assert.equal(output[1].language, expected);
   }
 });

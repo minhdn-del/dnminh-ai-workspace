@@ -3,7 +3,7 @@ import test from 'node:test';
 import { codexCountryErrorKey, codexCountryErrorValues, codexCountryOptions } from './codexProxyCountry';
 
 test('country options cover ISO countries without guessing the region from node labels', () => {
-  const options = codexCountryOptions('zh-CN');
+  const options = codexCountryOptions('vi');
   assert.equal(options.length, 249);
   assert.equal(new Set(options.map(option => option.value)).size, 249);
   assert.match(options.find(option => option.value === 'JP')!.label, /JP/);

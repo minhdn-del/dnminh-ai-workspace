@@ -119,7 +119,6 @@ pub struct GeneralConfig {
     pub codex_auto_restore_takeover_on_launch: bool,
     /// 切换 Antigravity IDE 时是否自动启动/重启应用
     pub antigravity_launch_on_switch: bool,
-    pub antigravity_desktop_chinese_enabled: bool,
     pub antigravity_desktop_layout: config::AntigravityDesktopLayout,
     pub antigravity_desktop_permission: config::AntigravityDesktopPermission,
     pub antigravity_desktop_quota_capsule_enabled: bool,
@@ -832,7 +831,6 @@ fn is_general_config_patch_field(key: &str) -> bool {
             | "codex_automatic_session_repair"
             | "codex_auto_restore_takeover_on_launch"
             | "antigravity_launch_on_switch"
-            | "antigravity_desktop_chinese_enabled"
             | "antigravity_desktop_layout"
             | "antigravity_desktop_permission"
             | "antigravity_desktop_quota_capsule_enabled"

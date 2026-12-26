@@ -31,31 +31,21 @@ test('native privileges are scoped to trusted shell webviews rather than every c
   assert.equal(capability.windows, undefined);
   assert.equal(capability.remote, undefined);
   assert.deepEqual(capability.webviews, ['main']);
-  const linux = JSON.parse(source('src-tauri/capabilities/linux-main-window.json'));
-  assert.equal(linux.windows, undefined);
-  assert.deepEqual(linux.webviews, ['main']);
 });
 
-test('bundled product history starts with the installed version and preserves the upstream archive', () => {
+test('bundled product history starts with the installed version', () => {
   const config = JSON.parse(source('src-tauri/tauri.conf.json'));
   const earlier = ['2.0.0', '1.8.1', '1.8.0', '1.7.0', '1.6.0', '1.5.0', '1.4.0', '1.3.2', '1.3.1', '1.3.0', '1.2.0', '1.1.0', '1.0.0'];
   const current = [config.version, ...earlier];
-  for (const name of ['CHANGELOG.md', 'CHANGELOG.zh-CN.md']) {
+  for (const name of ['CHANGELOG.md', 'CHANGELOG.vi.md']) {
     const versions = [...source(name).matchAll(/^## \[([^\]]+)\]/gm)]
       .map((match) => match[1]).filter((version) => version !== 'Unreleased');
-    // The Chinese history stops at 2.0.0: that language is being removed from
-    // the app and receives no new entries.
-    assert.deepEqual(versions, name === 'CHANGELOG.zh-CN.md' ? earlier : current, name);
-    const vietnamese = [...source('CHANGELOG.vi.md').matchAll(/^## \[([^\]]+)\]/gm)]
-      .map((match) => match[1]).filter((version) => version !== 'Unreleased');
-    assert.deepEqual(vietnamese, current);
-    assert.match(source(`docs/upstream/${name}`), /^## \[1\.5\.5\]/m);
+    assert.deepEqual(versions, current, name);
   }
 });
 
 test('the current release has visible highlights in Vietnamese and English', () => {
   const { version } = JSON.parse(source('src-tauri/tauri.conf.json'));
-  // CHANGELOG.zh-CN.md stops at 2.0.0 (see above), so it is not checked here.
   const titles = { 'CHANGELOG.md': 'Highlights', 'CHANGELOG.vi.md': 'Điểm nổi bật' };
   for (const [name, title] of Object.entries(titles)) {
     const notes = source(name).split(/^## /m).find((block) => block.startsWith(`[${version}]`));

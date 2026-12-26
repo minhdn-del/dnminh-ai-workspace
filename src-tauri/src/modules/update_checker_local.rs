@@ -5,14 +5,12 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct ReleaseNotes {
     pub release_notes: String,
-    pub release_notes_zh: String,
     #[serde(default)]
     pub release_notes_vi: String,
 }
 
 const VI: &str = include_str!("../../../CHANGELOG.vi.md");
 const EN: &str = include_str!("../../../CHANGELOG.md");
-const ZH: &str = include_str!("../../../CHANGELOG.zh-CN.md");
 
 fn version_notes(markdown: &str, version: &str) -> String {
     let mut found = false;
@@ -35,7 +33,6 @@ pub fn get_bundled_release_notes(version: &str) -> ReleaseNotes {
     ReleaseNotes {
         release_notes: version_notes(EN, version),
         release_notes_vi: version_notes(VI, version),
-        release_notes_zh: version_notes(ZH, version),
     }
 }
 
@@ -44,13 +41,7 @@ pub fn get_local_release_history(
     limit: Option<usize>,
 ) -> Vec<ReleaseHistoryItem> {
     let locale = locale.unwrap_or("en").to_lowercase();
-    let markdown = if locale.starts_with("vi") {
-        VI
-    } else if locale.starts_with("zh") {
-        ZH
-    } else {
-        EN
-    };
+    let markdown = if locale.starts_with("vi") { VI } else { EN };
     // Unreleased is a development entry, never a published version.
     parse_release_history_markdown(markdown, usize::MAX)
         .into_iter()
@@ -82,8 +73,6 @@ mod tests {
 
     #[test]
     fn local_notes_are_available_without_network_and_match_exact_version() {
-        // The Chinese history stops at 2.0.0 (that language is being removed), so
-        // the current version is checked in English and Vietnamese only.
         let en = version_notes(EN, super::super::CURRENT_VERSION);
         let vi = version_notes(VI, super::super::CURRENT_VERSION);
         assert!(!en.is_empty());
@@ -122,8 +111,5 @@ mod tests {
         assert!(en_sections.iter().any(|section| !section.is_empty()));
         assert!(vi_sections.iter().any(|section| !section.is_empty()));
         assert_ne!(en_sections, vi_sections);
-        // Chinese still resolves to its own, older history rather than failing.
-        let zh = get_local_release_history(Some("zh-CN"), Some(1));
-        assert_eq!(zh.len(), 1);
     }
 }

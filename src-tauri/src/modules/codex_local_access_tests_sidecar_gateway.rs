@@ -547,16 +547,16 @@
     }
 
     #[test]
-    fn sidecar_localized_messages_include_chinese_and_english() {
+    fn sidecar_localized_messages_include_vietnamese_and_english() {
         let value =
             super::sidecar_localized_messages("codex.localAccess.gatewayErrors.authUnavailable");
         let object = value
             .as_object()
             .expect("localized messages should be an object");
         assert!(object
-            .get("zh-cn")
+            .get("vi")
             .and_then(serde_json::Value::as_str)
-            .is_some_and(|message| message.contains("账号池")));
+            .is_some_and(|message| message.contains("tài khoản")));
         assert!(object
             .get("en")
             .and_then(serde_json::Value::as_str)
@@ -569,11 +569,11 @@
             "codex.localAccess.gatewayErrors.modelNotAvailable",
         );
         let messages = value.as_object().expect("localized error messages");
-        assert_eq!(messages.len(), 18);
+        assert_eq!(messages.len(), 2);
         for (locale, message) in messages {
             let message = message.as_str().expect("message text");
             assert_eq!(message.matches("{{model}}").count(), 1, "{locale}");
-            if locale != "en" && locale != "en-us" {
+            if locale != "en" {
                 assert_ne!(Some(message), messages["en"].as_str(), "{locale}");
             }
         }

@@ -47,7 +47,7 @@ fn menu_language_quota_account_and_layout_changes_are_applied() {
     let cache = std::sync::Mutex::new(None);
     let mut snapshot = sample_menu_snapshot();
     assert!(apply_changed_tray_menu(&cache, &snapshot, || Ok(())).unwrap());
-    snapshot.lang = "zh-CN".into();
+    snapshot.lang = "en".into();
     assert!(apply_changed_tray_menu(&cache, &snapshot, || Ok(())).unwrap());
     if let TrayMenuSnapshotEntry::Platform(platform) = &mut snapshot.visible_entries[0] {
         platform.quota_lines = vec!["50%".into()];

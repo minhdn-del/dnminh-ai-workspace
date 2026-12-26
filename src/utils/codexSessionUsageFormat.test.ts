@@ -8,13 +8,10 @@ import {
   resolveSessionUsageSummaryStatus,
 } from "./codexSessionUsageFormat.ts";
 
-test("uses 万/亿 for Chinese and Japanese", () => {
-  assert.equal(formatSessionUsageTokensShort(0, "zh-CN"), "0");
-  assert.equal(formatSessionUsageTokensShort(9999, "zh-CN"), "9,999");
-  assert.equal(formatSessionUsageTokensShort(12_345, "zh-CN"), "1.2 万");
-  assert.equal(formatSessionUsageTokensShort(123_456_789, "zh-CN"), "1.23 亿");
-  assert.equal(formatSessionUsageTokensShort(12_345, "ja"), "1.2 万");
-  assert.equal(formatSessionUsageTokensShort(12_345, "zh-TW"), "1.2 萬");
+test("uses the Vietnamese decimal mark", () => {
+  assert.equal(formatSessionUsageTokensShort(0, "vi"), "0");
+  assert.equal(formatSessionUsageTokensShort(12_345, "vi"), "12,3K");
+  assert.equal(formatSessionUsageTokensShort(123_456_789, "vi"), "123,46M");
 });
 
 test("uses K/M/B for English", () => {

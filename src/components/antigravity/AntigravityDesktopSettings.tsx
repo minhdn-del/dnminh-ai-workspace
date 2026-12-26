@@ -5,14 +5,12 @@ import { SingleSelectDropdown } from '../SingleSelectDropdown';
 import './AntigravityDesktopSettings.css';
 
 export interface AntigravityDesktopSettings {
-  antigravity_desktop_chinese_enabled: boolean;
   antigravity_desktop_layout: 'software_engineering' | 'knowledge_work';
   antigravity_desktop_permission: 'request_review' | 'default' | 'auto' | 'turbo';
   antigravity_desktop_quota_capsule_enabled: boolean;
 }
 
 const clientDefaults: AntigravityDesktopSettings = {
-  antigravity_desktop_chinese_enabled: false,
   antigravity_desktop_layout: 'software_engineering',
   antigravity_desktop_permission: 'request_review',
   antigravity_desktop_quota_capsule_enabled: false,
@@ -20,7 +18,6 @@ const clientDefaults: AntigravityDesktopSettings = {
 
 export function readAntigravityDesktopSettings(config?: Partial<AntigravityDesktopSettings>): AntigravityDesktopSettings {
   return {
-    antigravity_desktop_chinese_enabled: config?.antigravity_desktop_chinese_enabled ?? false,
     antigravity_desktop_layout: config?.antigravity_desktop_layout ?? 'software_engineering',
     antigravity_desktop_permission: config?.antigravity_desktop_permission ?? 'auto',
     antigravity_desktop_quota_capsule_enabled: config?.antigravity_desktop_quota_capsule_enabled ?? true,
@@ -37,16 +34,6 @@ interface FieldsProps {
 export function AntigravityDesktopSettingsFields({ settings, onChange, variant, disabled }: FieldsProps) {
   const { t } = useTranslation();
   const fields = [
-    {
-      key: 'language',
-      label: t('antigravityLaunch.desktopLanguage'),
-      value: settings.antigravity_desktop_chinese_enabled ? 'zh-CN' : 'en',
-      options: [
-        { value: 'en', label: t('antigravityLaunch.desktopLanguageEnglish') },
-        { value: 'zh-CN', label: t('antigravityLaunch.desktopLanguageChinese') },
-      ],
-      set: (value: string) => onChange({ antigravity_desktop_chinese_enabled: value === 'zh-CN' }),
-    },
     {
       key: 'layout',
       label: t('antigravityLaunch.desktopLayout'),

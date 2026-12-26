@@ -8,7 +8,7 @@ import { loadHookModule } from '../../../tests/helpers/reactHookHarness';
 import { CodexProxySelect, orderProxySelectOptions, type CodexProxySelectProps, type ProxySelectOption } from './CodexProxySelect';
 import { CodexProxyLatencyBadge, proxyLatencyTone } from './CodexProxyLatencyBadge';
 import type { LatencyState } from '../../utils/codexProxyLatency';
-import en from '../../locales/en-US.json';
+import en from '../../locales/en.json';
 
 const options: ProxySelectOption[] = [
   { value: 'policy', label: 'Group policy', pinned: true },

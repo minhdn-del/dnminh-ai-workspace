@@ -1,6 +1,6 @@
 # DNMINH AI Workspace changelog
 
-English · [简体中文](CHANGELOG.zh-CN.md)
+English · [Tiếng Việt](CHANGELOG.vi.md)
 
 ## [Unreleased]
 
@@ -160,4 +160,4 @@ This is a preview build pending real-account Windows acceptance. CI fixtures do 
 - Register only the product-owned `dnminh-ai-workspace` import protocol. ZCode OAuth retains its embedded callback handling and manual callback input.
 - Preserve the inherited AI providers, Codex and GitHub sign-in features. Google OAuth clients for inherited modules are deployment configuration.
 
-The inherited Cockpit Tools history is preserved in [the upstream changelog](docs/upstream/CHANGELOG.md). Native Windows account/session compatibility and performance require testing on the target machine.
+The inherited Cockpit Tools history is kept in the upstream project. Native Windows account/session compatibility and performance require testing on the target machine.

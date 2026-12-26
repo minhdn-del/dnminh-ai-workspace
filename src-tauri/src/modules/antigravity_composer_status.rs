@@ -13,17 +13,7 @@ use super::{app_cdp, app_lifecycle, config, i18n, logger};
 const POLL_INTERVAL: Duration = Duration::from_secs(2);
 const CONNECTION_GRACE: Duration = Duration::from_secs(45);
 const SHUTDOWN_CLEANUP_TIMEOUT: Duration = Duration::from_millis(550);
-const DISPOSE_SCRIPT: &str = "window.__cockpitAntigravityComposer?.dispose?.(); \
-    window.__cockpitAntigravityLocalization?.setEnabled?.(false); true";
-const LOCALIZATION_SCRIPT: &str = concat!(
-    "(",
-    include_str!("antigravity_desktop_localization.js"),
-    ")(",
-    include_str!("antigravity_desktop_zh_cn.json"),
-    ",",
-    include_str!("antigravity_desktop_zh_cn_templates.json"),
-    ")"
-);
+const DISPOSE_SCRIPT: &str = "window.__cockpitAntigravityComposer?.dispose?.(); true";
 
 struct Attachment {
     port: u16,
@@ -33,8 +23,7 @@ struct Attachment {
 static ATTACHMENTS: OnceLock<Mutex<HashMap<String, Attachment>>> = OnceLock::new();
 
 pub(crate) fn needs_cdp_attachment(cfg: &config::UserConfig) -> bool {
-    cfg.antigravity_desktop_chinese_enabled
-        || cfg.antigravity_desktop_quota_capsule_enabled
+    cfg.antigravity_desktop_quota_capsule_enabled
         || cfg.antigravity_desktop_layout != config::AntigravityDesktopLayout::SoftwareEngineering
         || cfg.antigravity_desktop_permission != config::AntigravityDesktopPermission::RequestReview
 }
@@ -243,34 +232,20 @@ async fn attach(port: u16) {
         let settings = user_config
             .antigravity_desktop_quota_capsule_enabled
             .then(|| script_settings(&user_config.language));
-        let composer_refresh = match &settings {
+        let refresh = match &settings {
             Some(settings) => {
                 format!("window.__cockpitAntigravityComposer?.refresh?.({settings}) ?? false")
             }
             None => "window.__cockpitAntigravityComposer?.dispose?.() ?? false".into(),
         };
-        let chinese_enabled = user_config.antigravity_desktop_chinese_enabled;
-        let refresh = format!(
-            "[{composer_refresh}, \
-             window.__cockpitAntigravityLocalization?.setEnabled({chinese_enabled}) ?? {}]",
-            !chinese_enabled
-        );
         let install = settings.as_ref().map(build_script);
         let results = futures_util::future::join_all(targets.iter().map(|target| async {
-            let (status_ready, language_ready) =
-                app_cdp::evaluate_target::<(bool, bool)>(target, &refresh, false)
-                    .await
-                    .unwrap_or_default();
-            let status_ready = if let Some(script) = install.as_deref() {
-                status_ready
-                    || app_cdp::evaluate_target::<bool>(target, script, false).await == Some(true)
-            } else {
-                false
+            let status_ready = app_cdp::evaluate_target::<bool>(target, &refresh, false).await;
+            let Some(script) = install.as_deref() else {
+                return false;
             };
-            if !language_ready && chinese_enabled {
-                app_cdp::evaluate_target::<bool>(target, LOCALIZATION_SCRIPT, false).await;
-            }
-            status_ready
+            status_ready == Some(true)
+                || app_cdp::evaluate_target::<bool>(target, script, false).await == Some(true)
         }))
         .await;
         attachment_ready |= settings.is_none() || results.into_iter().any(|ready| ready);
@@ -316,7 +291,6 @@ mod tests {
 
     fn client_defaults() -> config::UserConfig {
         config::UserConfig {
-            antigravity_desktop_chinese_enabled: false,
             antigravity_desktop_quota_capsule_enabled: false,
             antigravity_desktop_layout: AntigravityDesktopLayout::SoftwareEngineering,
             antigravity_desktop_permission: AntigravityDesktopPermission::RequestReview,
@@ -332,10 +306,6 @@ mod tests {
     #[test]
     fn each_desktop_enhancement_requires_cdp_attachment() {
         for cfg in [
-            config::UserConfig {
-                antigravity_desktop_chinese_enabled: true,
-                ..client_defaults()
-            },
             config::UserConfig {
                 antigravity_desktop_quota_capsule_enabled: true,
                 ..client_defaults()

@@ -26,7 +26,7 @@ fn api_service_script(
     injection_script(
         "Provider",
         quota,
-        "zh-cn",
+        "vi",
         false,
         None,
         balance,
@@ -84,7 +84,7 @@ fn deepseek_script_controls_official_picker_and_returns_pending_model() {
         ],
         "shells": { "gpt-5.5": "deepseek-v4-flash", "gpt-5.4": "deepseek-v4-pro" }
     });
-    let script = deepseek_model_injection_script("zh-cn", &payload, None);
+    let script = deepseek_model_injection_script("vi", &payload, None);
     assert!(script.contains("deepseek-v4-flash"));
     assert!(script.contains("deepseek-v4-pro"));
     assert!(script.contains("gpt-5.5"));
@@ -213,16 +213,16 @@ fn deepseek_balance_script_renders_balance_badge_and_details() {
         granted_balance: Some(10.0),
         topped_up_balance: Some(100.0),
     };
-    let script = deepseek_balance_injection_script("zh-cn", Some(&snapshot), false, None);
+    let script = deepseek_balance_injection_script("vi", Some(&snapshot), false, None);
 
     assert!(script.contains("window.__cockpitDeepSeekBalance"));
     assert!(script.contains("data-cockpit-deepseek-balance"));
     assert!(script.contains("data-cockpit-deepseek-balance-details"));
     assert!(script.contains("data-cockpit-deepseek-balance-refresh"));
-    assert!(script.contains("const balanceLabel = \"余额\""));
-    assert!(script.contains("const totalBalanceLabel = \"总余额\""));
-    assert!(script.contains("const grantedBalanceLabel = \"赠金余额\""));
-    assert!(script.contains("const toppedUpBalanceLabel = \"充值余额\""));
+    assert!(script.contains("const balanceLabel = \"Số dư\""));
+    assert!(script.contains("const totalBalanceLabel = \"Tổng số dư\""));
+    assert!(script.contains("const grantedBalanceLabel = \"Số dư tặng\""));
+    assert!(script.contains("const toppedUpBalanceLabel = \"Số dư nạp\""));
     assert!(script.contains("\"totalBalance\":110.0"));
     // 与 API 服务额度注入各用各的宿主节点与命名空间；余额脚本只清理额度残留，不渲染额度徽章。
     assert!(script.contains("const staleQuotaRoot = window.__cockpitCodexInjection"));
@@ -393,7 +393,7 @@ fn api_service_injection_embeds_usage_records_and_refresh_error() {
     let script = injection_script(
         "Provider",
         &QuotaResponse::empty_pool(),
-        "zh-cn",
+        "vi",
         false,
         None,
         &[],
@@ -470,7 +470,7 @@ fn api_service_injection_shows_balance_line_in_details() {
     assert!(script.contains(
         "const balanceLines = [{\"currency\":\"CNY\",\"totalBalance\":62.36,\"accountCount\":2}]"
     ));
-    assert!(script.contains("const balanceLabel = \"余额\""));
+    assert!(script.contains("const balanceLabel = \"Số dư\""));
     assert!(script.contains("if (kind === 'deepseek')"));
     assert!(script.contains("formatMoney(line.totalBalance,line.currency)"));
     assert!(script.contains("resource-table"));
@@ -537,7 +537,7 @@ fn api_service_injection_badge_follows_selected_model() {
     assert!(deepseek_script.contains("const fallbackModel = \"deepseek-v4-pro\""));
     // DeepSeek 保留余额摘要与明细，同时使用统一的会话用量详情框。
     assert!(deepseek_script.contains("const accountBalanceLabel = \"账户余额\""));
-    assert!(deepseek_script.contains("const totalBalanceLabel = \"总余额\""));
+    assert!(deepseek_script.contains("const totalBalanceLabel = \"Tổng số dư\""));
     assert!(deepseek_script.contains("formatMoney(line.totalBalance, line.currency)"));
     assert!(deepseek_script.contains("if (kind === 'deepseek')"));
     assert!(deepseek_script.contains("resource-table"));

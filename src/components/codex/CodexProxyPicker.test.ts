@@ -15,7 +15,7 @@ import * as pickerModel from '../../utils/codexProxyPickerModel';
 import * as previewUtils from '../../utils/codexProxyPreview';
 import type { ProxyCatalogGroup, ProxyCatalogSource } from '../../services/codexProxyCatalogService';
 import type { CodexProxyRuntimeStatus } from '../../services/codexAccountProxyService';
-import en from '../../locales/en-US.json';
+import en from '../../locales/en.json';
 
 const group = (id: string, name: string, kind: string, members: string[]): ProxyCatalogGroup => ({ id, name, kind, members, supported: true, error: null });
 const source: ProxyCatalogSource = {

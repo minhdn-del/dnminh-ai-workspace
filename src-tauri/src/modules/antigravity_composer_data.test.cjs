@@ -12,7 +12,7 @@ const formatContextUsage = runInThisContext(readFileSync(join(__dirname, 'compos
 test('quota reset is compact in the configured language and handles elapsed or missing values', () => {
   const now = Date.parse('2026-11-29T10:00:00Z');
   assert.equal(formatQuotaReset('2026-12-01T10:00:00Z', 'en', now), 'in 2 days');
-  assert.match(formatQuotaReset('2026-11-29T13:00:00Z', 'zh-CN', now), /3\s*小时/);
+  assert.match(formatQuotaReset('2026-11-29T13:00:00Z', 'vi', now), /3 giờ/);
   assert.equal(formatQuotaReset('2026-11-29T10:00:00Z', 'en', now), 'now');
   assert.equal(formatQuotaReset('invalid', 'en', now), null);
   assert.equal(formatQuotaReset(null, 'en', now), null);

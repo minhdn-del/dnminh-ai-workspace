@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useEscClose } from '../hooks/useEscClose';
 import './VersionJumpNotification.css';
 
-interface Notes { release_notes: string; release_notes_zh: string; release_notes_vi?: string }
+interface Notes { release_notes: string; release_notes_vi?: string }
 
 interface VersionJumpNotificationProps {
   info: VersionJumpInfo;
@@ -33,8 +33,7 @@ export const VersionJumpNotification: React.FC<VersionJumpNotificationProps> = (
 
   const releaseNotes = useMemo(() => {
     if (!localNotes) return '';
-    if (i18n.language.startsWith('vi')) return localNotes.release_notes_vi || '';
-    return (i18n.language.startsWith('zh') && localNotes.release_notes_zh) || localNotes.release_notes;
+    return i18n.language.startsWith('vi') ? localNotes.release_notes_vi || '' : localNotes.release_notes;
   }, [localNotes, i18n.language]);
 
   const formattedNotes = useMemo(() => {

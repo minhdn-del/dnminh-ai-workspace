@@ -127,8 +127,8 @@ test('every locale carries the batch binding keys with real translations', () =>
     'batchEmpty', 'batchApply', 'batchRunning', 'batchProgress', 'batchResult', 'batchUnbindMessage'];
   const dir = new URL('../locales/', import.meta.url);
   const locales = readdirSync(dir).filter((file) => file.endsWith('.json'));
-  assert.ok(locales.length >= 18);
-  const english = JSON.parse(readFileSync(new URL('en-US.json', dir), 'utf8')).codex.proxy;
+  assert.deepEqual(locales.sort(), ['en.json', 'vi.json']);
+  const english = JSON.parse(readFileSync(new URL('en.json', dir), 'utf8')).codex.proxy;
   for (const file of locales) {
     const proxy = JSON.parse(readFileSync(new URL(file, dir), 'utf8')).codex.proxy;
     for (const key of keys) assert.ok(proxy[key], `${file} is missing codex.proxy.${key}`);

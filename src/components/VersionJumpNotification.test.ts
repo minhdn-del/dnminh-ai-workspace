@@ -29,9 +29,9 @@ test('post-update dialog opens immediately and ignores late notes for a previous
   assert.deepEqual(calls.map((call) => [call.command, call.version]), [
     ['get_bundled_release_notes', '1.3.75'], ['get_bundled_release_notes', '1.3.76'],
   ]);
-  calls[1].request.resolve({ release_notes: '### Added\n- Current local notes', release_notes_zh: '' });
+  calls[1].request.resolve({ release_notes: '### Added\n- Current local notes' });
   await settlePromises(); h.flush();
-  calls[0].request.resolve({ release_notes: '### Added\n- Old notes', release_notes_zh: '' });
+  calls[0].request.resolve({ release_notes: '### Added\n- Old notes' });
   await settlePromises(); view = h.flush();
   assert.match(content(view), /Current local notes/);
   assert.doesNotMatch(content(view), /Old notes/);

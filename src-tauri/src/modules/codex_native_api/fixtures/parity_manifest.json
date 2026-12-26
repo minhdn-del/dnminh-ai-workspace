@@ -472,7 +472,6 @@
       "GOPROXY=off GOSUMDB=off go test ./... -count=1 (Go host)",
       "GOPROXY=off GOSUMDB=off go build ./cmd/server (SDK server)",
       "npm run typecheck",
-      "node scripts/check_locales.cjs",
       "tsx --test CodexGatewayModeControl.test.ts CodexRequestDetailModal.test.ts",
       "git diff --check",
       "git ls-files --others --exclude-standard -- sidecars/cockpit-cliproxy",
