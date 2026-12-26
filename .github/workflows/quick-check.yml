@@ -67,8 +67,8 @@ jobs:
       - name: Compile
         run: cargo check --locked -p cockpit-tools --lib --bins --tests
 
-  # The app's own Rust tests were only compiled until 2.3.0. They run here
-  # without blocking until the ones that went stale are repaired.
+  # The full workflow runs a chosen list of Rust tests. This job runs all of
+  # them without blocking, until the ones that went stale are repaired.
   rust-tests:
     runs-on: windows-latest
     timeout-minutes: 75
@@ -92,4 +92,5 @@ jobs:
       - name: Frontend for the build script
         run: npm run build
       - name: Run
-        run: cargo test --locked --no-fail-fast -p cockpit-tools --lib
+        shell: pwsh
+        run: ./scripts/test-windows-desktop.ps1 -All

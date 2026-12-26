@@ -1,3 +1,6 @@
+# -All runs every unit test of the app instead of the release list below.
+param([switch]$All)
+
 $ErrorActionPreference = 'Stop'
 $repo = Split-Path -Parent $PSScriptRoot
 
@@ -85,6 +88,7 @@ $filters = @(
     'google_oauth_config'
     'quota_window_threshold_tests'
 )
+if ($All) { $filters = @() }
 Push-Location -LiteralPath (Join-Path $repo 'src-tauri')
 try {
     & $testExecutable --test-threads=1 @filters
