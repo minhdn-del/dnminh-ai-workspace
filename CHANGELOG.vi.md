@@ -43,6 +43,7 @@
 ### Sửa lỗi
 
 - Mục tiêu của phiên còn nguyên sau khi đóng mở app, lưu mã hóa trên máy này.
+- Bấm Esc ngay lúc bảng tìm nhanh vừa hiện ra cũng đóng được bảng. Trước đây phím bấm quá sớm bị mất và trang web nằm khuất phía sau.
 
 ## [3.2.0] - 2026-12-27
 

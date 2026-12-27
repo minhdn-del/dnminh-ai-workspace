@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, type RefObject } from 'react';
 import { modalCloseHandler, registerModal, topModal, unregisterModal } from './modalStack';
 
 /** ESC-to-close for modals without an explicit stacking policy. */
@@ -39,7 +39,8 @@ export function useEscCloseTopmost(
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
-  useEffect(() => {
+  // Before the dialog is drawn, and so together with its autofocus: an Escape in between was lost.
+  useLayoutEffect(() => {
     if (!isOpen) return;
     const entry = registerModal({ node: () => dialog?.current ?? null,
       withoutNode: !dialog, close: () => onCloseRef.current() });

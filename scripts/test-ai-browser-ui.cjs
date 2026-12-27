@@ -483,6 +483,17 @@ async function run() {
   assert.equal(await ev(`[...document.querySelectorAll('.l-palette__label')].filter(e => e.textContent.trim() === 'Trình duyệt AI').length`), 1, 'ChatGPT remains searchable alongside other matching AI modules');
   await ev(`[...document.querySelectorAll('.l-palette__option')].find(e => e.textContent.startsWith('Trình duyệt AI')).click()`);
   await until(`document.body.dataset.navigated === 'ai-browser' && window.fixture.native.visible`, 'search by ChatGPT navigates to the AI browser and restores the native view');
+  // Escape in the very moment the palette appears: the observer runs right after it is
+  // put on the page, before the browser has drawn it.
+  await ev(`new MutationObserver((_, seen) => {
+    const field = document.querySelector('.l-palette__input');
+    if (!field) return;
+    seen.disconnect();
+    field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  }).observe(document.body, { childList: true, subtree: true })`);
+  await ev('window.fixture.commandPalette()');
+  await until(`!document.querySelector('.l-palette') && window.fixture.native.visible`, 'Escape closes the palette in the moment it appears');
+
   await ev('window.fixture.commandPalette()');
   // Escape goes to whatever has the focus, so the palette must have taken it first.
   await until(`!!document.activeElement?.closest('.l-palette__input') && !window.fixture.native.visible`, 'reopen command palette');

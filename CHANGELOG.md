@@ -45,6 +45,7 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 ### Fixed
 
 - A session's goal is kept when the app closes and opens again, encrypted on this computer.
+- Escape pressed the moment the quick search appears closes it. A key pressed that early used to be lost, leaving the web page hidden behind it.
 
 ## [3.2.0] - 2026-12-27
 
