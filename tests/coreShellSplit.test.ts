@@ -45,3 +45,9 @@ test('the program lists every Tauri plugin of the core, or its permissions vanis
   assert.ok(plugins('core/Cargo.toml').length > 5);
   assert.deepEqual(plugins('src-tauri/Cargo.toml'), plugins('core/Cargo.toml'));
 });
+
+test('the core is told that it is a desktop program, as tauri-build tells the shell', () => {
+  // Without it #[cfg(desktop)] code is left out in silence, and the app stops as it opens.
+  assert.match(read('core/build.rs'), /cargo:rustc-cfg=desktop/);
+  assert.match(read('src-tauri/src/lib.rs'), /#!\[deny\(unexpected_cfgs\)\]/);
+});

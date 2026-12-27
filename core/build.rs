@@ -5,4 +5,7 @@ fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     let target = std::env::var("TARGET").expect("TARGET is required");
     println!("cargo:rustc-env=COCKPIT_RUST_TARGET={target}");
+    // tauri-build tells this only to the package it runs for, which is the shell.
+    println!("cargo:rustc-check-cfg=cfg(desktop)");
+    println!("cargo:rustc-cfg=desktop");
 }

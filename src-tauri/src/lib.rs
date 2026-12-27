@@ -1,6 +1,8 @@
 // HTTP/2 transport and credential-refresh futures need the same trait-checking
 // depth in Windows production builds as in the test harness.
 #![recursion_limit = "256"]
+// A condition nobody sets leaves its code out in silence.
+#![deny(unexpected_cfgs)]
 
 mod commands;
 pub mod error;
