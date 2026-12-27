@@ -9,8 +9,7 @@ pub struct ReleaseNotes {
     pub release_notes_vi: String,
 }
 
-const VI: &str = include_str!("../../../CHANGELOG.vi.md");
-const EN: &str = include_str!("../../../CHANGELOG.md");
+use crate::build_info::build;
 
 fn version_notes(markdown: &str, version: &str) -> String {
     let mut found = false;
@@ -31,8 +30,8 @@ fn version_notes(markdown: &str, version: &str) -> String {
 pub fn get_bundled_release_notes(version: &str) -> ReleaseNotes {
     let version = version.trim().trim_start_matches('v');
     ReleaseNotes {
-        release_notes: version_notes(EN, version),
-        release_notes_vi: version_notes(VI, version),
+        release_notes: version_notes(build().changelog_en, version),
+        release_notes_vi: version_notes(build().changelog_vi, version),
     }
 }
 
@@ -41,7 +40,7 @@ pub fn get_local_release_history(
     limit: Option<usize>,
 ) -> Vec<ReleaseHistoryItem> {
     let locale = locale.unwrap_or("en").to_lowercase();
-    let markdown = if locale.starts_with("vi") { VI } else { EN };
+    let markdown = if locale.starts_with("vi") { build().changelog_vi } else { build().changelog_en };
     // Unreleased is a development entry, never a published version.
     parse_release_history_markdown(markdown, usize::MAX)
         .into_iter()
@@ -57,7 +56,7 @@ mod tests {
     #[test]
     fn vietnamese_history_matches_the_installed_version_and_has_readable_sections() {
         let history = get_local_release_history(Some("vi-VN"), None);
-        let version = super::super::CURRENT_VERSION;
+        let version = crate::app_version();
         assert_eq!(history[0].version, version);
         assert_eq!(history.len(), get_local_release_history(Some("en"), None).len());
         for item in history {
@@ -73,12 +72,12 @@ mod tests {
 
     #[test]
     fn local_notes_are_available_without_network_and_match_exact_version() {
-        let en = version_notes(EN, super::super::CURRENT_VERSION);
-        let vi = version_notes(VI, super::super::CURRENT_VERSION);
+        let en = version_notes(build().changelog_en, crate::app_version());
+        let vi = version_notes(build().changelog_vi, crate::app_version());
         assert!(!en.is_empty());
         assert!(!vi.is_empty());
         assert_ne!(en, vi);
-        assert!(version_notes(EN, "999.0.0").is_empty());
+        assert!(version_notes(build().changelog_en, "999.0.0").is_empty());
         assert_eq!(
             version_notes(
                 "## [1.0.0] - today\n### Added\n- One\n## [0.9.0]\n- Old",
@@ -104,7 +103,7 @@ mod tests {
         let vi = get_local_release_history(Some("vi"), Some(1));
         assert_eq!(en.len(), 1);
         assert_eq!(vi.len(), 1);
-        assert_eq!(en[0].version, super::super::CURRENT_VERSION);
+        assert_eq!(en[0].version, crate::app_version());
         assert_eq!(en[0].version, vi[0].version);
         let en_sections = sections(&en[0]);
         let vi_sections = sections(&vi[0]);

@@ -19,7 +19,7 @@ resolution. It does not run the application build script or need `dist`.
 
 The cases cover the Windows drive-path-to-URL parsing bug, Tauri platform and
 environment merge order, valid local bundles, missing directories/index/assets,
-empty assets, and development HTML. Normal `cargo test -p cockpit-tools` still
+empty assets, and development HTML. Normal `cargo test -p workspace-core` still
 runs the business recovery and takeover regressions separately.
 
 ## Exact executable WebView2 test (Windows)

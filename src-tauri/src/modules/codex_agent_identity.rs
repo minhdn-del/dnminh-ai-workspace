@@ -122,7 +122,7 @@ async fn register_agent_identity_once(
 ) -> Result<String, AgentIdentityRegistrationAttemptError> {
     let request = AgentIdentityRegistrationRequest {
         abom: AgentIdentityBillOfMaterials {
-            agent_version: env!("CARGO_PKG_VERSION").to_string(),
+            agent_version: crate::app_version().to_string(),
             agent_harness_id: "codex-cli".to_string(),
             running_location: format!("cli-{}", std::env::consts::OS),
         },
@@ -195,7 +195,7 @@ pub(crate) async fn register_agent_identity_with_base_url(
     let client = reqwest::Client::builder()
         .timeout(AGENT_IDENTITY_REGISTRATION_TIMEOUT)
         .connect_timeout(Duration::from_secs(10))
-        .user_agent(format!("cockpit-tools/{}", env!("CARGO_PKG_VERSION")))
+        .user_agent(format!("cockpit-tools/{}", crate::app_version()))
         .build()
         .map_err(|error| format!("Không tạo được kết nối đăng ký Agent Identity runtime: {}", error))?;
     let url = format!("{}/v1/agent/register", base_url.trim_end_matches('/'));

@@ -51,7 +51,7 @@ fn apply_codex_auth_identity_headers(request: reqwest::RequestBuilder) -> reqwes
             format!(
                 "{}/{} ({}; {})",
                 ORIGINATOR,
-                env!("CARGO_PKG_VERSION"),
+                crate::app_version(),
                 std::env::consts::OS,
                 std::env::consts::ARCH
             ),

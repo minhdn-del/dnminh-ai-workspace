@@ -126,7 +126,8 @@ pub(super) fn prepare_headers(headers: &mut HeaderMap) {
     }
     headers.insert(
         header::USER_AGENT,
-        HeaderValue::from_static(concat!("CockpitTools/", env!("CARGO_PKG_VERSION"))),
+        HeaderValue::from_str(&format!("CockpitTools/{}", crate::app_version()))
+            .expect("a version number is a valid header value"),
     );
 }
 
@@ -278,7 +279,7 @@ mod tests {
         prepare_headers(&mut headers);
         assert_eq!(
             headers[header::USER_AGENT],
-            concat!("CockpitTools/", env!("CARGO_PKG_VERSION"))
+            format!("CockpitTools/{}", crate::app_version())
         );
         for name in [
             "session-id",

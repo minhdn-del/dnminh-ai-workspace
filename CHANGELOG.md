@@ -22,6 +22,30 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
+## [3.3.0] - 2026-12-27
+
+### Highlights
+
+- A panel beside the conversation shows the session's goal, the work in progress, the files the AI changed with their line counts, its sub-sessions and a few main settings. Pin it on the right or let it float, and drag its edge to resize it. The app remembers both.
+- With several sessions in view, one panel serves the whole grid and follows the session you click.
+- One line under the message box says where the AI works and with what: folder, branch, access, account, model and quota. Click an item to change it.
+
+### Added
+
+- Click a file under Results to view it in the app.
+- Click a session's name to rename it in place.
+- Open the session's folder on the computer from the line under the message box.
+
+### Changed
+
+- The session settings drawer is gone. Its contents are now in the panel, the line under the message box and the "…" menu.
+- Attaching files is in the plus button. Pasting pictures and dropping files work as before.
+- Full access shows in orange under the message box, and so does a quota that is nearly used up.
+
+### Fixed
+
+- A session's goal is kept when the app closes and opens again, encrypted on this computer.
+
 ## [3.2.0] - 2026-12-27
 
 ### Highlights

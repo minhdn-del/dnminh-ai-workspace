@@ -292,7 +292,7 @@ fn cloud_code_platform_name() -> &'static str {
 }
 
 fn cloud_code_plugin_version() -> String {
-    let version = env!("CARGO_PKG_VERSION").trim();
+    let version = crate::app_version().trim();
     if version.is_empty() {
         return "unknown".to_string();
     }

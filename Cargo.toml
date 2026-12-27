@@ -1,7 +1,10 @@
 [workspace]
 members = [
+    "core",
     "src-tauri",
 ]
+# `cargo build` and `cargo check` mean the program, as they always did.
+default-members = ["src-tauri"]
 resolver = "2"
 exclude = ["vendor/tao", "vendor/muda", "vendor/wry"]
 
@@ -14,9 +17,15 @@ wry = { path = "vendor/wry" }
 [profile.dev]
 debug = "line-tables-only"
 
-[profile.dev.package.cockpit-tools]
+[profile.dev.package.workspace-core]
 # Keep macOS rebuilds from retaining a fresh set of .rcgu.o files (rust-lang/rust#161824).
 split-debuginfo = "packed"
+
+# Light optimisation in many pieces: the core waits on programs and disks, and a build
+# has to fit the memory of the machine.
+[profile.release.package.workspace-core]
+opt-level = 1
+codegen-units = 128
 
 [profile.ci]
 inherits = "release"

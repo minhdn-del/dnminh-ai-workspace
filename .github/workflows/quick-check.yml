@@ -65,7 +65,7 @@ jobs:
         run: npm run build
       # --tests also compiles the test modules, where removed code is easy to miss.
       - name: Compile
-        run: cargo check --locked -p cockpit-tools --lib --bins --tests
+        run: cargo check --locked -p cockpit-tools -p workspace-core --lib --bins --tests
 
   # The full workflow runs a chosen list of Rust tests. This job runs all of
   # them without blocking, until the ones that went stale are repaired.

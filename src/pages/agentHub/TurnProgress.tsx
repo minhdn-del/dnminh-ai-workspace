@@ -200,16 +200,26 @@ function feedsOf(log:RecordLine[]){
   }
   return feeds;
 }
-/** The checklist of the turn that is running, right above the message box. It leaves when the turn ends. */
-export function PinnedPlan({log,waiting,small}:{log:RecordLine[];waiting:boolean;small:boolean}){
+/** The checklist of the latest turn, up to date while the AI works through it. */
+export function usePlan(log:RecordLine[]):Step[]|undefined{
   const feeds=useMemo(()=>feedsOf(log),[log]);
   const watch=useMemo(()=>feeds.length?(notify:()=>void)=>{
     const off=feeds.map(feed=>feed.subscribe(notify));
     return ()=>off.forEach(stop=>stop());
   }:nothing,[feeds]);
-  const steps:Step[]|undefined=useSyncExternalStore(watch,()=>{
+  return useSyncExternalStore(watch,()=>{
     for(const feed of feeds){const plan=ownPlan(feed.snapshot().rows);if(plan)return plan.steps}
   });
+}
+export const PlanSteps=({steps,waiting}:{steps:Step[];waiting:boolean})=><ol className="dn-steps">{steps.map((step,i)=>{
+  const state=step.status==='doing'&&waiting?'waiting':step.status;
+  return <li key={i} data-status={state} aria-current={step.status==='doing'?'step':undefined}>
+    <i aria-hidden="true">{state==='done'?<Check/>:state==='doing'?<span className="dn-spinner"/>:null}</i><span>{step.text}</span>
+    {state==='waiting'&&<em>chờ bạn</em>}</li>;
+})}</ol>;
+/** The checklist of the turn that is running, right above the message box. It leaves when the turn ends. */
+export function PinnedPlan({log,waiting,small}:{log:RecordLine[];waiting:boolean;small:boolean}){
+  const steps=usePlan(log);
   const [own,choose]=useState<boolean>();
   if(!steps||steps.length<2)return null;
   const open=own??(!small&&!waiting&&window.innerHeight>=740);
@@ -219,11 +229,6 @@ export function PinnedPlan({log,waiting,small}:{log:RecordLine[];waiting:boolean
     <button type="button" aria-expanded={open} onClick={()=>choose(!open)}>
       <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" pathLength={100}/><circle cx="8" cy="8" r="6.5" pathLength={100} strokeDasharray={done/steps.length*100+' 100'}/></svg>
       <strong>{open?'Các việc của lượt này':now.text}</strong><small>xong {done}/{steps.length}</small><ChevronRight aria-hidden="true"/></button>
-    {open&&<ol>{steps.map((step,i)=>{
-      const state=step.status==='doing'&&waiting?'waiting':step.status;
-      return <li key={i} data-status={state} aria-current={step.status==='doing'?'step':undefined}>
-        <i aria-hidden="true">{state==='done'?<Check/>:state==='doing'?<span className="dn-spinner"/>:null}</i><span>{step.text}</span>
-        {state==='waiting'&&<em>chờ bạn</em>}</li>;
-    })}</ol>}
+    {open&&<PlanSteps steps={steps} waiting={waiting}/>}
   </section>;
 }

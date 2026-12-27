@@ -1480,7 +1480,7 @@ pub fn init_server_status(actual_port: u16, auth_token: String) -> Result<(), St
 
     let status = ServerStatus {
         ws_port: actual_port,
-        version: env!("CARGO_PKG_VERSION").to_string(),
+        version: crate::app_version().to_string(),
         pid: std::process::id(),
         started_at: chrono::Utc::now().timestamp(),
         auth_token,

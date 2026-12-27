@@ -64,7 +64,7 @@ try {
     if (/^COCKPIT_(?:UPDATE_)?PARITY22/.test(key)) delete env[key];
   }
   console.log(`Checked all 22 audit items and ${expectedTests.size} Rust regression names.`);
-  const output = run('cargo', ['test', '--manifest-path', 'src-tauri/Cargo.toml',
+  const output = run('cargo', ['test', '--manifest-path', 'core/Cargo.toml',
     '--lib', 'parity22_', '--', '--test-threads=1'], '.', env);
   for (const name of expectedTests) {
     if (!new RegExp(`^test [\\w:]+::${name} \\.\\.\\. ok$`, 'm').test(output)) {

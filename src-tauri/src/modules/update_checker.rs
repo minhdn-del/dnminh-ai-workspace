@@ -1,7 +1,6 @@
 use crate::modules::logger;
 use serde::{Deserialize, Serialize};
 
-const CURRENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 #[path = "update_checker_local.rs"]
 mod local;
 pub use local::{get_bundled_release_notes, get_local_release_history, ReleaseNotes};
@@ -237,7 +236,7 @@ fn save_update_settings(settings: &UpdateSettings) -> Result<(), String> {
 /// Returns Some(VersionJumpInfo) if the current version is higher than the last recorded version
 pub fn check_version_jump() -> Result<Option<VersionJumpInfo>, String> {
     let mut settings = load_update_settings()?;
-    let current = CURRENT_VERSION.to_string();
+    let current = crate::app_version().to_string();
 
     // First run or same version – just record and return
     if settings.last_run_version.is_empty() || settings.last_run_version == current {

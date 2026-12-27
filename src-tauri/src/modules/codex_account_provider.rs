@@ -138,7 +138,7 @@ const DEEPSEEK_ACCESS_MODE_DIRECT: &str = "direct";
 const DEEPSEEK_ACCESS_MODE_CDP: &str = "cdp";
 const DEEPSEEK_CODEX_MODELS_JSON: &str = include_str!(concat!(
     env!("CARGO_MANIFEST_DIR"),
-    "/resources/deepseek_codex_models.json"
+    "/../src-tauri/resources/deepseek_codex_models.json"
 ));
 const CODEX_CONTEXT_WINDOW_1M_VALUE: i64 = 1_000_000;
 const CODEX_AUTO_COMPACT_DEFAULT_LIMIT: i64 = 900_000;

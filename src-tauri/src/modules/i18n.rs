@@ -5,9 +5,9 @@ use std::sync::LazyLock;
 pub(crate) const LOCALES: [&str; 2] = ["vi", "en"];
 
 static VIETNAMESE: LazyLock<Value> =
-    LazyLock::new(|| parse_catalog(include_str!("../../../src/locales/vi.json")));
+    LazyLock::new(|| parse_catalog(crate::build_info::build().words_vi));
 static ENGLISH: LazyLock<Value> =
-    LazyLock::new(|| parse_catalog(include_str!("../../../src/locales/en.json")));
+    LazyLock::new(|| parse_catalog(crate::build_info::build().words_en));
 
 fn parse_catalog(content: &str) -> Value {
     serde_json::from_str(content).expect("bundled language files must be valid JSON")

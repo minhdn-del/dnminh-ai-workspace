@@ -112,14 +112,6 @@
 .dn-name {flex:1;min-width:0}
 .dh .dh-head button.dh-title {display:block;max-width:100%;padding:0;border:0;overflow:hidden;text-align:start;text-overflow:ellipsis;white-space:nowrap;color:var(--l-text);font:600 15px/20px var(--l-font-display)}
 .dh .dh-head button.dh-title:hover {background:none}
-.dn-where {display:flex;align-items:center;gap:14px;color:var(--l-muted);font-size:12.5px;line-height:18px;white-space:nowrap}
-.dn-where>* {display:flex;align-items:center;gap:5px;min-width:0}
-.dn-where>span {overflow:hidden;text-overflow:ellipsis}
-.dh .dn-where button {justify-content:flex-start;gap:5px;padding:0;border:0;color:inherit;font:inherit;flex:0 1 auto}
-.dh .dn-where button:hover:not(:disabled) {background:none;color:var(--l-text)}
-.dh .dn-where button:disabled {opacity:1}
-.dn-where button>span {overflow:hidden;text-overflow:ellipsis}
-.dh .dn-where svg {width:13px;height:13px;flex:none}
 .dh .dh-find {display:flex;align-items:center;gap:2px;flex:none;width:min(var(--chat),100% - 24px);margin:0 auto 6px}
 .dh-find small {flex:none;padding:0 8px;font-variant-numeric:tabular-nums}
 .dh button.dh-sign {margin:0 auto 20px}
@@ -150,12 +142,6 @@
 .dh .dn-suggest>footer {position:sticky;bottom:-6px;flex:none;margin:4px -6px -6px;padding:7px 14px;border-top:1px solid var(--l-line);background:var(--l-solid);color:var(--l-muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dn-suggest kbd {display:inline-block;min-width:20px;margin:0 2px;padding:0 5px;border-radius:6px;background:var(--l-tint);color:var(--l-text);font:600 12px/19px var(--l-font);text-align:center}
 .dh .dh-grid.many .dn-suggest {max-height:200px}
-/* What is left of the quota and of the conversation, on one quiet line. */
-.dh .ws-usage {display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:0 10px;flex:none;margin:-2px 14px 12px}
-.dh .ws-usage>button {gap:8px;padding:4px 8px;border:0;border-radius:9px;color:var(--l-muted);font:400 12.5px/18px var(--l-font);font-variant-numeric:tabular-nums}
-.dh .ws-usage>button:hover {background:var(--l-raised);color:var(--l-text)}
-.dh .ws-usage>button[data-low] {color:var(--l-warn)}
-.dh .ws-usage .l-meter {width:56px;height:4px}
 
 /* ── Several panes at once: everything a size smaller ── */
 .dh .dh-grid:not(.one) .dh-head {padding:10px 8px 8px 14px}
@@ -167,9 +153,6 @@ html[data-reduced-motion="true"] .dh * {animation:none!important}
 
 
 /* ── Narrow panes and small windows ── */
-@container (max-width:560px) {
-  .dn-where>:nth-child(n+3) {display:none}
-}
 @container (max-width:390px) {
   .dh .dh-tabs button {font-size:12px;padding:0 8px}
 }

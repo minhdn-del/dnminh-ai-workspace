@@ -6,7 +6,7 @@ $repo = Split-Path -Parent $PSScriptRoot
 
 Push-Location -LiteralPath $repo
 try {
-    $artifacts = cargo test --locked -p cockpit-tools --lib --no-run --message-format=json-render-diagnostics
+    $artifacts = cargo test --locked -p workspace-core --lib --no-run --message-format=json-render-diagnostics
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 } finally {
     Pop-Location

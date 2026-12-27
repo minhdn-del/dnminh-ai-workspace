@@ -1,15 +1,12 @@
 import { useRef, useState } from 'react';
-import { ArrowUp, CalendarClock, ChevronDown, Clock3, EyeOff, Paperclip, Plug, Plus, ShieldCheck, Square, X } from 'lucide-react';
+import { ArrowUp, CalendarClock, ChevronDown, Clock3, EyeOff, Paperclip, Plug, Plus, Square, X } from 'lucide-react';
 import { Button, Popover, Row, ToggleRow } from '../../ui';
 import {
-  allowsSwitch, attach, canAttach, connections, keyOf, nameOf, patch, sendQueued, setAccess, setAutoSwitch, slotLabel, stop,
+  allowsSwitch, attach, canAttach, connections, keyOf, nameOf, patch, sendQueued, setAccess, setAutoSwitch, stop,
   type Identity, type Session,
 } from './hub';
 import { activeControls, useOps } from './operations';
 import { effectiveAccess } from './control';
-import { accessDetail } from './workspace';
-import { effortLabel, ModelMenu, modelChoices } from './ModelMenu';
-import { logo } from './identity';
 import { Schedule } from './Schedule';
 import './chatbar.css';
 
@@ -20,10 +17,10 @@ const ways = [
   ['interrupt', 'Ngắt rồi gửi', 'Dừng việc đang làm'],
 ] as const;
 
-type Menu = '' | 'more' | 'model' | 'access' | 'send';
+type Menu = '' | 'more' | 'send';
 
-/** Everything under the message: files, tools, the account and its model, permissions, and one button that sends or stops. */
-export function ChatBar({ s, a, small, can, waiting, submit, manage }: {
+/** Inside the message box: what can be added on one side, one button that sends or stops on the other. */
+export function ChatBar({ s, a, small, can, waiting, submit }: {
   s: Session; a: Identity;
   /** Several sessions share the window, so only the essentials have words. */
   small: boolean;
@@ -31,40 +28,22 @@ export function ChatBar({ s, a, small, can, waiting, submit, manage }: {
   /** There is something to send although the AI is still working. */
   waiting: boolean;
   submit: () => void;
-  manage: () => void;
 }) {
   const [menu, open] = useState<Menu>('');
   const [scheduling, schedule] = useState(false);
-  const more = useRef<HTMLButtonElement>(null), model = useRef<HTMLButtonElement>(null);
-  const access = useRef<HTMLButtonElement>(null), send = useRef<HTMLButtonElement>(null);
+  const more = useRef<HTMLButtonElement>(null), send = useRef<HTMLButtonElement>(null);
   const alarms = useOps().alarms?.filter((x) => x.session === s.id) || [];
   const running = !!(s.job || s.running), agy = a.kind === 'agy';
-  const policy = activeControls(), real = effectiveAccess(s.access, policy);
   const close = () => open('');
   const toggle = (name: Menu) => open(menu === name ? '' : name);
-  const chosen = modelChoices(s, a);
-  const name = [nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ');
-  const about = agy ? '' : chosen.label + (s.effort && !small ? ', ' + effortLabel(s.effort).toLowerCase() : '');
-  const permission = real === 'full' ? 'Toàn quyền' : s.auto ? 'AI tự xét' : 'Trong dự án';
   const way = ways.find(([value]) => value === (s.sendMode || ''))!;
   const stops = running && !waiting;
   return (
     <div className="dn-bar">
-      {!agy && <>
-        <Button variant="quiet" iconOnly aria-label="Đính kèm tệp" title="Đính kèm tệp. Dán ảnh bằng Ctrl+V hoặc kéo thả cũng được" disabled={!canAttach(s)} onClick={() => void attach(s.id)}><Paperclip size={18} /></Button>
-        <Button ref={more} variant="quiet" iconOnly className="dn-plus" data-on={allowsSwitch(s) || alarms.length > 0 || undefined} aria-expanded={menu === 'more'}
-          aria-label="Tiện ích, hẹn giờ, tự đổi tài khoản"
-          title={'Tiện ích, hẹn giờ, tự đổi tài khoản' + (allowsSwitch(s) ? '\nĐang tự đổi tài khoản khi hết hạn mức' : '') + (alarms.length ? '\nĐã hẹn ' + alarms.length + ' tin' : '')}
-          onClick={() => toggle('more')}><Plus size={19} /></Button>
-      </>}
-      <Button ref={model} variant="quiet" className="dn-pick" aria-expanded={menu === 'model'} disabled={!!s.loading || running}
-        aria-label="Tài khoản, mô hình, mức suy luận, tốc độ" title={running ? 'Đổi được khi lượt này xong' : 'Tài khoản, mô hình, mức suy luận, tốc độ'} onClick={() => toggle('model')}>
-        {logo(a, 17)}{!small && <span>{name}</span>}{about && <span className="dn-about">{about}</span>}<ChevronDown size={14} />
-      </Button>
-      {!agy && <Button ref={access} variant="quiet" className="cb-access" iconOnly={small} aria-expanded={menu === 'access'} disabled={!!s.loading}
-        aria-label={'Quyền của AI: ' + permission} title={accessDetail(real)} data-warn={real === 'full' || undefined} onClick={() => toggle('access')}>
-        <ShieldCheck size={17} />{!small && <><span>{permission}</span><ChevronDown size={14} /></>}
-      </Button>}
+      {!agy && <Button ref={more} variant="quiet" iconOnly className="dn-plus" data-on={allowsSwitch(s) || alarms.length > 0 || undefined} aria-expanded={menu === 'more'}
+          aria-label="Thêm tệp, tiện ích, hẹn giờ, tự đổi tài khoản"
+          title={'Thêm tệp, tiện ích, hẹn giờ, tự đổi tài khoản' + (allowsSwitch(s) ? '\nĐang tự đổi tài khoản khi hết hạn mức' : '') + (alarms.length ? '\nĐã hẹn ' + alarms.length + ' tin' : '')}
+          onClick={() => toggle('more')}><Plus size={19} /></Button>}
       <span className="dn-gap" />
       {running && !agy && !s.hideSend && <Button ref={send} variant="quiet" className="cb-send" iconOnly={small} aria-expanded={menu === 'send'}
         aria-label={'Cách gửi khi AI đang làm: ' + way[1]} title="Cách gửi khi AI đang làm" onClick={() => toggle('send')}>
@@ -77,24 +56,17 @@ export function ChatBar({ s, a, small, can, waiting, submit, manage }: {
       </button>
 
       <Popover open={menu === 'more'} onClose={close} anchorRef={more} label="Thêm vào phiên" placement="top-start" className="dn-menu">
+        <Row leading={<Paperclip size={16} />} title="Đính kèm tệp" subtitle="Dán ảnh bằng Ctrl V hoặc kéo thả cũng được" disabled={!canAttach(s)} onPick={() => { close(); void attach(s.id); }} />
         <ToggleRow title="Tự đổi tài khoản" subtitle="Khi hết hạn mức thì chuyển sang tài khoản còn nhiều nhất. Phiên con làm theo." checked={allowsSwitch(s)} onCheckedChange={(on) => setAutoSwitch(s.id, on)} />
         <hr />
         <Row leading={<Plug size={16} />} title="Tiện ích và máy chủ MCP" subtitle={'Dùng chung với ' + nameOf(a.kind) + ' trên máy'} onPick={() => { close(); connections(keyOf(a), s.folder); }} />
         <Row leading={<CalendarClock size={16} />} title="Hẹn giờ gửi" subtitle={alarms.length ? 'Đã hẹn ' + alarms.length + ' tin' : 'Một lần hoặc lặp lại'} onPick={() => { close(); schedule(true); }} />
       </Popover>
-      <Popover open={menu === 'model'} onClose={close} anchorRef={model} label="Tài khoản và mô hình" placement="top-start" className="dn-menu dn-menu--model">
-        <ModelMenu s={s} a={a} manage={() => { close(); manage(); }} />
-      </Popover>
-      <Popover open={menu === 'access'} onClose={close} anchorRef={access} label="Quyền của AI" placement="top-start" className="dn-menu dn-menu--access">
-        <AccessRows s={s} a={a} />
-        {!!s.allowed?.length && <><hr /><Row title="Đã cho phép cả phiên" subtitle={s.allowed.join(', ')} trailing={<Button variant="quiet" onClick={() => patch(s.id, { allowed: [] }, true)}>Bỏ</Button>} /></>}
-        {running && <p className="dn-hint">Thay đổi áp dụng từ lượt kế tiếp.</p>}
-      </Popover>
       <Popover open={menu === 'send'} onClose={close} anchorRef={send} label="Cách gửi khi AI đang làm" placement="top-end" className="dn-menu">
         {ways.map(([value, label, hint]) => <Row key={value} title={label} subtitle={hint} current={(s.sendMode || '') === value} onPick={() => { patch(s.id, { sendMode: value || undefined }, true); close(); }} />)}
         <hr />
         <ToggleRow title="Gửi từng tin một" subtitle="Nhiều tin chờ thì AI làm xong tin này mới nhận tin sau. Tắt thì gộp thành một tin." checked={!!s.sendEach} onCheckedChange={(on) => patch(s.id, { sendEach: on || undefined }, true)} />
-        <Row leading={<EyeOff size={16} />} title="Ẩn nút này" subtitle="Bật lại trong Thiết lập phiên" onPick={() => { patch(s.id, { hideSend: true }, true); close(); }} />
+        <Row leading={<EyeOff size={16} />} title="Ẩn nút này" subtitle="Bật lại trong bảng của phiên" onPick={() => { patch(s.id, { hideSend: true }, true); close(); }} />
       </Popover>
       {scheduling && <Schedule id={s.id} close={() => schedule(false)} />}
     </div>

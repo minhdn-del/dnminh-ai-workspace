@@ -534,7 +534,7 @@ async fn handle_connection(server: Arc<WsServer>, stream: TcpStream, addr: Socke
     let (mut ws_sender, mut ws_receiver) = ws_stream.split();
 
     let ready_msg = WsMessage::Ready {
-        version: env!("CARGO_PKG_VERSION").to_string(),
+        version: crate::app_version().to_string(),
     };
     if let Ok(json) = serde_json::to_string(&ready_msg) {
         let _ = ws_sender.send(Message::Text(json.into())).await;

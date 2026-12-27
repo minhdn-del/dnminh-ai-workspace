@@ -107,16 +107,17 @@
 .dn-pin>button svg:first-child {width:18px;height:18px;fill:none;transform:rotate(-90deg)}
 .dn-pin circle {stroke:var(--l-track);stroke-width:2.5}
 .dn-pin circle+circle {stroke:var(--l-accent);transition:stroke-dasharray .5s var(--l-out)}
-.dn-pin ol {list-style:none;margin:0;padding:0 14px 10px;display:grid;max-height:min(34vh,260px);overflow:auto;scrollbar-width:thin}
-.dn-pin li {display:flex;align-items:flex-start;gap:10px;padding:4px 0;font-size:13.5px;line-height:20px;color:var(--l-muted);transition:color .2s}
-.dn-pin li>span {flex:1;min-width:0;overflow-wrap:anywhere}
-.dn-pin li>i {flex:none;display:grid;place-items:center;width:16px;height:16px;margin-top:2px;border-radius:8px;font-style:normal}
-.dn-pin li[data-status=done]>i {background:var(--l-accent);color:var(--l-on-accent)}
-.dn-pin li>i svg {width:11px;height:11px;stroke-width:3}
-.dn-pin li[data-status=todo]>i {box-shadow:inset 0 0 0 1.5px var(--l-faint)}
-.dn-pin li[data-status=waiting]>i {box-shadow:inset 0 0 0 4.5px var(--l-warn)}
-.dn-pin li[aria-current] {color:var(--l-text);font-weight:600}
-.dn-pin em {font-style:normal;font-size:12.5px;font-weight:600;color:var(--l-warn)}
+.dn-steps {list-style:none;margin:0;padding:0;display:grid}
+.dn-pin .dn-steps {padding:0 14px 10px;max-height:min(34vh,260px);overflow:auto;scrollbar-width:thin}
+.dn-steps li {display:flex;align-items:flex-start;gap:10px;padding:4px 0;font-size:13.5px;line-height:20px;color:var(--l-muted);transition:color .2s}
+.dn-steps li>span {flex:1;min-width:0;overflow-wrap:anywhere}
+.dn-steps li>i {flex:none;display:grid;place-items:center;width:16px;height:16px;margin-top:2px;border-radius:8px;font-style:normal}
+.dn-steps li[data-status=done]>i {background:var(--l-accent);color:var(--l-on-accent)}
+.dn-steps li>i svg {width:11px;height:11px;stroke-width:3}
+.dn-steps li[data-status=todo]>i {box-shadow:inset 0 0 0 1.5px var(--l-faint)}
+.dn-steps li[data-status=waiting]>i {box-shadow:inset 0 0 0 4.5px var(--l-warn)}
+.dn-steps li[aria-current] {color:var(--l-text);font-weight:600}
+.dn-steps em {font-style:normal;font-size:12.5px;font-weight:600;color:var(--l-warn)}
 /* Something else sits between the list and the message box: the list stands on its own. */
 .dn-pin:not(:has(+.dh-composer)) {margin-bottom:8px;border-bottom:1px solid var(--l-line);border-radius:14px}
 

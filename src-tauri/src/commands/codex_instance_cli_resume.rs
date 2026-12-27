@@ -404,7 +404,7 @@ async fn select_thread(
             let mut rpc =
                 |id, method, params| json!({"id": id, "method": method, "params": params});
             exchange(&mut input, &mut output, rpc(1, "initialize", json!({
-            "clientInfo": {"name":"cockpit-cli-resume","version":env!("CARGO_PKG_VERSION")},
+            "clientInfo": {"name":"cockpit-cli-resume","version":crate::app_version()},
             "capabilities":{"experimentalApi":true}
         }))).await?;
             input

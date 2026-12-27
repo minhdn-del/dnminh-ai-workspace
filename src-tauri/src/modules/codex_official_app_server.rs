@@ -102,7 +102,7 @@ pub fn rebuild_imported_thread_metadata(
                 "params": {
                     "clientInfo": {
                         "name": "cockpit-tools",
-                        "version": env!("CARGO_PKG_VERSION"),
+                        "version": crate::app_version(),
                     },
                     "capabilities": if mapped_threads.is_empty() {
                         JsonValue::Null
@@ -365,7 +365,7 @@ pub fn delete_threads(codex_home: &Path, session_ids: &[String]) -> Result<usize
                 "params": {
                     "clientInfo": {
                         "name": "cockpit-tools",
-                        "version": env!("CARGO_PKG_VERSION"),
+                        "version": crate::app_version(),
                     },
                     "capabilities": null,
                 },

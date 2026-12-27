@@ -62,7 +62,7 @@ pub(crate) fn write_managed_catalog_meta(catalog_path: &Path) -> Result<(), Stri
     })?;
     let meta = ManagedModelCatalogMeta {
         generator: MANAGED_MODEL_CATALOG_GENERATOR_VERSION,
-        app_version: env!("CARGO_PKG_VERSION").to_string(),
+        app_version: crate::app_version().to_string(),
         catalog_hash: managed_catalog_hash(&content),
         written_at_ms: chrono::Utc::now().timestamp_millis(),
     };

@@ -47,7 +47,7 @@ async fn plan_configuration_updates_are_collapsed_on_every_http_attempt() {
             assert!(body.get("parallel_tool_calls").is_none());
             assert_eq!(
                 headers["user-agent"],
-                concat!("CockpitTools/", env!("CARGO_PKG_VERSION"))
+                format!("CockpitTools/{}", crate::app_version())
             );
             assert!(!headers.contains_key("originator"));
             assert!(!headers.contains_key("x-codex-routing-hint"));

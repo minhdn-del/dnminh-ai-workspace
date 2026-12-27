@@ -36,10 +36,11 @@ import { QuotaDock } from './QuotaDock';
 import { Quotas } from './Quotas';
 import { Results } from './Results';
 import { Jump, OpenSession, Relay, Resume, SendTogether, Shortcuts } from './SessionDialogs';
-import { SessionSettings } from './SessionSettings';
+import { changeSide, pickSide, useShown } from './side';
+import { Stage } from './SidePanel';
 import { Overview, TeamStatus } from './Teams';
 import { PinnedPlan } from './TurnProgress';
-import { Usage } from './Usage';
+import { UnderBar, type Chip } from './UnderBar';
 import { useChatScroll } from './useChatScroll';
 import './hub.css';
 import './chat.css';
@@ -93,8 +94,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     if(!persist({notes:{...ops().notes,[s.folder]:next}})||!await flushed())return tell('Chưa lưu được ghi nhớ.');
     tell('Đã thêm vào ghi nhớ của '+short(s.folder)+'.');
   };
-  const [options, set] = useState(false),
-    [relay, pass] = useState('');
+  const [chip, set] = useState<Chip>(''), [relay, pass] = useState('');
   const {box:bottom,flow,away,follow,onScroll,begin,toEnd}=useChatScroll(search!==null,!!(s.running||s.job));
   useEffect(follow,[follow,s.log,s.ticket,s.step,s.steering,focus]);
   const title = s.title || nameOf(a.kind);
@@ -103,14 +103,18 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
   const account = [nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ');
   const can = canCompose(s,a);
   const waiting=!!(s.running||s.job)&&!!s.draft.trim()&&!s.files?.length;
-  const settings = () => set(true);
+  const shown = useShown(s.id, !small);
+  /** The panel follows the session that is touched. Its own button decides for itself. */
+  const touch = (event: { target: EventTarget }) => {
+    if (!(event.target as Element).closest('.dn-side-toggle')) changeSide(side => pickSide(side, s.id));
+  };
   const idle=!s.running&&!s.job&&!s.loading;
   /** Sends what is in the box, or `text` in its place. Commands that open something are handled here. */
   const submit=(text?:string)=>{
     const word=commandOf(text??s.draft);
     if(word?.where==='window'&&!s.files?.length){
       patch(s.id,{draft:''});
-      if(word.name==='/model')set(true);else if(word.name==='/help')setHelp(true);else setResuming(true);
+      if(word.name==='/model')set('model');else if(word.name==='/help')setHelp(true);else setResuming(true);
       return;
     }
     if(text!==undefined)patch(s.id,{draft:text});
@@ -146,7 +150,8 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
     }}});
   };
   return (
-    <article className="dh-pane" data-state={s.ticket ? 'ask' : s.running || s.job ? 'busy' : undefined} data-empty={empty || undefined}
+    <article className="dh-pane" data-state={s.ticket ? 'ask' : s.running || s.job ? 'busy' : undefined} data-empty={empty || undefined} data-picked={shown && small || undefined}
+      onPointerDownCapture={touch} onFocusCapture={touch}
       onKeyDown={e=>{
         if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='f'&&!empty){
           e.preventDefault();find('');move(0);e.currentTarget.querySelector<HTMLInputElement>('.dh-find input')?.focus();
@@ -159,7 +164,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
         }
       }}>
       <PaneHead s={s} a={a} title={title} small={small} multiple={multiple} focus={focus} searching={search!==null}
-        search={()=>{find(search===null?'':null);move(0)}} settings={settings} older={()=>setResuming(true)} help={()=>setHelp(true)} gather={()=>setOverview(true)}/>
+        search={()=>{find(search===null?'':null);move(0)}} older={()=>setResuming(true)} help={()=>setHelp(true)} gather={()=>setOverview(true)}/>
       {search!==null&&<div className="dh-find">
         <input className="l-input" autoFocus value={search} aria-label="Tìm trong tin đã tải" placeholder="Tìm trong phiên này" onChange={e=>{find(e.target.value);move(0)}}
           onKeyDown={e=>{if(e.key==='Escape')find(null);if(e.key==='Enter')jump(e.shiftKey?-1:1)}}/>
@@ -193,7 +198,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
       {(s.dispatchError||s.distribution)&&<div className="dh-route" role="status">
         <Workflow/><span>{s.dispatchError||s.distribution}</span>
       </div>}
-      {(s.running||s.job)&&<PinnedPlan log={s.log} waiting={!!s.ticket} small={multiple&&!focus}/>}
+      {(s.running||s.job)&&!shown&&<PinnedPlan log={s.log} waiting={!!s.ticket} small={multiple&&!focus}/>}
       {s.ticket && <Approval key={s.ticket} s={s}/>}
       {next&&<NextStep next={next} hide={hideNext} send={text=>{begin();void run(s.id,{text})}}/>}
       {empty&&!s.thread&&!!s.folder&&!small&&<LastStop key={s.folder} folder={s.folder} disabled={!available(a)||!!s.loading} send={text=>{begin();void run(s.id,{text})}}/>}
@@ -207,9 +212,10 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           <Prompt s={s} a={a} label={'Yêu cầu cho ' + title} own={own} submit={submit}
             placeholder={s.ticket?'Hoặc dặn AI làm khác đi…':s.running||s.job?'Dặn thêm trong lúc AI làm…':next?'Hoặc trả lời theo ý bạn…'
               :small||a.kind==='agy'?'Giao việc…':'Giao việc… gõ / để xem lệnh, @ để nhắc tới tệp'}/>
-          <ChatBar s={s} a={a} small={small} can={can} waiting={waiting} submit={()=>submit()} manage={onAccounts}/>
+          <ChatBar s={s} a={a} small={small} can={can} waiting={waiting} submit={()=>submit()}/>
         </ComposerFrame>
       )}
+      <UnderBar s={s} a={a} chip={chip} open={set} manage={onAccounts}/>
       {empty && !small && <div className="dn-ideas">
         {s.thread ? a.kind!=='agy' && <Button disabled={s.loading||!available(a)} onClick={()=>loadHistory(s.id)}><History size={16}/>{s.loading?'Đang tải…':'Xem lại hội thoại'}</Button>
           : s.folder ? ideas.map(([label,draft])=><Button key={label} disabled={!!s.draft} onClick={()=>{
@@ -218,8 +224,6 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           : <Button onClick={()=>void folder(s.id)}><FolderOpen size={16}/>Chọn thư mục</Button>}
         {!s.thread&&a.kind!=='agy'&&available(a)&&<Button variant="quiet" onClick={()=>setResuming(true)}><History size={16}/>Tiếp tục hội thoại cũ</Button>}
       </div>}
-      {!empty && !small && available(a)&&<Usage a={a} context={s.context} id={s.id} idle={idle} thread={!!s.thread}/>}
-      {options && <SessionSettings s={s} a={a} close={() => set(false)} older={()=>{set(false);setResuming(true)}} />}
       {help && <Shortcuts kind={a.kind} close={()=>setHelp(false)}/>}
       {resuming && <Resume s={s} a={a} close={()=>setResuming(false)}/>}
       {overview && <Overview current={s} close={()=>setOverview(false)}/>}
@@ -249,6 +253,13 @@ export default function AgentHubPage() {
   const target = focusTarget(b.sessions, b.focusProject ?? b.folder);
   const currentFolder = b.view !== 'agents' ? b.folder : b.focus ? visible[0]?.folder : target?.folder ?? b.folder;
   const matches = candidates(b.accounts,b.sessions);
+  const identity = (s: Session): Identity => b.accounts.find((x) => keyOf(x) === s.key) || {
+    kind: kindOfKey(s.key),
+    slot: s.key,
+    installed: true,
+    pending: b.refreshing,
+    error: 'Không tìm thấy hồ sơ',
+  };
   const Work = b.view in work ? work[b.view as keyof typeof work] : undefined;
   return (
     <section ref={root} className="dh">
@@ -271,21 +282,15 @@ export default function AgentHubPage() {
         </div>
       )}
       {Work ? <Work/> : b.view==='connections' ? <Connections/> : b.view==='usage' ? <Quotas manage={openAccounts}/> : visible.length ? (
-        <div className={'dh-grid ' + (visible.length === 1 ? 'one' : visible.length > 2 ? 'many' : '')}>
+        <Stage sessions={visible} alone={visible.length===1} first={target.id} identity={identity}><div className={'dh-grid ' + (visible.length === 1 ? 'one' : visible.length > 2 ? 'many' : '')}>
           {visible.map((s) => {
-            const a = b.accounts.find((x) => keyOf(x) === s.key) || {
-              kind: kindOfKey(s.key),
-              slot: s.key,
-              installed: true,
-              pending: b.refreshing,
-              error: 'Không tìm thấy hồ sơ',
-            };
+            const a = identity(s);
             const suggested=((shortLeft(a)??100)<=10||spent(a)) && !s.job && !s.running
               ? matches.find(x=>!same(x,a)&&(remaining(x)??0)>0&&(shortLeft(x)??100)>10):undefined;
             return <Pane key={s.id} s={s} a={a} onAccounts={openAccounts} suggestion={suggested}
               multiple={b.sessions.length > 1} focus={!!b.focus} own={b.commands?.[a.kind]} />;
           })}
-        </div>
+        </div></Stage>
       ) : (
         <div className="dh-empty dh-welcome">
           <div className="dh-buttons">{logo({kind:'codex'},32)}{logo({kind:'claude'},32)}{logo({kind:'agy'},32)}</div>

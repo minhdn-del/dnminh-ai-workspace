@@ -78,13 +78,13 @@ fn validate_output(path: &Path) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn try_run() -> bool {
+pub(crate) fn try_run(create_context: fn() -> tauri::Context<tauri::Wry>) -> bool {
     let mut args = std::env::args_os().skip(1);
     if args.next().as_deref() != Some(std::ffi::OsStr::new(FLAG)) {
         return false;
     }
     let result = match (args.next(), args.next()) {
-        (Some(dir), None) => run(PathBuf::from(dir)),
+        (Some(dir), None) => run(PathBuf::from(dir), create_context),
         _ => Err("Expected --frontend-smoke-test <isolated absolute directory>".into()),
     };
     if let Err(error) = result {
@@ -94,7 +94,7 @@ pub(crate) fn try_run() -> bool {
     true
 }
 
-fn run(output: PathBuf) -> Result<(), String> {
+fn run(output: PathBuf, create_context: fn() -> tauri::Context<tauri::Wry>) -> Result<(), String> {
     validate_output(&output)?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
     let state = Arc::new(Mutex::new(Evidence {
@@ -113,7 +113,7 @@ fn run(output: PathBuf) -> Result<(), String> {
         consecutive_valid_snapshots: 0,
     }));
     state.lock().unwrap().save();
-    let mut context = crate::create_app_context();
+    let mut context = create_context();
     context.config_mut().identifier = "com.jlcodes.cockpit-tools.frontend-smoke".into();
     context.config_mut().app.windows.clear();
     let handler_state = state.clone();

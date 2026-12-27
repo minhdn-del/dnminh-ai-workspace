@@ -990,7 +990,7 @@ pub(crate) fn deepseek_model_template(model_id: &str) -> Option<Value> {
         _ => "deepseek-v4-flash",
     };
     static CATALOG: OnceLock<Value> = OnceLock::new();
-    let catalog = CATALOG.get_or_init(|| serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/resources/deepseek_codex_models.json"))).expect("valid DeepSeek catalog"));
+    let catalog = CATALOG.get_or_init(|| serde_json::from_str(include_str!(concat!(env!("CARGO_MANIFEST_DIR"), "/../src-tauri/resources/deepseek_codex_models.json"))).expect("valid DeepSeek catalog"));
     let template = catalog["models"].as_array()?.iter().find(|item| item["slug"] == template_id)?;
     if is_known_deepseek_model(model_id) {
         let mut model = template.clone();

@@ -43,7 +43,7 @@ test('the About page and the startup log are stamped from the same rule', () => 
   assert.match(build, /"khong-ro"/);
   const backend = source('src-tauri/src/lib.rs');
   assert.match(backend, /marker=tray-diagnostics-v1, version=\{\}, commit=\{\}/);
-  assert.match(backend, /env!\("DNMINH_SOURCE_COMMIT"\)/);
+  assert.match(source('src-tauri/src/main.rs'), /env!\("DNMINH_SOURCE_COMMIT"\)/);
   assert.match(source('vite.config.ts'), /__DNMINH_SOURCE_COMMIT__: JSON\.stringify\(sourceCommit\)/);
   assert.match(source('src/vite-env.d.ts'), /declare const __DNMINH_SOURCE_COMMIT__: string;/);
   assert.match(source('src/pages/SettingsPage.tsx'), /__DNMINH_SOURCE_COMMIT__/);

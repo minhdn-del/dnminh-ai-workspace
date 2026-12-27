@@ -1,13 +1,8 @@
-/* Under the message: files, tools, the account and its model, permissions, and the button that sends or stops. */
+/* Inside the message box: what can be added, and the button that sends or stops. */
 .dn-bar {display:flex;align-items:center;gap:2px;margin:10px 0 0 -9px}
 .dn-bar>.dn-gap {min-width:4px}
 .dn-bar .l-button {flex:none;padding:0 10px}
 .dn-bar .l-button--icon {width:36px;padding:0}
-.dn-bar .dn-pick {flex:0 1 auto;min-width:0}
-.dn-pick>span {flex:none}
-.dn-pick>.dn-about {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
-.dn-pick>:is(svg,img):first-child {width:17px;height:17px}
-.dn-bar .cb-access[data-warn] {color:var(--l-warn)}
 .dn-plus {position:relative}
 .dn-plus[data-on]::after {content:"";position:absolute;right:6px;top:6px;width:7px;height:7px;border-radius:4px;background:var(--l-silk)}
 .dh button.dn-go {
@@ -21,7 +16,7 @@
 .dh button.dn-go>svg:last-child {width:15px;height:15px;fill:currentColor;opacity:0;transform:scale(.4) rotate(-45deg)}
 .dn-go[data-stop]>svg:last-child {opacity:1!important;transform:none!important}
 .dn-go[data-stop]>svg:first-child {opacity:0;transform:translateY(-14px) scale(.6)}
-@container (max-width:560px) {.dn-bar :is(.cb-access,.cb-send)>span, .dn-bar :is(.cb-access,.cb-send)>svg+svg {display:none}}
+@container (max-width:560px) {.dn-bar .cb-send>span, .dn-bar .cb-send>svg+svg {display:none}}
 
 /* A message waiting for its turn. */
 .dn-queued {display:flex;align-items:center;gap:8px;flex:none;margin:0 24px 6px;padding:3px 4px 3px 12px;border-radius:12px;background:var(--l-tint);font-size:12.5px;line-height:18px;animation:dn-rise .36s var(--l-out) backwards}

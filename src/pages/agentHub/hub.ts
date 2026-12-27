@@ -536,7 +536,7 @@ export function bootAgentHub(){
   window.addEventListener('focus',seen);
   void refresh();
 }
-// The words in the message box and the messages still waiting, written a moment after they change.
+// The words in the message box, the messages still waiting and the goals, written a moment after they change.
 let draftsRead=false,draftTimer=0,draftsKept='';
 function draftsSoon(){
   if(!draftsRead||draftTimer)return;
@@ -548,12 +548,12 @@ function draftsSoon(){
     writeDrafts(text).catch(()=>{draftsKept=''});
   },500);
 }
-/** Puts back what was typed and what was waiting. Nothing is sent, and nothing typed since is replaced. */
+/** Puts back what was typed, what was waiting and the goals. Nothing is sent, and nothing typed since is replaced. */
 export function restoreDrafts(rows:Drafts){
   for(const s of board.sessions){
     const row=rows[s.id];
     if(!row||busy(s))continue;
-    patch(s.id,{...(row.draft&&!s.draft?{draft:row.draft}:{}),...(row.queue.length&&!s.queuedMessages?.length?{queuedMessages:row.queue.map(text=>({text}))}:{})});
+    patch(s.id,{...(row.goal&&!s.goal?{goal:row.goal}:{}),...(row.draft&&!s.draft?{draft:row.draft}:{}),...(row.queue.length&&!s.queuedMessages?.length?{queuedMessages:row.queue.map(text=>({text}))}:{})});
   }
 }
 // Conversations are kept on this computer. A session is written again when its rows change

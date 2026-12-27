@@ -102,7 +102,7 @@ impl Connection {
         &self,
         work: impl std::future::Future<Output = Result<(), String>>,
     ) -> Result<(), String> {
-        logger::log_info(&format!("[CodexProxy] diagnostic_session: schema=2, host_pid={}, app_version={}, connection_id={}", std::process::id(), env!("CARGO_PKG_VERSION"), self.id));
+        logger::log_info(&format!("[CodexProxy] diagnostic_session: schema=2, host_pid={}, app_version={}, connection_id={}", std::process::id(), crate::app_version(), self.id));
         self.phase("accepted");
         let result = CURRENT.scope(self.id, work).await;
         self.finished.store(true, Ordering::Relaxed);

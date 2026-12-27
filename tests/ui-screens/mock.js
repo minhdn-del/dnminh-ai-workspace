@@ -68,7 +68,7 @@
   const startPage = params.get('page');
   if (startPage) localStorage.setItem('agtools.active_page', startPage);
 
-  const repo = (root) => ({ group: root, name: root.split('/').pop(), branch: 'main', head: '0123456789abcdef', dirty: false, root, connections: null });
+  const repo = (root) => ({ group: root, name: root.split('/').pop(), branch: 'main', head: '0123456789abcdef', dirty: root.endsWith('cua-hang'), root, connections: root.endsWith('cua-hang') ? { codex: ['kho-hang', 'tra-cuu'], claude: ['tra-cuu'] } : null });
   const finished = 'Phí giao nay tính theo từng quận, và đơn từ 500.000 đ được miễn phí.\n\n### Đã đổi gì\n\n- `src/phi-giao.ts:4` có thêm mức miễn phí.\n- `src/trang/dat-hoa.tsx` hiện phí ngay khi khách chọn quận.\n\n| Quận | Trước | Nay |\n| --- | --- | --- |\n| Quận 1 | 30.000 đ | 20.000 đ |\n| Thủ Đức | 30.000 đ | 35.000 đ |\n\n```ts\nif (tong >= 500_000) return 0;\nreturn khuVuc(quan).phi;\n```\n\n'
     + '```dnminh\n' + JSON.stringify({ next: { summary: 'Phí giao đã tính theo quận và chạy thử đạt. Chưa có gì được đưa lên trang thật.', ask: 'Bạn muốn làm gì tiếp?', actions: ['Xem thử trên máy', 'Đưa lên trang thật'] } }) + '\n```';
   const checkpoint = '<!-- dn-resume {"name":"Cửa hàng hoa","summary":"Đặt hoa trên mạng: trang đơn hàng đã nhanh, đang sửa phí giao"} -->\n# Cửa hàng hoa\n\n## Làm tiếp ở đây\n- Phí giao theo quận đã tính đúng, còn thiếu kiểm thử cho đơn trên 500.000 đ.\n- Kế tiếp: hiện phí ngay khi khách chọn quận.\n- Chưa đưa lên trang thật.\n';
@@ -85,6 +85,8 @@
     tell({ type: 'plan', text: 'Kế hoạch', steps: [{ text: 'Đọc trang đặt hoa', status: 'done' }, { text: 'Tính phí giao theo quận', status: 'done' }, { text: 'Chạy thử trang đặt hoa', status: 'doing' }, { text: 'Báo lại những gì đã đổi', status: 'todo' }] });
     tell({ type: 'commentary', text: 'Phí đang ghi cứng 30.000 đ ở `src/phi-giao.ts`. Mình đổi sang tính theo quận.' });
     did('3', 'edit', 'Sửa src/phi-giao.ts', 'update src/phi-giao.ts\n@@ -1 +1,4 @@\n-export const PHI = 30000;\n+import { khuVuc } from "./khu-vuc";\n+export function phiGiao(quan, tong) {\n+  return khuVuc(quan).phi;\n+}');
+    did('3b', 'edit', 'Sửa src/trang/dat-hoa.tsx', 'update src/trang/dat-hoa.tsx\n@@ -8 +8,2 @@\n-  <Phi so={PHI} />\n+  <Phi so={phiGiao(quan, tong)} />\n+  <small>Miễn phí từ 500.000 đ</small>');
+    did('3c', 'edit', 'Sửa src/khu-vuc.ts, tests/phi-giao.test.ts', 'add src/khu-vuc.ts\n+export const khuVuc = (quan) => bang[quan];\nadd tests/phi-giao.test.ts\n+test("miễn phí từ 500.000 đ", () => {});');
     tell({ type: 'commentary', text: 'Giờ mình chạy thử để chắc là phí tính đúng.' });
     tell({ type: 'activity', state: 'started', kind: 'command', text: '$ npm test dat-hoa', item: '4', detail: 'Tại C:/code/cua-hang' });
     tell({ type: 'approval', ticket: 'mau', text: 'npm test dat-hoa', tool: 'Bash' });

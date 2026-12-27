@@ -62,6 +62,19 @@ test('a draft kept on disk never replaces what the person has typed since, and n
   assert.equal(runs.length, 0);
 });
 
+test('the goal of a session comes back after a restart, and is never written where it can be read', async () => {
+  const s = await open();
+  s.hub.patch(s.id, {goal: 'Đơn 500.000 đ được miễn phí'}, true);
+  assert.ok(!JSON.stringify(layout()).includes('500.000'));
+  const kept = unpackDrafts(packDrafts([{id: s.id, goal: s.now().goal}]));
+  s.hub.patch(s.id, {goal: undefined});
+  s.hub.restoreDrafts(kept);
+  assert.equal(s.now().goal, 'Đơn 500.000 đ được miễn phí');
+  s.hub.patch(s.id, {goal: 'Mục tiêu mới'});
+  s.hub.restoreDrafts(kept);
+  assert.equal(s.now().goal, 'Mục tiêu mới');
+});
+
 test('messages waiting for the turn to end go out as one, unless the person wants them one by one', async () => {
   const s = await open();
   during = n => { if (n === 1) s.hub.patch(s.id, {queuedMessages: [{text: 'Hai'}, {text: 'Ba'}]}); };

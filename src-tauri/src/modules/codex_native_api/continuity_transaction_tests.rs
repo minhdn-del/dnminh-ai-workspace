@@ -6,7 +6,7 @@ fn shared_fixture() -> (tempfile::TempDir, IdentityStore, PathBuf, String, Strin
     let database = directory.path().join("identity.sqlite");
     let snapshot = handoff_snapshot_path(&database);
     let base = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src/modules/codex_native_api/fixtures/legacy_go_reference");
+        .join("../src-tauri/src/modules/codex_native_api/fixtures/legacy_go_reference");
     std::fs::copy(base.join("continuity-v2.snapshot.json"), &snapshot).unwrap();
     let journal = std::fs::read_to_string(base.join("continuity-v2.jsonl")).unwrap();
     let store = IdentityStore::open(database).unwrap();

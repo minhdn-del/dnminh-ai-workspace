@@ -20,6 +20,30 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [3.3.0] - 2026-12-27
+
+### Điểm nổi bật
+
+- Bảng của phiên nằm ngay cạnh hội thoại: mục tiêu, việc đang làm, các tệp AI đã sửa kèm số dòng thêm bớt, các phiên con và vài thiết lập chính. Ghim cố định bên phải hoặc để nổi, kéo cạnh để đổi độ rộng, app nhớ cho lần sau.
+- Ở Nhiều phiên, một bảng dùng chung cho cả lưới: bấm vào ngăn nào thì bảng nói về ngăn đó.
+- Dưới ô nhắn có một dòng cho biết AI đang làm ở đâu và bằng gì: thư mục, nhánh, quyền, tài khoản, mô hình, hạn mức. Bấm vào mục nào thì đổi mục đó.
+
+### Bổ sung
+
+- Bấm một tệp trong Kết quả để xem ngay trong app.
+- Bấm tên phiên để đổi tên tại chỗ.
+- Mở thư mục của phiên trong máy từ dòng dưới ô nhắn.
+
+### Thay đổi
+
+- Bảng Thiết lập phiên trượt từ bên phải không còn. Những gì ở đó nay nằm trong bảng của phiên, dòng dưới ô nhắn và nút ba chấm.
+- Đính kèm tệp nằm trong nút dấu cộng. Dán ảnh và kéo thả vẫn như cũ.
+- Quyền Toàn quyền hiện màu cam ngay dưới ô nhắn, hạn mức sắp hết cũng vậy.
+
+### Sửa lỗi
+
+- Mục tiêu của phiên còn nguyên sau khi đóng mở app, lưu mã hóa trên máy này.
+
 ## [3.2.0] - 2026-12-27
 
 ### Điểm nổi bật

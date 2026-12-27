@@ -8,6 +8,11 @@ mod models;
 mod modules;
 mod utils;
 mod frontend_smoke;
+mod build_info;
+#[cfg(not(test))]
+pub use build_info::set_build_info;
+pub use build_info::Build;
+pub(crate) use build_info::app_version;
 
 #[cfg(test)]
 mod dependency_tls_tests;
@@ -130,13 +135,9 @@ fn apply_tray_visibility(app: &tauri::AppHandle, visible: bool) -> Result<(), St
     modules::tray::set_tray_visibility(app, visible)
 }
 
-fn create_app_context() -> tauri::Context<tauri::Wry> {
-    tauri::generate_context!()
-}
-
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    if frontend_smoke::try_run() {
+/// `create_context` embeds the interface; see main.rs.
+pub fn run(create_context: fn() -> tauri::Context<tauri::Wry>) {
+    if frontend_smoke::try_run(create_context) {
         return;
     }
     if let Some(code) = modules::codex_continuity_worker::try_run() {
@@ -149,7 +150,7 @@ pub fn run() {
     let _ = modules::config::get_user_config();
 
     // Tauri and the tray's window recreation both read this configuration.
-    let mut context = create_app_context();
+    let mut context = create_context();
     let startup_main_window_state = context
         .config_mut()
         .app
@@ -197,8 +198,8 @@ pub fn run() {
             };
             logger::log_info(&format!(
                 "[Startup] Thông tin khởi động: marker=tray-diagnostics-v1, version={}, commit={}, mode={}, exe={}",
-                env!("CARGO_PKG_VERSION"),
-                env!("DNMINH_SOURCE_COMMIT"),
+                app_version(),
+                build_info::build().commit,
                 build_mode,
                 current_exe
             ));

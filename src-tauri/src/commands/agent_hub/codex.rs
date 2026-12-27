@@ -397,7 +397,7 @@ async fn launch(req: &Value, cwd: &Path, turn: bool) -> Result<Line, String> {
     let (mut child, lifetime) = hosted::spawn(&mut cmd).map_err(err)?;
     let mut input = child.stdin.take().ok_or("Thiếu stdin")?;
     let mut out = BufReader::new(child.stdout.take().ok_or("Thiếu stdout")?).lines();
-    rpc(&mut input,&mut out,1,"initialize",json!({"clientInfo":{"name":"dnminh_agent_hub","title":"DNMINH AI Workspace","version":env!("CARGO_PKG_VERSION")}})).await?;
+    rpc(&mut input,&mut out,1,"initialize",json!({"clientInfo":{"name":"dnminh_agent_hub","title":"DNMINH AI Workspace","version":crate::app_version()}})).await?;
     send(&mut input, json!({"method":"initialized"})).await?;
     Ok(Line { input, out, _child: child, _lifetime: lifetime })
 }
