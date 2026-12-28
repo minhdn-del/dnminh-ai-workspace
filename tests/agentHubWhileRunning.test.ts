@@ -6,8 +6,11 @@ import {packDrafts} from '../src/pages/agentHub/drafts';
 type Req = Record<string, unknown>;
 type Says = {onmessage?: (message: unknown) => void};
 const store = new Map<string, string>();
-let asked: Req[] = [], says: Says | undefined, refuse = false;
-let finish: (() => void)[] = [];
+let asked: Req[] = [], refuse = false;
+// Each session's own turns. A late message of the session before still goes out, at any moment of the next test.
+let turns: {id: unknown; says?: Says; done: () => void}[] = [];
+let current = '';
+const finish = (id: unknown = current) => { const at = turns.findIndex(t => t.id === id); if (at >= 0) turns.splice(at, 1)[0].done(); };
 let callback = 0;
 async function backend(_command: string, args: {req: Req; events?: Says}) {
   const req = args.req;
@@ -17,10 +20,9 @@ async function backend(_command: string, args: {req: Req; events?: Says}) {
   if (req.action === 'chatFolder') return 'D:/chat';
   if (req.action === 'run' || req.action === 'steer' || req.action === 'stop') asked.push(req);
   if (req.action === 'steer' && refuse) throw Error('Phiên đã kết thúc.');
-  if (req.action === 'stop') finish.shift()?.();
+  if (req.action === 'stop') finish(req.id);
   if (req.action === 'run') {
-    says = args.events;
-    await new Promise<void>(done => finish.push(done));
+    await new Promise<void>(done => turns.push({id: req.id, says: args.events, done}));
     return {thread: 'thread-1', text: 'Xong.'};
   }
   return null;
@@ -38,14 +40,13 @@ Object.assign(globalThis, {
   cancelAnimationFrame: (timer: ReturnType<typeof setTimeout>) => clearTimeout(timer),
 });
 const settle = (ms = 25) => new Promise(resolve => setTimeout(resolve, ms));
-let current = '';
 const of = (action: string) => asked.filter(r => r.action === action && r.id === current);
 const clip = 'data:image/png;base64,iVBORw0KGgo=';
 const withPaths = (text: string, ...paths: string[]) => text + '\n\nTệp đính kèm:\n' + paths.map(p => JSON.stringify(p)).join('\n');
 
 /** A session whose first message is being worked on. */
 async function working(key = 'tk1') {
-  asked = []; finish = []; refuse = false;
+  asked = []; refuse = false;
   const hub = await import('../src/pages/agentHub/hub');
   await hub.refresh();
   hub.create([key], 'D:/app');
@@ -72,13 +73,13 @@ test('a picture can be added while the AI works, and goes into the running turn'
   const text = withPaths('Xem ảnh này', 'D:/a.png');
   assert.deepEqual(of('steer').map(r => [r.text, r.images, r.pasted]), [[text, ['D:/a.png'], [clip]]]);
   assert.deepEqual([s.now().draft, s.now().files, s.now().steering?.length], ['', [], 1]);
-  says?.onmessage?.({type: 'steered', text});
+  turns.find(t => t.id === current)?.says?.onmessage?.({type: 'steered', text});
   await settle();
   const row = s.now().log.at(-1)!;
   assert.equal(row.text, 'Xem ảnh này\na.png · Ảnh đã dán');
   assert.equal(s.now().lastFiles?.prompt, row, 'the pictures are drawn with the message');
   assert.ok(!s.now().steering?.length);
-  finish.shift()?.();
+  finish();
   await settle();
   assert.equal(of('run').length, 1);
 });
@@ -88,7 +89,7 @@ test('files alone are a message of their own, also while the AI works', async ()
   s.send('', ['D:/a.png']);
   assert.equal(of('steer').length, 1);
   assert.match(String(of('steer')[0].text), /^Hãy xem .+D:\/a\.png/s);
-  finish.shift()?.();
+  finish();
 });
 
 test('a turn that no longer takes messages leaves the picture for the next one', async () => {
@@ -97,12 +98,12 @@ test('a turn that no longer takes messages leaves the picture for the next one',
   s.send('Xem ảnh này', ['D:/a.png'], {'clipboard:1': clip});
   await settle();
   assert.deepEqual(s.now().queuedMessages?.map(m => [m.text, m.files]), [['Xem ảnh này', ['D:/a.png', 'clipboard:1']]]);
-  finish.shift()?.();
+  finish();
   await settle();
   const next = of('run')[1];
   assert.deepEqual([next.text, next.images, next.pasted], [withPaths('Xem ảnh này', 'D:/a.png'), ['D:/a.png'], [clip]]);
   assert.equal(s.now().log.at(-1)!.text, 'Xem ảnh này\na.png · Ảnh đã dán');
-  finish.shift()?.();
+  finish();
 });
 
 test('messages waiting for the end go out together with their files, as many as one message holds', async () => {
@@ -112,15 +113,15 @@ test('messages waiting for the end go out together with their files, as many as 
   s.send('Ba', ['D:/5.pdf']);
   s.send('Bốn', ['D:/6.png', 'D:/7.png']);
   assert.equal(s.now().queuedMessages?.length, 3);
-  finish.shift()?.();
+  finish();
   await settle();
   assert.deepEqual([of('run')[1].text, of('run')[1].images],
     [withPaths('Hai\n\nBa', 'D:/1.png', 'D:/2.png', 'D:/3.png', 'D:/4.png', 'D:/5.pdf'), ['D:/1.png', 'D:/2.png', 'D:/3.png', 'D:/4.png']]);
   assert.deepEqual(s.now().queuedMessages?.map(m => m.text), ['Bốn']);
-  finish.shift()?.();
+  finish();
   await settle();
   assert.equal(of('run')[2].text, withPaths('Bốn', 'D:/6.png', 'D:/7.png'));
-  finish.shift()?.();
+  finish();
 });
 
 test('stopping gives the waiting words back with their files, and never sends them', async () => {
@@ -145,7 +146,7 @@ test('a waiting message goes back to the box with its files, unless they do not 
   s.hub.patch(s.id, {files: ['D:/3.png'], draft: 'Đang gõ'});
   s.hub.takeBack(s.id, 0);
   assert.deepEqual([s.now().draft, s.now().files, s.now().queuedMessages], ['Hai\n\nĐang gõ', ['D:/1.png', 'D:/2.png', 'D:/3.png'], []]);
-  finish.shift()?.();
+  finish();
 });
 
 test('after a restart a waiting message still names its files', () => {
@@ -156,23 +157,23 @@ test('the model can be changed while the AI works and counts from the next messa
   const s = await working();
   s.hub.patch(s.id, {model: 'gpt-y', effort: 'low'}, true);
   assert.notEqual(of('run')[0].model, 'gpt-y');
-  finish.shift()?.();
+  finish();
   await settle();
   s.hub.patch(s.id, {draft: 'Hai'});
   void s.hub.run(s.id);
   await settle();
   assert.deepEqual([of('run')[1].model, of('run')[1].effort], ['gpt-y', 'low']);
-  finish.shift()?.();
+  finish();
 });
 
 test('Antigravity still takes no files, and is told which model to use', async () => {
   const s = await working('agy');
   assert.equal(s.hub.canAttach(s.now()), false);
-  finish.shift()?.();
+  finish();
   await settle();
   s.hub.patch(s.id, {draft: 'Hai', model: 'gemini-4-neon', effort: 'high'});
   void s.hub.run(s.id);
   await settle();
   assert.deepEqual([of('run')[1].model, of('run')[1].effort], ['gemini-4-neon', 'high']);
-  finish.shift()?.();
+  finish();
 });
