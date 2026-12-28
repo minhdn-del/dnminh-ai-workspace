@@ -22,6 +22,16 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
+## [3.3.2] - 2026-12-28
+
+### Highlights
+
+- A session no longer stalls now and then and says the AI has not answered while everything is fine.
+
+### Fixed
+
+- Now and then a question stayed on the computer and never reached the AI, so the session waited until it timed out and said the AI had not answered. The fault was in a runtime library, now replaced by its corrected version.
+
 ## [3.3.1] - 2026-12-28
 
 ### Highlights

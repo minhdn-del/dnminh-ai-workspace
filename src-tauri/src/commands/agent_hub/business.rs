@@ -180,6 +180,26 @@ mod tests {
         detail["operations"][0]["operation"]["name"]=json!("get_x()");
         assert!(accounting_read(&req,&detail).is_err());
     }
+    // On Windows, writing to and reading from a CLI each take a worker of the
+    // blocking pool. tokio 1.52.0 counted one idle worker twice, so the read
+    // took it and the question it was waiting for was never sent.
+    #[test]
+    fn a_question_is_sent_even_while_its_answer_is_awaited(){
+        for _ in 0..40 {
+            let runtime=tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+            let answered=runtime.block_on(async {
+                tokio::task::spawn_blocking(||()).await.unwrap();
+                tokio::time::sleep(Duration::from_millis(5)).await;
+                let (ask,asked)=std::sync::mpsc::channel::<()>();
+                let answer=tokio::task::spawn_blocking(move||asked.recv_timeout(Duration::from_secs(5)).is_ok());
+                let question=tokio::task::spawn_blocking(move||ask.send(()).is_ok());
+                let answered=answer.await.unwrap();
+                question.await.unwrap();
+                answered
+            });
+            assert!(answered,"the question waited behind its own answer");
+        }
+    }
     #[tokio::test]
     async fn read_via_private_pipe_checks_identity_catalog_and_scoped_receipt(){
         let fixture=Path::new(env!("CARGO_MANIFEST_DIR")).join("../tests/fixtures/agent-hub-mcp.cjs");

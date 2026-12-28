@@ -20,6 +20,16 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [3.3.2] - 2026-12-28
+
+### Điểm nổi bật
+
+- Hết cảnh phiên AI thỉnh thoảng đứng chờ rồi báo AI chưa trả lời dù máy vẫn bình thường.
+
+### Sửa lỗi
+
+- Thỉnh thoảng câu hỏi nằm lại trong máy, chưa tới được AI, nên phiên đứng chờ tới hết giờ rồi báo AI chưa trả lời. Lỗi nằm ở một thư viện nền và đã được thay bằng bản đã sửa.
+
 ## [3.3.1] - 2026-12-28
 
 ### Điểm nổi bật
