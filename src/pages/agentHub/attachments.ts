@@ -13,6 +13,26 @@ export function splitFiles({files=[],pasted={}}:DraftFiles){
   return {paths,images:paths.filter(imagePath),pasted:clips};
 }
 
+/** What the person wrote and the files that go with it. */
+export type Message = {text:string} & DraftFiles;
+/** What the AI reads: the message, then where its files are. A pasted picture has no place to name. */
+export const wordsOf=({text,files=[]}:Message)=>{
+  const paths=files.filter(f=>!isClip(f));
+  return text+(paths.length?'\n\nTệp đính kèm:\n'+paths.map(f=>JSON.stringify(f)).join('\n'):'');
+};
+/** The same message as it stands in the conversation. */
+export const shownAs=({text,files=[]}:Message)=>files.length?text+'\n'+files.map(fileLabel).join(' · '):text;
+/** The first of these messages as one, up to where their files are too many for one message. */
+export function together(messages:Message[],start:Message={text:''}){
+  let all=start,taken=0;
+  for(const m of messages){
+    try{all={text:[all.text,m.text].filter(Boolean).join('\n\n'),...(m.files?.length?appendFiles(all,m.files,m.pasted):{files:all.files,pasted:all.pasted})}}
+    catch{break}
+    taken++;
+  }
+  return {all,taken};
+}
+
 export function withoutFile({files=[],pasted={}}:DraftFiles,path:string){
   const keep={...pasted};
   delete keep[path];

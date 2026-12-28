@@ -14,7 +14,7 @@ fn secret(path: &Path) -> bool {
         || matches!(ext.as_str(), "pem" | "key" | "pfx" | "p12" | "kdbx" | "jks")
 }
 /// A share on another computer, however it is written. Opening one would sign in there.
-fn remote(raw: &str) -> bool {
+pub(super) fn remote(raw: &str) -> bool {
     raw.starts_with("\\\\") || raw.starts_with("//") || raw.starts_with("\\/") || raw.starts_with("/\\")
 }
 /// The file meant by `path`: a full path on this computer, or one inside the session's folder.

@@ -12,7 +12,7 @@ import { candidates, focusTarget, remaining } from './coordination';
 import { shortLeft, spent } from './workspace';
 import { commandOf } from './compose';
 import { setStepsView, stepsView } from './activity';
-import { withoutFile } from './attachments';
+import { shownAs, withoutFile } from './attachments';
 import { Accounts } from './Accounts';
 import { Activity } from './ActivityPage';
 import { Approval } from './Approval';
@@ -102,7 +102,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
   const small = multiple && !focus;
   const account = [nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ');
   const can = canCompose(s,a);
-  const waiting=!!(s.running||s.job)&&!!s.draft.trim()&&!s.files?.length;
+  const waiting=!!(s.running||s.job)&&(!!s.draft.trim()||!!s.files?.length)&&!s.addingImages;
   const shown = useShown(s.id, !small);
   /** The panel follows the session that is touched. Its own button decides for itself. */
   const touch = (event: { target: EventTarget }) => {
@@ -188,8 +188,8 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
           back={a.kind==='codex'&&idle} keepsake={!!s.folder} relay={multiple} reviewer={idle&&!s.ticket&&!s.branch&&a.kind!=='agy'?reviewerOf(s):''} actions={actions}/>
         {s.job && <TeamStatus s={s}/>}
         <LiveAnswer id={s.id} follow={follow}/>
-        {s.steering?.map((text,i)=><div key={'steer'+i} className="dh-msg you tm-steering" title="AI nhận tin này ở bước kế tiếp của lượt đang chạy">
-          <div>{text}</div><small>Đang đưa vào lượt đang chạy…</small></div>)}
+        {s.steering?.map((message,i)=><div key={'steer'+i} className="dh-msg you tm-steering" title="AI nhận tin này ở bước kế tiếp của lượt đang chạy">
+          <div>{shownAs(message)}</div><small>Đang đưa vào lượt đang chạy…</small></div>)}
         </div></FileHost>
       </div>
       <div className="dn-jump" data-shown={away&&search===null}>

@@ -20,6 +20,8 @@ use tokio::{
 };
 
 mod activity;
+mod agy;
+mod around;
 mod business;
 pub(super) mod attachments;
 mod codex;
@@ -47,8 +49,8 @@ enum Choice {
 }
 type Signal = mpsc::UnboundedSender<(String, Choice)>;
 type Inbox = mpsc::UnboundedReceiver<(String, Choice)>;
-/// Messages the user adds while a turn is running.
-type Steers = mpsc::UnboundedReceiver<String>;
+/// Messages added to a turn that is running: the words, with the pictures that go along.
+type Steers = mpsc::UnboundedReceiver<Value>;
 type Pipe = Lines<BufReader<ChildStdout>>;
 type Stream = dyn Fn(Value) -> Result<(), String> + Send + Sync;
 fn field<'a>(v: &'a Value, k: &str) -> &'a str {
@@ -287,7 +289,7 @@ fn login(kind: &str, slot: &str) -> Answer {
 struct Running {
     identity: String,
     tx: Signal,
-    steer: mpsc::UnboundedSender<String>,
+    steer: mpsc::UnboundedSender<Value>,
 }
 /// A ceiling for runaway loops only. The interface opens far fewer sessions.
 const MAX_RUNNING: usize = 32;
@@ -337,6 +339,7 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         "resources" => return Ok(projects::resources().1),
         "files" => return projects::files(&req).await,
         "checkpoint" => return projects::checkpoint(&req).await,
+        "around" => return around::look(&req).await,
         "handoff" => return handoff::save(&handoff::dir()?, id, field(&req, "text")),
         "readFile" => return files::text(&req).await,
         "readImage" => return files::image(&req).await,
@@ -372,9 +375,15 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
             if text.trim().is_empty() || text.len() > MAX_TEXT {
                 return Err("Tin nhắn không hợp lệ.".into());
             }
+            let mut added = json!({"text":text});
+            for key in ["images", "pasted"] {
+                if let Some(files) = req[key].as_array().filter(|files| !files.is_empty()) { added[key] = json!(files); }
+            }
+            // A picture that cannot be used is said now, while the message can still wait for the next turn.
+            codex::items(&added)?;
             let jobs = live();
             let job = jobs.get(id).ok_or("Phiên đã kết thúc.")?;
-            job.steer.send(text.to_owned()).map_err(err)?;
+            job.steer.send(added).map_err(err)?;
             return Ok(Value::Null);
         }
         "profile" if kind == "codex" => {

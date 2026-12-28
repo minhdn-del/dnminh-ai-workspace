@@ -1,66 +1,38 @@
-import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { BookOpen, ChevronDown, Clock3, FileText, History, Image as Picture, ListTree, Pin, Plug, X } from 'lucide-react';
-import { Button, Switch } from '../../ui';
-import { available, changeView, connections, keyOf, kindOfKey, nameOf, patch, run, useBoard, zoom, type Identity, type RecordLine, type Session } from './hub';
-import { progressOf, setStepsView, stepsView, watchStepsView } from './activity';
-import { everyProject } from './control';
+import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
+import { Clock3, CodeXml, FileText, History, Image as Picture, ListTree, Package, Pin, X } from 'lucide-react';
+import { Button } from '../../ui';
+import { available, kindOfKey, nameOf, patch, run, useBoard, zoom, type Identity, type RecordLine, type Session } from './hub';
+import { setStepsView, stepsView, watchStepsView } from './activity';
+import { Around } from './Around';
 import { standing } from './coordination';
 import { baseName, isPicture } from './fileRef';
 import { FileHost, useFileHost } from './files';
 import { logo } from './identity';
 import { ReadNote, useLastStop } from './LastStop';
-import { useOps } from './operations';
-import { editedFiles, editsIn } from './edits';
+import { editsIn, madeFiles } from './edits';
+import { Choice, Line, More, Part } from './panel';
 import { resumeMessage } from './resume';
 import { changeSide, closeSide, fitSide, floats, narrowest, pickSide, sideWidth, useSide, visible, widest } from './side';
 import { PlanSteps, usePlan } from './TurnProgress';
+import { useTurns } from './useTurns';
 import { ago, since } from './wording';
 import './side.css';
 
-/** One part of the panel under a heading that folds it away. */
-function Part({ name, title, note, children }: { name: string; title: string; note?: ReactNode; children: ReactNode }) {
-  const { folded } = useSide(), id = useId();
-  const shut = folded.includes(name);
-  return (
-    <section className="dn-part">
-      <h3><button type="button" aria-expanded={!shut} aria-controls={id}
-        onClick={() => changeSide((side) => ({ ...side, folded: shut ? side.folded.filter((x) => x !== name) : [...side.folded, name] }))}>
-        {title}<ChevronDown aria-hidden="true" />{note !== undefined && <em>{note}</em>}</button></h3>
-      <div id={id} hidden={shut}>{children}</div>
-    </section>
-  );
-}
-const Line = ({ icon, name, value, tone, title, open, pick }: { icon: ReactNode; name: ReactNode; value?: ReactNode; tone?: string; title?: string; open?: boolean; pick: () => void }) => (
-  <button type="button" className="dn-line-pick" title={title} aria-expanded={open} onClick={pick}>
-    <i aria-hidden="true">{icon}</i><span>{name}</span>{value && <small data-tone={tone}>{value}</small>}</button>
-);
-const Choice = ({ icon, name, on, set }: { icon: ReactNode; name: string; on: boolean; set: (on: boolean) => void }) => (
-  <label className="dn-line-pick"><i aria-hidden="true">{icon}</i><span>{name}</span><Switch label={name} checked={on} onCheckedChange={set} /></label>
-);
-
-/** Every file the session changed. It is counted again when an edit ends, not at every step of the AI. */
-function useEdited(log: RecordLine[]) {
-  const feeds = useMemo(() => log.flatMap((line) => progressOf(line) ?? []), [log]);
-  const watch = useMemo(() => (notify: () => void) => {
-    const off = feeds.map((feed) => feed.subscribe(notify));
-    return () => off.forEach((stop) => stop());
-  }, [feeds]);
-  const edits = useSyncExternalStore(watch, () => feeds.reduce((sum, feed) => sum + editsIn(feed.snapshot()).length, 0));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  return useMemo(() => editedFiles(log), [log, edits]);
-}
+/** What a file is, at a glance. */
+const iconOf = (path: string) => (isPicture(path) ? <Picture /> : /\.(?:zip|7z|rar|gz|apk|aab|ipa|exe|msix?|dmg|iso)$/i.test(path) ? <Package />
+  : /\.(?:pdf|docx?|xlsx?|pptx?|csv|txt|mdx?|mp[34]|mov|wav)$/i.test(path) ? <FileText /> : <CodeXml />);
 function Results({ log }: { log: RecordLine[] }) {
-  const files = useEdited(log), host = useFileHost();
+  const files = useTurns(log, (turn) => editsIn(turn).length, madeFiles), host = useFileHost();
   const [all, show] = useState(false);
   if (!files.length) return null;
   return (
-    <Part name="files" title="Kết quả" note={files.length + ' tệp'}>
+    <Part name="files" title="Kết quả đầu ra" note={files.length + ' tệp'}>
       {(all ? files : files.slice(0, 3)).map((file) => (
-        <Line key={file.path} icon={isPicture(file.path) ? <Picture /> : <FileText />} name={baseName(file.path)} title={file.path}
+        <Line key={file.path} icon={iconOf(file.path)} name={baseName(file.path)} title={file.path}
           value={file.gone ? 'Đã xóa' : isPicture(file.path) ? 'Ảnh' : <>{file.added > 0 && <ins>+{file.added}</ins>}{file.removed > 0 && <del>−{file.removed}</del>}</>}
           pick={() => host?.open({ path: file.path })} />
       ))}
-      {files.length > 3 && <button type="button" className="dn-part-more" onClick={() => show(!all)}>{all ? 'Thu gọn' : 'Hiện thêm ' + (files.length - 3)}</button>}
+      {files.length > 3 && <More count={files.length - 3} all={all} show={show} />}
     </Part>
   );
 }
@@ -129,12 +101,9 @@ const SidePanel = memo(function SidePanel({ s, a, title, floating }: { s: Sessio
   /** Several sessions are in view, so the panel says which one it is about. */
   title?: string;
 }) {
-  const side = useSide(), ops = useOps();
+  const side = useSide();
   const full = useSyncExternalStore(watchStepsView, stepsView) === 'full';
   const close = () => changeSide(closeSide);
-  const notes = s.folder ? (ops.notes[s.folder] || '').split('\n').filter((line) => line.trim()).length
-    + (ops.shared || []).filter((note) => note.folders.includes(s.folder) || note.folders.includes(everyProject)).length : 0;
-  const servers = a.kind === 'agy' ? null : s.repo?.connections?.[a.kind];
   return (
     <aside className="dn-side" aria-label="Bảng của phiên" onKeyDown={(event) => { if (event.key === 'Escape' && floating) { event.stopPropagation(); close(); } }}>
       {!floating && <Edge width={side.width} />}
@@ -147,13 +116,12 @@ const SidePanel = memo(function SidePanel({ s, a, title, floating }: { s: Sessio
       <FileHost folder={s.folder}><div className="dn-side-body">
         <textarea className="dn-goal" rows={1} maxLength={300} value={s.goal || ''} aria-label="Mục tiêu của phiên" placeholder="Mục tiêu: xong nghĩa là gì?"
           onChange={(event) => patch(s.id, { goal: event.target.value || undefined }, true)} />
+        <Around key={'around' + s.id} s={s} a={a} />
         <Plan log={s.log} waiting={!!s.ticket} />
-        <Results key={s.id} log={s.log} />
+        <Results key={'files' + s.id} log={s.log} />
         <Helpers id={s.id} />
         <Part name="settings" title="Thiết lập">
           <Stopped key={s.folder + s.id} s={s} a={a} send={(text) => void run(s.id, { text })} />
-          {s.folder && <Line icon={<BookOpen />} name="Ghi nhớ dự án" value={notes ? notes + ' điều' : 'Chưa có'} title="Những điều AI luôn được nhắc trong dự án này" pick={() => changeView('memory')} />}
-          {a.kind !== 'agy' && <Line icon={<Plug />} name="Kết nối" value={servers?.length ? servers.length + ' của dự án' : undefined} title={servers?.length ? servers.join(', ') : 'Tiện ích và máy chủ MCP'} pick={() => connections(keyOf(a), s.folder)} />}
           <Choice icon={<ListTree />} name="Hiện đủ các bước" on={full} set={(on) => setStepsView(on ? 'full' : 'brief')} />
           {a.kind !== 'agy' && <Choice icon={<Clock3 />} name="Hiện nút cách gửi" on={!s.hideSend} set={(on) => patch(s.id, { hideSend: !on }, true)} />}
         </Part>

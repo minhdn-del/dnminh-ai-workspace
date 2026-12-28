@@ -1,4 +1,5 @@
 import { changed, progressOf, type ActivityRow, type Snapshot } from './activity';
+import { baseName, fileRef } from './fileRef';
 
 /** A file the AI changed in this session, with the lines added and removed over all of its edits. */
 export type Edited = { path: string; added: number; removed: number; gone?: boolean };
@@ -48,5 +49,27 @@ export function editedFiles(log: object[]): Edited[] {
     files.set(key, { path: edit.path, added: edit.added + (old?.added || 0), removed: edit.removed + (old?.removed || 0), ...(edit.gone ? { gone: true } : {}) });
   }
   return [...files.values()].reverse();
+}
+
+// What people are handed: a document, a picture, a page, something to install or unpack.
+const handed = /\.(?:pdf|docx?|xlsx?|pptx?|csv|html?|png|jpe?g|gif|webp|svg|mp[34]|mov|wav|zip|7z|rar|gz|apk|aab|ipa|exe|msix?|dmg|iso)$/i;
+const named = /`([^`\n]+)`|\]\(<?([^)>\n]+)>?\)|(?:^|[\s("'])([a-z]:[\\/][^\s"'<>|*?`]+)/gim;
+const mentioned = new WeakMap<object, string[]>();
+function filesNamed(line: { type?: string; text?: string }): string[] {
+  let paths = mentioned.get(line);
+  if (!paths) mentioned.set(line, paths = line.type !== 'reply' ? [] : [...(line.text || '').matchAll(named)].flatMap((hit) => {
+    const file = fileRef((hit[1] || hit[2] || hit[3]).replace(/[.,;:)]+$/, ''));
+    return file && handed.test(file.path) ? [file.path] : [];
+  }));
+  return paths;
+}
+/** What came out of the session: the files its answers hand over, the latest answer first, then every file it changed. */
+export function madeFiles(log: object[]): Edited[] {
+  const edits = editedFiles(log), own = new Set(edits.map((edit) => baseName(edit.path).toLowerCase())), seen = new Set<string>();
+  const files = [...log].reverse().flatMap(filesNamed).filter((path) => {
+    const name = baseName(path).toLowerCase();
+    return !own.has(name) && !seen.has(name) && !!seen.add(name);
+  });
+  return [...files.map((path) => ({ path, added: 0, removed: 0 })), ...edits];
 }
 const nothing: Snapshot = { started: 0, phase: 'finished', rows: [], trimmed: false, status: '' };

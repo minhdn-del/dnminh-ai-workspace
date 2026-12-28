@@ -20,6 +20,30 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [3.3.1] - 2026-12-28
+
+### Điểm nổi bật
+
+- Bảng của phiên có mục Môi trường: AI đang làm ở thư mục nào, nhánh nào. Phiên đi qua nhiều thư mục worktree thì thấy đủ từng thư mục, chỗ đang làm đứng đầu.
+- Phần trăm hạn mức 5 giờ còn lại luôn hiện dưới ô nhắn, ở cả lưới nhiều phiên.
+- Dán, thả hoặc đính kèm ảnh và đổi mô hình được ngay trong lúc AI đang làm.
+- Antigravity có danh sách mô hình và mức suy luận để chọn.
+
+### Bổ sung
+
+- Bấm một thư mục trong Môi trường để mở nó trong máy, mở phiên mới tại đó hoặc chép đường dẫn.
+- Bảng của phiên có Hướng dẫn (tệp AI đọc khi bắt đầu) và Trình kết nối.
+- Hạn mức của Antigravity hiện theo từng nhóm mô hình.
+
+### Thay đổi
+
+- Kết quả đầu ra có thêm các tệp AI nhắc tới trong câu trả lời như ảnh, tài liệu và bản cài, không chỉ tệp mã đã sửa.
+- Đổi mô hình lúc AI đang làm thì mô hình mới áp dụng từ lượt kế tiếp.
+
+### Sửa lỗi
+
+- Phiên Antigravity chỉ đọc nay thật sự không sửa được tệp và không chạy được lệnh. Trước đây mức này không có tác dụng.
+
 ## [3.3.0] - 2026-12-27
 
 ### Điểm nổi bật

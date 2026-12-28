@@ -73,13 +73,13 @@ export function ComposerFrame(props:Props){
       setOver(inside&&event.type!=='drop'&&latest.current.enabled);
       if(inside&&event.type==='drop'){
         if(latest.current.enabled)latest.current.onPaths(event.paths);
-        else latest.current.notice('Phiên hiện tại chưa nhận được tệp. Hãy chờ lượt đang chạy kết thúc.');
+        else latest.current.notice('Phiên này chưa nhận được tệp. Antigravity chỉ nhận chữ; phiên khác thì đợi tải xong rồi thử lại.');
       }
     }).then(stop=>{if(disposed)stop();else off=stop}).catch(()=>{ /* the paperclip remains available */ });
     return ()=>{disposed=true;off?.()};
   },[]);
   async function receive(files:File[]){
-    if(!props.enabled||capturing.current){props.notice('Chưa thể thêm ảnh vào phiên này. Hãy chờ lượt đang chạy kết thúc.');return}
+    if(!props.enabled||capturing.current){props.notice('Phiên này chưa nhận được ảnh. Antigravity chỉ nhận chữ; phiên khác thì đợi tải xong rồi thử lại.');return}
     capturing.current=true;
     props.onBusy(true);
     try{

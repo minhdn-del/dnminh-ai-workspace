@@ -1,12 +1,14 @@
+import { wordsOf, type Message } from './attachments';
+
 // What the person had typed, what was waiting to be sent and the goal of each session,
 // kept on this computer so closing the app loses none of it. Stored encrypted, apart from the layout.
-type Row = { id: string; draft?: string; goal?: string; queuedMessages?: { text: string }[] };
+type Row = { id: string; draft?: string; goal?: string; queuedMessages?: Message[] };
 export type Drafts = Record<string, { draft: string; queue: string[]; goal?: string }>;
 
 export function packDrafts(sessions: Row[]) {
   const rows: Drafts = {};
   for (const s of sessions) {
-    const queue = (s.queuedMessages || []).map((m) => m.text), draft = s.draft?.trim() ? s.draft : '';
+    const queue = (s.queuedMessages || []).map(wordsOf), draft = s.draft?.trim() ? s.draft : '';
     const goal = s.goal?.trim() ? { goal: s.goal } : {};
     if (draft || queue.length || s.goal?.trim()) rows[s.id] = { draft, queue, ...goal };
   }

@@ -53,6 +53,13 @@
 .dn-line-pick>i {flex:none;display:grid;place-items:center;width:17px;height:17px;color:var(--l-muted)}
 .dh .dn-line-pick>i>:is(svg,img) {width:17px;height:17px}
 .dn-line-pick>span {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dn-line-pick>span>small {display:block;overflow:hidden;text-overflow:ellipsis;color:var(--l-muted);font:400 12.5px/17px var(--l-font)}
+.dn-place {display:flex;min-width:0}
+.dn-place>* {overflow:hidden;text-overflow:ellipsis}
+.dn-place>b {flex:0 3 auto;min-width:48px;font-weight:500}
+.dn-place>em {flex:0 1 auto;color:var(--l-muted);font-style:normal}
+.dn-place>em::before {content:" · ";white-space:pre}
+.dn-letter {display:grid;place-items:center;width:18px;height:18px;margin:0 -.5px;border-radius:5px;background:var(--l-tint);font:600 11px/1 var(--l-font);color:var(--l-muted)}
 .dh .dn-line-pick>small {flex:none;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--l-muted);font-size:13.5px;line-height:20px;font-variant-numeric:tabular-nums}
 .dh .dn-line-pick>small[data-tone=warn] {color:var(--l-warn)}
 .dh .dn-line-pick>small[data-tone=good], .dn-line-pick ins {color:var(--text-positive)}
@@ -80,11 +87,15 @@
 .dn-pill em {font-style:normal;color:var(--l-warn)}
 .dh .dn-pill[data-warn], .dh .dn-pill[data-warn]:hover:not(:disabled) {color:var(--l-warn)}
 .dn-pill .l-meter {flex:none;width:28px;height:7px}
+.dn-pill-left>span {color:var(--l-text);font-variant-numeric:tabular-nums}
+.dn-pill-left small {color:var(--l-muted);font-size:inherit}
+.dn-pill-left[data-warn] :is(span,small) {color:inherit}
 .dn-pill-folder {max-width:200px}
 .dn-pill-branch {max-width:260px}
 .dn-pill:is(.cb-access,.dn-pill-left) {flex-shrink:0}
 @container (max-width:560px) {.dh .dn-pill-branch, .dn-pill.cb-access>span {display:none}}
-@container (max-width:400px) {.dn-pill.dn-pick>span, .dn-pill-left>span {display:none}}
+@container (max-width:680px) {.dn-pill-left small {display:none}}
+@container (max-width:400px) {.dn-pill.dn-pick>span, .dn-pill-left>em {display:none}}
 
 .l-popover.dn-menu--left {width:min(340px,calc(100vw - 16px))}
 .dn-room h3 {margin:0;padding:8px 10px 4px;color:var(--l-muted);font:600 13px/18px var(--l-font)}

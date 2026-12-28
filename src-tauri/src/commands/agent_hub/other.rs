@@ -81,9 +81,19 @@ fn claude_model_list(answer: &Value) -> Vec<Value> {
         .collect()
 }
 /// The list is remembered per account for half an hour, and asked again as soon
-/// as the Claude Code program on disk changes, which is what an update does.
-type ClaudeModels = std::sync::Mutex<std::collections::HashMap<String, (String, std::time::Instant, Vec<Value>)>>;
-static CLAUDE_MODELS: std::sync::OnceLock<ClaudeModels> = std::sync::OnceLock::new();
+/// as the program on disk changes, which is what an update does.
+type KnownModels = std::sync::Mutex<std::collections::HashMap<String, (String, std::time::Instant, Vec<Value>)>>;
+static MODELS: std::sync::OnceLock<KnownModels> = std::sync::OnceLock::new();
+fn known_models(account: &str, stamp: &str) -> Option<Vec<Value>> {
+    let (seen, at, list) = MODELS.get_or_init(Default::default).lock().ok()?.get(account).cloned()?;
+    (seen == stamp && at.elapsed() < Duration::from_secs(1800)).then_some(list)
+}
+fn keep_models(account: &str, stamp: String, list: &[Value]) {
+    if list.is_empty() { return; }
+    if let Ok(mut lists) = MODELS.get_or_init(Default::default).lock() {
+        lists.insert(account.to_owned(), (stamp, std::time::Instant::now(), list.to_vec()));
+    }
+}
 fn program_stamp(program: &std::ffi::OsStr) -> String {
     std::fs::metadata(program).map(|file| format!("{}:{:?}", file.len(), file.modified().ok())).unwrap_or_default()
 }
@@ -93,13 +103,7 @@ fn program_stamp(program: &std::ffi::OsStr) -> String {
 async fn claude_models(slot: &str, token: Option<&str>) -> Vec<Value> {
     let Ok(mut cmd) = command("claude", "") else { return vec![] };
     let stamp = program_stamp(cmd.as_std().get_program());
-    let cache = CLAUDE_MODELS.get_or_init(Default::default);
-    let known = cache.lock().ok().and_then(|lists| lists.get(slot).cloned());
-    if let Some((seen, at, list)) = known {
-        if seen == stamp && at.elapsed() < Duration::from_secs(1800) {
-            return list;
-        }
-    }
+    if let Some(list) = known_models(slot, &stamp) { return list; }
     let Ok(folder) = local() else { return vec![] };
     if let Some(token) = token {
         cmd.env(CLAUDE_TOKEN, token);
@@ -128,11 +132,20 @@ async fn claude_models(slot: &str, token: Option<&str>) -> Vec<Value> {
     .await;
     let _ = child.kill().await;
     let list = answer.ok().flatten().unwrap_or_default();
-    if !list.is_empty() {
-        if let Ok(mut lists) = cache.lock() {
-            lists.insert(slot.to_owned(), (stamp, std::time::Instant::now(), list.clone()));
-        }
-    }
+    keep_models(slot, stamp, &list);
+    list
+}
+/// Asks Antigravity what it offers. No message is sent.
+async fn agy_models() -> Vec<Value> {
+    let Ok(mut cmd) = command("agy", "") else { return vec![] };
+    let stamp = program_stamp(cmd.as_std().get_program());
+    if let Some(list) = known_models("agy", &stamp) { return list; }
+    let Ok(folder) = local() else { return vec![] };
+    cmd.arg("models").current_dir(folder).stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::null()).kill_on_drop(true);
+    let Ok((child, _job)) = hosted::spawn(&mut cmd) else { return vec![] };
+    let Ok(Ok(out)) = timeout(Duration::from_secs(15), child.wait_with_output()).await else { return vec![] };
+    let list = agy::models(&String::from_utf8_lossy(&out.stdout));
+    keep_models("agy", stamp, &list);
     list
 }
 
@@ -169,10 +182,9 @@ pub(super) async fn status(kind: &str, slot: &str) -> Answer {
         .stderr(Stdio::null())
         .kill_on_drop(true);
     let (child, _job) = hosted::spawn(&mut cmd).map_err(err)?;
-    let result = timeout(Duration::from_secs(18), child.wait_with_output())
-        .await
-        .map_err(|_| "CLI không phản hồi.")?
-        .map_err(err)?;
+    let models = async { if kind == "agy" { agy_models().await } else { vec![] } };
+    let (result, models) = tokio::join!(timeout(Duration::from_secs(18), child.wait_with_output()), models);
+    let result = result.map_err(|_| "CLI không phản hồi.")?.map_err(err)?;
     let data: Value = serde_json::from_slice(&result.stdout)
         .map_err(|_| "Không đọc được trạng thái. Kiểm tra đăng nhập CLI.")?;
     if kind == "claude" {
@@ -193,9 +205,10 @@ pub(super) async fn status(kind: &str, slot: &str) -> Answer {
         }
         return Ok(answer);
     }
-    Ok(
-        json!({"logged":result.status.success() && data["status"]=="SUCCESS","usage":field(&data,"response").lines().take(10).collect::<Vec<_>>().join("\n")}),
-    )
+    let mut answer = json!({"logged":result.status.success() && data["status"]=="SUCCESS","usage":field(&data,"response").lines().take(10).collect::<Vec<_>>().join("\n"),
+        "limits":agy::limits(&data)});
+    if !models.is_empty() { answer["models"] = Value::Array(models); }
+    Ok(answer)
 }
 /// A tool name the user allowed for the whole session. It becomes a CLI argument.
 fn tool_name(name: &str) -> bool {
@@ -435,18 +448,7 @@ fn start(req: &Value, token: Option<String>) -> Result<Talk, String> {
                 .map(|name| Path::new(folder).join(name)));
         }
         "agy" => {
-            cmd.args([
-                "--input-format",
-                "stream-json",
-                "--output-format",
-                "stream-json",
-                "--disable-slash-commands",
-                "--mode",
-                if level == Access::Read { "plan" } else { "accept-edits" },
-            ]);
-            if !thread.is_empty() {
-                cmd.args(["--conversation", thread]);
-            }
+            cmd.args(agy::arguments(level == Access::Read, thread, field(req, "model"), field(req, "effort"))?);
         }
         _ => return Err("Nền tảng không hợp lệ.".into()),
     }
@@ -512,11 +514,13 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
     loop {
         tokio::select! {
         // Typed while Claude works. The CLI takes the message in at its next step, as in a terminal.
-        Some(text)=steers.recv(),if kind=="claude"&&input.is_some()=>{
-            write(&mut input,&json!({"type":"user","message":{"role":"user","content":text}})).await?;
+        Some(added)=steers.recv(),if kind=="claude"&&input.is_some()=>{
+            // A picture that cannot be read any more: the message is not confirmed, so it waits for the next turn.
+            let Ok(body)=message(&added) else{continue};
+            write(&mut input,&body).await?;
             // It may run as a turn of its own after this one, so the end is only known when the CLI ends.
             stays=false;
-            emit(json!({"type":"steered","text":text}))?;
+            emit(json!({"type":"steered","text":added["text"]}))?;
         }
         l=errors.next_line(),if stderr_open=>match l{
         Ok(Some(s))=>{if error.len()<800{error.push_str(&s);error.push('\n')}},
@@ -795,6 +799,10 @@ mod usage_tests{
         let req=json!({"kind":"claude","context":long,"text":"Sửa lỗi"});
         assert_eq!(message(&req).unwrap()["message"]["content"],format!("{long}\n\nSửa lỗi"));
         assert_eq!(message(&json!({"kind":"agy","text":"Chào"})).unwrap(),json!({"event":"user","message":{"content":"Chào"}}));
+        // Added to a running turn: the words alone, or with the pictures that go along.
+        assert_eq!(message(&json!({"text":"Thêm"})).unwrap()["message"]["content"],"Thêm");
+        let added=message(&json!({"text":"Xem","pasted":["data:image/png;base64,iVBORw0KGgo="]})).unwrap();
+        assert_eq!((added["message"]["content"][0]["type"].clone(),added["message"]["content"][1]["text"].clone()),(json!("image"),json!("Xem")));
     }
     #[test]
     fn a_stored_account_is_a_plain_id_and_the_computers_own_login_is_none(){

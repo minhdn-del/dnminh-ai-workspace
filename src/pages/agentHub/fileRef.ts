@@ -3,7 +3,7 @@ export type FileRef={path:string;line?:number};
 
 // A name with no folder in front needs an ending people really use, so `Math.max` and `console.log` stay code.
 const endings=new RegExp('\\.(?:[cm]?[jt]sx?|json[5cl]?|mdx?|txt|csv|tsv|html?|css|s[ac]ss|less|vue|svelte|py|ipynb|rb|php|java|kts?|swift|go|rs|cc?|cpp|hh?|hpp|cs|sql|sh|ps1|bat|cmd|toml|ya?ml|xml|ini|conf|lock|gradle'
-  +'|svg|png|jpe?g|gif|webp|pdf|docx?|xlsx?|pptx?|zip)$','i');
+  +'|svg|png|jpe?g|gif|webp|pdf|docx?|xlsx?|pptx?|zip|7z|rar|gz|apk|aab|ipa|exe|msix?|dmg|iso|mp[34]|mov|wav)$','i');
 const products=/^(?:node|next|nuxt|vue|react|express|three|alpine|chart|d3|discord|ember|backbone|deno|bun)\.js$/i;
 
 export const baseName=(path:string)=>path.split(/[\\/]/).filter(Boolean).pop()||path;

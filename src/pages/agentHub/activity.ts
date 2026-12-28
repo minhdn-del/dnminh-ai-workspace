@@ -8,6 +8,8 @@ export type ActivityEvent = {
   type:string; text:string; state?:'started'|'output'|'ended'|'failed'; item?:string; detail?:string;
   /** What sort of work an activity is: command, edit, read, search, web, mcp, agent, image or tool. */
   kind?:string;
+  /** Where a command ran. */
+  dir?:string;
   /** With a plan: every step. */
   steps?:Step[];
   /** Present when the AI is asking a question rather than asking for a permission. */
@@ -27,6 +29,8 @@ export type ActivityRow = {
   at:number; end?:number; source:string; text:string;
   kind:'step'|'note'|'info'|'think'|'waiting'|'error'|'done'|'plan';
   tool?:string; item?:string; detail?:string; steps?:Step[];
+  /** Where a command ran. */
+  dir?:string;
   /** Already read while it was being written, so it takes its place without coming in again. */
   seen?:boolean;
 };
@@ -73,14 +77,14 @@ export class Timeline {
   private push(row:Omit<ActivityRow,'n'>,rows=this.state.rows){
     this.publish({...this.state,status:'',trimmed:this.state.trimmed||rows.length>=limit,rows:[...rows.slice(1-limit),{...row,n:this.serial++}]});
   }
-  add(source:string,text:string,kind:ActivityRow['kind']='step',item?:string,detail?:string,tool?:string,seen?:boolean){
+  add(source:string,text:string,kind:ActivityRow['kind']='step',item?:string,detail?:string,tool?:string,seen?:boolean,dir?:string){
     const {phase,rows}=this.state;
     if(phase!=='active')return;
     const label=tidy(text.trim()).slice(0,kind==='note'||kind==='think'?TEXT:TITLE);
     if(!label)return;
     const prev=rows[rows.length-1];
     if(prev&&prev.text===label&&prev.source===source&&prev.kind===kind&&prev.item===item)return;
-    this.push({at:Date.now(),text:label,source,kind,item,detail:tail(detail),tool:tool||undefined,...(seen?{seen}:{})});
+    this.push({at:Date.now(),text:label,source,kind,item,detail:tail(detail),tool:tool||undefined,...(seen?{seen}:{}),...(dir?{dir}:{})});
   }
   /** What is happening this moment. It is replaced by the next thing that happens. */
   status(text:string){
@@ -90,7 +94,7 @@ export class Timeline {
     if(this.state.phase!=='active')return;
     const {type,text,item,state,detail}=event;
     if(type==='activity'){
-      if(state==='started')return this.add(source,text,'step',item,detail,event.kind||'tool');
+      if(state==='started')return this.add(source,text,'step',item,detail,event.kind||'tool',false,event.dir);
       const rows=this.state.rows.slice();
       const index=item?rows.findIndex(r=>r.item===item&&r.source===source):-1;
       if(state==='output'){
@@ -101,7 +105,7 @@ export class Timeline {
         return this.publish({...this.state,rows});
       }
       const kind=state==='failed'?'error':'done';
-      if(index<0)return this.add(source,text,kind,undefined,detail,event.kind||'tool');
+      if(index<0)return this.add(source,text,kind,undefined,detail,event.kind||'tool',false,event.dir);
       rows[index]={...rows[index],kind,item:undefined,end:Date.now(),detail:tail(detail)??rows[index].detail};
       this.publish({...this.state,rows});
     }else if(type==='plan'){

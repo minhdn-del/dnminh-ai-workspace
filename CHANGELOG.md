@@ -22,6 +22,30 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
+## [3.3.1] - 2026-12-28
+
+### Highlights
+
+- The session panel has an Environment part: the folder and branch the AI is working in. A session that goes through several worktrees lists every one, with the current one first.
+- The share of the 5-hour quota that is left is always shown under the message box, also with several sessions in view.
+- Pictures can be pasted, dropped or attached, and the model changed, while the AI is working.
+- Antigravity has its models and reasoning levels to choose from.
+
+### Added
+
+- Click a folder under Environment to open it on the computer, start a session there or copy its path.
+- The session panel lists the instruction files the AI reads as it starts, and its connectors.
+- Antigravity's quota is shown for each group of models.
+
+### Changed
+
+- Results also list the files the AI names in its replies, such as pictures, documents and installers, not only the code it edited.
+- A model chosen while the AI is working counts from the next turn.
+
+### Fixed
+
+- A read-only Antigravity session can no longer edit files or run commands. That level had no effect before.
+
 ## [3.3.0] - 2026-12-27
 
 ### Highlights

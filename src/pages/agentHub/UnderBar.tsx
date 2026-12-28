@@ -11,6 +11,7 @@ import { effectiveAccess } from './control';
 import { clock, duration, logo, state } from './identity';
 import { effortLabel, ModelMenu, modelChoices } from './ModelMenu';
 import { activeControls } from './operations';
+import { headline, limitsOf, type Limit } from './quota';
 import { accessDetail } from './workspace';
 import { WorktreeDialog } from './Worktrees';
 
@@ -34,11 +35,12 @@ function Pill({ name, now, open, className, label, title, warn, disabled, wide, 
 function Left({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
   const loading = useChecking(keyOf(a)), { context } = s;
   const idle = !s.running && !s.job && !s.loading;
-  const limits = limitsOf(a), used = context?.limit ? Math.round((100 * context.used) / context.limit) : null;
+  const limits = limitsOf(a, s.model), used = context?.limit ? Math.round((100 * context.used) / context.limit) : null;
   return <div className="dn-room">
     <h3>{[nameOf(a.kind), slotLabel(a), a.plan && 'gói ' + a.plan].filter(Boolean).join(' ')}</h3>
     {limits.map((limit, i) => <p key={i} data-low={limit.left <= 10 || undefined}><span>{duration(limit.minutes)}</span><Meter value={limit.left} label={duration(limit.minutes) + ' còn lại'} /><b>còn {limit.left}%</b>
-      {limit.reset && <small>đầy lại {when(limit.reset * 1000)}</small>}</p>)}
+      {limit.reset > 0 && <small>đầy lại {when(limit.reset * 1000)}</small>}</p>)}
+    {(a.limits?.length || 0) > 1 && a.limits!.map((group) => <p key={group.name} className="dn-hint">{group.name}: {said(limitsOf({ ...a, limits: [group] }))}</p>)}
     {!limits.length && (a.usage ? <pre>{a.usage}</pre> : <p className="dn-hint">CLI chưa cho biết hạn mức của tài khoản này.</p>)}
     {a.kind !== 'agy' && (context ? <p data-low={(used ?? 0) >= 80 || undefined} title="Ước tính từ lượt gần nhất"><span>Ngữ cảnh</span>{used !== null && <Meter value={used} label="Ngữ cảnh đã dùng" />}<b>đã dùng {used === null ? count(context.used) + ' token' : used + '%'}</b>
       <small>{[context.limit && count(context.used) + ' trên ' + count(context.limit) + ' token', typeof context.input === 'number' && 'vào ' + count(context.input), typeof context.output === 'number' && 'ra ' + count(context.output),
@@ -52,7 +54,7 @@ function Left({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
     {a.kind !== 'claude' && <Row leading={<RefreshCw size={16} className={loading ? 'dh-spin' : ''} />} title="Xem lại hạn mức" disabled={loading} onPick={() => checkUsage(a)} />}
   </div>;
 }
-const limitsOf = (a: Identity) => (a.quota || []).flatMap((q) => (q && Number.isFinite(q.used) ? [{ ...q, left: Math.max(0, 100 - q.used) }] : []));
+const said = (limits: Limit[]) => limits.map((limit) => duration(limit.minutes) + ' còn ' + limit.left + '%').join(', ');
 const when = (at: number) => new Date(at).toDateString() === new Date().toDateString() ? 'lúc ' + clock(at) : clock(at) + ' ngày ' + new Date(at).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
 
 /** Where the session works and with what, on one line under the message box. */
@@ -64,11 +66,10 @@ export function UnderBar({ s, a, chip, open, manage }: { s: Session; a: Identity
   const act = (work: () => void) => () => { close(); work(); };
   const real = effectiveAccess(s.access, activeControls()), chosen = modelChoices(s, a);
   const permission = real === 'full' ? 'Toàn quyền' : s.auto ? 'AI tự xét' : 'Trong dự án';
-  const left = limitsOf(a).map((limit) => limit.left), used = context?.limit ? Math.round((100 * context.used) / context.limit) : null;
-  const lowest = left.length ? Math.min(...left) : null, room = used === null ? null : Math.max(0, 100 - used);
-  // The line speaks up when the account or the conversation is nearly full; the bar shows the tighter of the two.
-  const low = lowest !== null && lowest <= 20 ? 'còn ' + lowest + '%' : used !== null && used >= 80 ? 'ngữ cảnh ' + used + '%' : '';
-  const level = lowest === null ? room : used !== null && used >= 80 ? Math.min(lowest, room!) : lowest;
+  const main = headline(limitsOf(a, s.model)), used = context?.limit ? Math.round((100 * context.used) / context.limit) : null;
+  // The hours are always there to be read. The conversation joins in once it is nearly full.
+  const full = used !== null && used >= 80, level = main ? main.left : used === null ? null : Math.max(0, 100 - used);
+  const quota = main ? duration(main.minutes) + ' còn ' + main.left + '%' : '';
   const pill = { now: chip, open };
   return (
     <div className="dn-under">
@@ -93,12 +94,12 @@ export function UnderBar({ s, a, chip, open, manage }: { s: Session; a: Identity
           {!!s.allowed?.length && <><hr /><Row title="Đã cho phép cả phiên" subtitle={s.allowed.join(', ')} trailing={<button type="button" className="dn-undo" onClick={() => patch(s.id, { allowed: [] }, true)}>Bỏ</button>} /></>}
           <p className="dn-hint">{running ? 'Thay đổi áp dụng từ lượt kế tiếp.' : 'Khi chia việc cho tài khoản khác, AI tự chọn quyền cho từng phần việc.'}</p>
         </>}>{real === 'full' ? <ShieldAlert /> : <ShieldCheck />}<span>{permission}</span></Pill>}
-      <Pill {...pill} name="model" className="dn-pick" label="Tài khoản, mô hình, mức suy luận, tốc độ" disabled={locked} wide="dn-menu--model"
-        title={[nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ') + (running ? '\nĐổi được khi lượt này xong' : '\nTài khoản, mô hình, mức suy luận, tốc độ')}
-        menu={<ModelMenu s={s} a={a} manage={act(manage)} />}>
-        {logo(a, 17)}{slotLabel(a) && <i>{slotLabel(a)}</i>}{!agy && <b>{chosen.label}</b>}{!agy && s.effort && <span>{effortLabel(s.effort)}</span>}{agy && <b>{nameOf(a.kind)}</b>}</Pill>
-      {(level !== null || !agy || a.usage) && <Pill {...pill} name="left" className="dn-pill-left" label={'Hạn mức' + (low ? ' ' + low : '')} title={'Hạn mức và ngữ cảnh, ' + state(a)} warn={!!low} wide="dn-menu--left"
-        menu={<Left s={s} a={a} close={close} />}>{low && <span>{low}</span>}<Meter value={level ?? 100} label={lowest === null ? 'Ngữ cảnh còn lại' : 'Hạn mức còn lại'} /></Pill>}
+      <Pill {...pill} name="model" className="dn-pick" label="Tài khoản, mô hình, mức suy luận, tốc độ" disabled={!!s.loading} wide="dn-menu--model"
+        title={[nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ') + (running ? '\nMô hình mới áp dụng từ lượt kế tiếp' : '\nTài khoản, mô hình, mức suy luận, tốc độ')}
+        menu={<ModelMenu s={s} a={a} running={running} manage={act(manage)} />}>
+        {logo(a, 17)}{slotLabel(a) && <i>{slotLabel(a)}</i>}<b>{agy && !s.model ? nameOf(a.kind) : chosen.label}</b>{s.effort && <span>{effortLabel(s.effort)}</span>}</Pill>
+      {(level !== null || !agy || a.usage) && <Pill {...pill} name="left" className="dn-pill-left" label={['Hạn mức', quota, full && 'ngữ cảnh ' + used + '%'].filter(Boolean).join(' ')} title={'Hạn mức và ngữ cảnh, ' + state(a)} warn={main?.low || full} wide="dn-menu--left"
+        menu={<Left s={s} a={a} close={close} />}>{full && <em>ngữ cảnh {used}%</em>}{main && <span><small>{duration(main.minutes)} còn </small>{main.left}%</span>}<Meter value={level ?? 100} label={!main ? 'Ngữ cảnh còn lại' : 'Hạn mức còn lại'} /></Pill>}
       {trees && <WorktreeDialog path={s.folder} apply={(tree) => selectTree(tree, s.id)} purpose="Dùng cho phiên này" close={() => showTrees(false)} />}
     </div>
   );

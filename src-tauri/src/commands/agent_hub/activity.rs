@@ -123,7 +123,10 @@ pub(super) fn item(v: &Value, done: bool, output: &str) -> Option<Value> {
         || v["exitCode"].as_i64().is_some_and(|code| code != 0)
         || !v["error"].is_null() || v["result"]["isError"] == true;
     let state = if !done { "started" } else if failed { "failed" } else { "ended" };
-    Some(event(brief(&text, LINE), state, id, detail, kind))
+    let mut row = event(brief(&text, LINE), state, id, detail, kind);
+    // Where a command ran, for the panel that says which folder the work is in.
+    if !field(v, "cwd").is_empty() { row["dir"] = v["cwd"].clone(); }
+    Some(row)
 }
 
 pub(super) fn plan(params: &Value) -> Option<Value> {
@@ -224,6 +227,7 @@ mod tests {
         assert_eq!(started["state"], "started");
         assert_eq!(started["item"], "c1");
         assert_eq!(started["detail"], "Tại C:\\app");
+        assert_eq!(started["dir"], "C:\\app");
         v["exitCode"] = json!(1);
         v["status"] = json!("failed");
         let ended = item(&v, true, "2 failed").unwrap();

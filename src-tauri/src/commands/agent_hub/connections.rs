@@ -7,6 +7,20 @@ pub(super) fn project_names(root:&Path)->Value{
     json!({"codex":inspect(root,".codex/config.toml",false).ok(),"claude":inspect(root,".mcp.json",false).ok()})
 }
 
+/// The connectors a session starts with: the account's that are switched on, then the project's.
+pub(super) fn names(kind:&str,slot:&str,root:&Path)->Vec<String>{
+    let own=base(kind,if kind=="claude"{""}else{slot}).and_then(|dir|inventory(kind,&dir)).unwrap_or_default();
+    let mut names:Vec<String>=own["servers"].as_object().into_iter().flatten().filter(|(_,on)|**on==json!(true)).map(|(name,_)|name.clone()).collect();
+    for name in project_names(root)[kind].as_array().into_iter().flatten().filter_map(Value::as_str){
+        if !names.iter().any(|n|n==name){names.push(name.to_owned())}
+    }
+    names
+}
+/// Where the account keeps what it tells its AI in every project.
+pub(super) fn home(kind:&str,slot:&str)->Option<PathBuf>{
+    base(kind,if kind=="claude"{""}else{slot}).ok()
+}
+
 fn inspect(root:&Path,relative:&str,include_disabled:bool)->Result<Vec<String>,()>{
     let path=root.join(relative);
     let meta=match path.symlink_metadata(){

@@ -2,10 +2,11 @@ import { useRef, useState } from 'react';
 import { ArrowUp, CalendarClock, ChevronDown, Clock3, EyeOff, Paperclip, Plug, Plus, Square, X } from 'lucide-react';
 import { Button, Popover, Row, ToggleRow } from '../../ui';
 import {
-  allowsSwitch, attach, canAttach, connections, keyOf, nameOf, patch, sendQueued, setAccess, setAutoSwitch, stop,
+  allowsSwitch, attach, canAttach, connections, keyOf, nameOf, patch, sendQueued, setAccess, setAutoSwitch, stop, takeBack,
   type Identity, type Session,
 } from './hub';
 import { activeControls, useOps } from './operations';
+import { shownAs } from './attachments';
 import { effectiveAccess } from './control';
 import { Schedule } from './Schedule';
 import './chatbar.css';
@@ -91,9 +92,9 @@ export function Queue({ s }: { s: Session }) {
   const without = (at: number) => pending.filter((_, i) => i !== at);
   return <>{pending.map((message, i) => (
     <div className="dn-queued" key={i + message.text}>
-      <Clock3 size={15} /><span>{message.text}</span><small>chờ gửi</small>
+      <Clock3 size={15} /><span>{shownAs(message)}</span><small>chờ gửi</small>
       {idle && i === 0 && <Button variant="quiet" onClick={() => void sendQueued(s.id)}>{pending.length > 1 && !s.sendEach ? 'Gửi cả ' + pending.length + ' tin' : 'Gửi'}</Button>}
-      <Button variant="quiet" onClick={() => patch(s.id, { draft: [message.text, s.draft].filter(Boolean).join('\n\n'), queuedMessages: without(i) }, true)}>Sửa</Button>
+      <Button variant="quiet" onClick={() => takeBack(s.id, i)}>Sửa</Button>
       <Button variant="quiet" iconOnly aria-label="Bỏ tin này" title="Bỏ tin này" onClick={() => patch(s.id, { queuedMessages: without(i) }, true)}><X size={15} /></Button>
     </div>
   ))}</>;

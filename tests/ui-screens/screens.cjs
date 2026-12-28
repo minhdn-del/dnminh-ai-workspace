@@ -31,6 +31,8 @@ exports.screens = [
   { name: '27-mo-tep', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, { write: 'Xem lại phần phí giao hàng giúp mình' }, '.dh-send', '.dn-file'] },
   { name: '28-chon-mo-hinh', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, '.dn-pick'] },
   { name: '68-chon-mo-hinh-claude', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Viết hướng dẫn nhập kho' }, '.dn-pick'] },
+  { name: '28b-mo-hinh-antigravity', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, '.dn-pick', { in: '.dn-model .l-row', named: 'Antigravity' }, { in: '.dn-models .l-row', named: 'Gemini Neon' }] },
+  { name: '28c-doi-mo-hinh-luc-chay', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, { write: 'Phí giao hàng đang tính sai, sửa giúp mình' }, '.dh-send', '.dn-pick'] },
   { name: '29-them-vao-phien', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, '.dn-plus'] },
   { name: '30-quyen', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, '.cb-access'] },
   { name: '31-viec-khac', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, '.dn-session-menu'] },

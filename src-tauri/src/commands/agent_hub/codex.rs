@@ -557,7 +557,7 @@ pub(super) async fn run(req: &Value) -> Answer {
     Ok(json!({"logged":true,"email":email,"plan":account["planType"],"space":account["workspaceName"],"models":list,"quota":[quota(&q["primary"]),quota(&q["secondary"])]}))
 }
 /// The parts of one message, in the order the AI reads them.
-fn items(req: &Value) -> Result<Vec<Value>, String> {
+pub(super) fn items(req: &Value) -> Result<Vec<Value>, String> {
     // What the Workspace knows goes first, in its own block. The user's words
     // follow untouched.
     let mut items = Vec::new();
@@ -814,12 +814,14 @@ impl Open {
         loop {
             let v = tokio::select! {
                 line = next(&mut self.line.out) => line?,
-                Some(text) = steers.recv() => {
+                Some(added) = steers.recv() => {
+                    // A picture that has gone since: the message is not confirmed, so it waits for the next turn.
+                    let Ok(input) = self::items(&added) else { continue };
                     // Like typing while the CLI works: the turn takes the message in at its next step.
                     self.last += 1;
                     send(&mut self.line.input, json!({"id":self.last,"method":"turn/steer","params":{"threadId":thread,"expectedTurnId":turn_id,
-                        "input":[{"type":"text","text":text,"text_elements":[]}]}})).await?;
-                    steering.insert(u64::from(self.last), text);
+                        "input":input}})).await?;
+                    steering.insert(u64::from(self.last), field(&added, "text").to_owned());
                     continue;
                 }
             };

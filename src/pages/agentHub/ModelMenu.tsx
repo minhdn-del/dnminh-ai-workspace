@@ -48,13 +48,15 @@ export function SpeedPicker({ s, a }: { s: Session; a: Identity }) {
 }
 
 /** The account, the model, how long it thinks and how fast it answers, in one place. */
-export function ModelMenu({ s, a, manage }: { s: Session; a: Identity; manage: () => void }) {
+export function ModelMenu({ s, a, running, manage }: { s: Session; a: Identity;
+  /** The AI is working: its account stays, a new model counts from the next message. */
+  running?: boolean; manage: () => void }) {
   const { accounts } = useBoard();
   const { models, model, base } = modelChoices(s, a);
   const [query, find] = useState('');
   const [custom, type] = useState(s.model && !model ? s.model : '');
   const [typing, open] = useState(!!s.model && !model);
-  const claude = a.kind === 'claude';
+  const claude = a.kind === 'claude', agy = a.kind === 'agy';
   const pick = (id: string) => { open(false); patch(s.id, { model: id, effort: '', speed: '' }, true); };
   const usable = accounts.filter((b) => available(b) || keyOf(b) === s.key);
   const shown = models.filter((m) => (m.id + ' ' + m.label).toLowerCase().includes(query.trim().toLowerCase()));
@@ -65,7 +67,7 @@ export function ModelMenu({ s, a, manage }: { s: Session; a: Identity; manage: (
         {usable.map((b) => {
           const left = shortLeft(b) ?? remaining(b);
           return (
-            <Row key={keyOf(b)} leading={logo(b, 18)} title={[nameOf(b.kind), slotLabel(b)].filter(Boolean).join(' ')} current={keyOf(b) === s.key}
+            <Row key={keyOf(b)} leading={logo(b, 18)} title={[nameOf(b.kind), slotLabel(b)].filter(Boolean).join(' ')} current={keyOf(b) === s.key} disabled={running && keyOf(b) !== s.key}
               subtitle={left === null ? state(b) : <span className="dn-left"><Meter value={left} label="Hạn mức còn lại" /><span>còn {left}%</span></span>}
               onPick={() => { if (keyOf(b) !== s.key) patch(s.id, { key: keyOf(b) }, true); }} />
           );
@@ -74,10 +76,10 @@ export function ModelMenu({ s, a, manage }: { s: Session; a: Identity; manage: (
       </section>
       <section>
         <h3>Mô hình</h3>
-        {a.kind === 'agy' ? <p className="dn-hint">Antigravity tự chọn mô hình theo thiết lập trong app của nó.</p> : <>
+        {agy && !models.length ? <p className="dn-hint">Chưa đọc được danh sách mô hình của Antigravity. Phiên vẫn chạy bằng mô hình đang chọn trong app đó. Bấm Làm mới ở trang tài khoản để đọc lại.</p> : <>
           {models.length > 8 && <input className="l-input" value={query} placeholder="Tìm mô hình" aria-label="Tìm mô hình" onChange={(e) => find(e.target.value)} />}
           <div className="dn-models">
-            <Row title="Theo tài khoản" subtitle={base?.label || 'Để tài khoản tự chọn'} current={!s.model && !typing} onPick={() => pick('')} />
+            <Row title="Theo tài khoản" subtitle={agy ? 'Mô hình đang chọn trong Antigravity' : base?.label || 'Để tài khoản tự chọn'} current={!s.model && !typing} onPick={() => pick('')} />
             {shown.map((m) => <Row key={m.id} title={m.label || m.id} subtitle={m.label && m.label !== m.id ? m.id : undefined} current={!typing && s.model === m.id} onPick={() => pick(m.id)} />)}
             {claude && <Row title="Gõ mã khác" current={typing} onPick={() => open(true)} />}
           </div>
@@ -89,10 +91,11 @@ export function ModelMenu({ s, a, manage }: { s: Session; a: Identity; manage: (
             <input className="l-input" autoFocus value={custom} placeholder="Mã mô hình, rồi Enter" aria-label="Mã mô hình" onChange={(e) => type(e.target.value)} />
           </form>}
         </>}
+        {running && <p className="dn-hint">AI đang làm: mô hình và mức suy luận mới áp dụng từ lượt kế tiếp, tài khoản đổi được khi lượt này xong.</p>}
       </section>
-      {a.kind !== 'agy' && <footer>
+      {(!agy || !!s.model) && <footer>
         <EffortSlider s={s} a={a} />
-        <SpeedPicker s={s} a={a} />
+        {!agy && <SpeedPicker s={s} a={a} />}
       </footer>}
     </div>
   );

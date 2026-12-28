@@ -9,7 +9,8 @@
 import {alarmMismatch,blockedAction,effectiveAccess,nextDue,periods,pooled,transientRead,workerLimit} from './control';
 // Straight from its file: the index brings the style sheet, which the unit tests cannot load.
 import {confirmAction} from '../../ui/Confirm';
-import {appendFiles,splitFiles as mediaForTurn,fileLabel,type DraftFiles,type Pasted} from './attachments';
+import {keepQuota,quotaKept} from './quota';
+import {appendFiles,shownAs,splitFiles as mediaForTurn,together,wordsOf,type DraftFiles,type Message,type Pasted} from './attachments';
 import {startProgress,type Timeline,type ActivityEvent,type Option} from './activity';
 import {forget,keep,recall} from './memory';
 import {commandOf} from './compose';
@@ -45,6 +46,8 @@ export type Identity = {
   current?: boolean;
   models?: { id: string; label: string; efforts: string[];base?:boolean;defaultEffort?:string;tiers?:string[];resolved?:string }[];
   quota?: ({ used: number; minutes: number; reset: number } | null)[];
+  /** Antigravity counts its quota for each group of models. */
+  limits?: { name: string; models: string[]; quota: ({ used: number; minutes: number; reset: number } | null)[] }[];
 };
 type HubMessage = ActivityEvent & {
   type: 'activity' | 'commentary' | 'thinking' | 'delta' | 'step' | 'status' | 'plan' | 'approval' | 'decision' | 'thread' | 'turn' | 'commands' | 'context' | 'quota' | 'clear' | 'steered' | 'compacted';
@@ -104,9 +107,9 @@ export type Session = {
   pasted?: Pasted;
   addingImages?: boolean;
   lastFiles?: {prompt:object; media:DraftFiles};
-  queuedMessages?: {text:string}[];
+  queuedMessages?: Message[];
   /** Sent to the running turn, waiting for the CLI to confirm it took them in. */
-  steering?: string[];
+  steering?: Message[];
   /** What a message typed during a run does. Unset: it joins the running turn, as in the CLI. */
   sendMode?: 'wait' | 'interrupt';
   hideSend?: boolean;
@@ -607,7 +610,7 @@ export async function refresh() {
           }
           update({
             accounts: board.accounts.map((b) =>
-              keyOf(a) === keyOf(b) ? { ...b, ...data, pending: false } : b,
+              keyOf(a) === keyOf(b) ? { ...b, ...(a.kind === 'claude' ? { quota: quotaKept(keyOf(a)) } : {}), ...data, pending: false } : b,
             ),
           });
     });
@@ -746,11 +749,11 @@ export async function answer(s: Session, text: string) {
   } catch (e) { tell(reason(e)); }
 }
 export function canAttach(s:Session){
-  return s.key!=='agy'&&!s.job&&!s.running&&!s.loading&&!s.addingImages;
+  return s.key!=='agy'&&!s.loading&&!s.addingImages;
 }
 export function addToDraft(s:Session,paths:string[],clips:Pasted={}){
   const now=session(s.id);
-  if(!now||!canAttach(now))return tell('Phiên đang bận. Hãy đính kèm lại sau.');
+  if(!now||!canAttach(now))return tell('Phiên đang tải. Hãy đính kèm lại sau.');
   try{patch(now.id,{...appendFiles(now,paths,clips),dispatchError:undefined})}
   catch(error){tell(reason(error))}
 }
@@ -762,23 +765,35 @@ export async function attach(id:string){
     if(picked)addToDraft(s,picked);
   }catch{tell('Không chọn được tệp.')}
 }
+/** Said for the person when they send files and no words. */
+const onlyFiles='Hãy xem và mô tả nội dung đính kèm.';
+const emptyBox={draft:'',files:[],pasted:undefined};
+/** Puts a waiting message back in the box, in front of what is being typed. */
+export function takeBack(id:string,at:number){
+  const s=session(id),waiting=s?.queuedMessages||[],message=waiting[at];
+  if(!s||!message)return;
+  const {all,taken}=together([{text:s.draft,files:s.files,pasted:s.pasted}],message);
+  if(!taken)return tell('Tin này và ô nhắn có hơn 6 tệp. Hãy bỏ bớt tệp trong ô nhắn trước.');
+  patch(id,{draft:all.text,files:all.files||[],pasted:all.pasted,queuedMessages:waiting.filter((_,i)=>i!==at)},true);
+}
 export function sendChat(s:Session,_a?:Identity){
   const now=session(s.id);
   if(!now||now.addingImages||now.loading||(!now.draft.trim()&&!now.files?.length))return;
   if(!now.running&&!now.job){if(!command(now,true))void run(now.id);return}
-  if(now.files?.length)return tell('Đợi lượt này xong rồi gửi tệp đính kèm.');
   if(command(now,false))return;
-  const text=now.draft.trim();
-  heed(now.id,text);
+  const {files,pasted}=now,message:Message={text:now.draft.trim()||onlyFiles,...(files?.length?{files,pasted}:{})};
+  heed(now.id,now.draft.trim());
   if(!now.sendMode&&calling.has(now.id)&&!asking.has(now.id)&&!now.ticket&&kindOfKey(now.key)!=='agy'){
     // Like typing while the CLI works: the running turn takes the message in at its next step.
-    patch(now.id,{draft:'',steering:[...(now.steering||[]),text]});
-    hub({action:'steer',id:now.id,text}).catch(()=>requeue(now.id,text));
+    let media:Media;
+    try{media=mediaForTurn(message)}catch(e){return tell(reason(e))}
+    patch(now.id,{...emptyBox,steering:[...(now.steering||[]),message]});
+    hub({action:'steer',id:now.id,text:wordsOf(message),images:media.images,pasted:media.pasted}).catch(()=>requeue(now.id,message));
     return;
   }
   const pending=now.queuedMessages||[];
   if(pending.length>=20)return tell('Đã có 20 tin chờ gửi.');
-  patch(now.id,{queuedMessages:[...pending,{text}],draft:''});
+  patch(now.id,{queuedMessages:[...pending,message],...emptyBox});
   if(now.sendMode==='interrupt'){
     const state=live.get(now.id);
     if(state)state.interrupt=true;
@@ -786,10 +801,10 @@ export function sendChat(s:Session,_a?:Identity){
   }
 }
 /** The running turn could not take the message: it waits and goes out as the next one. */
-function requeue(id:string,text:string){
-  const row=session(id),waiting=row?.steering||[],at=waiting.indexOf(text);
-  if(!row||at<0)return;
-  patch(id,{steering:waiting.filter((_,i)=>i!==at),queuedMessages:[...(row.queuedMessages||[]),{text}]});
+function requeue(id:string,message:Message){
+  const row=session(id),waiting=row?.steering||[];
+  if(!row||!waiting.includes(message))return;
+  patch(id,{steering:waiting.filter(m=>m!==message),queuedMessages:[...(row.queuedMessages||[]),message]});
   if(!busy(session(id)))window.setTimeout(()=>void drainMessages(id),0);
 }
 /**
@@ -893,10 +908,9 @@ async function drainMessages(id:string){
   if(!board.accounts.some(a=>a.kind!=='agy'&&available(a))&&!available(accountOf(s))){
     tell('Tin đang chờ. Hãy kiểm tra tài khoản.');return;
   }
-  const [first,...rest]=s.queuedMessages;
-  const text=s.sendEach?first.text:s.queuedMessages.map(m=>m.text).join('\n\n');
-  patch(id,{queuedMessages:s.sendEach?rest:[]});
-  await run(id,{text});
+  const {all:{text,files,pasted},taken}=together(s.sendEach?s.queuedMessages.slice(0,1):s.queuedMessages);
+  patch(id,{queuedMessages:s.queuedMessages.slice(taken)});
+  await run(id,{text,with:{files,pasted}});
 }
 /** Sends what is still waiting, as when the app was closed before the turn ended. */
 export const sendQueued=(id:string)=>drainMessages(id);
@@ -1028,10 +1042,12 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
     // A summary may have replaced the block the Workspace sent, so the next turn sends it again.
     if (msg.type === 'compacted') compacted = true;
     if (msg.type === 'steered') {
-      const row = session(id), waiting = row?.steering || [], at = waiting.indexOf(msg.text);
+      const row = session(id), waiting = row?.steering || [], at = waiting.findIndex(m => wordsOf(m) === msg.text);
       if (row && at >= 0) {
         // The CLI confirmed it: from here on the message is part of the conversation.
-        patch(id, {steering: waiting.filter((_, i) => i !== at), log: [...row.log, {type: 'you' as const, text: msg.text}].slice(-logLimit)});
+        const {files, pasted} = waiting[at], said: RecordLine = {type: 'you', text: shownAs(waiting[at])};
+        patch(id, {steering: waiting.filter((_, i) => i !== at), log: [...row.log, said].slice(-logLimit),
+          ...(files?.length ? {lastFiles: {prompt: said, media: {files, pasted}}} : {})});
         o.feed.add(source, 'Đã đưa tin mới của bạn vào lượt đang chạy', 'info');
       }
     }
@@ -1043,6 +1059,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       patch(id, {context: {used: msg.used, limit: msg.limit, total: msg.total, input: msg.input, cached: msg.cached, output: msg.output}});
     if (msg.type === 'quota' && msg.quota?.length) {
       receivedQuota = true;
+      if (a.kind === 'claude') keepQuota(keyOf(a), msg.quota);
       update({accounts: board.accounts.map(b => signature(b) === signature(a) ? {...b, quota: msg.quota} : b)});
     }
     if (msg.type === 'delta') {
@@ -1108,7 +1125,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
     window.clearTimeout(settling);
     // Added too late for the CLI to take in: these go out as the next message instead.
     const late = session(id)?.steering;
-    if (late?.length) patch(id, {steering: undefined, queuedMessages: [...late.map(text => ({text})), ...(session(id)?.queuedMessages || [])]});
+    if (late?.length) patch(id, {steering: undefined, queuedMessages: [...late, ...(session(id)?.queuedMessages || [])]});
     const current = board.accounts.find(x => signature(x) === signature(a));
     if (!receivedQuota && current && current.kind !== 'claude') void checkUsage(current);
     patch(id, settled);
@@ -1180,6 +1197,8 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
 export type RunOptions = {
   /** Send this instead of the draft. */
   text?: string;
+  /** The files that go with `text`. */
+  with?: DraftFiles;
   card?: Card;
   alarm?: Reminder;
   /** Run the CLI's /compact on this session's conversation. */
@@ -1195,13 +1214,12 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
   const s = session(id);
   if (!s || busy(s) || live.has(id)) return;
   const typed = opts.text === undefined;
-  const files = typed ? s.files || [] : [];
-  const body = (opts.text ?? s.draft).trim() || (files.length ? 'Hãy xem và mô tả nội dung đính kèm.' : '');
+  const {files = [], pasted} = typed ? s : opts.with || {};
+  const body = (opts.text ?? s.draft).trim() || (files.length ? onlyFiles : '');
   if (!body) return;
-  let media: ReturnType<typeof mediaForTurn>;
-  try { media = mediaForTurn({files, pasted: s.pasted}); } catch (e) { tell(reason(e)); return; }
-  const text = body + (media.paths.length ? '\n\nTệp đính kèm:\n' + media.paths.map(f => JSON.stringify(f)).join('\n') : '');
-  const prompt: RecordLine = {type: 'you', text: files.length ? body + '\n' + files.map(fileLabel).join(' · ') : body};
+  let media: Media | undefined;
+  try { media = mediaForTurn({files, pasted}); } catch (e) { tell(reason(e)); return; }
+  const prompt: RecordLine = {type: 'you', text: shownAs({text: body, files})};
   const state: Live = {stopped: false, interrupt: false, feed: startProgress(prompt), goal: body};
   live.set(id, state);
   patch(id, {
@@ -1211,8 +1229,8 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     updated: Date.now(),
     accepted: false,
     log: [...s.log, prompt].slice(-logLimit),
-    ...(typed ? {draft: '', files: [], pasted: undefined} : {}),
-    ...(files.length ? {lastFiles: {prompt, media: {files, pasted: s.pasted}}} : {}),
+    ...(typed ? emptyBox : {}),
+    ...(files.length ? {lastFiles: {prompt, media: {files, pasted}}} : {}),
     step: 'Đang kết nối…',
     dispatchError: undefined,
     distribution: undefined,
@@ -1225,7 +1243,7 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
   state.feed.status('Đang kết nối');
   const directs = () => kindOfKey(session(id)?.key || '') !== 'agy';
   let final: string | undefined, replied = false;
-  let anchor = prompt, message = text;
+  let anchor = prompt, message = wordsOf({text: body, files});
   try {
     if (opts.review) {
       const plan: Assignment[] = [{task: {title: 'Kiểm lại', task: opts.review.task, access: 'read'}, account: opts.review.by}];
@@ -1240,7 +1258,7 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
       // Compacting belongs to this conversation, so it never moves to another account.
       const owner = opts.compact ? accountOf(session(id)) : undefined;
       const out = owner ? await call(id, owner, message, {feed: state.feed, anchor, compact: true}) : await turn(id, message, {
-        feed: state.feed, anchor, media: round === 0 ? media : undefined,
+        feed: state.feed, anchor, media,
         ephemeral: !!opts.alarm?.resume, directives: directs(), speed: opts.alarm ? 'default' : undefined,
       });
       if (!out.ok) {
@@ -1249,7 +1267,7 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
         say(id, [...(shown ? [{type: 'reply' as const, text: shown}] : []), {type: 'error', text: out.error}], {
           step: 'Đã dừng', updated: Date.now(), quotaBack: out.quotaBack,
           // Nothing was produced, so the user gets their words back to edit.
-          ...(typed && round === 0 && !shown && !now?.draft ? {draft: s.draft, files, pasted: s.pasted} : {}),
+          ...(typed && round === 0 && !shown && !now?.draft ? {draft: s.draft, files, pasted} : {}),
         }, true);
         break;
       }
@@ -1276,7 +1294,7 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
       }
       if (state.stopped) break;
       const handed = await execute(id, parsed, state, opts.card);
-      anchor = handed.row; message = handed.message;
+      anchor = handed.row; message = handed.message; media = handed.media;
     }
   } catch (e) {
     say(id, [{type: 'error', text: reason(e)}], {step: 'Đã dừng'}, true);
@@ -1287,15 +1305,15 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     const now = session(id);
     const waiting = now?.queuedMessages || [];
     // Stopping by hand must never start the next message on its own.
-    const giveBack = state.stopped && !state.interrupt && waiting.length > 0;
+    const back = state.stopped && !state.interrupt && waiting.length ? together(waiting, {text: now!.draft, files: now!.files, pasted: now!.pasted}) : undefined;
     patch(id, {
       running: false, job: undefined, ...settled,
       ...(replied ? {} : {step: 'Đã dừng'}),
       ...(!state.stopped && !now?.branch && !looking(id) ? {unread: true} : {}),
-      ...(giveBack ? {draft: [now!.draft, ...waiting.map(m => m.text)].filter(Boolean).join('\n\n'), queuedMessages: []} : {}),
+      ...(back ? {draft: back.all.text, files: back.all.files || [], pasted: back.all.pasted, queuedMessages: waiting.slice(back.taken)} : {}),
     }, true);
     // One by one, a message that failed holds the ones behind it until the person says so.
-    if (!giveBack && waiting.length && (replied || !now?.sendEach)) window.setTimeout(() => void drainMessages(id), 0);
+    if (!back && waiting.length && (replied || !now?.sendEach)) window.setTimeout(() => void drainMessages(id), 0);
     // Work handed out by another session reports to that session, not to the person.
     else if (!now?.branch && !state.stopped) notify((replied ? 'Đã xong · ' : 'Đã dừng · ') + (now?.title || 'Agent Hub'), final || now?.log[now.log.length - 1]?.text || '');
   }
@@ -1348,14 +1366,15 @@ async function execute(id: string, parsed: Parsed, state: Live, card?: Card) {
   // What the user typed while the work was out reaches the AI together with the
   // results, as a message typed in a terminal would.
   const typed = session(id);
-  const added = !state.stopped && typed && !typed.sendMode ? (typed.queuedMessages || []).map(m => m.text) : [];
+  const waiting = !state.stopped && typed && !typed.sendMode ? typed.queuedMessages || [] : [];
+  const {all: more, taken} = together(waiting), added = waiting.slice(0, taken);
   const shown = allowsSwitch(session(id)) ? board.accounts : board.accounts.filter(a => keyOf(a) === session(id)?.key);
-  const message = resultsMessage({reports, notes, errors: parsed.errors, status: accountStatus(shown, busyKeys(id)), added});
+  const message = resultsMessage({reports, notes, errors: parsed.errors, status: accountStatus(shown, busyKeys(id)), added: added.map(wordsOf)});
   // Changed in place so the progress feed stays attached to this row.
   row.detail = message;
   const now = session(id);
-  if (now) patch(id, {log: [...now.log, ...added.map(text => ({type: 'you' as const, text}))].slice(-logLimit), ...(added.length ? {queuedMessages: []} : {})});
-  return {row, message};
+  if (now) patch(id, {log: [...now.log, ...added.map(m => ({type: 'you' as const, text: shownAs(m)}))].slice(-logLimit), ...(taken ? {queuedMessages: (now.queuedMessages || []).slice(taken)} : {})});
+  return {row, message, media: more.files?.length ? mediaForTurn(more) : undefined};
 }
 async function openFolder(id: string, path: string, state: Live) {
   try {
