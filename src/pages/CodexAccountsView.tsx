@@ -1,4 +1,4 @@
-import { quotaWindowText } from "../utils/locale";
+import { quotaUsedText, quotaWindowText } from "../utils/locale";
 import { CodexDeviceRestrictions } from "../components/codex/CodexDeviceRestrictions";
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
 import { useEffect, useMemo, useState } from "react";
@@ -622,7 +622,7 @@ export function CodexAccountsView(props: CodexAccountsViewProps) {
                                 {item.quotaWindows?.map(({ kind, percentage, windowMinutes }) => {
                                   const windowLabel = getCodexQuotaWindowLabel(windowMinutes ?? undefined, kind);
                                   const label = windowLabel === "Weekly" ? t("codex.quota.weekly") : quotaWindowText(windowLabel);
-                                  return <span key={kind}>{label} {percentage}%</span>;
+                                  return <span key={kind}>{label} {quotaUsedText(percentage)}</span>;
                                 })}
                                 {item.status === "ready" && (
                                   <span>

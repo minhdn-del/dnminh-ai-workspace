@@ -1,4 +1,4 @@
-import { changed, progressOf, type ActivityRow, type Snapshot } from './activity';
+import { changed, progressOf, type ActivityRow, type Snapshot, type Step } from './activity';
 import { baseName, fileRef } from './fileRef';
 
 /** A file the AI changed in this session, with the lines added and removed over all of its edits. */
@@ -71,5 +71,13 @@ export function madeFiles(log: object[]): Edited[] {
     return !own.has(name) && !seen.has(name) && !!seen.add(name);
   });
   return [...files.map((path) => ({ path, added: 0, removed: 0 })), ...edits];
+}
+/** The checklist as the AI last left it. */
+export function lastPlan(log: object[]): Step[] {
+  for (const line of [...log].reverse()) {
+    const plan = [...(progressOf(line)?.snapshot().rows ?? [])].reverse().find((row) => row.kind === 'plan' && !row.source);
+    if (plan?.steps?.length) return plan.steps;
+  }
+  return [];
 }
 const nothing: Snapshot = { started: 0, phase: 'finished', rows: [], trimmed: false, status: '' };

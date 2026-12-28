@@ -30,7 +30,7 @@ export function Budget({ close }: { close: () => void }) {
         <Field label="Tổng số lượt một ngày" hint={'Để trống là không giới hạn. Hôm nay đã dùng ' + used + ' lượt.'}>
           <input className="l-input" type="number" min={1} max={most} value={cap} placeholder="Không giới hạn" onChange={(e) => setCap(e.target.value)} />
         </Field>
-        {!!cap && fits(cap) && <Meter value={100 - (100 * used) / Number(cap)} label="Còn lại hôm nay" />}
+        {!!cap && fits(cap) && <Meter value={(100 * used) / Number(cap)} label="Đã dùng hôm nay" />}
         <div className="l-card">
           <ToggleRow title="Giới hạn riêng từng tài khoản" subtitle="Các phiên cùng một tài khoản dùng chung số lượt" checked={each} onCheckedChange={split} />
           {each && people.map((a) => {

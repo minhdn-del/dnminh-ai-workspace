@@ -1,4 +1,4 @@
-import { quotaWindowText } from "../utils/locale";
+import { quotaUsedText, quotaWindowText } from "../utils/locale";
 import { getCodexServiceAccountDisplay, getCodexServiceSourceId } from "../utils/chatgptPlanOverview";
 import { resolveCodexAccountDisplayName } from "../utils/codexAccountDisplayName";
 import {
@@ -44,7 +44,7 @@ import {
 import {
   resolveClaudeDisplayPercentage,
   resolveClaudeDisplayQuotaClass,
-} from "../utils/claudeQuotaDisplayPreference";
+} from "../utils/claudeQuotaDisplay";
 import type { DisplayGroup } from "../services/groupService";
 
 type Translate = {
@@ -454,7 +454,7 @@ export function buildAntigravityAccountPresentation(
       label: item.label,
       percentage: item.percentage,
       quotaClass: getAntigravityQuotaClass(item.percentage),
-      valueText: `${item.percentage}%`,
+      valueText: quotaUsedText(item.percentage),
       hintText: item.stale ? t('common.shared.quota.cachedRefreshFailed') : undefined,
       resetText: [
         item.stale ? t('common.shared.quota.cachedRefreshFailed') : '',
@@ -557,7 +557,7 @@ export function buildCodexAccountPresentation(
             label: window.label,
             percentage: window.percentage,
             quotaClass: getCodexQuotaClass(window.percentage),
-            valueText: `${window.percentage}%`,
+            valueText: quotaUsedText(window.percentage),
             resetText: window.resetTime
               ? formatCodexResetTime(window.resetTime, t)
               : "",
@@ -645,7 +645,7 @@ export function buildCodexAccountPresentation(
             label: `${limitLabel} ${window.label}`,
             percentage: window.percentage,
             quotaClass: getCodexQuotaClass(window.percentage),
-            valueText: `${window.percentage}%`,
+            valueText: quotaUsedText(window.percentage),
             resetText: window.resetTime
               ? formatCodexResetTime(window.resetTime, t)
               : "",
@@ -662,7 +662,7 @@ export function buildCodexAccountPresentation(
       label: "Code Review",
       percentage: codeReviewMetric.percentage,
       quotaClass: getCodexQuotaClass(codeReviewMetric.percentage),
-      valueText: `${codeReviewMetric.percentage}%`,
+      valueText: quotaUsedText(codeReviewMetric.percentage),
       resetText: codeReviewMetric.resetTime
         ? formatCodexResetTime(codeReviewMetric.resetTime, t)
         : "",

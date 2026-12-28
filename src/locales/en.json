@@ -1100,8 +1100,6 @@
       "startupPageCodexApi": "Codex API service",
       "themeColor": "Color pack",
       "themeColorDesc": "Layer a color pack on light/dark (Nord, Tokyo Night, …)",
-      "claudeQuotaDisplayRemaining": "Number on the card",
-      "claudeQuotaDisplayRemainingDesc": "Automatic switching and alerts do not change with it",
       "codexHideRelayQuota": "Balance",
       "codexHideRelayQuotaDesc": "Turn off to hide Codex relay balances and stop automatic and manual balance checks.",
       "codexAutoRestoreTakeoverOnLaunch": "Restore Codex on launch",
@@ -1119,8 +1117,6 @@
       "arrangeDesc": "Platforms on the Accounts screen and in the system tray",
       "arrangeOpen": "Arrange",
       "accountLevelRefreshOpen": "Set",
-      "quotaRemaining": "Remaining",
-      "quotaUsed": "Used",
       "codexAutomaticSessionRepairOff": "Do nothing",
       "themeColorDefault": "Default",
       "themeColorNord": "Nord",
@@ -1427,9 +1423,8 @@
       "details": "Show details",
       "more": "More for {{name}}",
       "select": "Select {{name}}",
-      "left": "left",
       "used": "used",
-      "refill": "refills {{time}}",
+      "refill": "resets {{time}}",
       "low": "Running low",
       "empty": "Used up",
       "refreshed": "Refreshed",
@@ -1444,7 +1439,6 @@
       "viewCard": "Cards",
       "viewRow": "Rows",
       "viewCompact": "Compact",
-      "lineLeft": "{{label}} {{value}} left",
       "lineUsed": "{{label}} {{value}} used",
       "signInAgain": "Sign in again",
       "signInAgainHint": "The sign-in has expired. Sign in again to keep using this account."
@@ -1452,7 +1446,7 @@
     "recycleBinDescription": "Deleted accounts are kept locally and can be restored or exported. Restoring an account does not automatically switch accounts or launch the client.",
     "autoSwitch": {
       "notificationTitle": "Antigravity Account Switched",
-      "notificationBody": "Automatically switched from {{from}} ({{fromQuota}} left) to {{to}} ({{toQuota}} left). Active chats stay on the previous account—start a new chat or restart the client to apply."
+      "notificationBody": "Automatically switched from {{from}} ({{fromQuota}}) to {{to}} ({{toQuota}}). Active chats stay on the previous account—start a new chat or restart the client to apply."
     },
     "search": "Find a name, email or label",
     "addAccount": "Add Account",
@@ -2032,7 +2026,7 @@
     "teamHistory": {
       "title": "Previous Team quota (local snapshot)",
       "unknown": "No historical reset time",
-      "hint": "Remaining quota before seat removal, not current available quota",
+      "hint": "Quota used before seat removal, not the current quota",
       "elapsed": "Expected to reset; verify after restoring the seat",
       "resetIn": "Expected reset: {{duration}}",
       "observed": "Snapshot captured: {{time}}"
@@ -3309,6 +3303,7 @@
           "currency": "Currency",
           "status": "Status",
           "planName": "Plan",
+          "planUsage": "Quota",
           "remaining": "Remaining",
           "balance": "Balance",
           "totalBalance": "Total balance",

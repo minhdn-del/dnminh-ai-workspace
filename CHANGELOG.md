@@ -22,6 +22,27 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 - Redesigned interface: one palette on every page, a conversation that takes most of the window (about 98 px of chrome above it instead of 236 px in a 1440×900 window), a floating message box, and an Activity page that shows what each session is doing.
 - Fewer limits set by Workspace: no fixed number of delegation rounds (you can set one), up to 24 pieces of work per request instead of 8, and Workspace no longer adds sentences telling the AI how to answer or report.
 
+## [3.3.3] - 2026-12-28
+
+### Highlights
+
+- Change the AI of a session with one message, and the work goes on. Say "chuyển sang Claude Opus 5.6 mức cao": the AI at work finishes its step, notes where it is, and the new AI carries on. Add "ngay" to move at once.
+- Every quota now says what percentage has been used, and its bar fills as you use it.
+
+### Added
+
+- Another account can be picked in the model menu while the AI works. A bar above the message box says where the session is going, with buttons to move now or stay.
+- When you ask for another AI in other words, the AI at work asks Workspace to move the session. It moves by itself only if you named that AI, otherwise you are asked first.
+- The new AI also receives the files the session changed and the checklist as it stands, next to the goal, the latest turns and a file with the whole conversation.
+
+### Changed
+
+- The separate "remaining" or "used" choice for Claude is gone, since every place now shows what is used. The limits for automatic switching and alerts mean what they did before.
+
+### Fixed
+
+- Changing the AI of an older session whose conversation was not loaded yet left the new AI without it. The conversation is now loaded first.
+
 ## [3.3.2] - 2026-12-28
 
 ### Highlights

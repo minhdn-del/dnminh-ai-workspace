@@ -23,13 +23,14 @@ struct AutoSwitchEvent<'a> {
     to_quota: String,
 }
 
-fn quota_text(account: &Account, groups: &AutoSwitchGroups, show_credits: bool) -> String {
+/// Credits are said as what is left, a quota as what has been used.
+fn quota_text(account: &Account, groups: &AutoSwitchGroups, show_credits: bool, locale: &str) -> String {
+    let english = i18n::resolve_locale(locale) == "en";
     if show_credits {
         if let Some(credits) = available_ai_credits(account).filter(|amount| amount.is_finite()) {
-            return format!("{credits:.2}")
-                .trim_end_matches('0')
-                .trim_end_matches('.')
-                .to_owned();
+            let amount = format!("{credits:.2}");
+            let amount = amount.trim_end_matches('0').trim_end_matches('.');
+            return if english { format!("{amount} left") } else { format!("còn {amount}") };
         }
     }
 
@@ -38,7 +39,13 @@ fn quota_text(account: &Account, groups: &AutoSwitchGroups, show_credits: bool) 
         .iter()
         .map(|group| group.percentage)
         .min()
-        .map_or_else(|| "—".to_owned(), |percentage| format!("{percentage}%"))
+        .map_or_else(
+            || "—".to_owned(),
+            |percentage| {
+                let used = (100 - percentage).clamp(0, 100);
+                if english { format!("{used}% used") } else { format!("đã dùng {used}%") }
+            },
+        )
 }
 
 fn reserve_notification(
@@ -74,10 +81,10 @@ pub(super) fn dispatch(
     let event = AutoSwitchEvent {
         from_account_id: &current.id,
         from: &current.email,
-        from_quota: quota_text(current, groups, trigger.credits_triggered),
+        from_quota: quota_text(current, groups, trigger.credits_triggered, locale),
         to_account_id: &switched.id,
         to: &switched.email,
-        to_quota: quota_text(switched, groups, trigger.credits_triggered),
+        to_quota: quota_text(switched, groups, trigger.credits_triggered, locale),
     };
     if let Err(error) = app.emit("antigravity:auto-switched", &event) {
         logger::log_warn(&format!("[AutoSwitch] Không gửi được sự kiện đổi tài khoản: {error}"));
@@ -133,23 +140,23 @@ mod tests {
                 .collect(),
         );
         let mut account = sample_account();
-        assert_eq!(quota_text(&account, &groups, false), "—");
+        assert_eq!(quota_text(&account, &groups, false, "vi"), "—");
 
         let mut quota = QuotaData::new();
         quota.add_model("gemini-4-carbon-high".into(), None, 95, String::new());
         quota.add_model("claude-opus-5-5".into(), None, 18, String::new());
         quota.add_model("gemini-3.8-flash".into(), None, 0, String::new());
         account.quota = Some(quota);
-        assert_eq!(quota_text(&account, &groups, false), "18%");
-        assert_eq!(quota_text(&account, &groups, true), "18%");
+        assert_eq!(quota_text(&account, &groups, false, "vi"), "đã dùng 82%");
+        assert_eq!(quota_text(&account, &groups, true, "en"), "82% used");
 
         account.quota.as_mut().unwrap().credits.push(CreditInfo {
             credit_type: "AI".into(),
             credit_amount: Some("1,250.50".into()),
             minimum_credit_amount_for_usage: None,
         });
-        assert_eq!(quota_text(&account, &groups, true), "1250.5");
-        assert_eq!(quota_text(&account, &groups, false), "18%");
+        assert_eq!(quota_text(&account, &groups, true, "vi"), "còn 1250.5");
+        assert_eq!(quota_text(&account, &groups, false, "vi"), "đã dùng 82%");
     }
 
     #[test]

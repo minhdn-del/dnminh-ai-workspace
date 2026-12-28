@@ -1,3 +1,4 @@
+import { quotaUsedText } from "../utils/locale";
 import { CodexRemoteServicePanel } from '../components/codex/CodexRemoteServicePanel';
 import { isOpenAIOfficialUsageAccount } from "../utils/openaiOfficialUsage";
 import { OpenAIOfficialUsagePanel } from "../components/codex/OpenAIOfficialUsagePanel";
@@ -95,6 +96,8 @@ export function renderCodexApiKeyUsagePanel({
   const isNewApiUsage = usageMode === "new_api";
   const isSub2ApiUsage = usageMode === "sub2api";
   const isTokenPlanUsage = usageMode === "token_plan";
+  const isPercent = summary?.unit?.trim() === "%";
+  const planRemaining = summary?.quotaRemaining ?? summary?.remaining;
   const usedPercent = formatApiKeyUsagePercent(summary);
   const newApiQuota = resolveNewApiQuotaSnapshot(summary);
   if (isDeepSeekUsage) {
@@ -199,7 +202,7 @@ export function renderCodexApiKeyUsagePanel({
         label,
         percentage,
         quotaClass: getClaudeQuotaClass(100 - percentage),
-        valueText: formatApiKeyUsageMoney(percentage, "%"),
+        valueText: quotaUsedText(percentage),
         resetText: resetText !== "-" ? resetText : undefined,
       }];
     });
@@ -214,7 +217,7 @@ export function renderCodexApiKeyUsagePanel({
     const quotaLimit = summary.quotaLimit;
     let remainingPercent: number | null = null;
     if (!summary.quotaUnlimited && remainingQuota != null && Number.isFinite(remainingQuota)) {
-      const percent = summary.unit?.trim() === "%"
+      const percent = isPercent
         ? remainingQuota
         : quotaLimit != null && Number.isFinite(quotaLimit) && quotaLimit > 0
           ? (remainingQuota / quotaLimit) * 100
@@ -224,6 +227,9 @@ export function renderCodexApiKeyUsagePanel({
       }
     }
     const quotaBarClass = remainingPercent == null ? "" : getClaudeQuotaClass(100 - remainingPercent);
+    // A percentage is a quota and says what is used. An amount of money or tokens says what is left.
+    const usedText = isPercent && remainingPercent != null ? quotaUsedText(remainingPercent) : null;
+    const quotaText = usedText ?? formatApiKeyUsageQuotaValue(summary, remainingQuota);
     const resetDetail =
       findApiKeyUsageDetail(summary, "intervalExpiresAt") ??
       findApiKeyUsageDetail(summary, "weeklyExpiresAt") ??
@@ -235,10 +241,10 @@ export function renderCodexApiKeyUsagePanel({
     return (
       <div
         className="quota-item codex-api-key-quota-item token-plan"
-        title={`${t(
+        title={usedText ?? `${t(
           "codex.modelProviders.usage.fields.remaining",
           "Remaining",
-        )}: ${formatApiKeyUsageQuotaValue(summary, remainingQuota)}`}
+        )}: ${quotaText}`}
       >
         <div className="quota-header">
           <Database size={14} />
@@ -246,12 +252,12 @@ export function renderCodexApiKeyUsagePanel({
             {t("codex.modelProviders.usage.fields.planName", "Token Plan")}
           </span>
           <span className={`quota-pct ${quotaBarClass}`}>
-            {formatApiKeyUsageQuotaValue(summary, remainingQuota)}
+            {quotaText}
             {Number.isFinite(weeklyRemaining) && (
               <span>
                 {" · "}
                 {t("codex.modelProviders.usage.fields.weeklyShort", "Weekly")}{" "}
-                {formatApiKeyUsageMoney(weeklyRemaining, "%")}
+                {quotaUsedText(weeklyRemaining)}
               </span>
             )}
           </span>
@@ -260,7 +266,7 @@ export function renderCodexApiKeyUsagePanel({
           <div className="quota-bar-track">
             <div
               className={`quota-bar ${quotaBarClass}`}
-              style={{ width: `${remainingPercent}%` }}
+              style={{ width: `${100 - remainingPercent}%` }}
             />
           </div>
         )}
@@ -385,16 +391,14 @@ export function renderCodexApiKeyUsagePanel({
               <>
                 <div>
                   <span>
-                    {t(
-                      "codex.modelProviders.usage.fields.remaining",
-                      "Remaining",
-                    )}
+                    {isPercent
+                      ? t("codex.modelProviders.usage.fields.planUsage", "Quota")
+                      : t("codex.modelProviders.usage.fields.remaining", "Remaining")}
                   </span>
                   <strong>
-                    {formatApiKeyUsageQuotaValue(
-                      summary,
-                      summary.quotaRemaining ?? summary.remaining,
-                    )}
+                    {isPercent && !summary.quotaUnlimited && planRemaining != null
+                      ? quotaUsedText(planRemaining)
+                      : formatApiKeyUsageQuotaValue(summary, planRemaining)}
                   </strong>
                 </div>
                 <div>

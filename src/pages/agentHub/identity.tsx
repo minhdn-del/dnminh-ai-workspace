@@ -1,6 +1,7 @@
 import { renderPlatformIcon } from '../../utils/platformMeta';
 import { Meter } from '../../ui';
 import { kindOfKey, labelOf, type Identity } from './hub';
+import { usedOf } from './quota';
 import './identity.css';
 
 /** How an account or a session is shown wherever the hub names one. */
@@ -32,16 +33,16 @@ export function SessionMark({ kind, busy, alert }: { kind: Identity['kind']; bus
   );
 }
 
-/** The quota windows an account reports, each with what is left. */
+/** The quota windows an account reports, each with what has been used. */
 export function Quota({ a }: { a: Identity }) {
   return (
     <div className="dn-quota">
       {a.quota?.map((q, i) => {
         if (!q) return null;
-        const left = Math.max(0, 100 - q.used);
+        const used = usedOf(100 - q.used);
         return (
           <div key={i} title={q.reset ? 'Đầy lại ' + new Date(q.reset * 1000).toLocaleString('vi-VN') : ''}>
-            <span>{duration(q.minutes)}</span><Meter value={left} label={duration(q.minutes) + ' còn lại'} /><b>{left}%</b>
+            <span>{duration(q.minutes)}</span><Meter value={used} label={duration(q.minutes) + ' đã dùng'} /><b>đã dùng {used}%</b>
           </div>
         );
       })}

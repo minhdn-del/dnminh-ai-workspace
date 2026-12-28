@@ -65,3 +65,18 @@ export function speedOf(s: Pick<Session, 'model' | 'speed'>, a: Pick<Identity, '
   if (!speed || speed === 'default' || a.kind !== 'claude') return speed;
   return modelChoices(s, a).speeds.includes(speed) ? speed : '';
 }
+
+/** How each effort is named on screen, and what it is good for. */
+export const efforts: Record<string, [string, string]> = {
+  '': ['Mặc định', 'Để mô hình tự quyết'],
+  none: ['Tắt', 'Trả lời thẳng, không suy luận'],
+  minimal: ['Tối thiểu', 'Trả lời gần như ngay'],
+  low: ['Thấp', 'Nhanh, cho việc quen tay'],
+  medium: ['Vừa', 'Cân bằng giữa nhanh và kỹ'],
+  high: ['Cao', 'Nghĩ kỹ, hợp việc khó'],
+  xhigh: ['Rất cao', 'Nghĩ lâu, tốn hạn mức hơn'],
+  max: ['Tối đa', 'Kỹ nhất và chậm nhất'],
+  ultra: ['Cực cao', ''],
+  persistent: ['Bền bỉ', ''],
+};
+export const effortName = (value: string) => efforts[value]?.[0] || value;

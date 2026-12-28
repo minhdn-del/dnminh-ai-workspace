@@ -31,9 +31,6 @@ import {
   buildAccountTierFilterOptions,
 } from '../utils/accountFilters';
 import { applyReducedMotion } from '../utils/reducedMotion';
-import {
-  setClaudeQuotaDisplayRemainingEnabled,
-} from '../utils/claudeQuotaDisplayPreference';
 import { getAntigravityTierBadge, getSubscriptionTier } from '../utils/account';
 import { CodexAccountPlanBadge } from '../components/codex/CodexAccountPlanBadge';
 import type { Account } from '../types/account';
@@ -136,7 +133,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   codex_quota_alert_secondary_threshold?: number;
   claude_quota_alert_enabled: boolean;
   claude_quota_alert_threshold: number;
-  claude_quota_display_remaining?: boolean;
 }
 
 type AppPathTarget =
@@ -360,7 +356,6 @@ export function useSettingsPageController() {
   const [codexQuotaAlertSecondaryThreshold, setCodexQuotaAlertSecondaryThreshold] = useState(20);
   const [claudeQuotaAlertEnabled, setClaudeQuotaAlertEnabled] = useState(false);
   const [claudeQuotaAlertThreshold, setClaudeQuotaAlertThreshold] = useState('20');
-  const [claudeQuotaDisplayRemaining, setClaudeQuotaDisplayRemaining] = useState(true);
   const [autoRefreshCustomMode, setAutoRefreshCustomMode] = useState(false);
   const [codexAutoRefreshCustomMode, setCodexAutoRefreshCustomMode] = useState(false);
   const [claudeAutoRefreshCustomMode, setClaudeAutoRefreshCustomMode] = useState(false);
@@ -627,10 +622,6 @@ export function useSettingsPageController() {
       claude_quota_alert_threshold: Number.isNaN(parsedClaudeQuotaAlertThreshold)
         ? 20
         : parsedClaudeQuotaAlertThreshold,
-      claude_quota_display_remaining: (() => {
-        setClaudeQuotaDisplayRemainingEnabled(claudeQuotaDisplayRemaining);
-        return claudeQuotaDisplayRemaining;
-      })(),
     };
     Object.keys(payload).forEach((key) => {
       if (payload[key] === undefined) delete payload[key];
@@ -751,7 +742,6 @@ export function useSettingsPageController() {
     codexQuotaAlertSecondaryThreshold,
     claudeQuotaAlertEnabled,
     claudeQuotaAlertThreshold,
-    claudeQuotaDisplayRemaining,
     configUpdateSource,
     t,
   ]);
@@ -950,9 +940,6 @@ export function useSettingsPageController() {
       );
       setClaudeQuotaAlertEnabled(config.claude_quota_alert_enabled ?? false);
       setClaudeQuotaAlertThreshold(String(config.claude_quota_alert_threshold ?? 20));
-      const claudeRemainingDisplay = config.claude_quota_display_remaining ?? true;
-      setClaudeQuotaDisplayRemaining(claudeRemainingDisplay);
-      setClaudeQuotaDisplayRemainingEnabled(claudeRemainingDisplay);
 
       setAutoRefreshCustomMode(false);
       setCodexAutoRefreshCustomMode(false);
@@ -1450,7 +1437,6 @@ export function useSettingsPageController() {
     claudeQuotaAlertEnabled,
     claudeQuotaAlertThreshold,
     claudeQuotaAlertThresholdCustomMode,
-    claudeQuotaDisplayRemaining,
     closeBehavior,
     codexAppPath,
     codexOAuthAppVersion,
@@ -1545,7 +1531,6 @@ export function useSettingsPageController() {
     setClaudeQuotaAlertEnabled,
     setClaudeQuotaAlertThreshold,
     setClaudeQuotaAlertThresholdCustomMode,
-    setClaudeQuotaDisplayRemaining,
     setCloseBehavior,
     setCodexAppPath,
     setCodexOAuthAppVersion,

@@ -155,3 +155,11 @@ fn newer_apply_generation_invalidates_queued_snapshot() {
     assert!(is_stale_tray_menu_apply(&slot, first));
     assert!(!is_stale_tray_menu_apply(&slot, second));
 }
+
+#[test]
+fn quota_is_said_as_what_has_been_used() {
+    // 82% left, as Codex and Antigravity report it.
+    assert_eq!(format_used_text(100 - 82, "vi"), "đã dùng 18%");
+    assert_eq!(format_used_text(100 - 82, "en"), "18% used");
+    assert_eq!(format_used_text(140, "vi"), "đã dùng 100%");
+}

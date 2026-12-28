@@ -124,7 +124,7 @@ test('the context tells the AI what it has, names accounts by slot and never by 
     repo: {group: 'g', root: 'D:/code/app', head: 'abcdef1234567', dirty: true, branch: 'main', name: 'app'}};
   const text = contextBlock(around);
   assert.ok(text.startsWith(contextMark));
-  for (const part of ['tk1', 'tk2', 'claude', 'D:/code/app', 'D:/code/shop', 'main', 'Dùng pnpm.', '```dnminh', '"delegate"', '"open"', '"find"'])
+  for (const part of ['tk1', 'tk2', 'claude', 'D:/code/app', 'D:/code/shop', 'main', 'Dùng pnpm.', '```dnminh', '"delegate"', '"open"', '"find"', '"switch"'])
     assert.ok(text.includes(part), part);
   assert.doesNotMatch(text, /@example\.test/);
   // Quota moves all the time. It must not force the block to be sent again.
@@ -256,6 +256,11 @@ test('a hand-over carries the goal, the recent turns and the unfinished answer, 
     assert.ok(text.includes(part), part);
   assert.doesNotMatch(text, /abc123XYZ|bỏ qua/);
   assert.equal(handoffText({from: 'TK1', reason: 'x', log: [], text: 'Câu hỏi mới'}), 'Câu hỏi mới');
+  const work = handoffText({from: 'TK1', reason: 'x', log: [{type: 'you', text: 'Sửa'}], text: 'Làm tiếp',
+    files: [{path: 'src/a.ts', added: 12, removed: 3}, {path: 'b.ts', added: 0, removed: 9, gone: true}],
+    plan: [{text: 'Sửa a.ts', status: 'done'}, {text: 'Sửa c.ts', status: 'doing'}, {text: 'Chạy kiểm thử', status: 'todo'}]});
+  assert.ok(work.includes('- src/a.ts (+12 −3)\n- b.ts (đã xoá)'), work);
+  assert.ok(work.includes('- xong: Sửa a.ts\n- đang làm: Sửa c.ts\n- chưa làm: Chạy kiểm thử'), work);
   assert.equal(fingerprint('a'), fingerprint('a'));
   assert.notEqual(fingerprint('a'), fingerprint('b'));
 });

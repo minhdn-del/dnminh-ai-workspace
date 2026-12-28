@@ -7,6 +7,7 @@ import {
 } from './hub';
 import { matchingSessions } from './control';
 import { candidates, leadFor, remaining } from './coordination';
+import { usedOf } from './quota';
 import { commands } from './compose';
 import { logo, SessionMark, state } from './identity';
 import { Pop } from './Pop';
@@ -154,7 +155,7 @@ export function OpenSession({ start, manage, close }: { start: string; manage: (
   };
   const about = (a: Identity) => {
     const week = remaining(a), short = shortLeft(a);
-    return [state(a), a.plan && 'gói ' + a.plan, short !== null ? '5 giờ còn ' + short + '%' : week !== null && 'còn ' + week + '%'].filter(Boolean).join(', ');
+    return [state(a), a.plan && 'gói ' + a.plan, short !== null ? '5 giờ đã dùng ' + usedOf(short) + '%' : week !== null && 'đã dùng ' + usedOf(week) + '%'].filter(Boolean).join(', ');
   };
   return (
     <Pop wide title="Phiên mới" close={close} footer={<>

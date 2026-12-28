@@ -10,10 +10,12 @@ import {alarmMismatch,blockedAction,effectiveAccess,nextDue,periods,pooled,trans
 // Straight from its file: the index brings the style sheet, which the unit tests cannot load.
 import {confirmAction} from '../../ui/Confirm';
 import {keepQuota,quotaKept} from './quota';
+import {goOn,goalName,moveRequest,moveSaid,resolveMove,wrapUp,type Goal,type Moving,type Wish} from './moving';
 import {appendFiles,shownAs,splitFiles as mediaForTurn,together,wordsOf,type DraftFiles,type Message,type Pasted} from './attachments';
 import {startProgress,type Timeline,type ActivityEvent,type Option} from './activity';
 import {forget,keep,recall} from './memory';
 import {commandOf} from './compose';
+import {editedFiles,lastPlan} from './edits';
 import {transcript} from './transcript';
 import {liveText,setLiveText} from './liveText';
 import {Channel,invoke} from '@tauri-apps/api/core';
@@ -26,7 +28,7 @@ import {readDrafts,writeDrafts} from './recovery';
 import {accountStatus,answerMessage,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,forAntigravity,grantOf,handoffText,leaving,nextReset,normalizeAccess,parseDirectives,
   pickAccounts,pool,questionMessage,quotaError,resultsMessage,reviewer,reviewNote,reviewTask,signature,silent,successor,switchRequest,visibleText,
   wholeConversation,workerBrief,workOrder,
-  type Access,type Assignment,type Grant,type Line,type Parsed,type Report} from './workspace';
+  type Access,type Assignment,type Grant,type Line,type Next,type Parsed,type Report} from './workspace';
 import {activeControls,approve,approvedInputs,clean,editCard,flushed,initOps,ops,persist,projectNotes,ready,reserveTurn,signal,
   type Card,type Reminder} from './operations';
 
@@ -110,6 +112,8 @@ export type Session = {
   queuedMessages?: Message[];
   /** Sent to the running turn, waiting for the CLI to confirm it took them in. */
   steering?: Message[];
+  /** Goes to another AI once the one at work has finished its step. */
+  moving?: Moving;
   /** What a message typed during a run does. Unset: it joins the running turn, as in the CLI. */
   sendMode?: 'wait' | 'interrupt';
   hideSend?: boolean;
@@ -709,7 +713,11 @@ export const canCompose = (s: Session, a: Identity) => canSend(s, [a]);
 
 // ---------------------------------------------------------------------------
 // Conversation engine
-type Live = {stopped: boolean; interrupt: boolean; feed: Timeline; group?: string; goal: string};
+type Live = {stopped: boolean; interrupt: boolean; feed: Timeline; group?: string; goal: string;
+  /** Run by `run`, so the session can go to another AI between two calls. */
+  moves?: boolean;
+  /** The call at work is being ended to move the session. The work itself goes on. */
+  hurry?: boolean};
 const live = new Map<string, Live>();
 const groups = new Map<string, string>();
 const briefs = new Map<string, {key: string; text: string}>();
@@ -781,6 +789,8 @@ export function sendChat(s:Session,_a?:Identity){
   if(!now||now.addingImages||now.loading||(!now.draft.trim()&&!now.files?.length))return;
   if(!now.running&&!now.job){if(!command(now,true))void run(now.id);return}
   if(command(now,false))return;
+  const wish=moveRequest(now.draft,board.accounts);
+  if(wish){moveWhileWorking(now,wish);return}
   const {files,pasted}=now,message:Message={text:now.draft.trim()||onlyFiles,...(files?.length?{files,pasted}:{})};
   heed(now.id,now.draft.trim());
   if(!now.sendMode&&calling.has(now.id)&&!asking.has(now.id)&&!now.ticket&&kindOfKey(now.key)!=='agy'){
@@ -799,6 +809,73 @@ export function sendChat(s:Session,_a?:Identity){
     if(state)state.interrupt=true;
     void stop(now);
   }
+}
+// ---------------------------------------------------------------------------
+// Changing the AI of a session. The one at work finishes its step and leaves a
+// note, then the new one is given the conversation and carries on.
+const goalOf=(s:Session):Goal=>({key:s.key,model:s.model,effort:s.effort});
+export const goalLabel=(to:Goal)=>goalName(to,board.accounts.find(a=>keyOf(a)===to.key));
+/** Where a wish leads from here. A wish that leads nowhere is said and gives nothing. */
+function destination(s:Session,wish:Wish){
+  const to=resolveMove(wish,goalOf(s),board.accounts,busyKeys(s.id));
+  if('error' in to){tell(to.error);return}
+  return to;
+}
+const sameGoal=(a:Goal,b:Goal)=>a.key===b.key&&a.model===b.model&&a.effort===b.effort;
+function moveWhileWorking(s:Session,wish:Wish){
+  const to=destination(s,wish);
+  if(!to)return;
+  if(!live.get(s.id)?.moves)return tell('Phiên con này đang làm phần việc được giao. Đợi xong rồi đổi AI.');
+  const words=s.draft.trim(),files=s.files?.length?{files:s.files,pasted:s.pasted}:{};
+  // The same account with another model: it counts from the next message, as from the menu.
+  const only=to.key===s.key&&!wish.more&&!wish.now;
+  // Not `say`: an answer may be on its way, and these rows must not take it off the screen.
+  patch(s.id,{...emptyBox,...(only?{model:to.model,effort:to.effort}:{}),log:[...s.log,{type:'you' as const,text:shownAs({text:words,...files})},
+    ...(only?[{type:'note' as const,text:'Từ lượt kế tiếp dùng '+goalLabel(to)+'.'}]:[])].slice(-logLimit)},true);
+  if(only)return;
+  begin(s.id,{...to,words,...files},wish.now);
+}
+function begin(id:string,to:Moving,now:boolean){
+  patch(id,{moving:to});
+  if(now)return hurryMove(id);
+  const s=session(id)!;
+  // An AI that is waiting for the person, or takes nothing in while it works, is simply left to finish.
+  if(s.sendMode==='wait'||!calling.has(id)||asking.has(id)||s.ticket||kindOfKey(s.key)==='agy')return;
+  hub({action:'steer',id,text:wrapUp(goalLabel(to),to.words),images:[],pasted:[]}).catch(()=>{ /* it moves when the turn ends */ });
+}
+/** The account picked from the menu while the AI works. */
+export function askMove(id:string,key:string){
+  const s=session(id);
+  if(!s?.running||key===s.key)return dropMove(id);
+  if(!live.get(id)?.moves)return tell('Phiên con này đang làm phần việc được giao. Đợi xong rồi đổi AI.');
+  begin(id,{key,model:'',effort:'',words:''},false);
+}
+/** Picks the account of a session. What was said is read first when it is not on screen: only the old account can give it. */
+export async function chooseAccount(id:string,key:string){
+  if(session(id)?.running)return askMove(id,key);
+  await loadHistory(id);
+  if(session(id)?.running)return askMove(id,key);
+  patch(id,{key},true);
+}
+export const dropMove=(id:string)=>patch(id,{moving:undefined});
+/** Ends the call at work, and any it is waiting for, without ending the work. */
+export function hurryMove(id:string){
+  const s=session(id),state=live.get(id);
+  if(!s?.moving||!state?.moves)return;
+  state.hurry=true;
+  const members=state.group?board.sessions.filter(r=>r.job?.id===state.group&&r.id!==id):[];
+  for(const row of members){const mine=live.get(row.id);if(mine)mine.stopped=true}
+  patch(id,{step:'Đang chuyển…'});
+  void Promise.allSettled([s,...members].filter(r=>r.running).map(r=>hub({action:'stop',id:r.id})));
+}
+/** The session is now on the other AI. What it says about it is the caller's. */
+function arrive(id:string){
+  const s=session(id)!,{key,model,effort}=s.moving!,from=labelOf(s.key),to=board.accounts.find(a=>keyOf(a)===key);
+  const text=key===s.key?'Đổi sang '+goalLabel(s.moving!):'Chuyển từ '+from+' sang '+goalLabel(s.moving!);
+  const state=live.get(id);
+  if(state)state.hurry=false;
+  patch(id,{moving:undefined,key,model,effort,...(key===s.key?{}:{email:to?.email,space:to?.space})},true);
+  return {text,moved:key===s.key?undefined:{from,reason:'theo yêu cầu của người dùng'}};
 }
 /** The running turn could not take the message: it waits and goes out as the next one. */
 function requeue(id:string,message:Message){
@@ -951,6 +1028,8 @@ type Options = {
   fresh?: boolean;
   /** The CLI's own /compact instead of a message. */
   compact?: boolean;
+  /** The session has just come from this account at the person's request. */
+  moved?: {from: string; reason: string};
 };
 type Outcome = {ok: true; text: string} | {ok: false; error: string; partial: string; stopped: boolean; quotaBack?: {at: number; key: string}};
 
@@ -1105,7 +1184,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       catch (e) {
         const row = session(id);
         const untouched = !opened && !buf && !!row?.running && !row.ticket && !row.thread && !halted(id);
-        if (n >= attempts || !transientRead(e) || !untouched) throw e;
+        if (n >= attempts || !transientRead(e) || !untouched || live.get(id)?.hurry) throw e;
         const note = 'Kết nối lại · ' + (n + 1) + '/' + attempts;
         o.feed.add(source, note); patch(id, {step: note});
         await new Promise(resolve => window.setTimeout(resolve, 1500 * (n + 1)));
@@ -1152,7 +1231,7 @@ const keepWhole = (id: string, log: RecordLine[], partial: string) =>
  */
 async function turn(id: string, text: string, o: Options): Promise<Outcome> {
   const tried = new Set<string>();
-  let moved: {from: string; reason: string} | undefined;
+  let moved = o.moved;
   let partial = '';
   for (;;) {
     const s = session(id);
@@ -1176,7 +1255,7 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
     const prior = at >= 0 ? s.log.slice(0, at) : s.log;
     const carry = !s.thread && !o.ephemeral && (moved ? true : !o.fresh && prior.some(l => l.type === 'reply'));
     const message = carry ? handoffText({from: moved?.from || 'phiên trước', reason: moved?.reason || 'đổi tài khoản hoặc thư mục',
-      goal: s.goal, log: prior, partial, text, file: await keepWhole(id, prior, partial)}) : text;
+      goal: s.goal, log: prior, partial, text, file: await keepWhole(id, prior, partial), files: editedFiles(s.log), plan: lastPlan(s.log)}) : text;
     const out = await call(id, a!, message, o);
     if (out.ok || out.stopped) return out;
     partial = out.partial || partial;
@@ -1205,6 +1284,8 @@ export type RunOptions = {
   compact?: boolean;
   /** Another AI looks over the last answer first, and this session's AI reads what it found. */
   review?: {by: Identity; task: string};
+  /** What was said before has been asked for, whether or not it came. */
+  loaded?: boolean;
 };
 /**
  * A user message and everything that follows from it: the AI's answer, any
@@ -1219,8 +1300,23 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
   if (!body) return;
   let media: Media | undefined;
   try { media = mediaForTurn({files, pasted}); } catch (e) { tell(reason(e)); return; }
+  const wish = opts.card || opts.alarm || opts.review || opts.compact ? undefined : moveRequest(body, board.accounts);
+  if (wish && !opts.loaded && s.thread && !s.log.length) { await loadHistory(id); return run(id, {...opts, loaded: true}); }
+  if (wish) {
+    const to = destination(s, wish);
+    if (!to) return;
+    const same = sameGoal(to, goalOf(s));
+    if (!same) patch(id, {moving: {...to, words: body}});
+    if (!wish.more) {
+      // Nothing to work on yet, so no turn is spent. The next message carries the conversation over.
+      const text = same ? '' : arrive(id).text;
+      patch(id, {...(typed ? emptyBox : {}), updated: Date.now(), log: [...s.log, {type: 'you' as const, text: shownAs({text: body, files})},
+        {type: 'note' as const, text: same ? 'Phiên đang chạy bằng ' + goalLabel(to) + ' rồi.' : text + '. Nhắn tiếp là làm tiếp từ chỗ đang dở.'}].slice(-logLimit)}, true);
+      return;
+    }
+  }
   const prompt: RecordLine = {type: 'you', text: shownAs({text: body, files})};
-  const state: Live = {stopped: false, interrupt: false, feed: startProgress(prompt), goal: body};
+  const state: Live = {stopped: false, interrupt: false, feed: startProgress(prompt), goal: body, moves: true};
   live.set(id, state);
   patch(id, {
     running: true,
@@ -1244,6 +1340,8 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
   const directs = () => kindOfKey(session(id)?.key || '') !== 'agy';
   let final: string | undefined, replied = false;
   let anchor = prompt, message = wordsOf({text: body, files});
+  if (session(id)?.moving) message = goOn(message, session(id)!.moving!.key === s.key);
+  let moved: Options['moved'];
   try {
     if (opts.review) {
       const plan: Assignment[] = [{task: {title: 'Kiểm lại', task: opts.review.task, access: 'read'}, account: opts.review.by}];
@@ -1255,15 +1353,37 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
       row.detail = message; anchor = row;
     }
     for (let round = 0; !state.stopped; round++) {
+      if (session(id)?.moving && !opts.compact) {
+        const done = arrive(id);
+        moved = done.moved;
+        say(id, [{type: 'note', text: done.text}]);
+      }
       // Compacting belongs to this conversation, so it never moves to another account.
       const owner = opts.compact ? accountOf(session(id)) : undefined;
       const out = owner ? await call(id, owner, message, {feed: state.feed, anchor, compact: true}) : await turn(id, message, {
-        feed: state.feed, anchor, media,
+        feed: state.feed, anchor, media, moved,
         ephemeral: !!opts.alarm?.resume, directives: directs(), speed: opts.alarm ? 'default' : undefined,
       });
+      moved = undefined;
+      /** The work goes on with the AI the session is waiting for. */
+      const toNewAI = () => {
+        const to = session(id)?.moving;
+        if (!to || state.stopped) return false;
+        const done = arrive(id);
+        moved = done.moved;
+        anchor = handOut(id, state, [done.text]);
+        message = goOn(wordsOf({text: to.words, files: to.files}), !done.moved);
+        media = to.files?.length ? mediaForTurn(to) : undefined;
+        return true;
+      };
       if (!out.ok) {
         const shown = out.partial ? visibleText(out.partial) : '';
         const now = session(id);
+        if (now?.moving && !state.stopped && !opts.compact) {
+          // Whatever ended the call, the new AI takes over with what there is.
+          say(id, [...(shown ? [{type: 'reply' as const, text: shown}] : []), ...(state.hurry ? [] : [{type: 'error' as const, text: out.error}])]);
+          if (toNewAI()) continue;
+        }
         say(id, [...(shown ? [{type: 'reply' as const, text: shown}] : []), {type: 'error', text: out.error}], {
           step: 'Đã dừng', updated: Date.now(), quotaBack: out.quotaBack,
           // Nothing was produced, so the user gets their words back to edit.
@@ -1277,15 +1397,20 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
       }
       const parsed: Parsed = directs() ? parseDirectives(out.text) : {text: out.text, directives: [], errors: []};
       for (const d of parsed.directives) if (d.kind === 'title') patch(id, {title: d.title}, true);
+      const wanted = parsed.directives.flatMap(d => d.kind === 'switch' ? [d.to] : []).pop();
+      const offer = wanted ? switchFor(id, wanted, ownWords(id, prompt, opts, body), parsed) : undefined;
       const pending = parsed.errors.length > 0 || parsed.directives.some(d => !silent(d));
       // Only the answer that ends the turn can leave the person with something to decide.
-      const next = pending ? undefined : parsed.directives.flatMap(d => d.kind === 'next' ? [d.next] : []).pop();
-      const shown = parsed.text || (pending ? '' : next ? [next.summary, next.ask].filter(Boolean).join('\n\n') : out.text.trim());
+      const next = pending || session(id)?.moving ? undefined : offer || parsed.directives.flatMap(d => d.kind === 'next' ? [d.next] : []).pop();
+      const shown = parsed.text || (pending || wanted && !next ? '' : next ? [next.summary, next.ask].filter(Boolean).join('\n\n') : out.text.trim());
       if (shown) {
         say(id, [{type: 'reply', text: shown, ...(pending ? {detail: out.text} : {}), ...(next ? {next} : {})}], {step: 'Đã trả lời', updated: Date.now()}, true);
         final = shown;
       }
-      if (!pending) { replied = true; break; }
+      if (!pending) {
+        if (toNewAI()) continue;
+        replied = true; break;
+      }
       // Only when the user set a number in Điều phối. By default the AI hands out work as often as it sees fit.
       const limit = activeControls().rounds;
       if (limit && round + 1 >= limit) {
@@ -1303,6 +1428,8 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     live.delete(id);
     setLiveText(id, '');
     const now = session(id);
+    // Stopped before the move, or a turn that could not make it: the next message goes to the new AI.
+    if (now?.moving) { const {text} = arrive(id); patch(id, {log: [...session(id)!.log, {type: 'note' as const, text: text + '. Nhắn tiếp là làm tiếp từ chỗ đang dở.'}].slice(-logLimit)}); }
     const waiting = now?.queuedMessages || [];
     // Stopping by hand must never start the next message on its own.
     const back = state.stopped && !state.interrupt && waiting.length ? together(waiting, {text: now!.draft, files: now!.files, pasted: now!.pasted}) : undefined;
@@ -1318,6 +1445,22 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     else if (!now?.branch && !state.stopped) notify((replied ? 'Đã xong · ' : 'Đã dừng · ') + (now?.title || 'Agent Hub'), final || now?.log[now.log.length - 1]?.text || '');
   }
   return replied ? final : undefined;
+}
+
+/** What the person said in this run, never what a file or another AI said. */
+function ownWords(id: string, prompt: RecordLine, opts: RunOptions, body: string) {
+  const log = session(id)?.log || [], first = opts.review ? '' : opts.card ? [opts.card.goal, opts.card.feedback].filter(Boolean).join('\n') : body;
+  return [first, ...log.slice(log.indexOf(prompt) + 1).filter(l => l.type === 'you').map(l => l.text)].join('\n');
+}
+/** An AI asks for the session to move. It moves when the person asked for that; otherwise the person is asked first. */
+function switchFor(id: string, wanted: string, said: string, parsed: Parsed): Next | undefined {
+  const s = session(id)!, wish = moveRequest('chuyển sang ' + wanted, board.accounts);
+  if (!wish) { parsed.errors.push('Chưa rõ “' + wanted + '” là AI nào. Ví dụ: {"switch":"Claude Opus 5.6 mức cao"}.'); return; }
+  const to = resolveMove(wish, goalOf(s), board.accounts, busyKeys(id));
+  if ('error' in to) { parsed.errors.push(to.error); return; }
+  if (sameGoal(to, goalOf(s))) return;
+  if (moveSaid(said, wish)) { patch(id, {moving: {...to, words: ''}}); return; }
+  return {ask: 'Chuyển phiên sang ' + goalLabel(to) + '?', actions: ['Chuyển sang ' + wanted + ' và làm tiếp']};
 }
 
 /** Has another AI, of another vendor when there is one, check the last answer without changing anything. */

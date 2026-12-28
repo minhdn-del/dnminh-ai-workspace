@@ -20,6 +20,27 @@
 - Giao diện được thiết kế lại: một bảng màu cho mọi trang, khung chat chiếm phần lớn màn hình (phần khung phía trên còn khoảng 98 px thay vì 236 px ở cửa sổ 1440×900), ô soạn tin nổi, và trang Hoạt động cho thấy từng phiên đang làm gì.
 - Bớt giới hạn do Workspace đặt: không còn số vòng giao việc cố định (bạn tự đặt nếu muốn), mỗi lần AI giao được tối đa 24 phần việc thay vì 8, và Workspace không còn thêm câu chỉ dẫn AI cách trả lời hay báo cáo.
 
+## [3.3.3] - 2026-12-28
+
+### Điểm nổi bật
+
+- Đổi AI bằng một câu nhắn, việc vẫn chạy tiếp. Nhắn "chuyển sang Claude Opus 5.6 mức cao": AI đang làm xong bước dở, ghi lại chỗ đang làm, rồi AI mới làm tiếp. Thêm chữ "ngay" để chuyển liền.
+- Mọi chỗ hiện hạn mức giờ nói đã dùng bao nhiêu phần trăm, thanh đầy dần theo mức dùng.
+
+### Bổ sung
+
+- Chọn được tài khoản khác trong bảng mô hình cả khi AI đang làm. Trên ô nhắn hiện "Sắp chuyển sang…" kèm hai nút Chuyển ngay và Thôi.
+- Nếu bạn nói đổi AI theo cách khác, chính AI đang làm sẽ nhờ Workspace chuyển. Workspace chỉ tự chuyển khi bạn đã nhắc tên AI đó, còn không thì hỏi lại bạn.
+- AI mới nhận thêm danh sách tệp phiên đã sửa và danh sách việc còn dở, bên cạnh mục tiêu, các lượt gần nhất và tệp ghi toàn bộ hội thoại.
+
+### Thay đổi
+
+- Bỏ mục chọn "% còn lại" hay "% đã dùng" riêng cho Claude, vì mọi nơi đều hiện đã dùng. Ngưỡng tự đổi tài khoản và ngưỡng cảnh báo giữ nguyên ý nghĩa cũ.
+
+### Sửa lỗi
+
+- Phiên cũ chưa nạp lại hội thoại mà đổi AI thì AI mới không biết chuyện trước đó. Giờ hội thoại được nạp trước rồi mới đổi.
+
 ## [3.3.2] - 2026-12-28
 
 ### Điểm nổi bật

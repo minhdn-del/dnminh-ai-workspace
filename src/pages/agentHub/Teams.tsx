@@ -3,6 +3,7 @@ import { ChevronRight, Layers3, Square } from 'lucide-react';
 import { Button } from '../../ui';
 import { cancelTeam, keyOf, kindOfKey, labelOf, patch, session, short, useBoard, zoom, type Session } from './hub';
 import { remaining } from './coordination';
+import { usedOf } from './quota';
 import { accessLabel } from './workspace';
 import { Approval } from './Approval';
 import { SessionMark } from './identity';
@@ -39,7 +40,7 @@ export function TeamStatus({ s }: { s: Session }) {
           <button type="button" className="l-row l-row--pick" key={r.id} onClick={() => zoom(r.id)}>
             <SessionMark kind={kindOfKey(r.key)} busy={r.running && !r.ticket} alert={r.ticket ? 'ask' : undefined} />
             <span className="l-row__main"><span className="l-row__title">{r.title}</span>
-              <span className="l-row__subtitle">{[labelOf(r.key), left != null && 'còn ' + Math.round(left) + '%', accessLabel(r.assigned || r.access).toLowerCase(), r.routedModel,
+              <span className="l-row__subtitle">{[labelOf(r.key), left != null && 'đã dùng ' + usedOf(left) + '%', accessLabel(r.assigned || r.access).toLowerCase(), r.routedModel,
                 r.routedEffort && 'suy luận ' + effortLabel(r.routedEffort).toLowerCase()].filter(Boolean).join(', ')}</span></span>
             <small>{r.step}</small><ChevronRight size={15} />
           </button>

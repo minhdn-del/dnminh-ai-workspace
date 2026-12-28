@@ -98,10 +98,7 @@ import {
   isClaudeDesktopRuntimeAccount,
   normalizeClaudeAuthMode,
 } from '../types/claude';
-import {
-  isClaudeQuotaDisplayRemainingEnabled,
-  resolveClaudeDisplayPercentage,
-} from '../utils/claudeQuotaDisplayPreference';
+import { resolveClaudeDisplayPercentage } from '../utils/claudeQuotaDisplay';
 import {
   CLAUDE_API_PROVIDER_CUSTOM_ID,
   CLAUDE_API_PROVIDER_PRESETS,
@@ -1061,11 +1058,10 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
     }
 
     // The tightest window decides how much an account has left; no quota at all counts as nothing.
-    const counts = isClaudeQuotaDisplayRemainingEnabled() ? 'left' : 'used';
     const rank = (account: ClaudeAccount) => {
       if (sortBy === 'created_at') return account.created_at;
       if (sortBy === 'last_used') return account.last_used || account.created_at;
-      const left = buildClaudeQuotaSummaryItems(account, t).map(({ percentage }) => quotaLeft({ percent: percentage, counts }) ?? 0);
+      const left = buildClaudeQuotaSummaryItems(account, t).map(({ percentage }) => quotaLeft({ percent: percentage, counts: 'used' }) ?? 0);
       return left.length > 0 ? Math.min(...left) : -1;
     };
 
@@ -2497,7 +2493,7 @@ export function ClaudeAccountsPage({ subPlatform = 'desktop' }: ClaudeAccountsPa
         key: item.key,
         label: item.label,
         percent: clampQuotaPercentage(item.percentage),
-        counts: isClaudeQuotaDisplayRemainingEnabled() ? 'left' : 'used',
+        counts: 'used',
         refill: refillClock(item.resetTime) || undefined,
         title: resetText
           ? t('claude.quota.resetAt', '{{label}} đặt lại: {{time}}', { label: item.label, time: resetText })

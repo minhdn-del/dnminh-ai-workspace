@@ -15,6 +15,12 @@ export function quotaWindowText(label: string): string {
     .replace(/\bWeekly\b/, '7 ngày');
 }
 
+/** A quota is said as what has been used: 82 left is "đã dùng 18%". */
+export function quotaUsedText(left: number): string {
+  const used = 100 - Math.max(0, Math.min(100, Math.round(left)));
+  return vietnamese() ? `đã dùng ${used}%` : `${used}% used`;
+}
+
 /** Time left in its two largest units: "2 ngày 23 giờ", "1 giờ 59 phút". English: "2d 23h". */
 export function durationText(minutes: number): string {
   const units = vietnamese() ? [' ngày', ' giờ', ' phút'] : ['d', 'h', 'm'];

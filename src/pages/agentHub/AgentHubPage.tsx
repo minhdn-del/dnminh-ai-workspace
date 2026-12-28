@@ -32,7 +32,7 @@ import { Operations } from './OperationsBoard';
 import { PaneHead } from './PaneHead';
 import { Plans } from './Plans';
 import { Prompt } from './Prompt';
-import { QuotaDock } from './QuotaDock';
+import { MoveDock, QuotaDock } from './QuotaDock';
 import { Quotas } from './Quotas';
 import { Results } from './Results';
 import { Jump, OpenSession, Relay, Resume, SendTogether, Shortcuts } from './SessionDialogs';
@@ -202,6 +202,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
       {s.ticket && <Approval key={s.ticket} s={s}/>}
       {next&&<NextStep next={next} hide={hideNext} send={text=>{begin();void run(s.id,{text})}}/>}
       {empty&&!s.thread&&!!s.folder&&!small&&<LastStop key={s.folder} folder={s.folder} disabled={!available(a)||!!s.loading} send={text=>{begin();void run(s.id,{text})}}/>}
+      <MoveDock s={s}/>
       <QuotaDock s={s} a={a} suggestion={suggestion} onAccounts={onAccounts}/>
       <Queue s={s}/>
       {!a.pending && !available(a) ? <Button className="dh-sign" onClick={onAccounts}><UsersRound size={17}/>Kiểm tra tài khoản</Button> : (

@@ -1,4 +1,4 @@
-import { uiLocale } from '../../utils/locale';
+import { quotaUsedText, uiLocale } from '../../utils/locale';
 import { Clock3 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +58,7 @@ export function CodexTeamQuotaHistory({ account }: { account: CodexAccount }) {
           resetAt: reset,
           quotaClass: percentage > 50 ? 'high' : percentage > 20 ? 'medium' : 'low',
           showProgress: remaining != null,
-          valueText: remaining == null ? t('codex.teamHistory.unknown') : `${percentage}%`,
+          valueText: remaining == null ? t('codex.teamHistory.unknown') : quotaUsedText(percentage),
           hintText: t('codex.teamHistory.hint'),
           resetText:
             resetAtMs == null

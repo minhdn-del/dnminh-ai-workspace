@@ -8,7 +8,7 @@ export interface AccountMeter {
   label: string;
   /** 0 to 100, or null for a value that has no scale. */
   percent: number | null;
-  /** What the percentage counts. Quotas are shown as what is left unless said otherwise. */
+  /** What `percent` counts: what is left unless said otherwise. On screen it is always what has been used. */
   counts?: 'left' | 'used';
   /** Shown instead of the percentage. */
   text?: string;
@@ -25,6 +25,12 @@ export interface AccountMeter {
 export function quotaLeft(meter: Pick<AccountMeter, 'percent' | 'counts'>): number | null {
   if (meter.percent === null) return null;
   return meter.counts === 'used' ? 100 - meter.percent : meter.percent;
+}
+
+/** Percentage used, the one way a quota is shown. */
+export function quotaUsed(meter: Pick<AccountMeter, 'percent' | 'counts'>): number | null {
+  const left = quotaLeft(meter);
+  return left === null ? null : 100 - left;
 }
 
 function toDate(value: string | number | null | undefined): Date | null {

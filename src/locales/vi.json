@@ -1106,8 +1106,6 @@
       "startupPageCodexApi": "Dịch vụ API",
       "themeColor": "Gói màu",
       "themeColorDesc": "Áp lên nền sáng hoặc tối đang chọn",
-      "claudeQuotaDisplayRemaining": "Con số trên thẻ",
-      "claudeQuotaDisplayRemainingDesc": "Tự đổi và cảnh báo không đổi theo",
       "codexHideRelayQuota": "Số dư khóa API",
       "codexHideRelayQuotaDesc": "Tắt là thôi kiểm tra số dư",
       "codexAutoRestoreTakeoverOnLaunch": "Khôi phục cấu hình khi mở Codex",
@@ -1127,8 +1125,6 @@
       "arrangeDesc": "Các nền tảng ở màn Tài khoản và ở khay hệ thống",
       "arrangeOpen": "Sắp xếp",
       "accountLevelRefreshOpen": "Đặt",
-      "quotaRemaining": "Còn lại",
-      "quotaUsed": "Đã dùng",
       "codexAutomaticSessionRepairOff": "Không làm gì",
       "themeColorDefault": "Mặc định",
       "themeColorNord": "Nord",
@@ -1427,9 +1423,8 @@
       "details": "Xem chi tiết",
       "more": "Việc khác với {{name}}",
       "select": "Chọn {{name}}",
-      "left": "còn lại",
       "used": "đã dùng",
-      "refill": "đầy lại {{time}}",
+      "refill": "đặt lại {{time}}",
       "low": "Sắp hết",
       "empty": "Hết hạn mức",
       "refreshed": "Đã làm mới",
@@ -1444,7 +1439,6 @@
       "viewCard": "Thẻ",
       "viewRow": "Hàng",
       "viewCompact": "Gọn",
-      "lineLeft": "{{label}} còn {{value}}",
       "lineUsed": "{{label}} đã dùng {{value}}",
       "signInAgain": "Cần đăng nhập lại",
       "signInAgainHint": "Mã đăng nhập đã hết hạn. Đăng nhập lại là dùng tiếp được ngay."
@@ -1452,7 +1446,7 @@
     "recycleBinDescription": "Các tài khoản đã xóa được lưu cục bộ và có thể khôi phục hoặc xuất. Khi khôi phục, ứng dụng không tự chuyển tài khoản đang dùng hoặc khởi chạy trình khách.",
     "autoSwitch": {
       "notificationTitle": "Đã tự động đổi tài khoản Antigravity",
-      "notificationBody": "Đã tự động chuyển từ {{from}} (còn {{fromQuota}}) sang {{to}} (còn {{toQuota}}). Các cuộc trò chuyện đang mở vẫn gắn với tài khoản cũ. Hãy tạo cuộc trò chuyện mới hoặc khởi động lại ứng dụng để áp dụng thay đổi."
+      "notificationBody": "Đã tự động chuyển từ {{from}} ({{fromQuota}}) sang {{to}} ({{toQuota}}). Các cuộc trò chuyện đang mở vẫn gắn với tài khoản cũ. Hãy tạo cuộc trò chuyện mới hoặc khởi động lại ứng dụng để áp dụng thay đổi."
     },
     "search": "Tìm tên, email, nhãn",
     "addAccount": "Thêm tài khoản",
@@ -2032,7 +2026,7 @@
     "teamHistory": {
       "title": "Hạn mức Team trước đây (ảnh chụp cục bộ)",
       "unknown": "Không có thời gian đặt lại trước đây",
-      "hint": "Hạn mức còn lại trước khi gỡ chỗ, không phải hạn mức hiện có",
+      "hint": "Hạn mức đã dùng trước khi gỡ chỗ, không phải hạn mức hiện có",
       "elapsed": "Dự kiến đã đặt lại; hãy xác minh sau khi khôi phục chỗ",
       "resetIn": "Dự kiến đặt lại: {{duration}}",
       "observed": "Ảnh chụp lúc: {{time}}"
@@ -3736,6 +3730,7 @@
           "currency": "Tiền tệ",
           "status": "Trạng thái",
           "planName": "Gói",
+          "planUsage": "Hạn mức",
           "remaining": "Còn lại",
           "balance": "Số dư",
           "totalBalance": "Tổng số dư",

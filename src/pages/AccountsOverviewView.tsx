@@ -1,4 +1,4 @@
-import { quotaWindowText } from '../utils/locale';
+import { quotaUsedText, quotaWindowText } from '../utils/locale';
 import { useState } from 'react';
 import { AccountRecycleBinModal } from '../components/AccountRecycleBinModal';
 import { AccountRecycleJob } from '../components/AccountRecycleJob';
@@ -916,7 +916,7 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                                 >
                                   <span>{quotaWindowText(item.label)}:</span>
                                   <strong className={getQuotaClass(item.percentage)}>
-                                    {item.percentage}%
+                                    {quotaUsedText(item.percentage)}
                                   </strong>
                                 </span>
                               ))
@@ -1334,14 +1334,14 @@ export function AccountsOverviewView(props: AccountsOverviewViewProps) {
                               <span
                                 className={`quota-value ${getQuotaClass(item.percentage)}`}
                               >
-                                {item.percentage}%
+                                {quotaUsedText(item.percentage)}
                               </span>
                             </div>
                             <div className="quota-bar">
                               <div
                                 className={`quota-fill ${getQuotaClass(item.percentage)}`}
                                 style={{
-                                  width: `${Math.min(100, item.percentage)}%`
+                                  width: `${100 - Math.max(0, Math.min(100, item.percentage))}%`
                                 }}
                               ></div>
                             </div>

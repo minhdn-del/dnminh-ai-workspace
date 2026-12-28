@@ -65,7 +65,6 @@ import {
   loadCurrentAccountRefreshMinutesMap,
   saveCurrentAccountRefreshMinutesMap,
 } from '../utils/currentAccountRefresh';
-import { setClaudeQuotaDisplayRemainingEnabled } from '../utils/claudeQuotaDisplayPreference';
 import type { Account } from '../types/account';
 import type {
   CodexAccount,
@@ -137,7 +136,6 @@ interface GeneralConfig extends AntigravityDesktopSettings {
   codex_quota_alert_secondary_threshold: number;
   claude_quota_alert_enabled: boolean;
   claude_quota_alert_threshold: number;
-  claude_quota_display_remaining?: boolean;
 }
 
 export type QuickSettingsType =
@@ -579,9 +577,6 @@ export function QuickSettingsPopover({
       }
       configRef.current = cfg;
       setConfig(cfg);
-      setClaudeQuotaDisplayRemainingEnabled(
-        cfg.claude_quota_display_remaining ?? true,
-      );
       setAutoSwitchDisplayGroups(groups);
       setAntigravityAccounts(nextAntigravityAccounts || []);
       setAntigravityAccountGroups(nextAntigravityGroups || []);
@@ -2642,51 +2637,6 @@ export function QuickSettingsPopover({
               </div>
             )}
 
-            {type === 'claude' && config && (
-              <div className="qs-section">
-                <div className="qs-section-header">
-                  <Zap size={15} />
-                  <span>
-                    {t(
-                      'settings.general.claudeQuotaDisplayRemaining',
-                      'Claude hiển thị % còn lại',
-                    )}
-                  </span>
-                </div>
-                <div className="qs-row">
-                  <div className="qs-row-label">
-                    <span>
-                      {t(
-                        'settings.general.claudeQuotaDisplayRemaining',
-                        'Claude hiển thị % còn lại',
-                      )}
-                    </span>
-                  </div>
-                  <div className="qs-row-control">
-                    <label className="qs-switch">
-                      <input
-                        type="checkbox"
-                        checked={config.claude_quota_display_remaining ?? true}
-                        onChange={(e) => {
-                          const enabled = e.target.checked;
-                          setClaudeQuotaDisplayRemainingEnabled(enabled);
-                          void saveConfig({
-                            claude_quota_display_remaining: enabled,
-                          });
-                        }}
-                      />
-                      <span className="qs-switch-slider"></span>
-                    </label>
-                  </div>
-                </div>
-                <div className="qs-hint">
-                  {t(
-                    'settings.general.claudeQuotaDisplayRemainingDesc',
-                    'Mặc định % đã dùng. Bật = % còn lại. Tự chuyển và cảnh báo vẫn theo đã dùng.',
-                  )}
-                </div>
-              </div>
-            )}
           </div>
         )}
       </div>

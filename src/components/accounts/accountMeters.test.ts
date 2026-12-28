@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test, { before } from 'node:test';
 import i18n from 'i18next';
-import { antigravityMeters, metersFromMetrics, quotaLeft, refillClock } from './accountMeters';
+import { antigravityMeters, metersFromMetrics, quotaLeft, quotaUsed, refillClock } from './accountMeters';
+import { quotaUsedText } from '../../utils/locale';
 
 // A Monday at 14:00, local time like the text itself.
 const now = new Date(2026, 11, 28, 14, 0).getTime();
@@ -48,4 +49,11 @@ test('what is left is the same whichever way a meter counts', () => {
   assert.equal(quotaLeft({ percent: 30 }), 30);
   assert.equal(quotaLeft({ percent: 30, counts: 'used' }), 70);
   assert.equal(quotaLeft({ percent: null }), null);
+});
+
+test('a quota is shown as what has been used, whichever way a meter counts', () => {
+  assert.equal(quotaUsed({ percent: 30 }), 70);
+  assert.equal(quotaUsed({ percent: 30, counts: 'used' }), 30);
+  assert.equal(quotaUsed({ percent: null }), null);
+  assert.equal(quotaUsedText(82), 'đã dùng 18%');
 });

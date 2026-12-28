@@ -11,7 +11,7 @@ import { effectiveAccess } from './control';
 import { clock, duration, logo, state } from './identity';
 import { effortLabel, ModelMenu, modelChoices } from './ModelMenu';
 import { activeControls } from './operations';
-import { headline, limitsOf, type Limit } from './quota';
+import { headline, limitsOf, usedOf, type Limit } from './quota';
 import { accessDetail } from './workspace';
 import { WorktreeDialog } from './Worktrees';
 
@@ -31,15 +31,15 @@ function Pill({ name, now, open, className, label, title, warn, disabled, wide, 
   </>;
 }
 
-/** What is left of the account's quota and of the conversation's room. */
+/** How much of the account's quota and of the conversation's room is used. */
 function Left({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
   const loading = useChecking(keyOf(a)), { context } = s;
   const idle = !s.running && !s.job && !s.loading;
   const limits = limitsOf(a, s.model), used = context?.limit ? Math.round((100 * context.used) / context.limit) : null;
   return <div className="dn-room">
     <h3>{[nameOf(a.kind), slotLabel(a), a.plan && 'gói ' + a.plan].filter(Boolean).join(' ')}</h3>
-    {limits.map((limit, i) => <p key={i} data-low={limit.left <= 10 || undefined}><span>{duration(limit.minutes)}</span><Meter value={limit.left} label={duration(limit.minutes) + ' còn lại'} /><b>còn {limit.left}%</b>
-      {limit.reset > 0 && <small>đầy lại {when(limit.reset * 1000)}</small>}</p>)}
+    {limits.map((limit, i) => <p key={i} data-low={limit.left <= 10 || undefined}><span>{duration(limit.minutes)}</span><Meter value={usedOf(limit.left)} label={duration(limit.minutes) + ' đã dùng'} /><b>đã dùng {usedOf(limit.left)}%</b>
+      {limit.reset > 0 && <small>đặt lại {when(limit.reset * 1000)}</small>}</p>)}
     {(a.limits?.length || 0) > 1 && a.limits!.map((group) => <p key={group.name} className="dn-hint">{group.name}: {said(limitsOf({ ...a, limits: [group] }))}</p>)}
     {!limits.length && (a.usage ? <pre>{a.usage}</pre> : <p className="dn-hint">CLI chưa cho biết hạn mức của tài khoản này.</p>)}
     {a.kind !== 'agy' && (context ? <p data-low={(used ?? 0) >= 80 || undefined} title="Ước tính từ lượt gần nhất"><span>Ngữ cảnh</span>{used !== null && <Meter value={used} label="Ngữ cảnh đã dùng" />}<b>đã dùng {used === null ? count(context.used) + ' token' : used + '%'}</b>
@@ -54,7 +54,7 @@ function Left({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
     {a.kind !== 'claude' && <Row leading={<RefreshCw size={16} className={loading ? 'dh-spin' : ''} />} title="Xem lại hạn mức" disabled={loading} onPick={() => checkUsage(a)} />}
   </div>;
 }
-const said = (limits: Limit[]) => limits.map((limit) => duration(limit.minutes) + ' còn ' + limit.left + '%').join(', ');
+const said = (limits: Limit[]) => limits.map((limit) => duration(limit.minutes) + ' đã dùng ' + usedOf(limit.left) + '%').join(', ');
 const when = (at: number) => new Date(at).toDateString() === new Date().toDateString() ? 'lúc ' + clock(at) : clock(at) + ' ngày ' + new Date(at).toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' });
 
 /** Where the session works and with what, on one line under the message box. */
@@ -68,8 +68,8 @@ export function UnderBar({ s, a, chip, open, manage }: { s: Session; a: Identity
   const permission = real === 'full' ? 'Toàn quyền' : s.auto ? 'AI tự xét' : 'Trong dự án';
   const main = headline(limitsOf(a, s.model)), used = context?.limit ? Math.round((100 * context.used) / context.limit) : null;
   // The hours are always there to be read. The conversation joins in once it is nearly full.
-  const full = used !== null && used >= 80, level = main ? main.left : used === null ? null : Math.max(0, 100 - used);
-  const quota = main ? duration(main.minutes) + ' còn ' + main.left + '%' : '';
+  const full = used !== null && used >= 80, level = main ? usedOf(main.left) : used;
+  const quota = main ? duration(main.minutes) + ' đã dùng ' + usedOf(main.left) + '%' : '';
   const pill = { now: chip, open };
   return (
     <div className="dn-under">
@@ -95,11 +95,11 @@ export function UnderBar({ s, a, chip, open, manage }: { s: Session; a: Identity
           <p className="dn-hint">{running ? 'Thay đổi áp dụng từ lượt kế tiếp.' : 'Khi chia việc cho tài khoản khác, AI tự chọn quyền cho từng phần việc.'}</p>
         </>}>{real === 'full' ? <ShieldAlert /> : <ShieldCheck />}<span>{permission}</span></Pill>}
       <Pill {...pill} name="model" className="dn-pick" label="Tài khoản, mô hình, mức suy luận, tốc độ" disabled={!!s.loading} wide="dn-menu--model"
-        title={[nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ') + (running ? '\nMô hình mới áp dụng từ lượt kế tiếp' : '\nTài khoản, mô hình, mức suy luận, tốc độ')}
+        title={[nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ') + (running ? '\nĐổi được cả khi AI đang làm' : '\nTài khoản, mô hình, mức suy luận, tốc độ')}
         menu={<ModelMenu s={s} a={a} running={running} manage={act(manage)} />}>
         {logo(a, 17)}{slotLabel(a) && <i>{slotLabel(a)}</i>}<b>{agy && !s.model ? nameOf(a.kind) : chosen.label}</b>{s.effort && <span>{effortLabel(s.effort)}</span>}</Pill>
       {(level !== null || !agy || a.usage) && <Pill {...pill} name="left" className="dn-pill-left" label={['Hạn mức', quota, full && 'ngữ cảnh ' + used + '%'].filter(Boolean).join(' ')} title={'Hạn mức và ngữ cảnh, ' + state(a)} warn={main?.low || full} wide="dn-menu--left"
-        menu={<Left s={s} a={a} close={close} />}>{full && <em>ngữ cảnh {used}%</em>}{main && <span><small>{duration(main.minutes)} còn </small>{main.left}%</span>}<Meter value={level ?? 100} label={!main ? 'Ngữ cảnh còn lại' : 'Hạn mức còn lại'} /></Pill>}
+        menu={<Left s={s} a={a} close={close} />}>{full && <em>ngữ cảnh {used}%</em>}{main && <span><small>{duration(main.minutes)} đã dùng </small>{usedOf(main.left)}%</span>}<Meter value={level ?? 0} label={!main ? 'Ngữ cảnh đã dùng' : 'Hạn mức đã dùng'} /></Pill>}
       {trees && <WorktreeDialog path={s.folder} apply={(tree) => selectTree(tree, s.id)} purpose="Dùng cho phiên này" close={() => showTrees(false)} />}
     </div>
   );

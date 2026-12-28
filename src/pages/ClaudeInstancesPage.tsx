@@ -16,10 +16,7 @@ import {
   getClaudePlanBadgeClass,
   isClaudeDesktopRuntimeAccount,
 } from '../types/claude';
-import {
-  resolveClaudeDisplayPercentage,
-  resolveClaudeQuotaClassForDisplayValue,
-} from '../utils/claudeQuotaDisplayPreference';
+import { resolveClaudeDisplayPercentage, resolveClaudeDisplayQuotaClass } from '../utils/claudeQuotaDisplay';
 import type { InstanceLaunchMode, InstanceProfile } from '../types/instance';
 
 interface ClaudeInstancesContentProps {
@@ -71,7 +68,7 @@ function renderClaudeQuotaPreview(
   return (
     <div className="account-quota-preview">
       {rows.map((row) => {
-        const quotaClass = resolveClaudeQuotaClassForDisplayValue(row.value);
+        const quotaClass = resolveClaudeDisplayQuotaClass(row.value);
         const resetText = formatClaudeResetTime(row.reset);
         return (
           <span className="account-quota-item" key={row.key} title={resetText}>

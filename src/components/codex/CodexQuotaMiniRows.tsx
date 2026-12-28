@@ -95,7 +95,7 @@ function CodexQuotaMiniRow({
           <div
             className={`codex-quota-mini-bar ${item.quotaClass}`}
             style={{
-              width: `${Math.max(0, Math.min(100, item.progressPercent ?? item.percentage))}%`,
+              width: `${100 - Math.max(0, Math.min(100, item.progressPercent ?? item.percentage))}%`,
             }}
           />
         </div>

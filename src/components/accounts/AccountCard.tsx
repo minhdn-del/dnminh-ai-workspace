@@ -3,7 +3,7 @@ import { Check, LoaderCircle, PanelRightOpen } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { ActionMenu, Button, Card, Drawer, Meter, Row, type MenuActions } from '../../ui';
 import { cx } from '../../ui/cx';
-import { quotaLeft, type AccountMeter } from './accountMeters';
+import { quotaLeft, quotaUsed, type AccountMeter } from './accountMeters';
 import './AccountCard.css';
 
 /** The one thing to do with an account that is not in use. */
@@ -70,7 +70,8 @@ function AccountMainButton({ current, action }: AccountActionProps) {
 
 function MeterCell({ meter }: { meter: AccountMeter }) {
   const { t } = useTranslation();
-  if (meter.percent === null) {
+  const used = quotaUsed(meter);
+  if (used === null) {
     return (
       <div className="l-acct__meter" title={meter.title}>
         <div className="l-acct__value" data-text="">{meter.text || '—'}</div>
@@ -78,19 +79,17 @@ function MeterCell({ meter }: { meter: AccountMeter }) {
       </div>
     );
   }
-  const counts = meter.counts === 'used'
-    ? t('accounts.card.used', 'đã dùng')
-    : t('accounts.card.left', 'còn lại');
+  const counts = t('accounts.card.used', 'đã dùng');
   return (
     <div className="l-acct__meter" title={meter.title}>
       <div className="l-acct__value">
-        {meter.text || `${meter.percent}%`} {meter.counts === 'used' && <small>{counts}</small>}
+        {meter.text || <>{used}% <small>{counts}</small></>}
       </div>
-      <Meter value={meter.percent} label={`${meter.label}, ${counts}`} />
+      <Meter value={used} label={`${meter.label}, ${counts}`} />
       <div className="l-acct__window">
         {meter.label}
         {meter.refill
-          ? `, ${t('accounts.card.refill', { time: meter.refill, defaultValue: 'đầy lại {{time}}' })}`
+          ? `, ${t('accounts.card.refill', { time: meter.refill, defaultValue: 'đặt lại {{time}}' })}`
           : meter.note && `, ${meter.note}`}
       </div>
       {meter.extra && <div className="l-acct__window">{meter.extra}</div>}
@@ -98,15 +97,14 @@ function MeterCell({ meter }: { meter: AccountMeter }) {
   );
 }
 
-/** "5 giờ còn 81%": one window in a line of text. */
+/** "5 giờ đã dùng 19%": one window in a line of text. */
 function useMeterLine() {
   const { t } = useTranslation();
   return (meter: AccountMeter) => {
-    if (meter.percent === null) return `${meter.label} ${meter.text || '—'}`;
-    const values = { label: meter.label, value: meter.text || `${meter.percent}%` };
-    return meter.counts === 'used'
-      ? t('accounts.card.lineUsed', { ...values, defaultValue: '{{label}} đã dùng {{value}}' })
-      : t('accounts.card.lineLeft', { ...values, defaultValue: '{{label}} còn {{value}}' });
+    const used = quotaUsed(meter);
+    if (used === null) return `${meter.label} ${meter.text || '—'}`;
+    if (meter.text) return `${meter.label} ${meter.text}`;
+    return t('accounts.card.lineUsed', { label: meter.label, value: `${used}%`, defaultValue: '{{label}} đã dùng {{value}}' });
   };
 }
 
@@ -127,11 +125,11 @@ function RowMeters({ meters }: { meters: readonly AccountMeter[] }) {
     <div className="l-acct-row__meters">
       {meters.map((meter) => {
         const refill = meter.refill
-          ? t('accounts.card.refill', { time: meter.refill, defaultValue: 'đầy lại {{time}}' })
+          ? t('accounts.card.refill', { time: meter.refill, defaultValue: 'đặt lại {{time}}' })
           : meter.note;
         return (
           <div key={meter.key} title={[meter.title || refill, meter.extra].filter(Boolean).join('\n') || undefined}>
-            {meter.percent !== null && <Meter value={meter.percent} label={line(meter)} />}
+            {meter.percent !== null && <Meter value={quotaUsed(meter) ?? 0} label={line(meter)} />}
             <span className="l-acct__window">{line(meter)}</span>
           </div>
         );

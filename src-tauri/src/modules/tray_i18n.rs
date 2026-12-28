@@ -8,6 +8,7 @@ fn get_text(key: &str, lang: &str) -> String {
         "not_logged_in" => ("Chưa đăng nhập", "Not logged in"),
         "loading" => ("Đang tải…", "Loading…"),
         "reset" => ("Đặt lại", "Reset"),
+        "used" => ("đã dùng {}%", "{}% used"),
         "reset_done" => ("Đã đặt lại", "Reset done"),
         "plan" => ("Gói", "Plan"),
         "claude_current_session" => ("Phiên hiện tại", "Current session"),

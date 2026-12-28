@@ -31,7 +31,13 @@ Object.assign(globalThis, {
   cancelAnimationFrame: (timer: ReturnType<typeof setTimeout>) => clearTimeout(timer),
 });
 const layout = () => JSON.parse(store.get('dnminh.agentHub.layout.v1')!).sessions as {id: string; unread?: boolean}[];
-const settle = (ms = 25) => new Promise(resolve => setTimeout(resolve, ms));
+/** Until nothing has been sent for a while: a fixed wait is too short on a busy machine. */
+const settle = async () => {
+  for (let still = 0, seen = runs.length; still < 3; seen = runs.length) {
+    await new Promise(resolve => setTimeout(resolve, 25));
+    still = runs.length === seen ? still + 1 : 0;
+  }
+};
 async function open() {
   runs = []; during = () => {}; front = true;
   const hub = await import('../src/pages/agentHub/hub');

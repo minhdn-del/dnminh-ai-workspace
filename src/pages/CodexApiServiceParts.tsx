@@ -8,7 +8,7 @@ import { CodexClaudeCodeSettings } from "../components/codex/CodexClaudeCodeSett
 import { CodexImageForwardConfig } from "../components/CodexImageForwardConfig";
 import { CodexImageModelSelect } from "../components/CodexImageModelConfig";
 import { CodexStatsRangePicker } from "../components/CodexStatsRangePicker";
-import { metersFromMetrics, planName } from "../components/accounts/accountMeters";
+import { metersFromMetrics, quotaUsed, planName } from "../components/accounts/accountMeters";
 import { buildCodexAccountPresentation } from "../presentation/platformAccountPresentation";
 import * as codexLocalAccessService from "../services/codexLocalAccessService";
 import type { CodexAccount } from "../types/codex";
@@ -279,7 +279,7 @@ export function ServiceOverview({ props, accounts, health, accountUsage, overloa
               const meter = metersFromMetrics(shown.quotaItems).find((item) => item.percent !== null);
               return <Row key={account.id} title={maskAccountText(shown.displayName)}
                 subtitle={[planName(shown.planLabel), t("codex.apiService.overview.requestCount", { count: accountUsage(account.id)?.requestCount ?? 0 })].filter(Boolean).join(", ")}
-                trailing={meter && <><Meter className="api-meter" value={meter.percent ?? 0} label={meter.label} /><span className="api-percent">{meter.percent}%</span></>} />;
+                trailing={meter && <><Meter className="api-meter" value={quotaUsed(meter) ?? 0} label={`${meter.label}, ${t("accounts.card.used")}`} /><span className="api-percent">{quotaUsed(meter)}%</span></>} />;
             })}
           <div className="api-provider-quota"><CodexServiceProviderQuotaRows accounts={memberAccounts} t={t} /></div>
         </Card>

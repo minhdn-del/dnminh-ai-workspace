@@ -623,7 +623,7 @@ fn build_antigravity_summary_window_lines(
             format_quota_line(
                 lang,
                 &window.label,
-                &format_percent_text(window.percentage),
+                &format_used_text(100 - window.percentage, lang),
                 reset_text.as_deref(),
             )
         })
@@ -782,7 +782,7 @@ fn build_antigravity_group_quota_lines(
         lines.push(format_quota_line(
             lang,
             &settings.get_group_name(&group_id),
-            &format_percent_text(avg_percentage),
+            &format_used_text(100 - avg_percentage, lang),
             reset_text.as_deref(),
         ));
         if lines.len() >= 3 {
@@ -835,7 +835,7 @@ fn build_codex_display_info(lang: &str) -> AccountDisplayInfo {
                 lines.push(format_quota_line(
                     lang,
                     &format_codex_window_label(quota.hourly_window_minutes, "5h"),
-                    &format_percent_text(quota.hourly_percentage),
+                    &format_used_text(100 - quota.hourly_percentage, lang),
                     Some(&format_reset_time_from_ts(lang, quota.hourly_reset_time)),
                 ));
             }
@@ -844,7 +844,7 @@ fn build_codex_display_info(lang: &str) -> AccountDisplayInfo {
                 lines.push(format_quota_line(
                     lang,
                     &format_codex_window_label(quota.weekly_window_minutes, "Weekly"),
-                    &format_percent_text(quota.weekly_percentage),
+                    &format_used_text(100 - quota.weekly_percentage, lang),
                     Some(&format_reset_time_from_ts(lang, quota.weekly_reset_time)),
                 ));
             }
@@ -853,7 +853,7 @@ fn build_codex_display_info(lang: &str) -> AccountDisplayInfo {
                 lines.push(format_quota_line(
                     lang,
                     &format_codex_window_label(quota.hourly_window_minutes, "5h"),
-                    &format_percent_text(quota.hourly_percentage),
+                    &format_used_text(100 - quota.hourly_percentage, lang),
                     Some(&format_reset_time_from_ts(lang, quota.hourly_reset_time)),
                 ));
             }
@@ -923,31 +923,16 @@ fn build_claude_display_info(lang: &str, desktop: bool) -> AccountDisplayInfo {
     }
 
     if let Some(quota) = &account.quota {
-        // What is left, unless the settings ask for the used percent.
-        let show_remaining =
-            crate::modules::config::get_user_config().claude_quota_display_remaining;
-        let five_hour = quota.five_hour_percentage.clamp(0, 100);
-        let seven_day = quota.seven_day_percentage.clamp(0, 100);
-        let five_display = if show_remaining {
-            (100 - five_hour).clamp(0, 100)
-        } else {
-            five_hour
-        };
-        let seven_display = if show_remaining {
-            (100 - seven_day).clamp(0, 100)
-        } else {
-            seven_day
-        };
         quota_lines.push(format_quota_line(
             lang,
             &get_text("claude_current_session", lang),
-            &format_percent_text(five_display),
+            &format_used_text(quota.five_hour_percentage, lang),
             Some(&format_reset_time_from_ts(lang, quota.five_hour_reset_time)),
         ));
         quota_lines.push(format_quota_line(
             lang,
             &get_text("claude_current_week_all_models", lang),
-            &format_percent_text(seven_display),
+            &format_used_text(quota.seven_day_percentage, lang),
             Some(&format_reset_time_from_ts(lang, quota.seven_day_reset_time)),
         ));
     } else if let Some(error) = &account.quota_error {
@@ -972,8 +957,9 @@ fn first_non_empty<'a>(values: &[Option<&'a str>]) -> Option<&'a str> {
         .find(|value| !value.is_empty())
 }
 
-fn format_percent_text(percentage: i32) -> String {
-    format!("{}%", percentage.clamp(0, 100))
+/// Quota is said as what has been used, for every provider.
+fn format_used_text(used: i32, lang: &str) -> String {
+    get_text("used", lang).replace("{}", &used.clamp(0, 100).to_string())
 }
 
 fn format_quota_line(
@@ -1006,7 +992,7 @@ fn build_model_quota_lines(lang: &str, models: &[crate::models::quota::ModelQuot
         lines.push(format_quota_line(
             lang,
             &model.name,
-            &format_percent_text(model.percentage),
+            &format_used_text(100 - model.percentage, lang),
             Some(&reset_text),
         ));
     }
