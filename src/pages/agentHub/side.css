@@ -95,6 +95,7 @@
 .dn-pill:is(.cb-access,.dn-pill-left) {flex-shrink:0}
 @container (max-width:560px) {.dh .dn-pill-branch, .dn-pill.cb-access>span {display:none}}
 @container (max-width:680px) {.dn-pill-left small {display:none}}
+@container (min-width:561px) and (max-width:680px) {.dn-pill-left .l-meter {display:none}}
 @container (max-width:400px) {.dn-pill.dn-pick>span, .dn-pill-left>em {display:none}}
 
 .l-popover.dn-menu--left {width:min(340px,calc(100vw - 16px))}
