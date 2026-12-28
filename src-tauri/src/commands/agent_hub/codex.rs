@@ -810,6 +810,7 @@ impl Open {
         // permissions that would outlast this turn. Any of them closes the CLI at the end.
         let mut running: HashSet<String> = HashSet::new();
         let mut lasting = false;
+        let mut crew = helpers::Crew::default();
         let mut shown = std::time::Instant::now();
         loop {
             let v = tokio::select! {
@@ -865,6 +866,7 @@ impl Open {
                     "turn/completed" => { running.remove(field(p, "threadId")); }
                     _ => {}
                 }
+                if let Some(row) = crew.thread(field(p, "threadId"), method, p) { emit(row)?; }
                 continue;
             }
             if p["turnId"].is_string() && p["turnId"] != turn_id {
@@ -929,7 +931,9 @@ impl Open {
                     if completed { patches.remove(id); }
                     // Codex compacted by itself: what the Workspace told the AI may be gone from the context.
                     if completed && item["type"] == "contextCompaction" { emit(json!({"type":"compacted","text":""}))?; }
-                    if let Some(event) = activity::item(item, completed, &output) { emit(event)?; }
+                    let (rows, own) = crew.item(item, completed);
+                    for row in rows { emit(row)?; }
+                    if !own { if let Some(event) = activity::item(item, completed, &output) { emit(event)?; } }
                 }
                 "turn/plan/updated" => {
                     if let Some(event) = activity::plan(p) { emit(event)?; }

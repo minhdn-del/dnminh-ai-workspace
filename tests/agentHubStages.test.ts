@@ -50,7 +50,7 @@ test('a stretch of work is told in plain words', ()=>{
   assert.equal(line(['edit','Sửa a.rs, b.rs, c.rs và 2 tệp khác','update a.rs\n-x\n+y']),'Đã sửa 5 tệp, thêm 1 dòng, bỏ 1 dòng');
   assert.equal(line(['read','Đọc a.ts'],['read','Đọc a.ts'],['command','$ npm test'],['web','Mở https://example.test']),
     'Đã đọc 1 tệp, chạy 1 lệnh, tra web 1 lần');
-  assert.equal(line(['mcp','MCP · github.search'],['agent','Phiên phụ · Rà soát'],['image','Xem ảnh a.png']),'Đã xem 1 ảnh, giao 1 việc phụ, dùng công cụ 1 lần');
+  assert.equal(line(['mcp','MCP · github.search'],['agent','Phiên con · Rà soát'],['image','Xem ảnh a.png']),'Đã xem 1 ảnh, mở 1 phiên con, dùng công cụ 1 lần');
   assert.equal(line(['edit','Sửa a.ts','không tìm thấy đoạn cần thay','failed']),'Đã thử 1 việc, 1 lỗi');
 });
 

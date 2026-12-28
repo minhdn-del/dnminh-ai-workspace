@@ -98,7 +98,7 @@ test('an account is named by what a person recognises, never by a stored id', as
   const {claudeIdentities, labelOf, slotLabel} = await load();
   const [current, , own] = claudeIdentities(saved, true);
   assert.equal(labelOf('tk1'), 'TK1');
-  assert.equal(labelOf('claude'), 'CLAUDE');
+  assert.equal(labelOf('claude'), 'Claude Code');
   // Before the accounts have been listed there is no email to show yet.
   assert.equal(labelOf('claude_0123abcd'), 'Claude Code');
   assert.equal(slotLabel({kind: 'codex', slot: 'tk1', installed: true}), 'TK1');
@@ -114,7 +114,7 @@ test('a Claude session runs on the account signed in on the app\'s account page'
   await hub.refresh();
   // The computer itself is not signed in, so the old session moves to the app's current account.
   assert.equal(hub.session(old)!.key, 'claude_aaa');
-  assert.equal(hub.labelOf('claude_aaa'), 'current@example.test');
+  assert.equal(hub.labelOf('claude_aaa'), 'Claude current');
   hub.patch(old, {draft: 'Chào'});
   await hub.run(old);
   assert.deepEqual(runs, ['claude_aaa']);

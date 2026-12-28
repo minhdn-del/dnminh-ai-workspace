@@ -1,13 +1,14 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
-import { Clock3, CodeXml, FileText, History, Image as Picture, ListTree, Package, Pin, X } from 'lucide-react';
+import { Bot, Clock3, CodeXml, FileText, History, Image as Picture, ListTree, Package, Pin, X } from 'lucide-react';
 import { Button } from '../../ui';
 import { available, kindOfKey, nameOf, patch, run, useBoard, zoom, type Identity, type RecordLine, type Session } from './hub';
-import { setStepsView, stepsView, watchStepsView } from './activity';
+import { elapsed, helperMoves, helpersOf, setStepsView, stepsView, watchStepsView, type Helper } from './activity';
 import { Around } from './Around';
 import { standing } from './coordination';
 import { baseName, isPicture } from './fileRef';
 import { FileHost, useFileHost } from './files';
 import { logo } from './identity';
+import { Message } from './Message';
 import { ReadNote, useLastStop } from './LastStop';
 import { editsIn, madeFiles } from './edits';
 import { Choice, Line, More, Part } from './panel';
@@ -42,19 +43,33 @@ const Plan = memo(function Plan({ log, waiting }: { log: RecordLine[]; waiting: 
   const done = steps.filter((step) => step.status === 'done').length;
   return <Part name="plan" title={done === steps.length ? 'Đã làm' : 'Đang làm'} note={done + '/' + steps.length}><PlanSteps steps={steps} waiting={waiting} /></Part>;
 });
-/** The sessions the AI opened from this one. */
-function Helpers({ id }: { id: string }) {
-  const { sessions } = useBoard();
-  const rows = sessions.filter((r) => r.branch?.owner === id);
-  if (!rows.length) return null;
+const helperSays: Record<Helper['state'], [string, string?]> = { working: ['Đang làm'], done: ['Xong', 'good'], failed: ['Lỗi', 'warn'], stopped: ['Đã dừng'] };
+/** A helper the AI opened by itself: what it is doing now, and what it reported once opened. */
+function HelperLine({ helper }: { helper: Helper }) {
+  const [open, set] = useState(false), [label, tone] = helperSays[helper.state];
+  const did = [helper.did > 0 && helper.did + ' bước', helper.end && elapsed(helper.end - helper.at)].filter(Boolean).join(', ');
+  return <>
+    <Line icon={<Bot />} name={helper.name} more={helper.now} title={helper.name} value={label} tone={tone} open={open} pick={() => set(!open)} />
+    {open && <div className="dn-line-more dn-report">{helper.report ? <Message text={helper.report} /> : helper.state === 'working' ? 'Đang làm, xong sẽ có báo cáo ở đây.' : 'Không để lại báo cáo.'}{did && <small>{did}</small>}</div>}
+  </>;
+}
+/** The sessions the AI opened from this one, and the helpers its CLI runs by itself. */
+function Helpers({ id, log }: { id: string; log: RecordLine[] }) {
+  const { sessions } = useBoard(), own = useTurns(log, helperMoves, helpersOf);
+  const [all, show] = useState(false);
+  const rows = sessions.filter((r) => r.branch?.owner === id), working = own.filter((helper) => helper.state === 'working').length;
+  if (!rows.length && !own.length) return null;
+  const few = Math.max(4, working), count = rows.length + own.length;
   return (
-    <Part name="helpers" title="Phiên con" note={rows.length}>
+    <Part name="helpers" title="Phiên con" note={working ? working + ' đang làm' : count}>
       {rows.map((r) => {
         const { group, label } = standing(r), asks = r.step === 'Đang hỏi phiên chính';
         return <Line key={r.id} icon={logo({ kind: kindOfKey(r.key) }, 17)} name={r.title || r.branch!.name} title={r.title}
           value={asks ? 'Hỏi AI chính' : group === 'done' && label === 'đã trả lời' ? 'Xong' : label[0].toUpperCase() + label.slice(1)}
           tone={asks || group === 'ask' ? 'warn' : group === 'done' ? 'good' : undefined} pick={() => zoom(r.id)} />;
       })}
+      {(all ? own : own.slice(0, few)).map((helper) => <HelperLine key={helper.id + helper.at} helper={helper} />)}
+      {own.length > few && <More count={own.length - few} all={all} show={show} />}
     </Part>
   );
 }
@@ -116,10 +131,10 @@ const SidePanel = memo(function SidePanel({ s, a, title, floating }: { s: Sessio
       <FileHost folder={s.folder}><div className="dn-side-body">
         <textarea className="dn-goal" rows={1} maxLength={300} value={s.goal || ''} aria-label="Mục tiêu của phiên" placeholder="Mục tiêu: xong nghĩa là gì?"
           onChange={(event) => patch(s.id, { goal: event.target.value || undefined }, true)} />
+        <Helpers key={'helpers' + s.id} id={s.id} log={s.log} />
         <Around key={'around' + s.id} s={s} a={a} />
         <Plan log={s.log} waiting={!!s.ticket} />
         <Results key={'files' + s.id} log={s.log} />
-        <Helpers id={s.id} />
         <Part name="settings" title="Thiết lập">
           <Stopped key={s.folder + s.id} s={s} a={a} send={(text) => void run(s.id, { text })} />
           <Choice icon={<ListTree />} name="Hiện đủ các bước" on={full} set={(on) => setStepsView(on ? 'full' : 'brief')} />

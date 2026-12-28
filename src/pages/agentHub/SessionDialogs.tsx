@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRightLeft, FolderOpen, MessageSquareText } from 'lucide-react';
 import { Button, Field, foldText, Row, Select, Switch } from '../../ui';
 import {
-  available, create, createSeparate, folder, keyOf, kindOfKey, labelOf, nameOf, patch, resumeThread, run, savedThreads, selectTree, short, slotLabel, useBoard, zoom,
+  available, called, create, createSeparate, folder, keyOf, kindOfKey, labelOf, nameOf, patch, resumeThread, run, savedThreads, selectTree, short, useBoard, zoom,
   type Identity, type Saved, type Session,
 } from './hub';
 import { matchingSessions } from './control';
@@ -19,7 +19,6 @@ const ago = (at: number) => {
   return minutes < 1 ? 'vừa xong' : minutes < 60 ? minutes + ' phút trước' : minutes < 1440 ? Math.round(minutes / 60) + ' giờ trước'
     : minutes < 43200 ? Math.round(minutes / 1440) + ' ngày trước' : new Date(at).toLocaleDateString('vi-VN');
 };
-const accountName = (a: Identity) => [nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ');
 
 /** What `codex resume` and `claude --resume` list: the conversations this CLI saved for the folder. */
 export function Resume({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
@@ -172,7 +171,7 @@ export function OpenSession({ start, manage, close }: { start: string; manage: (
           trailing={<Switch label="Làm trong thư mục riêng" checked={apart} onCheckedChange={separate} />} /></div>}
         <h3>Dùng tài khoản</h3>
         {usable.length > 0 ? <div className="l-card dn-pick-list">{usable.map((a) => (
-          <Row key={keyOf(a)} leading={logo(a, 18)} current={a === picked} title={<>{accountName(a)}{a === best && <> <span className="dn-tag" data-tone="on">Nên dùng</span></>}</>} subtitle={about(a)} onPick={() => use(keyOf(a))} />
+          <Row key={keyOf(a)} leading={logo(a, 18)} current={a === picked} title={<>{called(a)}{a === best && <> <span className="dn-tag" data-tone="on">Nên dùng</span></>}</>} subtitle={about(a)} onPick={() => use(keyOf(a))} />
         ))}</div> : <p className="dn-hint">Chưa có tài khoản nào dùng được. Bấm Quản lý tài khoản để đăng nhập.</p>}
       </div>
     </Pop>

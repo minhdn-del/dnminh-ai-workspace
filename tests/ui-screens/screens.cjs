@@ -40,6 +40,7 @@ exports.screens = [
   { name: '31-viec-khac', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, '.dn-session-menu'] },
   { name: '32-bang-phien', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Trang đơn hàng tải chậm' }, 'Lần trước dừng ở đâu'] },
   { name: '32b-bang-phien-noi', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, { write: 'Phí giao hàng đang tính sai, sửa giúp mình' }, '.dh-send', '.dn-side-pin'] },
+  { name: '32f-phien-con', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, { write: 'Phí giao hàng đang tính sai, sửa giúp mình' }, '.dh-send', { in: '.dn-line-pick', named: 'Đối chiếu bảng phí' }] },
   { name: '32c-thu-muc-phien', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, '.dn-pill-folder'] },
   { name: '32d-nhanh-phien', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, '.dn-pill-branch'] },
   { name: '32e-han-muc-phien', page: 'agent-hub', steps: [{ in: '.ws-session', named: 'Kiểm thử giỏ hàng' }, '.dn-pill-left'] },

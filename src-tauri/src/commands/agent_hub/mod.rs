@@ -27,6 +27,8 @@ pub(super) mod attachments;
 mod codex;
 mod keep;
 mod handoff;
+mod helpers;
+mod carry;
 mod awake;
 #[path = "../../modules/codex_proxy_engine_process.rs"]
 mod hosted;
@@ -340,6 +342,7 @@ pub(super) async fn dispatch(req: Value, emit: &Stream) -> Answer {
         "files" => return projects::files(&req).await,
         "checkpoint" => return projects::checkpoint(&req).await,
         "around" => return around::look(&req).await,
+        "carry" if kind == "codex" => return carry::run(&req).await,
         "handoff" => return handoff::save(&handoff::dir()?, id, field(&req, "text")),
         "readFile" => return files::text(&req).await,
         "readImage" => return files::image(&req).await,

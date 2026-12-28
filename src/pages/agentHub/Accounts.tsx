@@ -28,7 +28,7 @@ export function Accounts({ close }: { close: () => void }) {
   const removedName = (k: string) => {
     if (k === 'agy') return 'Antigravity';
     if (kindOfKey(k) !== 'claude') return 'Codex ' + k.toUpperCase();
-    return k === 'claude' || labelOf(k) === 'Claude Code' ? 'Claude Code' : 'Claude Code ' + labelOf(k);
+    return labelOf(k);
   };
   const where = (a: Identity) => (a.slot === 'desktop' ? 'hồ sơ mặc định' : a.kind === 'claude' && !a.slot && a.logged ? 'đăng nhập sẵn trên máy' : slotLabel(a));
   const signIn = (a: Identity) => { if (a.kind === 'claude') { close(); openClaudeAccounts(); } else void login(a); };

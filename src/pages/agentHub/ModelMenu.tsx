@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { UserRound } from 'lucide-react';
 import { Meter, Row, Segmented, StepSlider } from '../../ui';
-import { available, chooseAccount, keyOf, nameOf, patch, slotLabel, useBoard, type Identity, type Session } from './hub';
+import { available, called, chooseAccount, keyOf, patch, useBoard, type Identity, type Session } from './hub';
 import { usedOf } from './quota';
 import { remaining } from './coordination';
 import { shortLeft } from './workspace';
@@ -57,6 +57,8 @@ export function ModelMenu({ s: now, a: mine, running, manage }: { s: Session; a:
   const claude = a.kind === 'claude', agy = a.kind === 'agy';
   const pick = (id: string) => { open(false); choose(s, { model: id, effort: '', speed: '' }); };
   const usable = accounts.filter((b) => available(b) || keyOf(b) === s.key);
+  // What to type for the same move: the account by its name, the model and the effort only when wanted.
+  const other = usable.find((b) => keyOf(b) !== s.key), example = other ? called(other) + (other.kind === 'claude' ? ' Opus mức cao' : '') : 'Claude Opus mức cao';
   const shown = models.filter((m) => (m.id + ' ' + m.label).toLowerCase().includes(query.trim().toLowerCase()));
   return (
     <div className="dn-model">
@@ -65,7 +67,7 @@ export function ModelMenu({ s: now, a: mine, running, manage }: { s: Session; a:
         {usable.map((b) => {
           const left = shortLeft(b) ?? remaining(b);
           return (
-            <Row key={keyOf(b)} leading={logo(b, 18)} title={[nameOf(b.kind), slotLabel(b)].filter(Boolean).join(' ')} current={keyOf(b) === s.key}
+            <Row key={keyOf(b)} leading={logo(b, 18)} title={called(b)} current={keyOf(b) === s.key}
               subtitle={left === null ? state(b) : <span className="dn-left"><Meter value={usedOf(left)} label="Hạn mức đã dùng" /><span>đã dùng {usedOf(left)}%</span></span>}
               onPick={() => { if (keyOf(b) !== s.key) void chooseAccount(s.id, keyOf(b)); }} />
           );
@@ -89,7 +91,7 @@ export function ModelMenu({ s: now, a: mine, running, manage }: { s: Session; a:
             <input className="l-input" autoFocus value={custom} placeholder="Mã mô hình, rồi Enter" aria-label="Mã mô hình" onChange={(e) => type(e.target.value)} />
           </form>}
         </>}
-        <p className="dn-hint">{!running ? 'Nhắn “chuyển sang Claude Opus mức cao” cũng đổi được.'
+        <p className="dn-hint">{!running ? 'Nhắn “chuyển sang ' + example + '” cũng đổi được. Thêm “làm tiếp” để AI mới làm luôn.'
           : next ? 'AI đang làm xong bước dở thì phiên sang đây và làm tiếp.'
           : 'AI đang làm: chọn tài khoản khác thì nó xong bước dở rồi bàn giao. Mô hình mới của tài khoản này tính từ lượt kế tiếp.'}</p>
       </section>

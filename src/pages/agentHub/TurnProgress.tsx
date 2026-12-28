@@ -98,6 +98,7 @@ const Entry=memo(function Entry({row,live,mode,quietly=false}:{row:ActivityRow;l
         {stat&&(stat.added>0||stat.removed>0)&&<span className="dn-stat"><ins>+{stat.added}</ins><del>−{stat.removed}</del></span>}
         {row.kind==='error'&&<em>Lỗi</em>}
         {took>=2000&&<small>{elapsed(took)}</small>}
+        {running&&row.now&&<small className="dn-now">{row.now}</small>}
         {lines>0&&!brief&&(!running||quiet)&&<button type="button" className="dn-peek" aria-expanded={shown} onClick={()=>setOpen(!shown)}>
           {quiet?lines+' dòng':edit?'Thay đổi':'Kết quả'}{shown?<ChevronDown/>:<ChevronRight/>}</button>}
       </div>

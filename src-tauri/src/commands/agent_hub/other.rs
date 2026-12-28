@@ -509,6 +509,10 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
     let mut spoken = String::new();
     let mut last_note = String::new();
     let mut streamed = false;
+    // The helpers Claude opened, which may work on after it has answered.
+    let mut crew = helpers::Crew::default();
+    // Claude has answered and said nothing since, and when to stop waiting for more.
+    let (mut rested, mut until) = (false, None::<tokio::time::Instant>);
     // Token counts before and after Claude Code compacted the conversation.
     let mut compacted: Option<(u64, u64)> = None;
     loop {
@@ -522,6 +526,11 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
             stays=false;
             emit(json!({"type":"steered","text":added["text"]}))?;
         }
+        // The last helper has ended and Claude had nothing to add.
+        _=tokio::time::sleep_until(until.unwrap_or_else(tokio::time::Instant::now)),if until.is_some()=>{
+            until=None;
+            if let Some(mut pipe)=input.take(){let _=pipe.shutdown().await;}
+        }
         l=errors.next_line(),if stderr_open=>match l{
         Ok(Some(s))=>{if error.len()<800{error.push_str(&s);error.push('\n')}},
         _=>stderr_open=false
@@ -534,6 +543,7 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
             thread=id.to_string();emit(json!({"type":"thread","text":thread}))?;
         }
         let main=v["parent_tool_use_id"].is_null();
+        if main&&(matches!(field(&v,"type"),"assistant"|"stream_event")||v["subtype"]=="init"){(rested,until)=(false,None)}
         match field(&v,"type"){
         "stream_event" if main=>{
             let event=&v["event"];
@@ -579,12 +589,18 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
                         emit(json!({"type":"commentary","text":spoken.trim()}))?;
                         last_note=std::mem::take(&mut spoken);
                     }
-                    emit(activity::tool_started(field(item,"id"),field(item,"name"),&item["input"],!main))?;
+                    if matches!(field(item,"name"),"Agent"|"Task"){emit(crew.call(field(item,"id"),&item["input"]))?;continue}
+                    let step=activity::tool_started(field(item,"id"),field(item,"name"),&item["input"],!main);
+                    if !main{if let Some(now)=crew.step(field(&v,"parent_tool_use_id"),field(&step,"text")){emit(now)?}}
+                    emit(step)?;
                 }
             }
         }
         "user"=>for item in v["message"]["content"].as_array().into_iter().flatten(){
-            if item["type"]=="tool_result"{emit(activity::tool_ended(item))?}
+            if item["type"]!="tool_result"{continue}
+            let ended=activity::tool_ended(item);
+            if !crew.opened(field(item,"tool_use_id")){emit(ended)?}
+            else if let Some(row)=crew.returned(field(item,"tool_use_id"),item["is_error"]==true,field(&ended,"detail")){emit(row)?}
         },
         "control_request"=>{
             let request=&v["request"];
@@ -625,7 +641,12 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
                 if !names.is_empty(){emit(json!({"type":"commands","items":names}))?}
             }
             // Work that goes on in the background reports this way.
-            name if name.starts_with("task_")=>stays=false,
+            name if name.starts_with("task_")=>{
+                stays=false;
+                if let Some(row)=crew.task(&v){emit(row)?}
+                // Claude speaks again by itself when a helper reports. If it does not, the turn is over.
+                if rested&&!crew.working()&&until.is_none(){until=Some(tokio::time::Instant::now()+Duration::from_secs(10))}
+            }
             "status" if v["status"]=="compacting"=>emit(json!({"type":"status","text":"Đang nén hội thoại"}))?,
             "compact_boundary"=>{
                 let meta=&v["compact_metadata"];
@@ -639,7 +660,10 @@ pub(super) async fn run(req: &Value, emit: &Stream, mut decisions: Inbox, steers
         "result"=>{
             // The turn is over. Closing the pipe lets the CLI exit.
             open=stays&&v["is_error"]!=true;
-            if !open{if let Some(mut pipe)=input.take(){let _=pipe.shutdown().await;}}
+            // Helpers are still at work: Claude can be told something in the meantime, so the pipe stays open for it.
+            rested=crew.working()&&v["is_error"]!=true;
+            if rested{emit(json!({"type":"status","text":"Đang chờ phiên con làm xong"}))?}
+            else if !open{if let Some(mut pipe)=input.take(){let _=pipe.shutdown().await;}}
             if v["is_error"]==true{
                 let reason=[field(&v,"result"),field(&v,"subtype")].into_iter().find(|t|!t.is_empty()).unwrap_or("Claude Code báo lỗi.").to_owned();
                 // The pipe is closed, so the CLI ends by itself: its exit code belongs in the log.

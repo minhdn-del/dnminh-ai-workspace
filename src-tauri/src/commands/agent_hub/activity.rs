@@ -15,6 +15,8 @@ fn event(text: String, state: &str, id: &str, detail: String, kind: &str) -> Val
     }
     v
 }
+pub(super) fn line(text: &str) -> String { brief(text, LINE) }
+pub(super) fn end(text: &str) -> String { tail(text, DETAIL) }
 fn compact(v: &Value, max: usize) -> String {
     if v.is_null() {
         return String::new();
@@ -108,7 +110,13 @@ pub(super) fn item(v: &Value, done: bool, output: &str) -> Option<Value> {
         "contextCompaction" => ("Nén ngữ cảnh hội thoại".to_owned(), String::new()),
         "imageView" => (format!("Xem ảnh {}", field(v, "path")), String::new()),
         "imageGeneration" => ("Tạo ảnh".to_owned(), field(v, "revisedPrompt").to_owned()),
-        "collabAgentToolCall" => (format!("Agent phụ · {}", field(v, "tool")), tail(field(v, "prompt"), 2000)),
+        "collabAgentToolCall" => (match field(v, "tool") {
+            "spawnAgent" => "Mở phiên con",
+            "wait" => "Chờ phiên con",
+            "closeAgent" | "interruptAgent" => "Dừng phiên con",
+            "listAgents" => "Xem các phiên con",
+            _ => "Nhắn phiên con",
+        }.to_owned(), tail(field(v, "prompt"), 2000)),
         "dynamicToolCall" => (format!("Công cụ · {}", field(v, "tool")), compact(&v["arguments"], 2000)),
         "reasoning" if !done => return Some(json!({"type":"status","text":"Đang suy nghĩ"})),
         "reasoning" => {
@@ -164,7 +172,7 @@ fn tool_kind(name: &str) -> &'static str {
         "Write" | "Edit" | "MultiEdit" | "NotebookEdit" => "edit",
         "Glob" | "Grep" => "search",
         "WebFetch" | "WebSearch" => "web",
-        "Task" | "Agent" => "agent",
+        "Task" | "Agent" | "SendMessage" => "agent",
         _ if name.starts_with("mcp__") => "mcp",
         _ => "tool",
     }
@@ -186,7 +194,8 @@ pub(super) fn tool_label(name: &str, input: &Value) -> (String, String) {
             else { format!("Tìm “{}” trong {path}", field(input, "pattern")) }, String::new()),
         "WebFetch" => (format!("Mở {}", field(input, "url")), field(input, "prompt").to_owned()),
         "WebSearch" => (format!("Tìm trên web · {}", field(input, "query")), String::new()),
-        "Task" | "Agent" => (format!("Phiên phụ · {}", field(input, "description")), tail(field(input, "prompt"), 2000)),
+        "SendMessage" => ("Nhắn phiên con".to_owned(), tail(field(input, "message"), 2000)),
+        "Task" | "Agent" => (format!("Phiên con · {}", field(input, "description")), tail(field(input, "prompt"), 2000)),
         "TodoWrite" => ("Cập nhật kế hoạch".to_owned(), input["todos"].as_array().into_iter().flatten()
             .map(|t| format!("[{}] {}", match field(t, "status") { "completed" => "x", "in_progress" => "…", _ => " " }, field(t, "content")))
             .collect::<Vec<_>>().join("\n")),

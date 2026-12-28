@@ -58,8 +58,9 @@ export function summary(rows:ActivityRow[]){
   add(of('command').length,'chạy '+of('command').length+' lệnh');
   add(of('web').length,'tra web '+of('web').length+' lần');
   add(of('image').length,'xem '+of('image').length+' ảnh');
-  add(of('agent').length,'giao '+of('agent').length+' việc phụ');
-  const other=work.filter(row=>!['read','search','edit','command','web','image','agent'].includes(row.tool!)).length;
+  const opened=of('agent').filter(row=>row.helper||/^(?:↳ )?(?:Mở phiên|Phiên) con/.test(row.text)).length;
+  add(opened,'mở '+opened+' phiên con');
+  const other=work.filter(row=>!['read','search','edit','command','web','image','agent'].includes(row.tool!)).length+of('agent').length-opened;
   add(other,'dùng công cụ '+other+' lần');
   const failed=work.filter(row=>row.kind==='error').length;
   // A failed edit changed nothing, so it is only counted as a failure.

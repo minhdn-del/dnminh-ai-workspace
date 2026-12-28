@@ -70,6 +70,8 @@
 .dn-line-pick>.l-switch::after {top:6px}
 .dn-line-more {padding:2px 10px 10px 39px;color:var(--l-muted);font-size:13.5px;line-height:20px;overflow-wrap:anywhere}
 .dn-line-more ul {margin:6px 0 0;padding-left:16px}
+.dn-report {max-height:280px;overflow:auto}
+.dn-report>small {display:block;margin-top:6px;font-size:12.5px;line-height:17px}
 .dn-line-more>div {display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .dh .dn-part-more {height:32px;padding:0 10px;border:0;border-radius:9px;color:var(--l-muted);font:400 13.5px/20px var(--l-font)}
 
@@ -83,7 +85,7 @@
 .dh .dn-pill:disabled {opacity:1}
 .dn-pill>:is(span,b) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dn-pill>b {color:var(--l-text);font-weight:500}
-.dn-pill>i {flex:none;font-style:normal}
+.dn-pill>i {flex:0 1 auto;min-width:28px;max-width:110px;overflow:hidden;text-overflow:ellipsis;font-style:normal}
 .dn-pill em {font-style:normal;color:var(--l-warn)}
 .dh .dn-pill[data-warn], .dh .dn-pill[data-warn]:hover:not(:disabled) {color:var(--l-warn)}
 .dn-pill .l-meter {flex:none;width:28px;height:7px}

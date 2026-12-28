@@ -74,6 +74,7 @@
 .dh .dn-thought .dn-clip .dh-response {color:inherit;font-size:inherit}
 .dn-out {margin-top:6px;border-radius:11px;background:var(--l-raised);overflow:hidden}
 .dh .dn-out pre {margin:0;padding:8px 12px;max-height:440px;overflow:auto;border-radius:0;background:none;scrollbar-width:thin;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--l-text);font:12.5px/20px var(--font-mono);tab-size:2}
+.dn-now {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dn-line {display:block;margin-inline:-12px;padding-inline:12px}
 .dn-line.add {background:var(--l-code-new)}
 .dn-line.remove {background:var(--l-danger-tint)}

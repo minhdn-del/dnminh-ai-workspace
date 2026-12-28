@@ -15,7 +15,8 @@ const head = (text: string, lines: number) => {
   const all = text.replace(/\s+$/, '').split('\n');
   return all.length > lines ? all.slice(0, lines).join('\n') + '\n… (thêm ' + (all.length - lines) + ' dòng)' : all.join('\n');
 };
-function step(row: ActivityRow): string {
+/** One thing the AI did, with what came out of it. */
+export function step(row: ActivityRow): string {
   const who = row.source ? '[' + row.source + '] ' : '';
   if (row.kind === 'note') return who + row.text;
   if (row.kind === 'think') return '> ' + who + 'Suy nghĩ: ' + row.text.replace(/\n/g, '\n> ');

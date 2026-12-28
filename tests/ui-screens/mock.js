@@ -87,6 +87,11 @@
     did('3', 'edit', 'Sửa src/phi-giao.ts', 'update src/phi-giao.ts\n@@ -1 +1,4 @@\n-export const PHI = 30000;\n+import { khuVuc } from "./khu-vuc";\n+export function phiGiao(quan, tong) {\n+  return khuVuc(quan).phi;\n+}');
     did('3b', 'edit', 'Sửa src/trang/dat-hoa.tsx', 'update src/trang/dat-hoa.tsx\n@@ -8 +8,2 @@\n-  <Phi so={PHI} />\n+  <Phi so={phiGiao(quan, tong)} />\n+  <small>Miễn phí từ 500.000 đ</small>');
     did('3c', 'edit', 'Sửa src/khu-vuc.ts, tests/phi-giao.test.ts', 'add src/khu-vuc.ts\n+export const khuVuc = (quan) => bang[quan];\nadd tests/phi-giao.test.ts\n+test("miễn phí từ 500.000 đ", () => {});');
+    // Two helpers the AI opened by itself: one has reported, one is at work.
+    const helper = (item, state, text = '', detail) => tell({ type: 'helper', item, state, text, detail });
+    helper('p1', 'started', 'Đối chiếu bảng phí theo quận'); helper('p1', 'output', 'Đọc data/bang-gia.csv'); helper('p1', 'output', 'Tìm “phi_giao”');
+    helper('p1', 'ended', '', 'Đã đối chiếu **12 quận**, khớp bảng giá.\n\n- Quận 9 chưa có trong bảng, đang dùng mức chung 35.000 đ.\n- Không quận nào tính sai.');
+    helper('p2', 'started', 'Tìm chỗ khác còn dùng phí cũ'); helper('p2', 'output', 'Tìm “PHI” trong src');
     tell({ type: 'commentary', text: 'Giờ mình chạy thử để chắc là phí tính đúng.' });
     tell({ type: 'activity', state: 'started', kind: 'command', text: '$ npm test dat-hoa', item: '4', detail: 'Tại C:/code/rieng-phi-giao', dir: 'C:/code/rieng-phi-giao' });
     tell({ type: 'approval', ticket: 'mau', text: 'npm test dat-hoa', tool: 'Bash' });

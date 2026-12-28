@@ -27,13 +27,17 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 ### Highlights
 
 - Change the AI of a session with one message, and the work goes on. Say "chuyển sang Claude Opus 5.6 mức cao": the AI at work finishes its step, notes where it is, and the new AI carries on. Add "ngay" to move at once.
+- Between two accounts of the same vendor, the session goes on in the very same conversation. For another vendor, the AI that did the work rereads all of it and writes a full hand-over first.
+- Helpers the AI opens by itself now appear at the top of the right-hand panel: what each one is for, what it is doing and whether it is done. Click one to read its report.
 - Every quota now says what percentage has been used, and its bar fills as you use it.
 
 ### Added
 
+- Name the exact account by vendor, name and model: "chuyển sang Codex TK2", "chuyển sang Claude khoa Opus 5.6", "chuyển sang anti". A Claude account goes by the part of its email before the @. "Claude khác" is another Claude account, and "chuyển lại sang TK1" goes back.
+- With two or more Claude accounts, each one shows its own name in the menu, under the message box and in the notes about a move.
 - Another account can be picked in the model menu while the AI works. A bar above the message box says where the session is going, with buttons to move now or stay.
 - When you ask for another AI in other words, the AI at work asks Workspace to move the session. It moves by itself only if you named that AI, otherwise you are asked first.
-- The new AI also receives the files the session changed and the checklist as it stands, next to the goal, the latest turns and a file with the whole conversation.
+- The new AI also receives the files the session changed and the checklist as it stands, next to the goal, the latest turns and a file with the whole conversation. That file now includes the commands that were run and what came out.
 
 ### Changed
 
@@ -41,6 +45,7 @@ English · [Tiếng Việt](CHANGELOG.vi.md)
 
 ### Fixed
 
+- When the AI had answered but a helper was still running, a message you added stayed at "being added to the running turn" until everything ended. The AI now takes it in at once.
 - Changing the AI of an older session whose conversation was not loaded yet left the new AI without it. The conversation is now loaded first.
 
 ## [3.3.2] - 2026-12-28

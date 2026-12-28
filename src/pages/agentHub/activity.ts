@@ -5,7 +5,7 @@ export type Option = {label:string; detail?:string};
 export type Step = {text:string; status:'done'|'doing'|'todo'};
 export type ActivityEvent = {
   /** `output` carries what a running command has printed so far. */
-  type:string; text:string; state?:'started'|'output'|'ended'|'failed'; item?:string; detail?:string;
+  type:string; text:string; state?:'started'|'output'|'ended'|'failed'|'stopped'; item?:string; detail?:string;
   /** What sort of work an activity is: command, edit, read, search, web, mcp, agent, image or tool. */
   kind?:string;
   /** Where a command ran. */
@@ -33,6 +33,8 @@ export type ActivityRow = {
   dir?:string;
   /** Already read while it was being written, so it takes its place without coming in again. */
   seen?:boolean;
+  /** A helper the AI opened by itself, what it is doing now, how many steps it took and whether it was cut short. */
+  helper?:string; now?:string; did?:number; cut?:boolean;
 };
 export type Snapshot = {started:number; ended?:number; phase:Phase; rows:ActivityRow[]; trimmed:boolean;
   /** What is going on right now, when no row says it: connecting, thinking. */
@@ -51,6 +53,8 @@ export function startProgress(prompt:object,saved?:Snapshot){
 export const limit=500;
 const TITLE=1200,TEXT=20_000,DETAIL=20_000;
 const tidy=(value:string)=>value.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u202a-\u202e\u2066-\u2069]/g,' ');
+/** The latest rows of a long turn. A helper stays however long ago it was opened: it may still be at work. */
+export const latest=(rows:ActivityRow[],most:number)=>rows.length<=most?rows:[...rows.slice(0,-most).filter(row=>row.helper),...rows.slice(-most)];
 /** The end of a long output, where the result usually is. */
 const tail=(value:string|undefined)=>value?.trim()?tidy(value.trim().slice(-DETAIL)):undefined;
 
@@ -75,7 +79,7 @@ export class Timeline {
     this.listeners.forEach(fn=>fn());
   }
   private push(row:Omit<ActivityRow,'n'>,rows=this.state.rows){
-    this.publish({...this.state,status:'',trimmed:this.state.trimmed||rows.length>=limit,rows:[...rows.slice(1-limit),{...row,n:this.serial++}]});
+    this.publish({...this.state,status:'',trimmed:this.state.trimmed||rows.length>=limit,rows:[...latest(rows,limit-1),{...row,n:this.serial++}]});
   }
   add(source:string,text:string,kind:ActivityRow['kind']='step',item?:string,detail?:string,tool?:string,seen?:boolean,dir?:string){
     const {phase,rows}=this.state;
@@ -108,7 +112,8 @@ export class Timeline {
       if(index<0)return this.add(source,text,kind,undefined,detail,event.kind||'tool',false,event.dir);
       rows[index]={...rows[index],kind,item:undefined,end:Date.now(),detail:tail(detail)??rows[index].detail};
       this.publish({...this.state,rows});
-    }else if(type==='plan'){
+    }else if(type==='helper'&&item)this.helper(source,item,event);
+    else if(type==='plan'){
       const steps=(event.steps||[]).slice(0,60).map(step=>({text:tidy(String(step.text||'')).slice(0,400),status:step.status}));
       if(!steps.length)return this.add(source,text);
       // One checklist per AI. An update replaces it and brings it down to where the work is.
@@ -131,9 +136,38 @@ export class Timeline {
     }
     else if(type==='approval')this.add(source,event.options?'Chờ bạn trả lời':'Chờ bạn duyệt','waiting',undefined,text);
   }
+  private helper(source:string,item:string,{state,text,detail}:ActivityEvent){
+    const at=this.state.rows.findIndex(row=>row.helper===item&&row.source===source),old=this.state.rows[at];
+    if(!old){
+      if(state==='started')this.push({at:Date.now(),source,kind:'step',tool:'agent',helper:item,text:tidy((HELPER+(text.trim()&&' · '+text.trim()))).slice(0,TITLE)});
+      return;
+    }
+    const rows=this.state.rows.slice();
+    rows[at]=state==='started'?{...old,kind:'step',end:undefined,now:undefined,cut:undefined}
+      :state==='output'?{...old,now:tidy(text.trim()).slice(0,300),did:(old.did||0)+1}
+      :{...old,kind:state==='failed'?'error':'done',cut:state==='stopped'||undefined,now:undefined,end:Date.now(),detail:tail(detail)??old.detail};
+    this.publish({...this.state,rows});
+  }
   finish(phase:Exclude<Phase,'active'>){
     if(this.state.phase==='active')this.publish({...this.state,status:'',phase,ended:Date.now()});
   }
+}
+
+const HELPER='Phiên con';
+/** A helper an AI opened by itself, as the panel lists it. */
+export type Helper={id:string; name:string; state:'working'|'done'|'failed'|'stopped'; now?:string; did:number; at:number; end?:number; report?:string};
+/** Counts up whenever something about a turn's helpers changed. */
+export const helperMoves=(turn:Snapshot)=>turn.rows.reduce((sum,row)=>row.helper&&!row.source?sum+1+(row.did||0)+(row.end?1:0):sum,turn.phase==='active'?0:1);
+/** Every helper the AI opened in this session, those at work first, then the latest. */
+export function helpersOf(log:object[]):Helper[]{
+  const all=log.flatMap(line=>{
+    const turn=progressOf(line)?.snapshot();
+    return (turn?.rows||[]).filter(row=>row.helper&&!row.source).map((row):Helper=>({
+      id:row.helper!,name:row.text.startsWith(HELPER+' · ')?row.text.slice(HELPER.length+3):row.text,
+      state:row.kind==='step'?(turn!.phase==='active'?'working':'stopped'):row.kind==='error'?'failed':row.cut?'stopped':'done',
+      now:row.now,did:row.did||0,at:row.at,end:row.end,report:row.kind==='step'?undefined:row.detail}));
+  }).reverse();
+  return [...all.filter(helper=>helper.state==='working'),...all.filter(helper=>helper.state!=='working')];
 }
 
 export function elapsed(ms:number){

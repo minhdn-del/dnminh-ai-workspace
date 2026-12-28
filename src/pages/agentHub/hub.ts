@@ -10,9 +10,9 @@ import {alarmMismatch,blockedAction,effectiveAccess,nextDue,periods,pooled,trans
 // Straight from its file: the index brings the style sheet, which the unit tests cannot load.
 import {confirmAction} from '../../ui/Confirm';
 import {keepQuota,quotaKept} from './quota';
-import {goOn,goalName,moveRequest,moveSaid,resolveMove,wrapUp,type Goal,type Moving,type Wish} from './moving';
+import {goOn,goalName,moveRequest,moveSaid,resolveMove,type Goal,type Moving,type Wish} from './moving';
 import {appendFiles,shownAs,splitFiles as mediaForTurn,together,wordsOf,type DraftFiles,type Message,type Pasted} from './attachments';
-import {startProgress,type Timeline,type ActivityEvent,type Option} from './activity';
+import {progressOf,startProgress,type Timeline,type ActivityEvent,type Option} from './activity';
 import {forget,keep,recall} from './memory';
 import {commandOf} from './compose';
 import {editedFiles,lastPlan} from './edits';
@@ -22,12 +22,12 @@ import {Channel,invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {useSyncExternalStore} from 'react';
 import {groupOf,projectKey,setProjectLead,titleFrom} from './coordination';
-import {speedOf} from './modelChoices';
+import {modelChoices,speedOf} from './modelChoices';
 import {packDrafts,unpackDrafts,type Drafts} from './drafts';
 import {readDrafts,writeDrafts} from './recovery';
-import {accountStatus,answerMessage,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,forAntigravity,grantOf,handoffText,leaving,nextReset,normalizeAccess,parseDirectives,
+import {accountStatus,answerMessage,callName,capAccess,contextBlock,contextKey,describeTasks,emailOf,fingerprint,forAntigravity,goOnAfter,grantOf,handoffText,handOverRequest,leaving,nextReset,normalizeAccess,parseDirectives,
   pickAccounts,pool,questionMessage,quotaError,resultsMessage,reviewer,reviewNote,reviewTask,signature,silent,successor,switchRequest,visibleText,
-  wholeConversation,workerBrief,workOrder,
+  wholeConversation,workerBrief,workOrder,wrapUp,
   type Access,type Assignment,type Grant,type Line,type Next,type Parsed,type Report} from './workspace';
 import {activeControls,approve,approvedInputs,clean,editCard,flushed,initOps,ops,persist,projectNotes,ready,reserveTurn,signal,
   type Card,type Reminder} from './operations';
@@ -52,7 +52,7 @@ export type Identity = {
   limits?: { name: string; models: string[]; quota: ({ used: number; minutes: number; reset: number } | null)[] }[];
 };
 type HubMessage = ActivityEvent & {
-  type: 'activity' | 'commentary' | 'thinking' | 'delta' | 'step' | 'status' | 'plan' | 'approval' | 'decision' | 'thread' | 'turn' | 'commands' | 'context' | 'quota' | 'clear' | 'steered' | 'compacted';
+  type: 'activity' | 'commentary' | 'thinking' | 'delta' | 'step' | 'status' | 'plan' | 'approval' | 'decision' | 'thread' | 'turn' | 'commands' | 'context' | 'quota' | 'clear' | 'steered' | 'compacted' | 'helper';
   /** With `commands`: what "/" offers in the CLI itself. */
   items?: string[];
   used?: number;
@@ -73,6 +73,8 @@ export type Repo = {group:string; name:string; branch:string; head:string; dirty
 export type Branch = {owner:string; batch:string; name:string};
 export type TeamJob = {id:string; owner:string; role:'lead'|'worker'};
 export type Decision = 'deny' | 'once' | 'always';
+/** A conversation this session left behind in its CLI: whose it is, where, and how far the session had come. */
+export type Origin = {key: string; thread: string; folder: string; model: string; effort: string; mark: string};
 export type Session = {
   id: string;
   key: string;
@@ -91,6 +93,8 @@ export type Session = {
   /** Fingerprint of the Workspace context the current thread already has. */
   briefed?: string;
   thread?: string;
+  /** The last conversation each vendor has of this session, to go on in when the session comes back to it. */
+  origins?: {codex?: Origin; claude?: Origin};
   model: string;
   effort: string;
   speed?: string;
@@ -182,8 +186,14 @@ const stored = (key: string) => key.startsWith('claude_');
 export const kindOfKey = (key: string): Kind => key === 'claude' || stored(key) ? 'claude' : key === 'agy' ? 'agy' : 'codex';
 /** Emails of the stored Claude accounts, as last listed. Kept beside the board so an account taken off the Hub can still be named. */
 let claudeEmails: Record<string, string> = {};
-/** How a session's account is named on screen. A stored Claude account goes by its email, never by its id. */
-export const labelOf = (key: string) => stored(key) ? claudeEmails[key] || 'Claude Code' : key.toUpperCase();
+/** How a session's account is named on screen. A stored Claude account goes by the name in its email, never by its id. */
+export function labelOf(key: string) {
+  if (kindOfKey(key) !== 'claude') return key.toUpperCase();
+  const a = board.accounts.find(x => keyOf(x) === key);
+  return a ? callName(a, board.accounts) : claudeEmails[key] ? 'Claude ' + claudeEmails[key].split('@')[0] : 'Claude Code';
+}
+/** An account by the name a message can call it. */
+export const called = (a: Identity) => callName(a, board.accounts);
 /** Which login of its provider an account is, where the provider's name is printed before it. A stored Claude account is told apart by its email instead. */
 export const slotLabel = (a: Identity) => a.kind === 'claude' ? (!a.slot && a.logged ? 'trên máy' : '') : a.slot.toUpperCase();
 /** One account of the app's Claude account page, as the Hub is told about it. Never a token. */
@@ -245,6 +255,16 @@ function fresh(key: string, folder: string, access: Grant = activeControls().def
   };
 }
 const storageKey = 'dnminh.agentHub.layout.v1';
+/** The conversations a saved session left behind. Anything that is not one is dropped. */
+function originsOf(value: unknown): Session['origins'] {
+  const all = value && typeof value === 'object' ? value as Record<string, unknown> : {}, out: NonNullable<Session['origins']> = {};
+  for (const kind of ['codex', 'claude'] as const) {
+    const was = all[kind] as Origin | undefined;
+    if (was && (['key', 'thread', 'folder', 'model', 'effort', 'mark'] as const).every(name => typeof was[name] === 'string') && was.thread && kindOfKey(was.key) === kind)
+      out[kind] = {key: was.key, thread: was.thread, folder: was.folder, model: was.model, effort: was.effort, mark: was.mark};
+  }
+  return out.codex || out.claude ? out : undefined;
+}
 function restore(): Board {
   const empty: Board = {
     view: 'agents',
@@ -291,6 +311,7 @@ function restore(): Board {
             restored:x.restored==='reply'||x.restored==='error'?x.restored:undefined,
             branch,
             thread: text(x.thread) || undefined,
+            origins: originsOf(x.origins),
             model: text(x.model),
             effort: text(x.effort),
             hideSend:!!x.hideSend,
@@ -320,7 +341,7 @@ function update(change: Partial<Board>, save = false) {
   if (save)
     try {
       const sessions = board.sessions.map(
-        ({ id, key, title, folder, thread, email, space, model, effort, lead, branch, log, restored, hideSend, sendMode, sendEach, unread, updated, access, assigned, network, auto, autoSwitch, allowed, briefed }) => ({
+        ({ id, key, title, folder, thread, origins, email, space, model, effort, lead, branch, log, restored, hideSend, sendMode, sendEach, unread, updated, access, assigned, network, auto, autoSwitch, allowed, briefed }) => ({
           id,
           updated,
           hideSend,sendMode,sendEach,unread,
@@ -331,6 +352,7 @@ function update(change: Partial<Board>, save = false) {
           title,
           folder,
           thread,
+          origins,
           email,
           space,
           model,
@@ -395,9 +417,11 @@ export function patch(id: string, change: Partial<Session>, save = false) {
     if (s.id !== id) return s;
     const next = { ...s, ...change };
     if (s.key !== next.key) {
-      // Another account knows nothing of the old thread. The engine hands the
-      // conversation over on the next turn.
-      const kept = kindOfKey(s.key) === kindOfKey(next.key);
+      // Another account knows nothing of the old thread. The engine brings the
+      // conversation there, or hands it over, on the next turn.
+      const left = kindOfKey(s.key);
+      if (s.thread && left !== 'agy') next.origins = {...s.origins, [left]: {key: s.key, thread: s.thread, folder: s.folder, model: s.model, effort: s.effort, mark: reach(talk(s.log))}};
+      const kept = left === kindOfKey(next.key);
       next.thread = undefined; next.briefed = undefined; next.context = undefined; next.speed = undefined;
       if (!('email' in change)) { next.email = undefined; next.space = undefined; }
       if (!kept) { next.allowed = undefined; if (!('model' in change)) { next.model = ''; next.effort = ''; } }
@@ -717,7 +741,9 @@ type Live = {stopped: boolean; interrupt: boolean; feed: Timeline; group?: strin
   /** Run by `run`, so the session can go to another AI between two calls. */
   moves?: boolean;
   /** The call at work is being ended to move the session. The work itself goes on. */
-  hurry?: boolean};
+  hurry?: boolean;
+  /** The AI at work was told to end with a hand-over. */
+  wrapped?: boolean};
 const live = new Map<string, Live>();
 const groups = new Map<string, string>();
 const briefs = new Map<string, {key: string; text: string}>();
@@ -814,7 +840,7 @@ export function sendChat(s:Session,_a?:Identity){
 // Changing the AI of a session. The one at work finishes its step and leaves a
 // note, then the new one is given the conversation and carries on.
 const goalOf=(s:Session):Goal=>({key:s.key,model:s.model,effort:s.effort});
-export const goalLabel=(to:Goal)=>goalName(to,board.accounts.find(a=>keyOf(a)===to.key));
+export const goalLabel=(to:Goal)=>goalName(to,board.accounts.find(a=>keyOf(a)===to.key),board.accounts);
 /** Where a wish leads from here. A wish that leads nowhere is said and gives nothing. */
 function destination(s:Session,wish:Wish){
   const to=resolveMove(wish,goalOf(s),board.accounts,busyKeys(s.id));
@@ -841,7 +867,7 @@ function begin(id:string,to:Moving,now:boolean){
   const s=session(id)!;
   // An AI that is waiting for the person, or takes nothing in while it works, is simply left to finish.
   if(s.sendMode==='wait'||!calling.has(id)||asking.has(id)||s.ticket||kindOfKey(s.key)==='agy')return;
-  hub({action:'steer',id,text:wrapUp(goalLabel(to),to.words),images:[],pasted:[]}).catch(()=>{ /* it moves when the turn ends */ });
+  hub({action:'steer',id,text:wrapUp(goalLabel(to),to.words),images:[],pasted:[]}).then(()=>{const state=live.get(id);if(state)state.wrapped=true}).catch(()=>{ /* it moves when the turn ends */ });
 }
 /** The account picked from the menu while the AI works. */
 export function askMove(id:string,key:string){
@@ -872,10 +898,10 @@ export function hurryMove(id:string){
 function arrive(id:string){
   const s=session(id)!,{key,model,effort}=s.moving!,from=labelOf(s.key),to=board.accounts.find(a=>keyOf(a)===key);
   const text=key===s.key?'Đổi sang '+goalLabel(s.moving!):'Chuyển từ '+from+' sang '+goalLabel(s.moving!);
-  const state=live.get(id);
-  if(state)state.hurry=false;
+  const state=live.get(id),noted=!!(state?.wrapped||state?.hurry);
+  if(state)state.hurry=state.wrapped=false;
   patch(id,{moving:undefined,key,model,effort,...(key===s.key?{}:{email:to?.email,space:to?.space})},true);
-  return {text,moved:key===s.key?undefined:{from,reason:'theo yêu cầu của người dùng'}};
+  return {text,moved:key===s.key?undefined:{from:aiName(s.key),reason:'theo yêu cầu của người dùng',noted}};
 }
 /** The running turn could not take the message: it waits and goes out as the next one. */
 function requeue(id:string,message:Message){
@@ -930,7 +956,7 @@ export async function resumeThread(id:string,saved:Saved){
   if(!s||busy(s)||live.has(id))return tell('Đợi lượt này xong rồi mở hội thoại cũ.');
   if(s.thread===saved.id&&s.log.length)return;
   briefs.delete(id);
-  patch(id,{thread:saved.id,briefed:undefined,log:[],context:undefined,goal:undefined,title:saved.text.slice(0,60),restored:undefined,step:'',accepted:false,
+  patch(id,{thread:saved.id,origins:undefined,briefed:undefined,log:[],context:undefined,goal:undefined,title:saved.text.slice(0,60),restored:undefined,step:'',accepted:false,
     quotaBack:undefined,assigned:undefined,lastFiles:undefined,dispatchError:undefined,distribution:undefined},true);
   await loadHistory(id);
 }
@@ -967,7 +993,7 @@ export function newConversation(id:string){
   if(!s||busy(s)||live.has(id))return tell('Đợi lượt này xong rồi mở hội thoại mới.');
   briefs.delete(id);
   cool(id);
-  patch(id,{thread:undefined,briefed:undefined,log:[],context:undefined,goal:undefined,title:'',restored:undefined,step:'',accepted:false,
+  patch(id,{thread:undefined,origins:undefined,briefed:undefined,log:[],context:undefined,goal:undefined,title:'',restored:undefined,step:'',accepted:false,
     quotaBack:undefined,assigned:undefined,lastFiles:undefined,dispatchError:undefined,distribution:undefined},true);
   tell('Đã mở hội thoại mới trong phiên này. Hội thoại cũ vẫn nằm trong lịch sử của CLI.');
 }
@@ -1029,9 +1055,13 @@ type Options = {
   /** The CLI's own /compact instead of a message. */
   compact?: boolean;
   /** The session has just come from this account at the person's request. */
-  moved?: {from: string; reason: string};
+  moved?: Moved;
 };
-type Outcome = {ok: true; text: string} | {ok: false; error: string; partial: string; stopped: boolean; quotaBack?: {at: number; key: string}};
+/** Where the session comes from and why. `noted`: no hand-over is to be asked for, it was just written or there is no time for it. */
+type Moved = {from: string; reason: string; noted?: boolean};
+type Outcome = {ok: true; text: string} | {ok: false; error: string; partial: string; stopped: boolean;
+  /** The CLI had taken the message in and was doing something about it. */
+  worked?: boolean; quotaBack?: {at: number; key: string}};
 
 /** What the Workspace tells the AI about where it is. Unchanged facts give the very same text. */
 function surroundings(s: Session, a: Identity, access: Access) {
@@ -1063,6 +1093,8 @@ const warmed = new Map<string, {at: number; key: string}>();
 export function warm(id: string) {
   const s = session(id), a = accountOf(s);
   if (!s || busy(s) || live.has(id) || !a || a.kind === 'agy' || !available(a)) return;
+  // The conversation has yet to be brought to this account.
+  if (!s.thread && s.origins?.[a.kind]) return;
   const access = effectiveAccess(s.access, activeControls());
   // Claude Code is told where it is as it starts; Codex hears it with the message.
   const around = a.kind === 'claude' ? surroundings(s, a, access) : undefined;
@@ -1090,21 +1122,23 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
   else ({key, text: context} = surroundings(s, a, access));
   const words = a.kind === 'agy' && (!s.thread || s.briefed !== key) ? forAntigravity(text, context) : text;
   const briefing = a.kind === 'claude' || a.kind === 'codex' && (!s.thread || s.briefed !== key || !!o.ephemeral);
-  let receivedQuota = false, buf = '', frame = 0, done = false, opened = false, compacted = false, settling = 0;
+  let worked = false, receivedQuota = false, buf = '', frame = 0, done = false, opened = false, compacted = false, settling = 0;
   const wipe = () => { window.clearTimeout(settling); settling = 0; setLiveText(id, ''); };
   const onEvent = (msg: HubMessage) => {
     if (done) return;
     if (msg.type !== 'quota') opened = true;
+    if (['delta','activity','commentary','thinking','helper','approval'].includes(msg.type)) worked = true;
     // What was being written has turned out to be a note on the way. It leaves the end of the
     // conversation in the same breath as it joins the steps, so nothing jumps up and down.
     const seen = msg.type === 'commentary' && settling > 0 && !!liveText(id);
-    if (settling && msg.type !== 'context' && msg.type !== 'quota') wipe();
-    if (['step','status','plan','activity','commentary','thinking','approval','decision'].includes(msg.type)) {
+    if (settling && msg.type !== 'context' && msg.type !== 'quota' && msg.type !== 'helper') wipe();
+    if (['step','status','plan','activity','commentary','thinking','approval','decision','helper'].includes(msg.type)) {
       const event = {...msg, seen, text: clean(msg.text || ''), detail: msg.detail ? clean(msg.detail) : undefined,
         steps: msg.steps?.map(step => ({...step, text: clean(step.text || '')}))};
       o.feed.event(source, event);
       // The session that handed out the work sees what its sub-session does, not each thing it is about to do.
       if (msg.type !== 'status') o.parent?.event(source, event);
+      if (msg.type === 'helper' && msg.state === 'started' && event.text) patch(id, {step: 'Phiên con · ' + event.text});
       if (msg.type === 'activity' && msg.state === 'started') patch(id, {step: event.text.split('\n')[0].slice(0, 160)});
     }
     if (msg.type === 'thread' && !o.ephemeral) {
@@ -1196,7 +1230,7 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
       {thread: result.thread || session(id)?.thread, briefed: a.kind === 'agy' || a.kind === 'codex' && !compacted ? key : undefined, updated: Date.now(), email: a.email, space: a.space}, true);
     return {ok: true, text: result.text};
   } catch (e) {
-    return {ok: false, error: reason(e), partial: buf, stopped: halted(id)};
+    return {ok: false, error: reason(e), partial: buf, stopped: halted(id), worked};
   } finally {
     done = true;
     calling.delete(id);
@@ -1213,8 +1247,8 @@ async function call(id: string, a: Identity, text: string, o: Options): Promise<
 
 function transfer(id: string, next: Identity, why: string, o: Options) {
   const s = session(id)!;
-  const from = labelOf(s.key), to = labelOf(keyOf(next));
-  const note = 'Chuyển từ ' + from + ' sang ' + to + ' · ' + why;
+  const from = aiName(s.key), to = labelOf(keyOf(next));
+  const note = 'Chuyển từ ' + labelOf(s.key) + ' sang ' + to + ' · ' + why;
   patch(id, {key: keyOf(next), email: next.email, space: next.space}, true);
   say(id, [{type: 'note', text: note}]);
   o.feed.add(o.label ? to + ' · ' + o.label : '', note, 'info');
@@ -1224,6 +1258,62 @@ function transfer(id: string, next: Identity, why: string, o: Options) {
 /** The conversation as a file the next AI can open. Without it the message still carries the recent turns. */
 const keepWhole = (id: string, log: RecordLine[], partial: string) =>
   hub<string | null>({action: 'handoff', id, text: wholeConversation(log, partial).slice(-4_000_000)}).then(path => path || undefined, () => undefined);
+/** An account as an AI is told of it: never an email. */
+const aiName = (key: string) => nameOf(kindOfKey(key)) + (kindOfKey(key) === 'codex' ? ' ' + key.toUpperCase() : '');
+const talk = (log: RecordLine[]) => log.filter(l => l.type === 'you' || l.type === 'reply');
+/** How far a conversation had come, told by the last things said in it. */
+const reach = (rows: RecordLine[]) => fingerprint(rows.slice(-3).map(l => l.type + l.text).join('\n'));
+/** What was said in the session after a conversation was left, or nothing when the record no longer reaches back that far. */
+function saidSince(s: Session, was: Origin, prior: RecordLine[]) {
+  const rows = talk(s.log);
+  for (let n = rows.length; n >= 0; n--) if (reach(rows.slice(0, n)) === was.mark) return rows.slice(n).filter(l => {
+    const wish = l.type === 'you' ? moveRequest(l.text, board.accounts) : undefined;
+    return prior.includes(l) && !(wish && !wish.more);
+  });
+}
+/**
+ * Goes on in the conversation this vendor already has of the session. Claude's logins share theirs;
+ * a Codex one is copied from the account that has it, without what only that account can read.
+ */
+async function adopt(id: string, a: Identity, prior: RecordLine[]) {
+  const s = session(id)!, was = a.kind === 'agy' ? undefined : s.origins?.[a.kind], since = was && saidSince(s, was, prior);
+  if (!was || !since || a.kind === 'claude' && was.folder !== s.folder) return;
+  let {thread} = was, whole = true;
+  if (a.kind === 'codex' && was.key !== s.key) {
+    try { ({thread, whole} = await hub<{thread: string; whole: boolean}>({action: 'carry', id, kind: 'codex', from: was.key, slot: a.slot, thread})); }
+    catch { return; }
+    if (!thread) return;
+  }
+  if (!session(id)) return;
+  patch(id, {thread}, true);
+  return {whole, since};
+}
+/** How long an AI may take to write its hand-over before the work goes on without it. */
+export const handOverLimit = {ms: 90_000};
+/** Nothing more happened than what is retold anyway. */
+const allTold = (prior: RecordLine[]) => talk(prior).length <= 8 && prior.every(l => l.text.length <= 2400 && !progressOf(l)?.snapshot().rows.some(row => row.tool));
+/** Has the AI that did the work write down what the next one must know. It has read everything; the record here only has the words. */
+async function handOver(id: string, prior: RecordLine[], o: Options, tried: Set<string>) {
+  const s = session(id)!;
+  const was = Object.values(s.origins || {}).find(w => w && saidSince(s, w, prior)?.every(l => l.type === 'you'));
+  const a = was && board.accounts.find(x => keyOf(x) === was.key);
+  // An account this turn already had to leave is not asked: its quota may still read as if there were some left.
+  if (!was || !a || tried.has(signature(a)) || !available(a) || leaving(a) || allTold(prior) || reserveTurn(a)) return;
+  const name = labelOf(was.key), end = () => void hub({action: 'stop', id}).catch(() => { /* it has ended */ });
+  patch(id, {step: name + ' đang viết bàn giao…'});
+  o.feed.status(name + ' đang viết bàn giao');
+  const late = window.setTimeout(end, handOverLimit.ms);
+  try {
+    const there = {...s, key: was.key, thread: was.thread, folder: was.folder, model: was.model, speed: undefined};
+    const effort = modelChoices(there, a).efforts.includes('medium') ? 'medium' : was.effort;
+    const {text} = await hub<{text: string}>({...await opening({...there, effort}, a, 'read'), action: 'run', keep: false, email: a.email, space: a.space, title: s.title,
+      images: [], pasted: [], awake: activeControls().awake, text: handOverRequest}, msg => { if (msg.type === 'approval') end(); });
+    const note = clean(visibleText(text)).trim().slice(0, 24_000);
+    if (note) o.feed.event(name, {type: 'commentary', text: note});
+    return note;
+  } catch { return; }
+  finally { window.clearTimeout(late); if (session(id)?.running) patch(id, {step: 'Đang kết nối…'}); }
+}
 /**
  * One message to the AI, on the session's account. When the user has let work
  * move, an account that is running out hands the conversation to the next one
@@ -1231,8 +1321,9 @@ const keepWhole = (id: string, log: RecordLine[], partial: string) =>
  */
 async function turn(id: string, text: string, o: Options): Promise<Outcome> {
   const tried = new Set<string>();
-  let moved = o.moved;
-  let partial = '';
+  let moved = o.moved, partial = '';
+  // The last call was cut off after its message went out, or could not open the conversation it was given.
+  let cut = false, refused = false;
   for (;;) {
     const s = session(id);
     if (!s) return {ok: false, error: 'Phiên đã đóng.', partial, stopped: true};
@@ -1254,10 +1345,25 @@ async function turn(id: string, text: string, o: Options): Promise<Outcome> {
     const at = o.anchor ? s.log.indexOf(o.anchor) : -1;
     const prior = at >= 0 ? s.log.slice(0, at) : s.log;
     const carry = !s.thread && !o.ephemeral && (moved ? true : !o.fresh && prior.some(l => l.type === 'reply'));
-    const message = carry ? handoffText({from: moved?.from || 'phiên trước', reason: moved?.reason || 'đổi tài khoản hoặc thư mục',
-      goal: s.goal, log: prior, partial, text, file: await keepWhole(id, prior, partial), files: editedFiles(s.log), plan: lastPlan(s.log)}) : text;
+    const own = carry && !refused ? await adopt(id, a!, prior) : undefined;
+    let message = text;
+    if (own?.whole && !own.since.length) message = cut ? goOnAfter(moved?.reason || 'mất kết nối', text) : text;
+    else if (carry) {
+      const note = moved?.noted ? undefined : await handOver(id, prior, o, tried), log = own?.whole ? own.since : prior;
+      if (halted(id)) return {ok: false, error: 'Đã dừng.', partial, stopped: true};
+      message = handoffText({from: moved?.from || 'phiên trước', reason: moved?.reason || 'đổi tài khoản hoặc thư mục', has: own && (own.whole ? 'before' : 'part'), note,
+        goal: s.goal, log, partial, text, file: await keepWhole(id, prior, partial), files: editedFiles(s.log), plan: lastPlan(s.log)});
+    }
+    if (halted(id) || !session(id)) return {ok: false, error: 'Đã dừng.', partial, stopped: true};
     const out = await call(id, a!, message, o);
     if (out.ok || out.stopped) return out;
+    if (own && !out.worked && !quotaError(out.error)) {
+      // This account does not open the conversation after all: it is told everything instead.
+      refused = true;
+      patch(id, {thread: undefined});
+      continue;
+    }
+    cut = true;
     partial = out.partial || partial;
     if (quotaError(out.error)) {
       const now = board.accounts.find(x => signature(x) === signature(a!));
@@ -1316,7 +1422,7 @@ export async function run(id: string, opts: RunOptions = {}): Promise<string | u
     }
   }
   const prompt: RecordLine = {type: 'you', text: shownAs({text: body, files})};
-  const state: Live = {stopped: false, interrupt: false, feed: startProgress(prompt), goal: body, moves: true};
+  const state: Live = {stopped: false, interrupt: false, feed: startProgress(prompt), goal: body, moves: true, hurry: wish?.now};
   live.set(id, state);
   patch(id, {
     running: true,
@@ -1476,7 +1582,7 @@ export async function review(id: string) {
 /** Who `review` would ask, to say so on the button. */
 export function reviewerOf(s: Session) {
   const a = accountOf(s), by = a && reviewer(a, board.accounts, busyKeys(s.id));
-  return by ? [nameOf(by.kind), slotLabel(by)].filter(Boolean).join(' ') : '';
+  return by ? called(by) : '';
 }
 
 /** A row in the conversation for what the Workspace is doing, with its own progress feed. */

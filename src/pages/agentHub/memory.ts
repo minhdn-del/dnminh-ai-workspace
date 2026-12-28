@@ -1,4 +1,4 @@
-import {progressOf,startProgress,type Snapshot} from './activity';
+import {latest,progressOf,startProgress,type Snapshot} from './activity';
 import {nextOf,type Line} from './workspace';
 
 // Conversations as they were shown, with what the AI did in each turn, kept on this computer
@@ -10,7 +10,7 @@ export type Kept={id:string;at:number;log:Line[];turns:[number,Snapshot][]};
 
 /** A turn as it is stored: the latest rows, long outputs cut to their end. */
 function slim(feed:Snapshot):Snapshot{
-  return {...feed,status:'',rows:feed.rows.slice(-ROWS).map(row=>row.detail&&row.detail.length>DETAIL?{...row,detail:row.detail.slice(-DETAIL)}:row)};
+  return {...feed,status:'',rows:latest(feed.rows,ROWS).map(row=>row.detail&&row.detail.length>DETAIL?{...row,detail:row.detail.slice(-DETAIL)}:row)};
 }
 export function pack(id:string,log:Line[]):Kept{
   const turns:[number,Snapshot][]=[];

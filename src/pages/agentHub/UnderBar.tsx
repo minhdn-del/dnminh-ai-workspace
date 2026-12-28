@@ -3,7 +3,7 @@ import { ArrowLeftRight, FolderOpen, FolderSearch, GitBranch, GitFork, MessageSq
 import { revealItemInDir } from '@tauri-apps/plugin-opener';
 import { Meter, Popover, Row, type PopoverProps } from '../../ui';
 import {
-  checkUsage, compact, folder, inspect, keyOf, maxSessions, nameOf, newConversation, patch, selectTree, separate, short, slotLabel, tell, useBoard, useChecking,
+  called, checkUsage, compact, folder, inspect, keyOf, maxSessions, nameOf, newConversation, patch, selectTree, separate, short, tell, useBoard, useChecking,
   type Identity, type Session,
 } from './hub';
 import { AccessRows } from './ChatBar';
@@ -12,7 +12,7 @@ import { clock, duration, logo, state } from './identity';
 import { effortLabel, ModelMenu, modelChoices } from './ModelMenu';
 import { activeControls } from './operations';
 import { headline, limitsOf, usedOf, type Limit } from './quota';
-import { accessDetail } from './workspace';
+import { accessDetail, ownName } from './workspace';
 import { WorktreeDialog } from './Worktrees';
 
 export type Chip = '' | 'folder' | 'branch' | 'access' | 'model' | 'left';
@@ -37,7 +37,7 @@ function Left({ s, a, close }: { s: Session; a: Identity; close: () => void }) {
   const idle = !s.running && !s.job && !s.loading;
   const limits = limitsOf(a, s.model), used = context?.limit ? Math.round((100 * context.used) / context.limit) : null;
   return <div className="dn-room">
-    <h3>{[nameOf(a.kind), slotLabel(a), a.plan && 'gói ' + a.plan].filter(Boolean).join(' ')}</h3>
+    <h3>{called(a)}{a.plan && ' gói ' + a.plan}</h3>
     {limits.map((limit, i) => <p key={i} data-low={limit.left <= 10 || undefined}><span>{duration(limit.minutes)}</span><Meter value={usedOf(limit.left)} label={duration(limit.minutes) + ' đã dùng'} /><b>đã dùng {usedOf(limit.left)}%</b>
       {limit.reset > 0 && <small>đặt lại {when(limit.reset * 1000)}</small>}</p>)}
     {(a.limits?.length || 0) > 1 && a.limits!.map((group) => <p key={group.name} className="dn-hint">{group.name}: {said(limitsOf({ ...a, limits: [group] }))}</p>)}
@@ -59,7 +59,7 @@ const when = (at: number) => new Date(at).toDateString() === new Date().toDateSt
 
 /** Where the session works and with what, on one line under the message box. */
 export function UnderBar({ s, a, chip, open, manage }: { s: Session; a: Identity; chip: Chip; open: (chip: Chip) => void; manage: () => void }) {
-  const { sessions } = useBoard();
+  const { sessions, accounts } = useBoard(), own = ownName(a, accounts);
   const [trees, showTrees] = useState(false);
   const agy = a.kind === 'agy', running = !!(s.running || s.job), locked = running || !!s.loading;
   const { repo, context } = s, close = () => open('');
@@ -95,9 +95,9 @@ export function UnderBar({ s, a, chip, open, manage }: { s: Session; a: Identity
           <p className="dn-hint">{running ? 'Thay đổi áp dụng từ lượt kế tiếp.' : 'Khi chia việc cho tài khoản khác, AI tự chọn quyền cho từng phần việc.'}</p>
         </>}>{real === 'full' ? <ShieldAlert /> : <ShieldCheck />}<span>{permission}</span></Pill>}
       <Pill {...pill} name="model" className="dn-pick" label="Tài khoản, mô hình, mức suy luận, tốc độ" disabled={!!s.loading} wide="dn-menu--model"
-        title={[nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ') + (running ? '\nĐổi được cả khi AI đang làm' : '\nTài khoản, mô hình, mức suy luận, tốc độ')}
+        title={called(a) + (running ? '\nĐổi được cả khi AI đang làm' : '\nTài khoản, mô hình, mức suy luận, tốc độ')}
         menu={<ModelMenu s={s} a={a} running={running} manage={act(manage)} />}>
-        {logo(a, 17)}{slotLabel(a) && <i>{slotLabel(a)}</i>}<b>{agy && !s.model ? nameOf(a.kind) : chosen.label}</b>{s.effort && <span>{effortLabel(s.effort)}</span>}</Pill>
+        {logo(a, 17)}{own && <i>{own}</i>}<b>{agy && !s.model ? nameOf(a.kind) : chosen.label}</b>{s.effort && <span>{effortLabel(s.effort)}</span>}</Pill>
       {(level !== null || !agy || a.usage) && <Pill {...pill} name="left" className="dn-pill-left" label={['Hạn mức', quota, full && 'ngữ cảnh ' + used + '%'].filter(Boolean).join(' ')} title={'Hạn mức và ngữ cảnh, ' + state(a)} warn={main?.low || full} wide="dn-menu--left"
         menu={<Left s={s} a={a} close={close} />}>{full && <em>ngữ cảnh {used}%</em>}{main && <span><small>{duration(main.minutes)} đã dùng </small>{usedOf(main.left)}%</span>}<Meter value={level ?? 0} label={!main ? 'Ngữ cảnh đã dùng' : 'Hạn mức đã dùng'} /></Pill>}
       {trees && <WorktreeDialog path={s.folder} apply={(tree) => selectTree(tree, s.id)} purpose="Dùng cho phiên này" close={() => showTrees(false)} />}

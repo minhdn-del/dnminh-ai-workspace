@@ -5,7 +5,7 @@ import {
 import { Button, confirmAction, foldText, Segmented, showToast } from '../../ui';
 import { HeadingActions } from '../../components/layout/HeadingActions';
 import {
-  available, addToDraft, bootAgentHub, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, loadHistory, nameOf, openPanel, patch, review, reviewerOf, rewind, run, same, sendChat, short, slotLabel, tell, useBoard, zoom, session as sessionOf, type Identity, type Session,
+  available, addToDraft, bootAgentHub, called, canAttach, canCompose, canSend, folder, keyOf, kindOfKey, labelOf, loadHistory, nameOf, openPanel, patch, review, reviewerOf, rewind, run, same, sendChat, short, tell, useBoard, zoom, session as sessionOf, type Identity, type Session,
 } from './hub';
 import { flushed, ops, persist } from './operations';
 import { candidates, focusTarget, remaining } from './coordination';
@@ -100,7 +100,7 @@ const Pane = memo(function Pane({ s, a, onAccounts, multiple, focus, suggestion,
   const title = s.title || nameOf(a.kind);
   const empty = !s.log.length && !s.job;
   const small = multiple && !focus;
-  const account = [nameOf(a.kind), slotLabel(a)].filter(Boolean).join(' ');
+  const account = called(a);
   const can = canCompose(s,a);
   const waiting=!!(s.running||s.job)&&(!!s.draft.trim()||!!s.files?.length)&&!s.addingImages;
   const shown = useShown(s.id, !small);

@@ -15,7 +15,9 @@ const out = path.resolve(process.argv[2] || path.join(root, 'test-results/ui-scr
 const mock = fs.readFileSync(path.join(root, 'tests/ui-screens/mock.js'), 'utf8');
 // UI_SCREENS_PART=2/4 takes the second quarter of the list, so that several machines can share it.
 const [part, parts] = (process.env.UI_SCREENS_PART || '1/1').split('/').map(Number);
-const screens = require('../tests/ui-screens/screens.cjs').screens.filter((_, index) => index % parts === part - 1);
+// UI_SCREENS_ONLY="^28" takes the screens whose name matches.
+const only = new RegExp(process.env.UI_SCREENS_ONLY || '');
+const screens = require('../tests/ui-screens/screens.cjs').screens.filter((screen, index) => only.test(screen.name) && index % parts === part - 1);
 const size = { width: 1360, height: 860 };
 const browserPath = [process.env.UI_SCREENS_BROWSER,
   'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', 'C:/Program Files/Microsoft/Edge/Application/msedge.exe',

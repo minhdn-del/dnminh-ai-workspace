@@ -25,13 +25,17 @@
 ### Điểm nổi bật
 
 - Đổi AI bằng một câu nhắn, việc vẫn chạy tiếp. Nhắn "chuyển sang Claude Opus 5.6 mức cao": AI đang làm xong bước dở, ghi lại chỗ đang làm, rồi AI mới làm tiếp. Thêm chữ "ngay" để chuyển liền.
+- Đổi giữa hai tài khoản cùng hãng thì phiên đi tiếp trong chính hội thoại cũ. Đổi sang hãng khác thì AI cũ đọc lại toàn bộ và viết bản bàn giao đầy đủ cho AI mới.
+- Phiên con do AI tự mở nay hiện ở đầu bảng bên phải: tên việc, đang làm gì, xong hay chưa. Bấm vào để đọc báo cáo.
 - Mọi chỗ hiện hạn mức giờ nói đã dùng bao nhiêu phần trăm, thanh đầy dần theo mức dùng.
 
 ### Bổ sung
 
+- Gọi đúng tài khoản bằng hãng, tên và mô hình: "chuyển sang Codex TK2", "chuyển sang Claude khoa Opus 5.6", "chuyển sang anti". Tên tài khoản Claude là phần trước dấu @ của email. "Claude khác" là tài khoản Claude khác, "chuyển lại sang TK1" là quay về.
+- Có từ hai tài khoản Claude trở lên thì mỗi tài khoản hiện kèm tên riêng ở bảng chọn, ô nhắn và ghi chú chuyển phiên.
 - Chọn được tài khoản khác trong bảng mô hình cả khi AI đang làm. Trên ô nhắn hiện "Sắp chuyển sang…" kèm hai nút Chuyển ngay và Thôi.
 - Nếu bạn nói đổi AI theo cách khác, chính AI đang làm sẽ nhờ Workspace chuyển. Workspace chỉ tự chuyển khi bạn đã nhắc tên AI đó, còn không thì hỏi lại bạn.
-- AI mới nhận thêm danh sách tệp phiên đã sửa và danh sách việc còn dở, bên cạnh mục tiêu, các lượt gần nhất và tệp ghi toàn bộ hội thoại.
+- AI mới nhận thêm danh sách tệp phiên đã sửa và danh sách việc còn dở, bên cạnh mục tiêu, các lượt gần nhất và tệp ghi toàn bộ hội thoại. Tệp đó giờ có cả lệnh đã chạy và kết quả.
 
 ### Thay đổi
 
@@ -39,6 +43,7 @@
 
 ### Sửa lỗi
 
+- Khi AI đã trả lời nhưng phiên con còn chạy, tin bạn nhắn thêm bị kẹt ở "Đang đưa vào lượt đang chạy…" tới lúc mọi thứ xong. Giờ AI nhận tin ngay.
 - Phiên cũ chưa nạp lại hội thoại mà đổi AI thì AI mới không biết chuyện trước đó. Giờ hội thoại được nạp trước rồi mới đổi.
 
 ## [3.3.2] - 2026-12-28

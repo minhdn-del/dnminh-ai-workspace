@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {moveRequest, moveSaid, resolveMove} from '../src/pages/agentHub/moving';
+import {goalName, moveRequest, moveSaid, resolveMove} from '../src/pages/agentHub/moving';
 import type {Identity} from '../src/pages/agentHub/hub';
 
 // Changing the AI of a session by saying so. Tauri and the browser are the only stand-ins.
@@ -56,6 +56,44 @@ test('the AI, the model, the effort and "ngay" are read in everyday words, with 
   ]) assert.equal(heard(text), want, text);
 });
 
+const khoa = account('claude', 'claude_1', {email: 'khoa@x.test', quota: [five(20)]}), congty = account('claude', 'claude_2', {email: 'lan.congty@x.test', quota: [five(60)]});
+const many = [tk1, {...tk2, email: 'lan@y.test'}, account('codex', 'tk3', {quota: [five(5)]}), khoa, congty, agy];
+test('with several accounts, the vendor, the name of the account and the model say exactly which', () => {
+  const from = {key: 'claude_1', model: '', effort: ''};
+  for (const [text, want] of [
+    ['chuyển sang tk claude congty opus 5.6 mức cao', 'claude_2 opus high'],
+    ['chuyển sang Claude lan.congty', 'claude_2'],
+    ['chuyển sang claude khoa làm tiếp', 'claude_1 +'],
+    ['chuyển sang tk codex tk2 gpt-6.2-sol', 'tk2 gpt-6.2-sol'],
+    ['chuyển sang codex lan', 'tk2'],
+    ['chuyển sang anti', 'agy'],
+    ['đổi sang tk anti làm tiếp', 'agy +'],
+    ['chuyển sang Claude khác', 'claude_2'],
+    ['chuyển sang claude khác làm tiếp đi', 'claude_2 +'],
+    ['chuyển sang codex khác', 'tk3'],
+    ['chuyển sang congty', 'claude_2'],
+    ['chuyển lại sang TK2', 'tk2'],
+    ['quay lại tk2 làm tiếp', 'tk2 +'],
+    ['trở về Codex lan', 'tk2'],
+    ['Chuyển sang Codex', 'tk3'],
+  ]) assert.equal(heard(text, from, many), want, text);
+  assert.equal(heard('chuyển sang Claude', undefined, many), 'claude_1', 'only the vendor: the one with the most left');
+  assert.match(heard('chuyển sang claude tk2', from, many), /Claude.*khoa.*congty/);
+  assert.match(heard('chuyển sang claude khác', from, [tk1, khoa]), /Claude.*khác/);
+  assert.equal(heard('chuyển sang Claude mình xem thử', from, many), '', '“mình” is no name');
+  assert.equal(heard('quay lại codex.rs sửa tiếp', from, many), '', 'a file is no AI');
+  assert.equal(heard('quay lại việc cũ', from, many), '');
+});
+test('an account is named so that it can be told from the others, and said back the same way', () => {
+  const name = (key: string, model = '', effort = '', all = many) => goalName({key, model, effort}, all.find(a => (a.slot || a.kind) === key), all);
+  assert.equal(name('claude_2', 'opus', 'high'), 'Claude lan.congty · Opus 5.6 · Cao');
+  assert.equal(name('claude_1'), 'Claude khoa');
+  assert.equal(name('claude', 'opus', '', everyone), 'Claude Opus 5.6');
+  assert.equal(name('tk2', 'gpt-6.2-sol'), 'Codex TK2 · GPT-6.2-Sol');
+  assert.equal(name('agy'), 'Antigravity');
+  for (const key of ['claude_1', 'claude_2', 'tk2', 'tk3', 'agy']) assert.equal(heard('chuyển sang ' + name(key), {key: 'tk1', model: '', effort: ''}, many), key);
+});
+
 test('talking about the AIs, asking, or saying no changes nothing', () => {
   for (const text of [
     'Đừng chuyển sang Claude', 'không chuyển sang claude', 'Chuyển sang Claude được không?', 'chuyển sang claude có mất nội dung không',
@@ -92,14 +130,18 @@ const store = new Map<string, string>();
 let asked: Req[] = [];
 let turns: {id: unknown; says?: Says; done: (text: string, error?: string) => void}[] = [];
 let callback = 0;
+/** What the core says when a Codex conversation is to be copied, the Claude logins it lists, and what was kept as a file. */
+let copies: () => unknown = () => ({thread: 'copied', whole: true});
+let claudes: object[] = [], kept = '';
 async function backend(_command: string, args: {req: Req; events?: Says}) {
   const req = args.req;
-  if (req.action === 'list') return {codex: true, claude: true, agy: false, slots: ['tk1', 'tk2'], parallel: 2, claudeAccounts: []};
-  if (req.action === 'profile') return {logged: true, email: String(req.slot || req.kind) + '@example.test', quota: [five(10)], models: req.kind === 'claude' ? claudeModels : codexModels};
+  if (req.action === 'list') return {codex: true, claude: true, agy: false, slots: ['tk1', 'tk2'], parallel: 2, claudeAccounts: claudes};
+  if (req.action === 'profile') return {logged: true, email: String(req.slot || req.kind).replace('claude_', '') + '@example.test', quota: [five(10)], models: req.kind === 'claude' ? claudeModels : codexModels};
   if (req.action === 'capacity') return 2;
   if (req.action === 'chatFolder') return 'D:/chat';
   if (req.action === 'history') return [{type: 'you', text: 'Sửa lỗi đăng nhập'}, {type: 'reply', text: 'Còn dở: tệp b.ts.'}];
-  if (req.action === 'handoff') return 'D:/handoff/1.md';
+  if (req.action === 'handoff') { kept = String(req.text); return 'D:/handoff/1.md'; }
+  if (req.action === 'carry') { asked.push(req); return copies(); }
   if (['run', 'steer', 'stop'].includes(String(req.action))) asked.push(req);
   if (req.action === 'stop') finish('', 'Đã dừng.');
   if (req.action === 'run') {
@@ -129,13 +171,17 @@ const settle = async () => {
   }
 };
 
+let opened = '';
 /** A session on tk1 that has answered once, or is at work on its first message. */
-async function open(working: boolean) {
-  asked = []; turns = [];
+async function open(working: boolean, first = 'tk1') {
+  asked = []; turns = []; kept = '';
   const hub = await import('../src/pages/agentHub/hub');
   await hub.refresh();
-  hub.create(['tk1'], 'D:/app');
+  // Only so many sessions can be open, and every test opens its own.
+  if (opened) { hub.patch(opened, {draft: '', files: [], queuedMessages: undefined}); hub.drop(opened); }
+  hub.create([first], 'D:/app');
   const id = (JSON.parse(store.get('dnminh.agentHub.layout.v1')!).sessions as {id: string}[]).at(-1)!.id;
+  opened = id;
   const now = () => hub.session(id)!;
   const send = async (text: string) => { hub.patch(id, {draft: text}); hub.sendChat(now()); await settle(); };
   await send('Sửa lỗi đăng nhập');
@@ -271,4 +317,169 @@ test('a conversation not on screen yet is read before the session leaves its acc
   await s.hub.chooseAccount(s.id, 'tk2');
   assert.equal(s.now().key, 'tk2');
   assert.ok(s.now().log.some(l => l.text === 'Còn dở: tệp b.ts.'));
+});
+
+const bare = (text: unknown) => !String(text).includes('[DNMINH Workspace');
+test('another account of the same vendor goes on in the very same conversation', async () => {
+  const s = await open(false);
+  await s.send('Chuyển sang TK2 làm tiếp');
+  const copy = asked.find(r => r.action === 'carry')!;
+  assert.deepEqual([copy.kind, copy.from, copy.slot, copy.thread], ['codex', 'tk1', 'tk2', 'thread-1']);
+  const next = s.runs()[1];
+  assert.deepEqual([next.slot, next.thread], ['tk2', 'copied']);
+  assert.ok(bare(next.text), 'it has everything already, so nothing is retold');
+  assert.match(String(next.text), /làm tiếp/);
+  finish(); await settle();
+  assert.equal(s.runs().length, 2);
+});
+
+test('picked without a message, the next one goes on in the same conversation too, also after a restart', async () => {
+  const s = await open(false);
+  await s.send('Chuyển sang TK2');
+  const kept = (JSON.parse(store.get('dnminh.agentHub.layout.v1')!).sessions as {id: string; origins?: {codex?: object}}[]).find(x => x.id === s.id)!;
+  assert.ok(kept.origins?.codex, 'where the conversation is survives a restart');
+  await s.send('Sửa nốt b.ts');
+  assert.deepEqual([s.runs()[1].thread, s.runs()[1].text], ['copied', 'Sửa nốt b.ts']);
+  finish(); await settle();
+});
+
+test('two Claude accounts share one conversation', async () => {
+  claudes = [{id: 'claude_khoa', email: 'khoa@example.test', current: true}, {id: 'claude_lan', email: 'lan@example.test', current: false}];
+  const s = await open(false, 'claude_khoa');
+  await s.send('Chuyển sang Claude lan opus làm tiếp');
+  const next = s.runs()[1];
+  assert.deepEqual([next.slot, next.model, next.thread], ['claude_lan', 'opus', 'thread-1']);
+  assert.ok(bare(next.text));
+  assert.match(s.notes(), /Claude khoa sang Claude lan · Opus 5\.6/);
+  finish(); await settle();
+  claudes = [];
+});
+
+test('coming back to an AI, it goes on in its own conversation and is told what the other one did', async () => {
+  const s = await open(false);
+  await s.send('Chuyển sang Claude làm tiếp');
+  finish('Claude đã thêm tệp c.ts.'); await settle();
+  await s.send('Chuyển lại sang TK1 làm tiếp');
+  const back = s.runs()[2];
+  assert.deepEqual([back.slot, back.thread], ['tk1', 'thread-1']);
+  assert.equal(asked.some(r => r.action === 'carry'), false, 'it never left this account');
+  assert.match(String(back.text), /Claude đã thêm tệp c\.ts/);
+  assert.doesNotMatch(String(back.text), /Đã sửa một nửa/, 'what it knows is not retold');
+  finish(); await settle();
+});
+
+test('a part that could not come along is told, and a conversation that cannot be taken falls back to the full hand-over', async () => {
+  copies = () => ({thread: 'copied', whole: false});
+  let s = await open(false);
+  await s.send('Chuyển sang TK2 làm tiếp');
+  assert.equal(s.runs()[1].thread, 'copied');
+  assert.match(String(s.runs()[1].text), /Đã sửa một nửa\./);
+  finish(); await settle();
+  copies = () => { throw Error('Hội thoại quá lớn.'); };
+  s = await open(false);
+  await s.send('Chuyển sang TK2 làm tiếp');
+  assert.equal(s.runs()[1].thread, undefined);
+  assert.match(String(s.runs()[1].text), /Đã sửa một nửa\./);
+  finish(); await settle();
+  // The copy is there but the other account will not open it.
+  copies = () => ({thread: 'copied', whole: true});
+  s = await open(false);
+  await s.send('Chuyển sang TK2 làm tiếp');
+  finish('', 'no rollout found for thread id copied'); await settle();
+  assert.equal(s.runs()[2].thread, undefined);
+  assert.match(String(s.runs()[2].text), /Đã sửa một nửa\.[\s\S]*làm tiếp/);
+  finish('Xong hẳn.'); await settle();
+  assert.equal(s.now().log.at(-1)!.text, 'Xong hẳn.');
+  assert.equal(s.now().log.some(l => l.type === 'error'), false);
+});
+
+test('an account that runs out in the middle leaves the same conversation to the next one of its vendor', async () => {
+  const s = await open(true);
+  s.hub.patch(s.id, {autoSwitch: true});
+  turns[0].says?.onmessage?.({type: 'thread', text: 'thread-1'});
+  turns[0].says?.onmessage?.({type: 'activity', state: 'started', kind: 'command', item: 'c1', text: '$ npm test'});
+  finish('', "You've hit your usage limit."); await settle();
+  const next = s.runs()[1];
+  assert.deepEqual([next.slot, next.thread], ['tk2', 'copied']);
+  assert.match(String(next.text), /bị ngắt[\s\S]*Sửa lỗi đăng nhập$/);
+  finish(); await settle();
+});
+
+test('an account that has just run out is not asked for a hand-over, whatever its quota still says', async () => {
+  copies = () => { throw Error('Hội thoại quá lớn.'); };
+  const s = await worked();
+  s.hub.patch(s.id, {autoSwitch: true});
+  await s.send('Sửa nốt đi');
+  finish('', "You've hit your usage limit."); await settle();
+  const next = s.runs()[2];
+  assert.deepEqual([next.slot, next.thread, next.access === 'read'], ['tk2', undefined, false]);
+  assert.match(String(next.text), /Đã sửa một nửa\.[\s\S]*Sửa nốt đi/);
+  finish(); await settle();
+});
+
+/** Work whose details are more than what is on screen. */
+async function worked() {
+  const s = await open(true);
+  turns[0].says?.onmessage?.({type: 'activity', state: 'started', kind: 'command', item: 'c1', text: '$ npm test'});
+  turns[0].says?.onmessage?.({type: 'activity', state: 'ended', kind: 'command', item: 'c1', text: '', detail: '3 bài hỏng ở b.ts'});
+  finish('Đã sửa một nửa.'); await settle();
+  return s;
+}
+test('going to another vendor, the AI that knows the work writes the hand-over first', async () => {
+  const s = await worked();
+  await s.send('Chuyển sang Claude làm tiếp');
+  const asks = s.runs()[1];
+  assert.deepEqual([asks.kind, asks.slot, asks.thread, asks.access], ['codex', 'tk1', 'thread-1', 'read']);
+  assert.match(String(asks.text), /bàn giao[\s\S]*Không chạy lệnh/);
+  assert.match(s.now().step, /TK1 đang viết bàn giao/);
+  const note = 'BÀN GIAO\n' + 'Người dùng cấm xoá dữ liệu cũ. '.repeat(200) + '\nBước kế tiếp: sửa b.ts.';
+  finish(note); await settle();
+  const next = s.runs()[2];
+  assert.deepEqual([next.kind, next.thread], ['claude', undefined]);
+  assert.ok(String(next.text).includes(note), 'all of it, not an excerpt');
+  assert.match(kept, /\$ npm test[\s\S]*3 bài hỏng ở b\.ts/, 'the file keeps what was run and what came out');
+  assert.equal(s.now().log.some(l => l.text.includes('BÀN GIAO')), false, 'it is a step of the work, not an answer');
+  finish(); await settle();
+});
+
+test('no hand-over is asked for when it was just written, when the person is in a hurry, or when it fails', async () => {
+  let s = await open(true);
+  turns[0].says?.onmessage?.({type: 'activity', state: 'started', kind: 'command', item: 'c1', text: '$ npm test'});
+  await s.send('Chuyển sang Claude');
+  finish('Ghi chú bàn giao: còn b.ts.'); await settle();
+  assert.equal(s.runs()[1].kind, 'claude');
+  finish(); await settle();
+  s = await worked();
+  await s.send('Chuyển ngay sang Claude làm tiếp');
+  assert.equal(s.runs()[1].kind, 'claude');
+  finish(); await settle();
+  s = await worked();
+  await s.send('Chuyển sang Claude làm tiếp');
+  finish('', 'Mất kết nối.'); await settle();
+  assert.equal(s.runs()[2].kind, 'claude');
+  assert.match(String(s.runs()[2].text), /Đã sửa một nửa\./);
+  finish('Xong.'); await settle();
+  assert.equal(s.now().log.some(l => l.type === 'error'), false);
+});
+
+test('Stop during the hand-over stops the work, and one that takes too long is done without', async () => {
+  let s = await worked();
+  await s.send('Chuyển sang Claude làm tiếp');
+  await s.hub.stop(s.now()); await settle();
+  assert.deepEqual([s.now().running, s.runs().length], [false, 2]);
+  s = await worked();
+  s.hub.handOverLimit.ms = 30;
+  await s.send('Chuyển sang Claude làm tiếp');
+  assert.equal(s.runs()[2].kind, 'claude');
+  s.hub.handOverLimit.ms = 90_000;
+  finish(); await settle();
+});
+
+test('a new conversation has nothing to do with the old one', async () => {
+  const s = await open(false);
+  await s.send('Chuyển sang TK2');
+  s.hub.newConversation(s.id);
+  await s.send('Việc mới');
+  assert.deepEqual([s.runs()[1].thread, s.runs()[1].text], [undefined, 'Việc mới']);
+  finish(); await settle();
 });
